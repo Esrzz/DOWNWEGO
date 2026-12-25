@@ -16,7 +16,7 @@ export function estadoDe(o, O, Mi) {
   if (o.tipo === 'montacargas') { o.saco ??= O.n; return o.est === ARRIBA && o.L.length && O.n - o.saco > 480 ? [FRENADA, 'arriba y nadie lo vacía'] : o.est === ABAJO && !o.L.length ? [ESPERA, 'esperando carga'] : nada }
   if (o.tipo === 'taladro') return o.dice ? [FRENADA, { roca: 'dio con roca madre' }[o.dice] || o.dice.split(':')[0]] : nada
   if (o.tipo === 'vagoneta') {
-    if (o.anda) return o.traba > 4 ? [FRENADA, 'algo le corta el paso'] : nada; if (o.paseo) return nada
+    if (o.carga) return nada; if (o.anda) return o.traba > 4 ? [FRENADA, 'algo le corta el paso'] : nada; if (o.paseo) return nada
     if (o.modo === 'vaciar') return !o.riel.comp?.bajan ? [FRENADA, 'llena, y su vía no llega a un elevador de carga'] : o.riel.baja && o.t > 20 ? [FRENADA, 'espera lugar en el elevador de carga'] : nada
     return o.L.length ? nada : [ESPERA, 'esperando carga']
   }
@@ -53,7 +53,7 @@ export class Luces {
       if (o.tipo === 'almacen') { if (e === FRENADA) { const c = this.O.centro(o, V); pon(c.x + 0.44, 0.72 + this.O.altoDe(o), c.z + 0.44, e) } continue }
       if (o.tipo === 'montacargas') { const c = this.O.centro(o, V), x = c.x, z = c.z; pon(x + 0.465, 2.35, z + 0.465, e); pon(x + 0.465, o.fondo + 2.02, z + 0.465, e); continue }
       if (o.tipo === 'vagoneta') { W.set(0.2, 0.63, 0.33).applyQuaternion(o.q).add(o.ver || o.p); pon(W.x, W.y, W.z, e); continue }
-      if (o.tipo === 'taladro') { W.set(0.24, 0.84, 0.3).applyAxisAngle(EJE, -o.r * Math.PI / 2); pon(o.x + W.x, o.y + W.y, o.z + W.z, e); continue }
+      if (o.tipo === 'taladro') { if (o === this.Mi.salvo) continue; W.set(0.24, 0.84, 0.3).applyAxisAngle(EJE, -o.r * Math.PI / 2); pon(o.x + W.x, o.y + W.y, o.z + W.z, e); continue }
       W.set(0.42, this.O.altoDe(o), 0.42).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(this.O.centro(o, V)); pon(W.x, W.y, W.z, e)
     }
     for (const [q, k] of [[this.palo, n], [this.foco, n], [this.marca, m]]) { q.count = k; q.visible = k > 0; if (k) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true } }

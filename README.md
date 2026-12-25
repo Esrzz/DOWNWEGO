@@ -21,10 +21,10 @@ Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los 
 | --- | --- |
 | W A S D, Shift, Espacio | Caminar, correr, saltar |
 | Clic (mantener) | Golpear con la herramienta. Con carbón en la mano, tirarlo |
-| Clic derecho | Cambiar el modo de la pala, el pico y la rastra: a nivel, rampa que baja, rampa que sube o libre. Con el pisón, alisar. En una cinta, elegir qué minerales salen por el costado; en una vagoneta o un elevador de carga, cuándo sale |
+| Clic derecho | Cambiar el modo de la pala, el pico, el pisón y la rastra: a nivel, rampa que baja, rampa que sube o libre. El pisón también alisa. En una cinta, elegir qué minerales salen por el costado; en una vagoneta o un elevador de carga, cuándo sale |
 | 1 a 6 o rueda | Lo que haya en ese lugar de la barra |
 | Tab | Inventario: qué herramienta va en cada número, cuáles se guardan y qué hay en la mochila |
-| E | Agarrar mineral, tirar del carro, cargar, vender, comprar. Mandar una vagoneta o un elevador de carga, mover un desvío |
+| E | Agarrar mineral, tirar del carro, cargar, vender, comprar. Mandar una vagoneta o un elevador de carga, mover un desvío, agarrar un taladro y dejarlo |
 | Q (mantener) | Vaciar la mochila adelante |
 | R | Sacar mineral de un almacén, una máquina, una cinta, una vagoneta, un taladro o un elevador de carga |
 | Espacio, mirando una vagoneta | Subirse. Arriba: E arranca y frena, R cambia el rumbo, Espacio baja |
@@ -40,7 +40,7 @@ Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los 
 
 Las teclas de letras, Shift y Espacio se cambian en Controles.
 
-La pala y el pico cavan a nivel: el piso queda a la altura de los pies, así un túnel sale parejo. Para bajar a pique, mirar bien al suelo o usar el modo libre. El pisón tapa pozos hasta la altura de los pies.
+La pala y el pico cavan a nivel: el piso queda liso y a la altura de los pies, y de paso se tapan los pozos chicos. Para bajar están la rampa y el modo libre. El pisón llena pozos de un golpe hasta la altura de los pies, también con rampa; para levantar paredes, el modo libre.
 
 En la pausa se puede volver al galpón o traer el carro. En los dos casos el mineral queda donde estaba.
 
@@ -58,7 +58,7 @@ En el galpón se arma el circuito: lo que se guarda en un almacén sale por las 
 
 El horno hace lingotes. Las gemas pasan por la prensa y después por la pulidora, y salen como joyas. Las cintas les llevan y les sacan solas.
 
-En la mina las vías llevan vagonetas que descargan en los elevadores de carga, los taladros abren túneles por los que se pasa caminando y los focos se cablean de uno a otro desde la caja del elevador. Un elevador de carga sube solo cuando se llena y baja cuando se vacía. Se pueden tener hasta cinco. Tres vías que se juntan hacen un desvío; cuatro, un cruce. Debajo de cada pieza queda siempre una capa que no se puede cavar.
+En la mina las vías llevan vagonetas que descargan en los elevadores de carga, los taladros abren túneles de piso liso, a la altura de los pies o de la vía de al lado, y cargan solos las vagonetas: si una pasa con lugar, para, carga y sigue y los focos se cablean de uno a otro desde la caja del elevador. Un elevador de carga sube solo cuando se llena y baja cuando se vacía. Se pueden tener hasta cinco. Tres vías que se juntan hacen un desvío; cuatro, un cruce. Debajo de cada pieza queda siempre una capa que no se puede cavar.
 
 Cada máquina tiene una luz: verde, anda; amarilla, espera; roja, está frenada. En la oficina del jefe, el tablero dice cuánto entra por minuto, qué está frenado y dónde.
 

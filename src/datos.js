@@ -78,8 +78,8 @@ export const MOCHILAS = [
 ]
 export const PISONES = [
   { nombre: 'Sin pisón' },
-  { nombre: 'Pisón de relleno', radio: 0.42, tiempo: 0.6, precio: 70, metal: '#6b6560', nota: 'Reconstruye el terreno y lo alisa' },
-  { nombre: 'Pisón pesado', radio: 0.62, tiempo: 0.48, precio: 220, metal: '#a3adb8', nota: 'Rellena y alisa zonas más grandes' }
+  { nombre: 'Pisón de relleno', radio: 0.42, tiempo: 0.6, precio: 70, metal: '#6b6560', nota: 'Tapa pozos de un golpe hasta la altura de tus pies, hace rampas y levanta paredes' },
+  { nombre: 'Pisón pesado', radio: 0.62, tiempo: 0.48, precio: 220, metal: '#a3adb8', nota: 'Rellena zonas más grandes en cada golpe' }
 ]
 // Empareja el piso para que ruede el carro. radio: medio ancho de cada pasada (m).
 export const RASTRAS = [
