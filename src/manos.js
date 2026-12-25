@@ -3,9 +3,7 @@ import * as T from 'three'
 import { modelo, MAT_MANO } from './modelos.js'
 import { manoPropia, mangaPropia, munecaDe } from './minero.js'
 import { lim } from './ruido.js'
-import { PALAS, PICOS, PISONES, RASTRAS } from './datos.js'
 const v = (a, b, c) => new T.Vector3(a, b, c), pose = (p, r) => ({ p: v(...p), q: new T.Quaternion().setFromEuler(new T.Euler(...r, 'YXZ')) })
-export const LISTA = { pala: PALAS, pico: PICOS, pison: PISONES, rastra: RASTRAS }
 const POSES = {
   pico: { agarre: 0.14, otra: 0.42, quieto: pose([0.36, -0.5, -0.62], [-0.32, 0.18, -0.12]), arriba: pose([0.4, -0.3, -0.42], [0.75, 0.1, -0.22]), golpe: pose([0.2, -0.3, -0.72], [-1.32, 0.06, 0.1]) },
   pala: { agarre: 0.24, otra: 0.55, quieto: pose([0.5, -0.5, -0.42], [-0.92, 0.3, 0.06]), arriba: pose([0.42, -0.42, -0.12], [-1.2, 0.2, 0]), golpe: pose([0.2, -0.32, -0.78], [-1.5, 0.12, 0]), saca: pose([0.3, -0.36, -0.5], [-0.75, 0.3, 0.3]) },
@@ -26,8 +24,9 @@ export class Brazo {
 const sal = (t) => 1 - (1 - t) ** 3, ent = (t) => t * t * t, IMPACTO = 0.46
 export class Manos {
   constructor(camara) { this.g = new T.Group(); camara.add(this.g); this.brazo = new Brazo(camara, 1, v(0.5, -0.75, 0.15)); this.izq = new Brazo(camara, -1, v(-0.46, -0.8, 0.12)); this.dos = 0; this.tipo = null; this.t = 1; this.saca = 1; this.p = v(0, 0, 0); this.q = new T.Quaternion(); this.mec = new T.Vector2() }
-  poner(tipo, nivel) {
-    this.tipo = tipo; this.nivel = nivel; this.d = LISTA[tipo][nivel]; if (this.obj) this.g.remove(this.obj); this.t = 1; this.saca = 0
+  /** d: datos de la herramienta con sus mejoras */
+  poner(tipo, d) {
+    this.tipo = tipo; this.d = d; if (this.obj) this.g.remove(this.obj); this.t = 1; this.saca = 0
     this.g.add(this.obj = modelo(tipo, { metal: this.d.metal, material: MAT_MANO, sombra: false }))
   }
   vestir(A) { this.brazo.vestir(A); this.izq.vestir(A) }

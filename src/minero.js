@@ -4,7 +4,7 @@ import { el, cap, un, cut } from './nucleo/campo.js'
 import { MAT, MAT_MANO } from './modelos.js'
 import { ruido, mix, lim, suave } from './ruido.js'
 import { tallar, cortes } from './tallado.js'
-import { Costura, curva, TELA, CUERO, PIEL, METAL, PELO, VIDRIO } from './costura.js'
+import { Costura, curva, TELA, CUERO, PIEL, METAL, PELO } from './costura.js'
 const PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z), tono = (c, k) => { const q = new T.Color(c); return [q.r * k, q.g * k, q.b * k] }, aLista = (c) => (Array.isArray(c) ? c : new T.Color(c).toArray()), mezcla = (a, b, t) => { const p = aLista(a), q = aLista(b); return p.map((v, i) => v + (q[i] - v) * t) }
 
 /* ---------- Manos ----------

@@ -13,13 +13,15 @@ export function crearLlama() {
 export class Antorcha {
   constructor(escena, camara, terreno) {
     this.terreno = terreno
-    this.escena = escena; this.cam = camara; this.enMano = false; this.t = 0; this.pega = 0
+    this.escena = escena; this.cam = camara; this.enMano = false; this.t = 0; this.pega = 0; this.fuerza = 1
     this.clavada = modelo('antorcha', { sombra: false }); escena.add(this.clavada)
     this.mano = new T.Group(); const a = modelo('antorcha', { material: MAT_MANO, sombra: false }); this.mano.add(a); this.mano.position.set(-0.34, -0.43, -0.6); this.mano.rotation.set(-0.12, 0.12, 0.16); camara.add(this.mano); this.brazo = new Brazo(camara, -1, new T.Vector3(-0.5, -0.8, 0.1))
     this.luz = new T.PointLight('#ffc18c', 9, 15, 1.6); this.luz.castShadow = true; this.luz.shadow.mapSize.set(1024, 1024); this.luz.shadow.bias = -0.004; this.luz.shadow.normalBias = 0.03; this.luz.shadow.radius = 3; this.luz.shadow.camera.near = 0.08; this.luz.shadow.camera.far = 15; escena.add(this.luz)
     this.fuego = crearLlama(); this.llama = this.fuego.g; escena.add(this.llama)
     this.pos = new T.Vector3(); this.boca = new T.Vector3(); this.q = new T.Quaternion()
   }
+  /** Mejora: alumbra más y llega más lejos */
+  potencia(k) { this.fuerza = k; this.luz.distance = 15 * k; this.luz.shadow.camera.far = 15 * k; this.luz.shadow.camera.updateProjectionMatrix() }
   clavar(p, n) { this.enMano = false; this.pos.copy(p); this.clavada.position.copy(p); this.clavada.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), this.inclinar(p, n)) }
   /** Se inclina hacia afuera hasta que la llama quede en el aire (las paredes de la mina se cierran arriba) */
   inclinar(p, n) { const u = new T.Vector3(), q = new T.Vector3(); let mejor = null, m = -9; for (const k of [0.55, 0.8, 1.1, 1.6, 2.4, 4]) { u.set(n.x * k, n.y * k + 0.9, n.z * k).normalize(); q.copy(p).addScaledVector(u, 0.6); const v = this.terreno.valor(q.x, q.y, q.z); if (v > m + 0.03) { m = v; mejor = u.clone() } if (v > 0.24) break } return mejor }
@@ -27,7 +29,7 @@ export class Antorcha {
     this.t += dt; const t = this.t; this.clavada.visible = !this.enMano; this.mano.visible = this.enMano; this.brazo.seguir(this.mano, 0.1)
     if (this.enMano) { this.mano.updateWorldMatrix(true, false); this.boca.set(0, 0.52, 0).applyMatrix4(this.mano.matrixWorld); this.llama.quaternion.identity().slerp(this.mano.getWorldQuaternion(this.q), 0.75) } else { this.clavada.updateMatrixWorld(); this.boca.set(0, 0.52, 0).applyMatrix4(this.clavada.matrixWorld) }
     this.fuego.mover(t, this.boca); this.fuego.encima(this.enMano)
-    const f = this.fuego.brillo(t); this.luz.intensity = (this.enMano ? 6.6 : 9.5) * f * (1 - viento * 0.12)
+    const f = this.fuego.brillo(t); this.luz.intensity = (this.enMano ? 6.6 : 9.5) * this.fuerza * f * (1 - viento * 0.12)
     // En mano, la luz va más adelante y arriba para no quemar las manos
     if (this.enMano) { const l = this.luz.position.set(-0.3, 0.16, -0.3).applyMatrix4(this.cam.matrixWorld), pega = this.terreno.valor(l.x, l.y, l.z) < 0.12 ? 0.85 : 0; this.pega += (pega - this.pega) * Math.min(1, dt * 14); l.lerp(this.cam.position, this.pega) } else this.luz.position.copy(this.boca).y += 0.12
     this.luz.position.x += Math.sin(t * 8.1) * 0.01; this.luz.position.y += Math.sin(t * 9.7) * 0.012

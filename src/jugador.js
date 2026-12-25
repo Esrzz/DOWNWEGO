@@ -6,7 +6,7 @@ export const RADIO = 0.28, MEDIO = 0.5, OJOS = 1.46, ALTO = (RADIO + MEDIO) * 2
 
 export class Jugador {
   constructor(f, terreno, camara, pos = [-0.3, 0.05, 1.7]) {
-    this.vaiven = 1
+    this.vaiven = 1; this.andar = 1
     this.f = f; this.t = terreno; this.cam = camara; this.giro = 0; this.cabeceo = -0.05; this.vel = new T.Vector3(); this.piso = false; this.andado = 0; this.balanceo = 0; this.rapidez = 0; this.golpeCam = new T.Vector2()
     this.cuerpo = f.mundo.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1] + ALTO / 2, pos[2]))
     this.col = f.mundo.createCollider(R.ColliderDesc.capsule(MEDIO, RADIO).setCollisionGroups(GR.jugador).setFriction(0), this.cuerpo)
@@ -20,7 +20,7 @@ export class Jugador {
   distancia(x, y, z) { const p = this.pose.p, dy = Math.max(0, Math.abs(y - p.y) - MEDIO); return Math.hypot(x - p.x, dy, z - p.z) - RADIO }
   paso(ent, carro) {
     const s = Math.sin(this.giro), c = Math.cos(this.giro); let x = ent.x, z = ent.z; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l }
-    const tirando = carro?.tirando, v = (ent.correr && !tirando ? 4.7 : 3) * (tirando ? carro.lentitud : 1), dx = (x * c + z * s) * v, dz = (z * c - x * s) * v, k = this.piso ? 0.22 : 0.06
+    const tirando = carro?.tirando, v = (ent.correr && !tirando ? 4.7 : 3) * this.andar * (tirando ? carro.lentitud : 1), dx = (x * c + z * s) * v, dz = (z * c - x * s) * v, k = this.piso ? 0.22 : 0.06
     this.vel.x += (dx - this.vel.x) * k; this.vel.z += (dz - this.vel.z) * k
     if (tirando) carro.frenar(this)
     if (ent.saltar && this.piso) { this.vel.y = 4.3; this.piso = false }

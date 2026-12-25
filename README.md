@@ -21,9 +21,12 @@ npm run dev
 | Esc | Pausa |
 | F11 | Pantalla completa |
 | F3 | Ver los FPS |
+| F2 | Menú de desarrollador (solo con `npm run dev`, o con `?dev` en la dirección) |
 
 Antes de entrar se puede personalizar al minero: contextura, cara, pelo, ropa y accesorios. La partida se guarda sola en el navegador; el aspecto y las opciones se conservan aunque se empiece de cero.
 
 Más abajo hay cobre, hierro, oro y amatista. La rastra empareja el piso y arma rampas para que ruede el carro.
+
+El banco es una red de mejoras: cada nodo tiene niveles y se abre al tener un vecino. El carro también sube de nivel y conserva la carga.
 
 Se juega en pantalla completa para que Ctrl+W y otros atajos no cierren el juego (Chrome o Edge). En ventana, el navegador pide confirmar antes de cerrar.
