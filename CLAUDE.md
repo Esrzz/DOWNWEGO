@@ -21,7 +21,7 @@ Juego de minería en primera persona. Three.js + Rapier + Vite, sin framework. C
 - `src/obra.js`: ventanillas, almacenes y cintas del galpón, en una cuadrícula de 0,5 m (`OBRA` en `datos.js`). Los minerales de adentro son fichas, no cuerpos físicos, y los dibuja `Carbon` (`demas`). Una cinta saca de un almacén solo si nace pegada a él, de espaldas. El modo de armar está en `main.js` (`armar`, `colocar`, `sacarParte`). Son solo para el galpón: en la mina habrá otros sistemas más adelante.
 - `src/nucleo/`: copia del núcleo del Taller 3D (`modelador-three.js`); no editar acá.
 - Modelos: `public/modelos/*.modelo.json`, formato del Taller 3D. Los genera `npm run modelos` (`herramientas/modelos.mjs`); si se retoca uno en el Taller, no volver a generarlo encima. Las partes `metal...` toman el color de la mejora y las `rueda...` giran.
-- Publicación: Worker con archivos estáticos (`wrangler.jsonc`, `public/_headers`). Cada push a `main` lo publica solo (`.github/workflows/publicar.yml`): no subir nada sin compilar y probar. `npm run publicar`, a mano, solo si el usuario lo pide.
+- Publicación: Worker con archivos estáticos (`wrangler.jsonc`, `public/_headers`). Está en https://downwego.gamingzone.workers.dev; subir a GitHub no lo actualiza.
 - Todo usa el material de `material.js`: color por cara y atributo `info` (rugosidad, metal, emisión).
 
 ## Probar
@@ -31,5 +31,6 @@ En desarrollo, `window.juego` es la partida. `await import('/herramientas/ayuda-
 ## Reglas
 
 - No agregar mecánicas que el usuario no pidió.
+- Al terminar una tarea del juego, ya probada y subida a `main`, publicarla con `npm run publicar`, sin esperar a que lo pidan, y abrir el sitio para ver que ande. Si solo cambió documentación o `herramientas`, no hace falta.
 - Si cambia la generación de la mina o el formato guardado, las partidas viejas se mezclan: subir `version` en `guardar()` de `main.js` y convertir al abrir, como se hace con la 1 (`trozoViejo`). Los números de `MINERALES` están en las partidas: no cambiarlos. Lo nuevo se genera con un azar aparte, después de lo que ya había.
 - Meta: menos de 6 ms por cuadro a 1920×1080 en la PC del usuario (RTX 4060 Ti, 164 Hz).

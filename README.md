@@ -11,7 +11,7 @@ npm run dev
 
 ## Publicar
 
-Es un Worker de Cloudflare que sirve `dist` (`wrangler.jsonc`). `npm run probar-worker` lo abre en la compu, en `localhost:5183`; cada commit que llega a `main` se publica solo (`.github/workflows/publicar.yml`), salvo que toque nada más que documentación o `herramientas`. Usa los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` del repositorio. `npm run publicar` lo publica a mano.
+Es un Worker de Cloudflare que sirve `dist` (`wrangler.jsonc`). `npm run probar-worker` lo abre en la compu, en `localhost:5183`; `npm run publicar` lo compila y lo publica en https://downwego.gamingzone.workers.dev. En una compu nueva, antes: `npx wrangler login`.
 
 Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los jugadores no las ven.
 
