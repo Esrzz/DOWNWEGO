@@ -25,15 +25,15 @@ import { Luces, Caja, FRENADA } from './estado.js'
 import { Interfaz } from './interfaz.js'
 import { Guardado } from './guardado.js'
 import { crearPost } from './post.js'
-import { MINERALES, CARROS, OBRA, MINA, TRAMO, VENTAS, PALAS, TIERRA, CASCOS, porVez, LUGAR_CARRO, PENDIENTE, RED, topeDe, nivelDe, precioDe, abierto, capacidad, andar, corrida, aguante, AIRE, MONTA, MAQUINAS, POZOS, SALIDAS, VARIOS, TALADROS, FOCOS, alumbra, engrase, aliviado, agarre, cupoCarro, vision, herramienta } from './datos.js'
-import { lim, suave } from './ruido.js'
+import { MINERALES, CARROS, OBRA, MINA, TRAMO, VENTAS, PALAS, TIERRA, CASCOS, porVez, LUGAR_CARRO, RED, SUELO, MUNDO, mundoViejo, topeDe, nivelDe, precioDe, abierto, capacidad, andar, corrida, aguante, AIRE, MONTA, MAQUINAS, POZOS, SALIDAS, VARIOS, TALADROS, FOCOS, alumbra, engrase, aliviado, agarre, cupoCarro, vision, herramienta } from './datos.js'
+import { lim, suave, ruido } from './ruido.js'
 import { ZONAS, zonaEn, esPiedra } from './zonas.js'
 import { Vestidor } from './vestidor.js'
 import { Sombra } from './sombra.js'
 import { leerOpciones, guardarOpciones, leerAspecto, guardarAspecto, canon, nombreTecla } from './opciones.js'
 const ALCANCE = 2.5
 /** Cómo trabaja cada herramienta: [nombre, sentido de la pendiente; null: sin guía]. La pala y el pico comparten el modo. */
-const CAVAR = [['a nivel', 0], ['rampa que baja', -1], ['rampa que sube', 1], ['libre', null]], NIVELAR = [['piso plano', 0], ['rampa que sube', 1], ['rampa que baja', -1]], RELLENAR = [['a nivel', 0], ['rampa que sube', 1], ['rampa que baja', -1], ['libre', null], ['alisar', null]], MODOS = { pala: CAVAR, pico: CAVAR, rastra: NIVELAR, pison: RELLENAR }
+const CAVAR = [['a nivel', 0]], RELLENAR = [['a nivel', 0], ['libre', null], ['alisar', null]], MODOS = { pala: CAVAR, pico: CAVAR, pison: RELLENAR }
 /** Cómo se acomodan los minerales que van en las manos: derecha, arriba, adelante (m) */
 const PUÑADO = [[0, 0, 0], [0.19, 0.01, 0.04], [-0.19, 0.01, 0.04], [0.09, 0.17, 0.02], [-0.1, 0.17, 0.03], [0, 0.02, 0.2]]
 /** Lo que se puede cambiar de lugar con todo adentro, y lo que tiene sentido girar antes de ponerlo */
@@ -47,12 +47,13 @@ const DEV = import.meta.env.DEV || new URLSearchParams(location.search).has('dev
 class Juego {
   async iniciar() {
     this.guardado = new Guardado(); await this.guardado.abrir()
-    const [f, partida] = await Promise.all([Fisica.crear(), this.guardado.leer().catch(() => null), cargarModelos(['pico', 'pala', 'pison', 'rastra', 'antorcha', ...CARROS.map((c) => c.modelo)])]); this.f = f; const s = partida?.estado
+    const [f, partida] = await Promise.all([Fisica.crear(), this.guardado.leer().catch(() => null), cargarModelos(['pico', 'pala', 'pison', 'antorcha', ...CARROS.map((c) => c.modelo)])]); this.f = f; const s = partida?.estado
     this.op = leerOpciones(); this.aspecto = leerAspecto(); this.pantalla = 'menu'
     this.dev = DEV; this.e = { dinero: 0, ...Object.fromEntries(Object.keys(RED).map((k) => [k, 0])), ...s?.e }; this.llevo = []; const antes3 = s && s.version < 3; if (antes3) { const e = this.e; delete e.escalera; e.pico++; e.almacen ||= 1; e.cinta ||= 1; e.venta ||= 1 } // antes todos tenían pico, y las cintas y almacenes estaban abiertos
     const r = this.r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); r.toneMapping = T.NoToneMapping; r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.info.autoReset = false; document.body.prepend(r.domElement)
     const es = this.escena = new T.Scene(); es.background = new T.Color('#020202'); es.fog = new T.FogExp2('#060403', 0.05); this.cam = new T.PerspectiveCamera(74, 1, 0.03, 60); es.add(this.cam)
     this.cielo = new T.HemisphereLight('#6a7ea6', '#4a3a2c', 0.62); es.add(this.cielo); const v = this.ojos = new T.PointLight('#929aa6', 0.32, 5, 1.6); v.position.set(0, 0.1, 0.1); this.cam.add(v) // vista acostumbrada a la oscuridad
+    if (s && s.version < 5 ? true : s?.mundo === 4) mundoViejo(); if (this.e.rastra !== undefined) { this.devuelve = [0, 45, 245][this.e.rastra] || 0; this.e.dinero += this.devuelve; delete this.e.rastra } // la rastra ya no existe: se devuelve lo pagado
     this.terreno = new Terreno(7); const vieja = s && s.version < 2, chica = s && s.version < 4, pasados = []; if (partida) for (const [c, q] of partida.trozos) { const d = chica ? trozo3(vieja ? trozoViejo(c) : c) : c; this.terreno.ponerTrozo(d, q, vieja && ((c / 12) | 0) % 6 === 0 ? 4 : 0, chica); if (chica) pasados.push(d) }
     const rampa = (p) => antes3 && p && p[1] < -0.1 && p[1] > -3.6 && p[0] > 0.1 && p[0] < 3.5 && p[2] > -3.8 && p[2] < 2.1; if (antes3) this.terreno.sinEscalera(new Terreno(7)); this.terreno.abrirPozo(this.e.plataforma, this.e.pozo, false); const cambiados = [...this.terreno.tocados]
     if (antes3) { if (rampa(s.jug.p)) s.jug.p = undefined; if (rampa(s.ant.p)) { s.ant.p = [0, 1, 0]; s.ant.enMano = true } if (rampa(s.carro?.p)) { s.carro.p = LUGAR_CARRO; s.carro.q = [0, 0, 0, 1] } if (s.mano === 'pico' && !this.e.pico) s.mano = 'pala' }
@@ -68,7 +69,7 @@ class Juego {
     this.obra = new Obra(f, es); this.obra.mejorar(this.e); this.efectos(); this.obra.alCaer = (p) => this.son.aca(p, () => this.son.guarda(0.8)); this.tendido = new Tendido(f, es, this.terreno, this.obra); this.tendido.libre = () => this.libre(); this.tendido.alAndamio = (p) => { const q = this.jug?.pies; if (q && Math.abs(q.x - p.x) < 0.64 && Math.abs(q.z - p.z) < 0.64 && q.y > p.y - 1.3 && q.y < p.y) this.jug.mover({ x: q.x, y: p.y + ALTO / 2 + 0.04, z: q.z }) }; this.tendido.fuentes(this.elev.L, this.elev.P); this.estados = new Luces(es, this.obra, this.tendido); this.caja = new Caja(); if (s?.obra) { this.obra.cargar(s.obra); this.ponerCargas(); this.tendido.cargar(s.tendido) } else this.obra.poner('ventanilla', -3, -6, 0); this.cu = { sacos: {}, logros: {}, ...s?.cu }; this.trofeos = new T.InstancedMesh(copa(Carpintero), MAT, LOGROS.length); this.trofeos.frustumCulled = false; es.add(this.trofeos); this.luzOf = new T.PointLight('#ffd3a0', 0, 6, 1.4); this.luzOf.position.set(4.6, 1.95, 2.02); es.add(this.luzOf); this.conectar(); this.efectos(); const el = this.elev; el.alSalir = () => this.son.tope(this.lugarElev(), 0.6); el.alLlegar = () => { this.son.tope(this.lugarElev()); this.sucio = true } // la primera viene con el galpón
     this.carbon.demas = (pon) => { const a = this.acum / PASO; this.obra.dibujar(a, this.dt, pon); this.tendido.dibujar(a, this.dt, pon, this.cam.position) }; this.rumbo = 0; this.parte = 'cinta'; this.piso = 9; this.aire = 1
     this.golpes = []; this.ent = { x: 0, z: 0 }; this.tecla = new Set(); this.jugando = false; this.acum = 0; this.reloj = 0; this.mdx = this.mdy = 0; this.sigue = !!s; this.dt = 0; this.sugerido = { ...s?.sugerido }
-    this.vLleva = new T.Vector3(); this.qLleva = new T.Quaternion(); this.vLocal = new T.Vector3(); this.modos = { cavar: 0, nivelar: 0, rellenar: 0, ...s?.modos }; this.guia = this.crearGuia(); es.add(this.guia)
+    this.vLleva = new T.Vector3(); this.qLleva = new T.Quaternion(); this.vLocal = new T.Vector3(); this.modos = { cavar: 0, rellenar: s?.version > 4 ? s.modos?.rellenar || 0 : 0 }; this.guia = this.crearGuia(); es.add(this.guia)
     const son = this.son; this.jug.alPisar = (k) => son.paso(k, this.suelo()); this.jug.alCaer = (k) => son.aterriza(k, this.suelo()); this.jug.alSaltar = () => son.salto()
     this.carbon.alMeter = (p) => son.caida(this.carro.pose.p, 0.45, true); this.carbon.alRebalsar = () => this.avisoLleno(); this.carbon.alChocar = (p, k) => son.caida(p.pose.p, k, p.pose.p.y > -0.3)
     this.post = crearPost(r, es, this.cam); this.escala = 1; addEventListener('resize', () => this.medir())
@@ -168,7 +169,7 @@ class Juego {
   }
   /** Escape acaba de cerrar una ventana: lo que el navegador haga por esa misma tecla no abre la pausa */
   recien() { return performance.now() - (this.tCierre ?? -9e9) < 500 }
-  jugar() { this.son.iniciar(); this.jugando = true; this.pantalla = 'juego'; this.sigue = true; this.ui.pantalla(null); document.activeElement?.blur?.(); this.capturar(); if (this.op.completa && !this.sinCaptura) this.completa(true) /* primero el mouse: la pantalla completa gasta el permiso del clic */; this.vestirManos() }
+  jugar() { if (this.devuelve) { this.ui.aviso(`La rastra ya no hace falta: el piso queda liso solo. Te devolvimos $ ${this.devuelve}`); this.devuelve = 0 } this.son.iniciar(); this.jugando = true; this.pantalla = 'juego'; this.sigue = true; this.ui.pantalla(null); document.activeElement?.blur?.(); this.capturar(); if (this.op.completa && !this.sinCaptura) this.completa(true) /* primero el mouse: la pantalla completa gasta el permiso del clic */; this.vestirManos() }
   pausar() { if (!this.jugando) return; this.jugando = false; document.exitPointerLock?.(); this.son.panel(false); this.pantalla = 'pausa'; this.tPausa = performance.now(); this.tecla.clear(); this.apreta = this.apreta2 = false; this.ui.ver('#captura', false); this.ui.pantalla('pausa'); this.son.callar(); this.ui.txt('#guardado', 'Guardando…'); this.guardar().then((si) => this.ui.txt('#guardado', si ? 'Partida guardada' : 'No se pudo guardar la partida')) }
   alMenu() { this.pantalla = 'menu'; this.son.tema(0); this.ui.pantalla('menu') }
   pulsar(c) {
@@ -303,29 +304,29 @@ class Juego {
 
   // ---------- Pisos y rampas ----------
   /** Clase de modo de la herramienta en mano, o null */
-  get claseModo() { const t = this.manos.tipo; return t === 'rastra' ? 'nivelar' : t === 'pison' ? 'rellenar' : t === 'pala' || t === 'pico' ? 'cavar' : null }
+  get claseModo() { const t = this.manos.tipo; return t === 'pison' ? 'rellenar' : t === 'pala' || t === 'pico' ? 'cavar' : null }
   get modo() { const c = this.claseModo; return c ? MODOS[this.manos.tipo][this.modos[c]] : null }
-  cambiarModo() { const c = this.claseModo; if (!c) return; this.modos[c] = (this.modos[c] + 1) % MODOS[this.manos.tipo].length; this.plano = this.ultPlano = null; this.verModo = 2.6; this.sugerido['modo' + c] = true; this.son.boton() }
+  cambiarModo() { const c = this.claseModo; if (!c || MODOS[this.manos.tipo].length < 2) return; this.modos[c] = (this.modos[c] + 1) % MODOS[this.manos.tipo].length; this.plano = this.ultPlano = null; this.verModo = 2.6; this.sugerido['modo' + c] = true; this.son.boton() }
   /** Altura del piso bajo los pies: la segunda más baja de cinco, así un pozo o el borde de una pared no la corren */
   pisoAca() { const p = this.jug.pies, L = []; for (const [x, z] of [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) { const r = this.terreno.rayo({ x: p.x + x, y: p.y + 0.7, z: p.z + z }, { x: 0, y: -1, z: 0 }, 1.6); if (r) L.push(r.p.y) } const y = L.length ? L.sort((a, b) => a - b)[Math.min(1, L.length - 1)] : p.y - 0.02; return this.sobreAndamio() ? p.y - 0.02 : y }
   /** Parado en un andamio, el nivel es el de las tablas y no el del piso de abajo */
   sobreAndamio() { const p = this.jug.pies, q = this.tendido?.en(Math.floor(p.x / TRAMO), Math.floor(p.z / TRAMO), p.y, 0.35); return q?.tipo === 'riel' && q.alto > 0.15 }
-  /** Plano que siguen las herramientas: nace en el piso bajo los pies, al apretar, y no cambia hasta soltar.
-      Si uno sigue parado sobre el plano anterior, lo continúa: así un camino hecho por partes queda parejo. */
-  anclar(s = this.modo?.[1] ?? 0) {
-    const p = this.jug.pies, y = this.pisoAca(), g = this.jug.giro, dx = -Math.sin(g), dz = -Math.cos(g), u = this.ultPlano; s *= PENDIENTE
-    if (u && u.s === s && (!s || u.dx * dx + u.dz * dz > 0.93)) { const h = this.altoDe(u)(p.x, p.z); if (h !== null && Math.abs(h - y) < (s ? 0.24 : 0.14)) return u }
-    return { x: p.x, y, z: p.z, dx, dz, s }
+  /** El piso que respetan las herramientas (`f`) y hasta dónde rellena el pisón (`lleno`). Es el de cada piso del elevador, así que da igual desde dónde se cave: todo coincide.
+      Metido en un pozo, sube en rampa hasta ese nivel, para poder salir; parado más arriba, baja hasta él. En las partidas viejas es la altura de los pies al apretar, que no cambia hasta soltar. */
+  anclar() {
+    const p = this.jug.pies, y = this.pisoAca(), nv = this.terreno.nivel(p.x, p.z, y), u = this.ultPlano; if (!nv) { if (u && Math.abs(u.y - y) < 0.14) return u; const f = () => y; return { y, f, lleno: f } }
+    const dif = y - nv.y, n = nv.f, x0 = p.x, z0 = p.z, a = (x, z) => Math.hypot(x - x0, z - z0); return { y, lleno: n, f: Math.abs(dif) <= 0.5 ? n : dif < 0 ? (x, z) => Math.min(n(x, z), y + 0.12 + a(x, z) * 0.5) : (x, z) => Math.max(n(x, z), y - a(x, z) * 0.3) }
   }
-  altoDe(q) { return (x, z) => { if (!q.s) return q.y; const a = (x - q.x) * q.dx + (z - q.z) * q.dz; return a < -0.05 ? null : q.y + a * q.s } }
-  /** Piso que respeta la pala: nada por debajo del plano. Para bajar están la rampa y el modo libre. */
-  pisoCava(t, q) { const m = this.modo; if (!m || m[1] === null || !q || t.p.y > -0.3) return null; const f = this.altoDe(q), piso = (x, z) => f(x, z) ?? q.y; return piso }
+  /** Entre qué alturas puede cavar un golpe: el piso y un poco más que el techo de las galerías */
+  alturas(q) { return { piso: q.f, techo: (x, z) => q.f(x, z) + SUELO.techo + ruido(x * 0.9, 5, z * 0.9) * 0.12 } }
+  /** Piso que respetan la pala y el pico: nada por debajo */
+  pisoCava(t, q) { return this.claseModo !== 'cavar' || !q || t.p.y > -0.3 ? null : q.f }
   /** Lo que se va cavando queda liso y a la altura del plano. Devuelve los m³ que movió. */
-  dejarPiso(p, r) { return this.modo?.[1] === null || p.y > this.plano.y + r * 2.4 ? 0 : this.terreno.emparejar(p.x, p.z, r, this.altoDe(this.plano), this.libre()) }
-  /** Hacia dónde va la palada ancha: contra una pared va derecha, así el corte llega parejo del piso para arriba. null: palada redonda */
-  caraDe(t, d) { if (!this.modo || this.modo[1] === null) return null; const l = Math.hypot(d.x, d.z); return Math.abs(t.n.y) > 0.8 || l < 0.35 ? d : { x: d.x / l, y: 0, z: d.z / l } }
-  /** Hasta dónde llega el relleno: la altura de los pies, o la rampa. null: sin tope */
-  techoRelleno(q) { if (this.modo[1] === null) return null; const f = this.altoDe(q); return (x, z) => f(x, z) ?? -99 }
+  dejarPiso(p, r) { const f = this.plano.f; return p.y > f(p.x, p.z) + r * 2.4 ? 0 : this.terreno.emparejar(p.x, p.z, r, f, this.libre()) }
+  /** Hacia dónde va la palada ancha: contra una pared va derecha, así el corte llega parejo del piso para arriba */
+  caraDe(t, d) { const l = Math.hypot(d.x, d.z); return Math.abs(t.n.y) > 0.8 || l < 0.35 ? d : { x: d.x / l, y: 0, z: d.z / l } }
+  /** Hasta dónde llega el relleno: el nivel del piso. null: sin tope */
+  techoRelleno(q) { return this.modo[1] === null ? null : q.lleno }
   /** Lo que alcanza la herramienta en mano. Un pozo se puede tapar aunque el fondo quede lejos: alcanza con llegar al borde de arriba. */
   alcanza(o, d, q) {
     const techo = this.manos.tipo === 'pison' && this.techoRelleno(q), t = this.terreno.rayo(o, d, ALCANCE + (techo ? 1.8 : 0)); if (!t || t.d <= ALCANCE) return t
@@ -336,17 +337,11 @@ class Juego {
   /** Aro que muestra dónde trabaja la herramienta y a qué altura queda el piso */
   crearGuia() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(49 * 3 + 9), 3)); const i = []; for (let k = 0; k < 48; k++) i.push(k, k + 1); i.push(49, 50, 50, 51); g.setIndex(i); const m = new T.LineSegments(g, new T.LineBasicMaterial({ color: '#ffc873', transparent: true, opacity: 0.55, depthTest: false, fog: false })); m.frustumCulled = m.visible = false; m.renderOrder = 5; return m }
   verGuia() {
-    const g = this.guia, tipo = this.manos.tipo; g.visible = false; if (!tipo || !this.op.guia || this.enMano || this.armando || !this.activo()) return; const { o, d } = this.ojo(), q = (this.apreta && this.plano) || this.anclar(), t = this.alcanza(o, d, q); if (!t || t.p.y > -0.3 || t.material === ROCA || (tipo !== 'rastra' && this.mira?.tipo) || (tipo === 'pala' && this.dura(t, d))) return
+    const g = this.guia, tipo = this.manos.tipo; g.visible = false; if (!tipo || !this.op.guia || this.enMano || this.armando || !this.activo()) return; const { o, d } = this.ojo(), q = (this.apreta && this.plano) || this.anclar(), t = this.alcanza(o, d, q); if (!t || t.p.y > -0.3 || t.material === ROCA || this.mira?.tipo || (tipo === 'pala' && this.dura(t, d))) return
     const D = this.manos.d, a = g.geometry.attributes.position
-    if (tipo !== 'rastra') {
-      if (esMineral(t.material) && tipo !== 'pison') return; const piso = tipo === 'pison' ? null : this.pisoCava(t, q), techo = tipo === 'pison' ? this.techoRelleno(q) : null, n = techo ? { x: 0, y: 1, z: 0 } : t.n, P = techo ? this.alRas(t, d, techo) : t.p, R = D.radio * (tipo === 'pison' ? (techo ? 1.4 : 0.92) : this.modo[1] === null ? 0.95 : 1.32), ux = Math.abs(n.y) > 0.9 ? 1 : n.z, uz = Math.abs(n.y) > 0.9 ? 0 : -n.x, l = Math.hypot(ux, uz) || 1, u = [ux / l, 0, uz / l], w = [n.y * u[2], n.z * u[0] - n.x * u[2], -n.y * u[0]]
-      for (let i = 0; i <= 48; i++) { const c = Math.cos(i / 48 * 6.2832) * R, s = Math.sin(i / 48 * 6.2832) * R, x = P.x + u[0] * c + w[0] * s + n.x * 0.03, z = P.z + u[2] * c + w[2] * s + n.z * 0.03; let y = P.y + w[1] * s + n.y * 0.03; if (piso) y = Math.max(y, piso(x, z) + 0.01); if (techo) { y = techo(x, z) + 0.01; if (y < -90) y = q.y + 0.01 } a.setXYZ(i, x, y, z) }
-      for (let i = 49; i < 52; i++) a.setXYZ(i, a.getX(0), a.getY(0), a.getZ(0)); g.material.opacity = 0.34
-    } else {
-      const f = this.altoDe(q), R = D.radio * 0.86, pon = (i, x, z) => { let y = f(x, z); if (y === null) { const k = (x - q.x) * q.dx + (z - q.z) * q.dz; x -= q.dx * k; z -= q.dz * k; y = q.y } a.setXYZ(i, x, y + 0.02, z) }
-      for (let i = 0; i <= 48; i++) pon(i, t.p.x + Math.cos(i / 48 * 6.2832) * R, t.p.z + Math.sin(i / 48 * 6.2832) * R)
-      const L = R * 0.55, px = q.dz * L * 0.35, pz = -q.dx * L * 0.35; pon(49, t.p.x + px, t.p.z + pz); pon(50, t.p.x + q.dx * L * 0.5, t.p.z + q.dz * L * 0.5); pon(51, t.p.x - px, t.p.z - pz); g.material.opacity = 0.55
-    }
+    if (esMineral(t.material) && tipo !== 'pison') return; const piso = tipo === 'pison' ? null : this.pisoCava(t, q), techo = tipo === 'pison' ? this.techoRelleno(q) : null, n = techo ? { x: 0, y: 1, z: 0 } : t.n, P = techo ? this.alRas(t, d, techo) : t.p, R = D.radio * (tipo === 'pison' ? (techo ? 1.4 : 0.92) : 1.32), ux = Math.abs(n.y) > 0.9 ? 1 : n.z, uz = Math.abs(n.y) > 0.9 ? 0 : -n.x, l = Math.hypot(ux, uz) || 1, u = [ux / l, 0, uz / l], w = [n.y * u[2], n.z * u[0] - n.x * u[2], -n.y * u[0]]
+    for (let i = 0; i <= 48; i++) { const c = Math.cos(i / 48 * 6.2832) * R, s = Math.sin(i / 48 * 6.2832) * R, x = P.x + u[0] * c + w[0] * s + n.x * 0.03, z = P.z + u[2] * c + w[2] * s + n.z * 0.03; let y = P.y + w[1] * s + n.y * 0.03; if (piso) y = Math.max(y, piso(x, z) + 0.01); if (techo) { y = techo(x, z) + 0.01; } a.setXYZ(i, x, y, z) }
+    for (let i = 49; i < 52; i++) a.setXYZ(i, a.getX(0), a.getY(0), a.getZ(0)); g.material.opacity = 0.34
     a.needsUpdate = true; g.visible = true
   }
 
@@ -356,21 +351,18 @@ class Juego {
   /** La pala pega contra la piedra */
   rebota(p, n) { this.son.roca(); this.part.chispas(p, n, 5); this.jug.golpeCam.x += 0.016; if (this.reloj - (this.tPiedra ?? -99) > 25) { this.tPiedra = this.reloj; this.ui.aviso(this.e.pico ? 'Esto es piedra: la pala no la saca. Usá el pico.' : 'Esto es piedra: la pala no la saca. Hace falta un pico, que se compra en el banco del galpón.', true) } return 0.06 }
   golpear() { if (!this.manos.tipo) return; if (!this.manos.ocupada && !this.plano) this.plano = this.ultPlano = this.anclar(); if (this.manos.golpear(() => this.pegar())) this.son.aire() }
-  pegar() {
-    const { o, d } = this.ojo(), t = this.alcanza(o, d, this.plano ||= this.anclar()), obj = this.f.rayo(o, d, ALCANCE, G.FIJO | G.CARRO), cam = this.jug.golpeCam, D = this.manos.d, tipo = this.manos.tipo
+  pegar() { this.plano ||= this.anclar(); this.terreno.guarda = this.alturas(this.plano); try { return this.golpe() } finally { this.terreno.guarda = null } }
+  golpe() {
+    const { o, d } = this.ojo(), t = this.alcanza(o, d, this.plano), obj = this.f.rayo(o, d, ALCANCE, G.FIJO | G.CARRO), cam = this.jug.golpeCam, D = this.manos.d, tipo = this.manos.tipo
     if (obj && (!t || obj.d < t.d - 0.12)) { if (this.mallasTiene(obj.col)) { /* terreno recién cambiado */ } else { cam.x -= 0.012; if (this.carro?.nivel === 2 && obj.col.parent()) this.son.roca(); else this.son.madera(); this.part.astilla(obj.p, { x: -d.x, y: -d.y, z: -d.z }, '#6b4a2e', 5, 0.8, 0.012); return 0.05 } }
     if (!t) return 0
     this.cu.paladas = (this.cu.paladas || 0) + 1; const p = t.p, n = t.n, hacia = { x: n.x * 0.6 - d.x * 0.4, y: n.y * 0.6 - d.y * 0.4, z: n.z * 0.6 - d.z * 0.4 }
     const tierra = ZONAS[zonaEn(p.x, p.y, p.z)].polvo
-    if (tipo === 'rastra') {
-      if (p.y > -0.3) { this.son.madera(); return 0.03 } const q = this.terreno.nivelar(p.x, p.z, D.radio, this.altoDe(this.plano), this.libre()); if (q.veta && !this.sugerido.veta) { this.sugerido.veta = true; this.ui.aviso('Asoma una veta. Sacala con el pico para dejar el piso parejo.') } if (q.dura && this.reloj - (this.tPiedra ?? -99) > 25) { this.tPiedra = this.reloj; this.ui.aviso('En la piedra, la rastra solo lima resaltos chicos. Bajá lo alto con el pico.') }
-      if (q.cambio < 0.0015) { this.son.ruido(700, 0.1, 0.12, { hasta: 300 }); return 0 } this.golpes = this.golpes.filter((g) => Math.hypot(g.x - p.x, g.z - p.z) > D.radio); this.son.rastra(); cam.x -= 0.012; this.part.nube(p, n, 9, 0.3); this.part.astilla(p, { x: -d.x * 0.6, y: 0.4, z: -d.z * 0.6 }, tierra, 10, 1.1, 0.022); this.cambio(p, D.radio + 0.5); return 0.03
-    }
     if (tipo === 'pison') {
 const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.plano); if (this.modo[0] === 'alisar') T_.alisar(p.x, p.y, p.z, D.radio * 1.35, 0.85, libre)
       else if (techo) {
-        const c = this.alRas(t, d, techo); let q = T_.colmar(c.x, c.z, D.radio * 1.4, techo, libre); if (q < 0.0004 && p.y < techo(p.x, p.z) - 0.05) q += T_.rellenar(p.x + n.x * 0.1, p.y + n.y * 0.1, p.z + n.z * 0.1, D.radio * 1.15, libre, techo); q += T_.emparejar(c.x, c.z, D.radio * 1.4, this.altoDe(this.plano), libre, 0.4, 0.12)
-        if (q < 0.0004) { this.son.rasca(); if (this.reloj - (this.tTope ?? -99) > 25) { this.tTope = this.reloj; this.ui.aviso(this.plano.s ? 'Acá la rampa ya está llena. Para levantar paredes, pasá a libre con clic derecho.' : 'Ya está a la altura de tus pies. Para levantar paredes, pasá a libre con clic derecho.', true) } return 0 }
+        const c = this.alRas(t, d, techo); let q = T_.colmar(c.x, c.z, D.radio * 1.4, techo, libre); if (q < 0.0004 && p.y < techo(p.x, p.z) - 0.05) q += T_.rellenar(p.x + n.x * 0.1, p.y + n.y * 0.1, p.z + n.z * 0.1, D.radio * 1.15, libre, techo); q += T_.emparejar(c.x, c.z, D.radio * 1.4, this.plano.lleno, libre, 0.4, 0.12)
+        if (q < 0.0004) { this.son.rasca(); if (this.reloj - (this.tTope ?? -99) > 25) { this.tTope = this.reloj; this.ui.aviso('El piso ya está a nivel. Para levantar paredes, pasá a libre con clic derecho.', true) } return 0 }
       } else { if (T_.rellenar(p.x + n.x * 0.02, p.y + n.y * 0.02, p.z + n.z * 0.02, D.radio, libre) < 0.0004) { this.son.rasca(); return 0 } T_.alisar(p.x, p.y, p.z, D.radio * 1.2, 0.35, libre) }
       this.golpes = this.golpes.filter((g) => Math.hypot(g.x - p.x, g.y - p.y, g.z - p.z) > D.radio); this.son.pison(); cam.x -= 0.02; this.part.nube(p, n, 7, 0.26); this.part.astilla(p, n, tierra, 7, 1, 0.022); this.cambio(p, D.radio); return 0.04
     }
@@ -380,11 +372,11 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     if (tipo === 'pala') {
       if (min) { const q = c(0); this.terreno.cavar(q.x, q.y, q.z, 0.24, 0.05, 0.006); this.son.roca(); this.part.chispas(p, n, 5); this.part.astilla(p, n, min.color, 3, 1, 0.012); cam.x += 0.016; if (!this.sugerido.pico) { this.sugerido.pico = true; this.ui.aviso(this.e.pico ? 'La pala no puede con las vetas. Usá el pico (2).' : 'La pala no puede con las vetas: hace falta un pico. Se compra en el banco del galpón.') } this.cambio(p, 0.3); return 0.06 }
       if (this.dura(t, d)) return this.rebota(p, n)
-      const T_ = this.terreno, cara = this.caraDe(t, d), q = c(D.radio * (cara ? 0.3 : 0.42)), piso = this.pisoCava(t, this.plano); T_.blanda = true; T_.topo = false; const s = T_.cavar(q.x, q.y, q.z, D.radio, 9, 0, piso, cara), saco = T_.quitado; if (saco > 0.0006) { T_.limar(q.x, q.y, q.z, D.radio * 1.45, piso); this.abrirPaso(t, d, piso) } const movio = piso ? this.dejarPiso(p, D.radio * 1.7) : 0; T_.blanda = false; if (saco <= 0.0006 && movio < 0.002 && T_.topo) return this.rebota(p, n); T_.quitado = saco; if (movio < 0.002 && this.alPiso(piso)) return 0.02; this.son.pala(); cam.x -= 0.018; cam.y += (Math.random() - 0.5) * 0.012
+      const T_ = this.terreno, cara = this.caraDe(t, d), q = c(D.radio * (cara ? 0.3 : 0.42)), piso = this.pisoCava(t, this.plano); T_.blanda = true; T_.topo = false; const s = T_.cavar(q.x, q.y, q.z, D.radio, 9, 0, piso, cara), saco = T_.quitado; if (saco > 0.0006) { T_.limar(q.x, q.y, q.z, D.radio * 1.45, piso); this.abrirPaso(t, d, piso) } const movio = piso ? this.dejarPiso(p, D.radio * 1.7) : 0; T_.blanda = false; if (saco <= 0.0006 && movio < 0.002 && T_.topo) return this.rebota(p, n); T_.quitado = saco; if (movio < 0.002 && this.alTope(piso, p)) return 0.02; this.son.pala(); cam.x -= 0.018; cam.y += (Math.random() - 0.5) * 0.012
       this.part.astilla(p, hacia, tierra, 20, 1.9, 0.034); this.part.astilla(p, { x: hacia.x, y: 0.3, z: hacia.z }, tierra, 5, 1.1, 0.075); this.part.nube(p, hacia, 9, 0.34); saca(s); this.juntarTierra(saco, p, hacia, D.radio); this.cambio(p, D.radio); return 0.03
     }
     // Pico
-    if (!min) { const cara = this.caraDe(t, d), q = c(D.radio * (cara ? 0.3 : 0.4)), piso = this.pisoCava(t, this.plano), s = this.terreno.cavar(q.x, q.y, q.z, D.radio, 9, 0, piso, cara), saco = this.terreno.quitado; if (saco > 0.0006) { this.terreno.limar(q.x, q.y, q.z, D.radio * 1.4, piso); this.abrirPaso(t, d, piso) } const movio = piso ? this.dejarPiso(p, D.radio * 1.7) : 0; this.terreno.quitado = saco; if (movio < 0.002 && this.alPiso(piso)) return 0.02; const dura = this.dura(t, d); dura ? this.son.pica() : this.son.tierra(); cam.x -= 0.016; if (dura) { cam.y += (Math.random() - 0.5) * 0.012; this.part.chispas(p, n, 3) } this.part.astilla(p, hacia, tierra, dura ? 18 : 11, 1.7, dura ? 0.032 : 0.026); this.part.nube(p, hacia, 5, 0.24); saca(s); this.juntarTierra(saco, p, hacia, D.radio, dura ? 37 : 7); this.cambio(p, D.radio); return dura ? 0.045 : 0.03 }
+    if (!min) { const cara = this.caraDe(t, d), q = c(D.radio * (cara ? 0.3 : 0.4)), piso = this.pisoCava(t, this.plano), s = this.terreno.cavar(q.x, q.y, q.z, D.radio, 9, 0, piso, cara), saco = this.terreno.quitado; if (saco > 0.0006) { this.terreno.limar(q.x, q.y, q.z, D.radio * 1.4, piso); this.abrirPaso(t, d, piso) } const movio = piso ? this.dejarPiso(p, D.radio * 1.7) : 0; this.terreno.quitado = saco; if (movio < 0.002 && this.alTope(piso, p)) return 0.02; const dura = this.dura(t, d); dura ? this.son.pica() : this.son.tierra(); cam.x -= 0.016; if (dura) { cam.y += (Math.random() - 0.5) * 0.012; this.part.chispas(p, n, 3) } this.part.astilla(p, hacia, tierra, dura ? 18 : 11, 1.7, dura ? 0.032 : 0.026); this.part.nube(p, hacia, 5, 0.24); saca(s); this.juntarTierra(saco, p, hacia, D.radio, dura ? 37 : 7); this.cambio(p, D.radio); return dura ? 0.045 : 0.03 }
     let g = this.golpes.find((g) => Math.hypot(g.x - p.x, g.y - p.y, g.z - p.z) < 0.46); if (!g) { g = { ...p, d: 0 }; this.golpes.push(g); if (this.golpes.length > 24) this.golpes.shift() } else { g.x += (p.x - g.x) * 0.4; g.y += (p.y - g.y) * 0.4; g.z += (p.z - g.z) * 0.4 }
     g.max = min.dureza; g.d += D.golpe; const k = g.d / g.max; this.ui.avance(k)
     if (k >= 0.999) {
@@ -398,8 +390,11 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   juntarTierra(saco, p, hacia, r, tipo = 7) { this.cava = (this.cava || 0) + lim(saco / (0.7 * r * r * r)); if (this.cava < TIERRA.cada - 0.01) return; this.cava = 0; this.carbon.terron(Math.min(TIERRA.max, TIERRA.kg * (r / TIERRA.radio) ** 2), p, hacia, tipo); this.sugerido.tierra = true }
   /** Lo que queda entre uno y la pared que se cava no tiene que trabar el paso */
   abrirPaso(t, d, piso) { const l = Math.hypot(d.x, d.z); if (piso && l > 0.35) this.terreno.despejar(this.jug.pies, d.x / l, d.z / l, t.d * l, piso, 0.42, this.jug.agachado ? 1.15 : 1.8) }
-  /** El golpe dio en el piso que se está respetando y no sacó nada */
-  alPiso(piso) { if (!piso || this.terreno.quitado > 0.0006) return false; this.son.rasca(); if (!this.sugerido.bajarPiso) { this.sugerido.bajarPiso = true; this.ui.aviso('El piso queda a la altura de tus pies. Para bajar, pasá a rampa o a libre con clic derecho.') } return true }
+  /** El golpe dio en el piso o en el tope del techo y no sacó nada */
+  alTope(piso, p) {
+    if (!piso || this.terreno.quitado > 0.0006) return false; this.son.rasca(); const arriba = p.y > piso(p.x, p.z) + 1.5, k = arriba ? 'techoTope' : 'bajarPiso'
+    if (!this.sugerido[k]) { this.sugerido[k] = true; this.ui.aviso(arriba ? 'Hasta acá llega el techo de este piso. Más arriba solo salen las vetas.' : 'El piso no se cava: siempre queda liso. Para ir más hondo, comprá otro piso del elevador.') } return true
+  }
   mallasTiene(col) { for (const q of this.mallas.trozos.values()) if (q.col.handle === col.handle) return true; return false }
   cambio(p, r) { this.mallas.actualizar(); this.carbon.despertar(p.x, p.y, p.z, r + 1); if (this.carro && this.carro.distancia(p.x, p.y, p.z) < r + 0.8) this.carro.cuerpo.wakeUp(); this.revisar = 2; this.sucio = true; this.pintarGrietas() }
   pintarGrietas() { const L = [...this.golpes].sort((a, b) => b.d / b.max - a.d / a.max); GRIETAS.value.forEach((v, i) => { const g = L[i]; g ? v.set(g.x, g.y, g.z, lim(g.d / g.max)) : v.set(0, 0, 0, 0) }) }
@@ -554,7 +549,9 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     for (const q of M.focos) { v.copy(q.p).sub(o); const a = v.dot(d); if (a < 0 || a > (t ? t.d : 4.6) + 0.3) continue; const L = v.addScaledVector(d, -a).length(); if (L < m) { m = L; foco = q } } if (foco) return { en: foco, ...(t && { t }) }
     if (u && (!t || f.d < t.d + 0.05)) return { en: u, i: u.i ?? u.riel.i, k: u.k ?? u.riel.k, y: u.y ?? u.riel.y }; if (!t) return null; const l = Math.abs(t.n.y) < 0.5 ? 0.3 : 0, x = t.p.x + t.n.x * l, z = t.p.z + t.n.z * l, i = Math.floor(x / TRAMO), k = Math.floor(z / TRAMO); return { t, i, k, y: t.p.y, en: M.en(i, k, t.p.y - 0.1, 0.7) }
   }
-  get entorno() { return { elev: this.elev, jug: this.jug, carro: this.carro, nivel: this.pisoAca(), alza: this.alza, meta: this.trazo && this.base !== undefined ? this.base + this.alza : undefined } }
+  get entorno() { return { elev: this.elev, jug: this.jug, carro: this.carro, nivel: this.pisoAca(), alza: this.alza, meta: this.trazo && this.desde ? (x, z) => this.metaVia(x, z) : undefined } }
+  /** Altura a la que va la vía que se traza: la de su primer riel, más lo que se subió con R, siguiendo las rampas del piso */
+  metaVia(x, z) { return this.desde.y + this.alza + this.terreno.corre(x, z, this.desde) }
   /** R y Q con un riel en la mano: cuánto más arriba o más abajo va la vía. Trazando, sube o baja de a poco hasta ahí. */
   alzar(d) { const n = Math.round((this.alza + d * 0.2) * 10) / 10; if (Math.abs(n) > 6 || (n < 0 && !this.trazo)) return this.son.no(); this.alza = n; this.son.boton() }
   /** Dónde se apunta mientras se traza una vía: sobre su altura, no sobre el piso que tenga abajo */
@@ -571,17 +568,17 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     if (t === 'foco') { const q = this.lugarFoco(a), p = this.precioParte(t); if (q.no) { if (nuevo || this.e.dinero + 1e-6 < p) mal(q.no); return } this.e.dinero -= p; this.trazo = M.ponerFoco(q.p, q.n, p, q.de); this.cobrada(t, p); this.falta = FOCOS[M.nivel.luzmina].cada; this.son.prende(); this.sucio = true; return }
     if (t === 'vagoneta') { if (!nuevo) return; const riel = a.en?.tipo === 'riel' ? a.en : null, no = M.trabaVagon(riel), p = this.precioParte(t); if (no) return mal(no); if (this.e.dinero + 1e-6 < p) return mal(`Te faltan $ ${Math.ceil(p - this.e.dinero)}`); this.e.dinero -= p; M.ponerVagon(riel, p); this.son.tope(M.vagones.at(-1).p, 0.6); this.sucio = true; return }
     if (a.i === undefined) return; if (t === 'taladro') { if (!nuevo) return; const o = this.intentarMina(t, M.lugar(t, a.i, a.k, a.y, null, this.entorno), r); if (typeof o === 'string') mal(o); return }
-    if (nuevo) { if (a.en) { this.trazo = a.en.tipo === t ? a.en : null; this.alza = 0; this.base = a.en.y; return } const o = this.intentarMina(t, M.lugar(t, a.i, a.k, a.y, null, this.entorno), r); if (typeof o === 'string') return mal(o); this.trazo = o; this.base = o.y; this.alza = 0; this.solo = true; if (t === 'riel') M.enlazarSolo(o); return }
+    if (nuevo) { if (a.en) { this.trazo = a.en.tipo === t ? a.en : null; this.alza = 0; this.desde = a.en; return } const o = this.intentarMina(t, M.lugar(t, a.i, a.k, a.y, null, this.entorno), r); if (typeof o === 'string') return mal(o); this.trazo = this.desde = o; this.alza = 0; this.solo = true; if (t === 'riel') M.enlazarSolo(o); return }
     if (t === 'riel' && !(a = this.enRampa(a))) return
     for (let n = 0; this.trazo && n < 10 && (this.trazo.i !== a.i || this.trazo.k !== a.k); n++) {
       const z = this.trazo, di = a.i - z.i, dk = a.k - z.k, d = Math.abs(di) > Math.abs(dk) ? (di > 0 ? 1 : 3) : dk > 0 ? 2 : 0; if (Math.abs(di) + Math.abs(dk) > 8) return; let sig = M.vecino(z, d, 0.55)
       if (t === 'cintamina') { if (sig?.tipo === t && sig.r === (d + 2) % 4 && sig.va === z) { this.trazo = sig; continue } M.girar(z, d) } if (sig && sig.tipo !== t) { this.trazo = null; return }
-      if (!sig) { sig = this.intentarMina(t, M.lugar(t, z.i + (d === 1) - (d === 3), z.k + (d === 2) - (d === 0), z.y, z, this.entorno), d); if (typeof sig === 'string') return mal(sig) } if (t === 'riel' && !M.enlazar(z, sig)) return mal('Hay mucho desnivel entre esos rieles'); if (t === 'riel' && Math.abs(sig.y - z.y) > 0.01) { this.recta = [sig.i - z.i, sig.k - z.k]; this.salteo = true } this.trazo = sig
+      if (!sig) { sig = this.intentarMina(t, M.lugar(t, z.i + (d === 1) - (d === 3), z.k + (d === 2) - (d === 0), z.y, z, this.entorno), d); if (typeof sig === 'string') return mal(sig) } if (t === 'riel' && !M.enlazar(z, sig)) return mal('Hay mucho desnivel entre esos rieles'); if (t === 'riel' && Math.abs(sig.y - z.y) > 0.17) { this.recta = [sig.i - z.i, sig.k - z.k]; this.salteo = true } this.trazo = sig
     }
   }
   /** Al subir o bajar, la vía cambia de altura y la mirada pasa a dar en otra celda sin haberse movido: hasta alcanzarla, sigue derecho y no toma esa celda. Devuelve hasta dónde trazar, o null. */
   enRampa(a) {
-    if (!this.recta) return a; const z = this.trazo, [x, k] = this.recta, di = a.i - z.i, dk = a.k - z.k, f = di * x + dk * k, c = a.i + ',' + a.k; if (Math.abs(this.base + this.alza - z.y) < 0.01 && f >= 0 && !(di * k - dk * x)) { this.recta = null; return a }
+    if (!this.recta) return a; const z = this.trazo, [x, k] = this.recta, di = a.i - z.i, dk = a.k - z.k, f = di * x + dk * k, c = a.i + ',' + a.k; if (Math.abs(this.metaVia(z.x, z.z) - z.y) < 0.01 && f >= 0 && !(di * k - dk * x)) { this.recta = null; return a }
     if (this.salteo === true) this.salteo = c; if (f <= 0 || c === this.salteo) return null; this.salteo = null; return { ...a, i: z.i + x * f, k: z.k + k * f }
   }
   /** Dónde quedaría un foco y de dónde sale su cable */
@@ -621,7 +618,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     const lugar = this.inv.barra.indexOf(k); if (lugar >= 0) this.elegir(lugar); if (k === 'pico' && this.e.pico === 1) this.ui.aviso(`Abajo todo es piedra: se saca con el pico (${lugar + 1}). Con ${nombreTecla(this.op, 'Tab')} abrís el inventario y elegís en qué número va cada herramienta.`)
     if (k === 'antorchas' && this.e.antorchas === 1) this.ui.aviso(`Con ${nombreTecla(this.op, 'KeyG')} clavás la antorcha de pared donde mires`)
     if (nivelDe(this.e, k) === 1 && ['rieles', 'cintamina', 'taladro', 'luzmina'].includes(k)) this.ui.aviso(`Adentro de la mina, con ${nombreTecla(this.op, 'KeyB')} lo armás donde mires`); if (k === 'vagonetas' && this.e.vagonetas === 1) this.ui.aviso('Poné la vagoneta sobre una vía que termine al lado de un elevador de carga: descarga sola')
-    if (k === 'pison' && this.e.pison === 1) this.ui.aviso('Pisón: clic rellena, clic derecho alisa'); if (k === 'rastra' && this.e.rastra === 1) this.ui.aviso('Rastra: mantené el clic y caminá. Clic derecho cambia entre piso y rampa.'); this.guardar(); return true
+    if (k === 'pison' && this.e.pison === 1) this.ui.aviso('Pisón: clic tapa los pozos hasta el nivel del piso. Clic derecho, para paredes o alisar.'); this.guardar(); return true
   }
   /** Pone un nodo en el nivel n (como se ve en la red) */
   nivel(k, n) {
@@ -714,7 +711,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     if (this.e.pico) s.pico1 = true; const N = (k) => nombreTecla(this.op, k), oro = this.e.dinero, L = [['antorcha', `Acercate a la antorcha de la pared y tomala con ${N('KeyF')}`], ['bajar', `Subite al elevador y bajá con ${N('KeyE')}`], ['tierra', 'Cavá con la pala: cada cinco paladas sale un montón de tierra'], ['juntar', `Juntá la tierra con ${N('KeyE')}`], ['venta', 'Subila en el elevador y ponela en la ventanilla de venta'], ['pico1', oro >= 5 ? 'Ya podés comprar el pico en el banco del galpón' : 'Juntá $ 5 vendiendo tierra para comprar un pico'], ['picar', 'Buscá una veta negra y partila con el pico'], ['armar', (this.e.montacargas || this.e.almacen || this.e.cinta) && enGalpon(this.jug.pose.p) ? `Con ${N('KeyB')} armás almacenes y cintas que llevan el mineral a la ventanilla de venta` : '']]
     let i = L.length - 1; while (i >= 0 && !s[L[i][0]]) i--; this.ui.consejo(this.op.consejos && !this.enBanco ? L[i + 1]?.[1] || '' : '')
   }
-  alturaVia(z) { const f = Math.round((this.base + this.alza - z.y) * 10) / 10, a = z.alto ? `a ${m1(z.alto)} m del piso` : 'sobre el piso'; return `Vía ${a}${f ? `, ${f > 0 ? 'sube' : 'baja'} ${m1(Math.abs(f))} m más` : ''}` }
+  alturaVia(z) { const f = Math.round((this.metaVia(z.x, z.z) - z.y) * 10) / 10, a = z.alto ? `a ${m1(z.alto)} m del piso` : 'sobre el piso'; return `Vía ${a}${f ? `, ${f > 0 ? 'sube' : 'baja'} ${m1(Math.abs(f))} m más` : ''}` }
   /** Lo que hace cada tecla con la pieza elegida: solo las que sirven */
   ayudaArmar() {
     if (!this.armando) return null; const t = this.parte, v = VARIOS[t], L = []; if (this.mueve) { if (GIRA.includes(t)) L.push(['KeyR', 'Girar']); return [['KeyE', 'Dejar acá'], ...L, ['Clic der.', 'Cancelar']] }
@@ -746,7 +743,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     else if (m?.tipo === 'carro' && !this.enMano) L.push(['E', this.mochila.length && !c.lleno ? 'Acomodar en el carro' : 'Tirar del carro'], [`${c.carga.size} / ${c.cupo}`, c.lleno ? 'Carro lleno' : 'Minerales'])
     else if (m?.tipo === 'antorcha') L.push(['F', 'Tomar la antorcha']); else if (m?.tipo === 'pared') L.push(['G', 'Sacar la antorcha de pared'])
     if (m?.tipo === 'banco') L.push(['E', 'Mejoras']); if (m?.tipo === 'oficina') L.push(['E', 'Sentarse al escritorio'])
-    const cl = this.claseModo; if (!m && !this.enMano && !c?.tirando && cl && this.jug.pies.y < -0.5 && (this.verModo > 0 || !this.sugerido['modo' + cl])) L.push(['Clic', { cavar: 'Cavar ', nivelar: 'Nivelar: ', rellenar: this.modo[0] === 'alisar' ? '' : 'Rellenar ' }[cl] + (this.modo[0] === 'alisar' ? 'Alisar' : this.modo[0])], ['Clic der.', 'Cambiar de modo'])
+    const cl = this.claseModo; if (!m && !this.enMano && !c?.tirando && cl === 'rellenar' && this.jug.pies.y < -0.5 && (this.verModo > 0 || !this.sugerido.modorellenar)) L.push(['Clic', this.modo[0] === 'alisar' ? 'Alisar' : 'Rellenar ' + this.modo[0]], ['Clic der.', 'Cambiar de modo'])
     this.ui.indicar(L)
   }
   cuadro(t) {
@@ -764,7 +761,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   // ---------- Guardado ----------
   async guardar() {
     if (this.borrando || !this.jug) return false; const v = (q) => [q.x, q.y, q.z], w = (q) => [q.x, q.y, q.z, q.w], b = this.viaja && this.bajada(this.viaja), p = b ? { x: b.x, y: b.y - ALTO / 2, z: b.z } : this.jug.pies, L = [...this.terreno.tocados]; this.terreno.tocados.clear()
-    const lim_ = this.convertir, e = { version: 4, elev: this.elev.datos(), pared: this.pared.lista.map((q) => ({ p: v(q.p), n: q.n })), e: { ...this.e }, cu: this.cu, inv: this.inv.datos(), sugerido: this.sugerido, modos: this.modos, obra: this.obra.datos(), tendido: this.tendido.datos(), mochila: [...this.mochila], jug: { p: [p.x, p.y + 0.02, p.z], giro: this.jug.giro, cabeceo: this.jug.cabeceo, agachado: this.jug.agachado }, ant: { enMano: this.ant.enMano, p: v(this.ant.pos), n: this.antN }, carro: this.carro && { nivel: this.carro.nivel, p: v(this.carro.pose.p), q: w(this.carro.pose.q) }, piezas: this.carbon.lista.map((p) => (p.carro ? { kg: p.kg, t: p.tipo, l: 1, p: v(p.local), q: w(p.localQ) } : { kg: p.kg, t: p.tipo, p: v(p.pose.p), q: w(p.pose.q) })) }
+    const lim_ = this.convertir, e = { version: 5, mundo: MUNDO.v, elev: this.elev.datos(), pared: this.pared.lista.map((q) => ({ p: v(q.p), n: q.n })), e: { ...this.e }, cu: this.cu, inv: this.inv.datos(), sugerido: this.sugerido, modos: this.modos, obra: this.obra.datos(), tendido: this.tendido.datos(), mochila: [...this.mochila], jug: { p: [p.x, p.y + 0.02, p.z], giro: this.jug.giro, cabeceo: this.jug.cabeceo, agachado: this.jug.agachado }, ant: { enMano: this.ant.enMano, p: v(this.ant.pos), n: this.antN }, carro: this.carro && { nivel: this.carro.nivel, p: v(this.carro.pose.p), q: w(this.carro.pose.q) }, piezas: this.carbon.lista.map((p) => (p.carro ? { kg: p.kg, t: p.tipo, l: 1, p: v(p.local), q: w(p.localQ) } : { kg: p.kg, t: p.tipo, p: v(p.pose.p), q: w(p.pose.q) })) }
     try { const ok = await this.guardado.guardar(e, L.map((c) => [c, this.terreno.leerTrozo(c)]), lim_); if (ok && lim_) this.convertir = false; return ok } catch (x) { for (const c of L) this.terreno.tocados.add(c); console.warn('No se pudo guardar', x); return false }
   }
   async nueva() { this.borrando = true; await this.guardado.borrar(); try { sessionStorage.setItem('nueva', '1') } catch { /* sigue igual */ } location.reload() }

@@ -8,7 +8,6 @@ const POSES = {
   pico: { agarre: 0.14, otra: 0.42, quieto: pose([0.36, -0.5, -0.62], [-0.32, 0.18, -0.12]), arriba: pose([0.4, -0.3, -0.42], [0.75, 0.1, -0.22]), golpe: pose([0.2, -0.3, -0.72], [-1.32, 0.06, 0.1]) },
   pala: { agarre: 0.24, otra: 0.55, quieto: pose([0.5, -0.5, -0.42], [-0.92, 0.3, 0.06]), arriba: pose([0.42, -0.42, -0.12], [-1.2, 0.2, 0]), golpe: pose([0.2, -0.32, -0.78], [-1.5, 0.12, 0]), saca: pose([0.3, -0.36, -0.5], [-0.75, 0.3, 0.3]) },
   pison: { agarre: 0.2, otra: 0.5, quieto: pose([0.36, -0.58, -0.6], [-0.5, 0.15, -0.1]), arriba: pose([0.34, -0.42, -0.25], [-1.1, 0.1, 0]), golpe: pose([0.16, -0.32, -0.74], [-1.52, 0.05, 0]) },
-  rastra: { agarre: 0.22, otra: 0.6, quieto: pose([0.4, -0.5, -0.45], [-0.75, 0.22, 0.02]), arriba: pose([0.24, -0.34, -0.62], [-1.3, 0.12, 0]), golpe: pose([0.2, -0.44, -0.6], [-1.72, 0.1, 0]), saca: pose([0.26, -0.48, -0.2], [-1.62, 0.14, 0]) }
 }
 /** Una mano que agarra un mango y su antebrazo, que siempre viene desde el codo por más que gire la herramienta */
 export class Brazo {

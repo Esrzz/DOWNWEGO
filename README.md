@@ -21,7 +21,7 @@ Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los 
 | --- | --- |
 | W A S D, Shift, Espacio | Caminar, correr, saltar |
 | Clic (mantener) | Golpear con la herramienta. Con carbón en la mano, tirarlo |
-| Clic derecho | Cambiar el modo de la pala, el pico, el pisón y la rastra: a nivel, rampa que baja, rampa que sube o libre. El pisón también alisa. En una cinta, elegir qué minerales salen por el costado; en una vagoneta o un elevador de carga, cuándo sale |
+| Clic derecho | Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, elegir qué minerales salen por el costado; en una vagoneta o un elevador de carga, cuándo sale |
 | 1 a 6 o rueda | Lo que haya en ese lugar de la barra |
 | Tab | Inventario: qué herramienta va en cada número, cuáles se guardan y qué hay en la mochila |
 | E | Agarrar mineral, tirar del carro, cargar, vender, comprar. Mandar una vagoneta o un elevador de carga, mover un desvío, agarrar un taladro y dejarlo |
@@ -40,13 +40,13 @@ Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los 
 
 Las teclas de letras, Shift y Espacio se cambian en Controles.
 
-La pala y el pico cavan a nivel: el piso queda liso y a la altura de los pies, y de paso se tapan los pozos chicos. Para bajar están la rampa y el modo libre. El pisón llena pozos de un golpe hasta la altura de los pies, también con rampa; para levantar paredes, el modo libre.
+Con la pala y el pico se cava derecho: el piso queda siempre liso y no se puede romper. Al alejarse del elevador baja 40 cm en una rampa corta cada 20 metros. Para arriba se cava hasta unos 3 metros. Lo único que deja pozos son las vetas que están en el suelo: el pisón los tapa, o se les pasa un riel por arriba.
 
 En la pausa se puede volver al galpón o traer el carro. En los dos casos el mineral queda donde estaba.
 
 Antes de entrar se puede personalizar al minero: contextura, cara, pelo, ropa y accesorios. La partida se guarda sola en el navegador; el aspecto y las opciones se conservan aunque se empiece de cero.
 
-La mina mide 64 × 64 m y baja 76 m. La tierra es solo lo de arriba, cerca del elevador: ahí sirve la pala. Todo lo demás es piedra y se saca con pico o taladro. Tiene ocho zonas, cada una con sus colores y sus minerales: a los costados roca roja, arenisca y roca con musgo; más abajo pizarra, cristal azul y roca de fuego. La rastra empareja el piso y arma rampas para que ruede el carro.
+La mina mide 64 × 64 m y tiene diez pisos, hasta 72 m de hondo. A cada uno se llega comprándolo para el elevador, y es una zona distinta: tierra, piedra, roca con musgo, pizarra, roca roja, arenisca, salina, geoda, cristal azul y roca de fuego. Cada piso tiene sus minerales, con más o menos posibilidades de encontrar cada uno (`POZOS` en `src/datos.js`). La tierra es solo lo que rodea al elevador en el primero: ahí sirve la pala. Lo demás es piedra y se saca con pico o taladro. Las partidas empezadas antes de estos pisos siguen con su mina.
 
 Se empieza con una pala y una antorcha. Cada cinco paladas sale un montón de tierra, que se vende a $ 1; con $ 5 se compra el pico. A la mina se baja en un elevador rústico, que se mejora en motor, tamaño y pisos.
 

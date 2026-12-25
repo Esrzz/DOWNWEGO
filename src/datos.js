@@ -78,24 +78,15 @@ export const MOCHILAS = [
 ]
 export const PISONES = [
   { nombre: 'Sin pisón' },
-  { nombre: 'Pisón de relleno', radio: 0.42, tiempo: 0.6, precio: 70, metal: '#6b6560', nota: 'Tapa pozos de un golpe hasta la altura de tus pies, hace rampas y levanta paredes' },
+  { nombre: 'Pisón de relleno', radio: 0.42, tiempo: 0.6, precio: 70, metal: '#6b6560', nota: 'Tapa de un golpe los pozos que dejan las vetas del piso, y levanta paredes' },
   { nombre: 'Pisón pesado', radio: 0.62, tiempo: 0.48, precio: 220, metal: '#a3adb8', nota: 'Rellena zonas más grandes en cada golpe' }
-]
-// Empareja el piso para que ruede el carro. radio: medio ancho de cada pasada (m).
-export const RASTRAS = [
-  { nombre: 'Sin rastra' },
-  { nombre: 'Rastra de nivelar', radio: 0.75, tiempo: 0.62, precio: 45, metal: '#6b6560', nota: 'Deja el piso parejo y hace rampas para el carro' },
-  { nombre: 'Rastra ancha', radio: 1.15, tiempo: 0.52, precio: 200, metal: '#a3adb8', nota: 'Un camino completo en una sola pasada' }
 ]
 /** Lo que se puede llevar en la mano, en el orden de los números de la barra */
 export const HERRAMIENTAS = {
   pala: { L: PALAS, dice: 'Cava la tierra de arriba. No puede con la piedra ni con las vetas.' },
   pico: { L: PICOS, dice: 'Saca piedra, tierra y vetas.' },
-  pison: { L: PISONES, dice: 'Rellena, y con clic derecho alisa.' },
-  rastra: { L: RASTRAS, dice: 'Deja el piso parejo y arma rampas.' }
+  pison: { L: PISONES, dice: 'Tapa pozos hasta el nivel del piso, y con clic derecho levanta paredes o alisa.' }
 }
-/** Subida o bajada de las rampas: metros de alto por metro de largo */
-export const PENDIENTE = 0.3
 // Son los niveles de un solo nodo: cada uno reemplaza al anterior. Medidas de la caja por dentro (m). base: altura del piso de la caja. roce: con el suelo. cupo: minerales que entran, sin mejoras.
 export const CARROS = [
   { modelo: 'trineo', nombre: 'Trineo de tablas', ancho: 0.6, alto: 0.26, largo: 0.82, base: 0.12, masa: 22, roce: 0.32, freno: 0.42, precio: 20, cupo: 15, nota: 'Sin ruedas, se arrastra. Entran 15 minerales' },
@@ -128,8 +119,27 @@ export const MOTORES = [
   { nombre: 'Motor diésel', v: 4, precio: 220, nota: 'Sube y baja a 4 metros por segundo' },
   { nombre: 'Motor eléctrico', v: 5.6, precio: 500, nota: 'Sube y baja a 5,6 metros por segundo' }
 ]
-/** Pisos de la mina a los que llega. El primero viene hecho. */
+/** Pisos del elevador. Cada uno es una zona de la mina. y: su altura al lado del elevador. zona: ver zonas.js. cuantas: vetas que hay; vetas: de cada 100, cuántas son de cada mineral. El primero viene hecho.
+    Con otras alturas o vetas cambia la mina: hay que tratar las partidas guardadas como se hizo con PISOS_4. */
 export const POZOS = [
+  { nombre: 'Piso 1: Tierra', y: -4.4, zona: 'tierra', cuantas: 270, vetas: { 1: 88, 3: 12 } },
+  { nombre: 'Piso 2: Piedra', y: -12, zona: 'piedra', precio: 90, nota: 'A 12 m. Carbón, cobre y algo de estaño', cuantas: 370, vetas: { 1: 55, 3: 35, 22: 10 } },
+  { nombre: 'Piso 3: Roca con musgo', y: -19.5, zona: 'raices', precio: 200, nota: 'A 19 m. Aparecen el hierro y, muy cada tanto, el jade', cuantas: 450, vetas: { 1: 35, 3: 30, 22: 20, 4: 12, 8: 3 } },
+  { nombre: 'Piso 4: Pizarra', y: -27, zona: 'pizarra', precio: 420, nota: 'A 27 m. Mucho hierro, jade y la primera plata', cuantas: 500, vetas: { 1: 28, 4: 35, 22: 17, 3: 12, 8: 5, 23: 3 } },
+  { nombre: 'Piso 5: Roca roja', y: -34.5, zona: 'arcilla', precio: 800, nota: 'A 34 m. Hierro y las primeras vetas de oro', cuantas: 580, vetas: { 4: 38, 1: 22, 5: 15, 3: 12, 23: 8, 8: 4, 9: 1 } },
+  { nombre: 'Piso 6: Arenisca', y: -42, zona: 'arenisca', precio: 1500, nota: 'A 42 m. Oro, plata y las primeras amatistas', cuantas: 650, vetas: { 4: 28, 5: 24, 23: 18, 1: 18, 6: 6, 8: 4, 9: 2 } },
+  { nombre: 'Piso 7: Salina', y: -49.5, zona: 'sal', precio: 2600, nota: 'A 49 m. Mucha plata, titanio y alguna esmeralda', cuantas: 630, vetas: { 23: 28, 4: 20, 5: 18, 1: 14, 24: 8, 6: 7, 26: 5 } },
+  { nombre: 'Piso 8: Geoda', y: -57, zona: 'geoda', precio: 4200, nota: 'A 57 m. Amatista por todos lados, y los primeros zafiros', cuantas: 670, vetas: { 6: 22, 23: 20, 24: 18, 5: 14, 1: 12, 25: 7, 26: 5, 9: 2 } },
+  { nombre: 'Piso 9: Cristal azul', y: -64.5, zona: 'cristal', precio: 6300, nota: 'A 64 m. Zafiro, titanio y los primeros diamantes', cuantas: 705, vetas: { 24: 26, 25: 16, 23: 16, 6: 12, 1: 10, 9: 8, 10: 7, 26: 5 } },
+  { nombre: 'Piso 10: Roca de fuego', y: -72, zona: 'brasa', precio: 9000, nota: 'El fondo de la mina: rubí, diamante y ópalo de fuego', cuantas: 790, vetas: { 24: 30, 9: 18, 27: 14, 10: 12, 5: 10, 1: 10, 25: 6 } }
+]
+for (const p of POZOS) if (p.nota) p.nota += '. Posibilidades por veta: ' + Object.entries(p.vetas).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${MINERALES[t].nombre} ${n} %`).join(', ')
+/** Cómo son las vetas: [grosor (m), largo en manchones] */
+export const FORMA_VETA = { 1: [0.5, 5], 3: [0.36, 4], 4: [0.4, 4], 5: [0.25, 4], 6: [0.24, 2], 8: [0.23, 2], 9: [0.22, 2], 10: [0.21, 2], 22: [0.4, 4], 23: [0.29, 4], 24: [0.3, 3], 25: [0.23, 2], 26: [0.22, 2], 27: [0.23, 2] }
+/** El piso baja de a poco al alejarse del elevador: cada tantos metros, una rampa corta. techo: hasta dónde se puede cavar para arriba (m sobre el piso) */
+export const SUELO = { cada: 20, largo: 3, baja: 0.4, techo: 3.1 }
+/** Los pisos de las partidas de hasta la versión 4, que siguen con su mina y sus vetas (MINERALES.arriba y NUEVAS) */
+const PISOS_4 = [
   { nombre: 'Un piso, a 3 m', y: -3.4 },
   { nombre: 'Dos pisos, hasta 10 m', y: -10, precio: 90, nota: 'Abre una galería a 10 m, donde ya hay cobre' },
   { nombre: 'Tres pisos, hasta 18 m', y: -18, precio: 220, nota: 'Abre una galería a 18 m, con cobre y hierro' },
@@ -141,6 +151,10 @@ export const POZOS = [
   { nombre: 'Nueve pisos, hasta 66 m', y: -66, precio: 6800, nota: 'Abre una galería a 66 m, entre titanio y ópalo' },
   { nombre: 'Diez pisos, hasta 74 m', y: -74, precio: 9800, nota: 'El fondo de la mina' }
 ]
+/** v: con qué mina se juega. 4: la de las partidas viejas; 5: la de ahora */
+export const MUNDO = { v: 5 }
+/** Hay que llamarlo antes de armar el terreno */
+export function mundoViejo() { MUNDO.v = 4; POZOS.splice(0, POZOS.length, ...PISOS_4) }
 export const ELEV_X = 0.84
 /** El rectángulo que ocupa la plataforma */
 export const pozoDe = (n) => { const p = PLATAFORMAS[n]; return { x0: ELEV_X, x1: ELEV_X + p.w, z0: -p.l / 2, z1: p.l / 2 } }
@@ -285,8 +299,7 @@ export const RED = {
   punta: { rama: 'personal', de: 'pico', x: -5.5, y: 3.35, nombre: 'Punta afilada', paso: 0.12, precios: [15, 35, 75, 150, 280], nota: 'El pico pega más fuerte', ver: (n) => `+${pc(n * 0.12)} de fuerza` },
   hoja: { rama: 'personal', de: 'pala', x: -3.55, y: 2.85, nombre: 'Golpe ancho', paso: 0.05, precios: [8, 20, 45, 95, 190], nota: 'Cada golpe de pico o de pala saca más', ver: (n) => `+${pc(n * 0.05)} de tamaño` },
   brazo: { rama: 'personal', de: 'hoja', x: -2.75, y: 3.95, nombre: 'Brazo firme', paso: 0.06, precios: [8, 18, 40, 85, 170], nota: 'Golpes de pico y de pala más seguidos', ver: (n) => `+${pc(n * 0.06)} de velocidad` },
-  rastra: { rama: 'personal', de: 'hoja', x: -4.15, y: 4.05, nombre: 'Rastra', L: RASTRAS, piso: 0 },
-  pison: { rama: 'personal', de: 'rastra', x: -4.15, y: 5.3, nombre: 'Pisón', L: PISONES, piso: 0 },
+  pison: { rama: 'personal', de: 'hoja', x: -4.15, y: 4.05, nombre: 'Pisón', L: PISONES, piso: 0 },
   bolsillos: { rama: 'personal', de: 'pala', x: -4.55, y: 0.75, nombre: 'Bolsillos', paso: 4, precios: [3, 10, 25, 60, 130], nota: 'Kilos extra, incluso sin mochila', ver: (n) => `+${n * 4} kg` },
   mochila: { rama: 'personal', de: 'bolsillos', x: -5.85, y: 0.95, nombre: 'Mochila', L: MOCHILAS, piso: 0 },
   manos: { rama: 'personal', de: 'mochila', x: -7.15, y: 1.2, nombre: 'Manos grandes', paso: 1, precios: [20, 50, 110, 210, 370], nota: 'Agarrás, tirás y guardás más minerales de una vez', ver: (n) => `${n + 1} por vez` },

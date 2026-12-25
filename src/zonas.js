@@ -1,5 +1,6 @@
 // Zonas de la mina: cómo se ve la tierra en cada lugar. Cambian con la profundidad y, cerca de la superficie, hacia los costados.
 import { ruido, lim, mix } from './ruido.js'
+import { POZOS, MUNDO } from './datos.js'
 // capas: colores de los estratos. raro: [desde qué azar de la cara, r, g, b, rugosidad, metal, brillo propio]
 export const ZONAS = {
   tierra: { nombre: 'Tierra', polvo: '#6b452a', suelo: 'tierra', capas: [[0.135, 0.088, 0.056], [0.108, 0.069, 0.047], [0.16, 0.112, 0.076], [0.088, 0.062, 0.049], [0.125, 0.077, 0.047], [0.082, 0.064, 0.056]] },
@@ -9,13 +10,18 @@ export const ZONAS = {
   arenisca: { nombre: 'Arenisca', polvo: '#a08455', suelo: 'piedra', capas: [[0.3, 0.215, 0.115], [0.25, 0.17, 0.085], [0.37, 0.28, 0.165], [0.21, 0.145, 0.082], [0.33, 0.225, 0.11], [0.27, 0.205, 0.13]] },
   raices: { nombre: 'Roca con musgo', polvo: '#4a4a26', suelo: 'piedra', capas: [[0.085, 0.082, 0.04], [0.062, 0.066, 0.034], [0.105, 0.095, 0.05], [0.055, 0.052, 0.032], [0.075, 0.085, 0.038], [0.068, 0.056, 0.036]], raro: [0.86, 0.07, 0.17, 0.035, 0.95, 0, 0] },
   cristal: { nombre: 'Cristal azul', polvo: '#3f5266', suelo: 'piedra', capas: [[0.042, 0.07, 0.098], [0.034, 0.055, 0.082], [0.056, 0.088, 0.115], [0.03, 0.046, 0.075], [0.048, 0.066, 0.1], [0.04, 0.074, 0.09]], raro: [0.93, 0.16, 0.42, 0.56, 0.1, 0.1, 0.05] },
+  sal: { nombre: 'Salina', polvo: '#a7a196', suelo: 'piedra', capas: [[0.36, 0.34, 0.31], [0.29, 0.275, 0.26], [0.44, 0.42, 0.385], [0.24, 0.225, 0.22], [0.38, 0.335, 0.3], [0.32, 0.315, 0.31]], raro: [0.93, 0.62, 0.6, 0.57, 0.22, 0, 0.02] },
+  geoda: { nombre: 'Geoda', polvo: '#4c3a5c', suelo: 'piedra', capas: [[0.082, 0.052, 0.104], [0.062, 0.042, 0.084], [0.108, 0.066, 0.13], [0.05, 0.036, 0.072], [0.092, 0.05, 0.098], [0.07, 0.054, 0.1]], raro: [0.92, 0.36, 0.15, 0.55, 0.12, 0.1, 0.05] },
   brasa: { nombre: 'Roca de fuego', polvo: '#5a2a1e', suelo: 'piedra', capas: [[0.06, 0.034, 0.032], [0.044, 0.026, 0.028], [0.082, 0.04, 0.034], [0.036, 0.024, 0.028], [0.068, 0.032, 0.028], [0.05, 0.034, 0.036]], raro: [0.945, 0.95, 0.26, 0.05, 0.6, 0, 0.55] }
 }
 /** La tierra es solo lo del principio: hasta unos 5 m de hondo y a unos 9 m del elevador. Lo demás es piedra, que la pala no saca. */
 const HONDO = 5.6, LEJOS = 9, X0 = 1.6, Z0 = -4.5
 /** Qué zona es un punto. s: azar chico (m) para que el cambio no sea una línea */
 export function zonaEn(x, y, z, s = 0) {
-  const w = ruido(x * 0.13, y * 0.13, z * 0.13) * 2.2 + s, h = -y + w; if (h > 57.5) return 'brasa'; if (h > 39) return 'cristal'
+  const n = ruido(x * 0.13, y * 0.13, z * 0.13), w = n * 2.2 + s, h = -y + w
+  if (MUNDO.v > 4) { let i = 0; const Y = y - n * 0.5 - s; while (i < POZOS.length - 1 && Y < POZOS[i].y - 1.7) i++; const q = POZOS[i].zona; return q === 'tierra' && Math.hypot(x - X0, z - Z0) > LEJOS + w ? 'piedra' : q }
+  // La mina de las partidas viejas: zonas a los costados y en lo hondo
+  if (h > 57.5) return 'brasa'; if (h > 39) return 'cristal'
   if (x < -20.8 + w) return 'arcilla'; if (x > 20.8 + w) return 'arenisca'; if (z < -31.4 + w) return 'raices'; if (h > 16.5) return 'pizarra'; return h > HONDO || Math.hypot(x - X0, z - Z0) > LEJOS + w ? 'piedra' : 'tierra'
 }
 export const esPiedra = (x, y, z) => zonaEn(x, y, z) !== 'tierra'

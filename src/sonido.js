@@ -80,7 +80,6 @@ export class Sonido {
   roca() { this.metal(az(1080, 1200), 0.09, 0.38); this.ruido(5200, 0.035, 0.3); this.tono(210, 0.06, 0.25, { hasta: 120 }) }
   madera() { this.tabla(az(170, 215), 0.5) }
   pison() { const k = az(0.93, 1.07); this.tono(82 * k, 0.22, 0.85, { hasta: 36 }); this.ruido(440 * k, 0.13, 0.5, { hasta: 100 }); this.granos(0.3, 0.12, { en: 0.05, f: 1500 }) }
-  rastra() { const k = az(0.92, 1.1); this.ruido(900 * k, 0.36, 0.34, { hasta: 300, ataque: 0.07 }); this.tono(88 * k, 0.12, 0.32, { hasta: 52 }); this.granos(0.5, 0.42, { f: 2200, vel: 1.1 }) }
   /** La herramienta roza y no saca nada */
   rasca() { this.ruido(1300, 0.13, 0.13, { tipo: 'bandpass', hasta: 620, ataque: 0.03 }); this.granos(0.16, 0.14) }
   empunar(tipo) { this.ruido(700, 0.09, 0.09, { tipo: 'bandpass', ataque: 0.03 }); tipo === 'pala' || tipo === 'pico' ? this.metal(tipo === 'pico' ? 900 : 1250, 0.014, 0.14, 0.06) : this.tabla(170, 0.1, 0.06) }
