@@ -1,0 +1,25 @@
+// Zonas de la mina: cómo se ve la tierra en cada lugar. Cambian con la profundidad y, cerca de la superficie, hacia los costados.
+import { ruido, lim, mix } from './ruido.js'
+// capas: colores de los estratos. raro: [desde qué azar de la cara, r, g, b, rugosidad, metal, brillo propio]
+export const ZONAS = {
+  tierra: { nombre: 'Tierra', polvo: '#6b452a', suelo: 'tierra', capas: [[0.135, 0.088, 0.056], [0.108, 0.069, 0.047], [0.16, 0.112, 0.076], [0.088, 0.062, 0.049], [0.125, 0.077, 0.047], [0.082, 0.064, 0.056]] },
+  pizarra: { nombre: 'Pizarra', polvo: '#3d373b', suelo: 'piedra', capas: [[0.078, 0.07, 0.074], [0.06, 0.056, 0.064], [0.092, 0.078, 0.078], [0.052, 0.052, 0.062], [0.082, 0.066, 0.068], [0.064, 0.063, 0.072]] },
+  arcilla: { nombre: 'Arcilla roja', polvo: '#8a4128', suelo: 'tierra', capas: [[0.25, 0.082, 0.042], [0.19, 0.06, 0.036], [0.3, 0.115, 0.06], [0.155, 0.055, 0.04], [0.23, 0.07, 0.035], [0.27, 0.13, 0.08]] },
+  arenisca: { nombre: 'Arenisca', polvo: '#a08455', suelo: 'tierra', capas: [[0.3, 0.215, 0.115], [0.25, 0.17, 0.085], [0.37, 0.28, 0.165], [0.21, 0.145, 0.082], [0.33, 0.225, 0.11], [0.27, 0.205, 0.13]] },
+  raices: { nombre: 'Raíces', polvo: '#4a4a26', suelo: 'tierra', capas: [[0.085, 0.082, 0.04], [0.062, 0.066, 0.034], [0.105, 0.095, 0.05], [0.055, 0.052, 0.032], [0.075, 0.085, 0.038], [0.068, 0.056, 0.036]], raro: [0.86, 0.07, 0.17, 0.035, 0.95, 0, 0] },
+  cristal: { nombre: 'Cristal azul', polvo: '#3f5266', suelo: 'piedra', capas: [[0.042, 0.07, 0.098], [0.034, 0.055, 0.082], [0.056, 0.088, 0.115], [0.03, 0.046, 0.075], [0.048, 0.066, 0.1], [0.04, 0.074, 0.09]], raro: [0.93, 0.16, 0.42, 0.56, 0.1, 0.1, 0.05] },
+  brasa: { nombre: 'Roca de fuego', polvo: '#5a2a1e', suelo: 'piedra', capas: [[0.06, 0.034, 0.032], [0.044, 0.026, 0.028], [0.082, 0.04, 0.034], [0.036, 0.024, 0.028], [0.068, 0.032, 0.028], [0.05, 0.034, 0.036]], raro: [0.945, 0.95, 0.26, 0.05, 0.6, 0, 0.55] }
+}
+/** Qué zona es un punto. s: azar chico (m) para que el cambio no sea una línea */
+export function zonaEn(x, y, z, s = 0) {
+  const w = ruido(x * 0.13, y * 0.13, z * 0.13) * 2.2 + s, h = -y + w; if (h > 57.5) return 'brasa'; if (h > 39) return 'cristal'
+  if (x < -20.8 + w) return 'arcilla'; if (x > 20.8 + w) return 'arenisca'; if (z < -31.4 + w) return 'raices'; return h > 16.5 ? 'pizarra' : 'tierra'
+}
+const T = ZONAS.tierra.capas, P = ZONAS.pizarra.capas, S = [0, 0, 0, 0.95, 0, 0]
+/** Color, rugosidad, metal y brillo de una cara de tierra. h: azar de la cara */
+export function pintaTierra(x, y, z, h) {
+  const e = (y + ruido(x * 0.35, 3, z * 0.35) * 0.9) * 1.25, q = Math.floor(e), a = ((q % 6) + 6) % 6, k = (0.82 + h * 0.36) * (h > 0.965 ? 1.5 : 1), zo = zonaEn(x, y, z, (h - 0.5) * 1.6), d = ZONAS[zo]
+  S[3] = 0.95; S[4] = S[5] = 0; if (d.raro && ((h * 7.77) % 1) > d.raro[0]) { const j = 0.75 + h * 0.5; for (let i = 0; i < 3; i++) S[i] = d.raro[i + 1] * j; S[3] = d.raro[4]; S[4] = d.raro[5]; S[5] = d.raro[6]; return S }
+  if (zo !== 'tierra' && zo !== 'pizarra') { const c = d.capas[a]; for (let i = 0; i < 3; i++) S[i] = c[i] * k; return S }
+  const s2 = T[(a + 1) % 6], u = lim((e - q) * 3 - 2), p = lim((-y - 14.5) / 4 + ruido(x * 0.3, y * 0.3, z * 0.3) * 0.25); for (let i = 0; i < 3; i++) S[i] = mix(mix(T[a][i], s2[i], u), P[a][i], p) * k; return S
+}

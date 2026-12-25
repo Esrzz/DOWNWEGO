@@ -6,5 +6,10 @@ export class Guardado {
   async leer() { if (!this.db) return null; const t = this.db.transaction(['estado', 'trozos']), e = t.objectStore('estado'), z = t.objectStore('trozos'), [estado, claves, trozos] = await Promise.all([pedir(e.get('juego')), pedir(z.getAllKeys()), pedir(z.getAll())]); return estado ? { estado, trozos: claves.map((k, i) => [k, trozos[i]]) } : null }
   /** limpiar: borra antes los trozos viejos (al pasar una partida a una versión nueva) */
   guardar(estado, trozos, limpiar) { if (!this.db) return Promise.resolve(false); return new Promise((ok, mal) => { const t = this.db.transaction(['estado', 'trozos'], 'readwrite'); t.objectStore('estado').put(estado, 'juego'); const z = t.objectStore('trozos'); if (limpiar) z.clear(); for (const [k, q] of trozos) z.put(q, k); t.oncomplete = () => ok(true); t.onerror = () => mal(t.error) }) }
-  borrar() { if (!this.db) return Promise.resolve(); return new Promise((ok) => { const t = this.db.transaction(['estado', 'trozos'], 'readwrite'); t.objectStore('estado').clear(); t.objectStore('trozos').clear(); t.oncomplete = ok }) }
+  /** Copias de la partida: hasta 3, guardadas aparte. La lista trae solo la fecha y el resumen. */
+  async copias() { if (!this.db) return []; const z = this.db.transaction('estado').objectStore('estado'), L = await Promise.all([1, 2, 3].map((n) => pedir(z.get('copia' + n)))); return L.map((c) => (c ? { fecha: c.fecha, resumen: c.resumen } : null)) }
+  async copiar(n, resumen) { const p = await this.leer(); if (!p) return false; const t = this.db.transaction('estado', 'readwrite'); return new Promise((ok) => { t.objectStore('estado').put({ ...p, fecha: Date.now(), resumen }, 'copia' + n); t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false) }) }
+  /** Pone una copia como partida actual */
+  async traer(n) { const c = await pedir(this.db.transaction('estado').objectStore('estado').get('copia' + n)); return c ? this.guardar(c.estado, c.trozos, true) : false }
+  borrar() { if (!this.db) return Promise.resolve(); return new Promise((ok) => { const t = this.db.transaction(['estado', 'trozos'], 'readwrite'); t.objectStore('estado').delete('juego'); t.objectStore('trozos').clear(); t.oncomplete = ok }) }
 }

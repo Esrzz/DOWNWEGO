@@ -113,6 +113,16 @@ export class Sonido {
   moneda(i, k = 1) { if (!this.cada('moneda', 0.05)) return; const f = 1180 * 2 ** (Math.min(i, 14) / 14); this.metal(f, 0.05 * k, 0.32); this.metal(f * 1.34, 0.045 * k, 0.4, 0.06); this.tabla(210, 0.09 * k) }
   /** Un mineral entra en un almacén, una cinta o el mostrador */
   guarda(k = 1) { this.piedra(0.65 * k, 0.05); this.tabla(az(125, 150), 0.24 * k, 0.055) }
+  /** El horno respira, la pulidora raspa y cada una avisa cuando termina */
+  fragua() { this.ruido(210, 0.5, 0.16, { hasta: 120, ataque: 0.15, de: this.grave }); if (Math.random() < 0.5) this.ruido(az(1800, 4200), 0.02, 0.05, { tipo: 'bandpass', q: 1.6 }) }
+  pule() { this.ruido(az(2300, 2900), 0.36, 0.05, { tipo: 'bandpass', q: 3.5, ataque: 0.08 }); this.tono(az(640, 700), 0.32, 0.012, { tipo: 'triangle', ataque: 0.08 }) }
+  hecho(t) { if (t === 'horno') { this.metal(720, 0.05, 0.4); this.ruido(3200, 0.3, 0.06, { tipo: 'bandpass', ataque: 0.05 }) } else if (t === 'prensa') { this.tono(88, 0.18, 0.4, { hasta: 45 }); this.metal(460, 0.04, 0.25) } else [1568, 2093, 2637].forEach((f, i) => this.tono(f, 0.6, 0.03, { en: i * 0.07, ataque: 0.005 })) }
+  /** Rueda de vagoneta en la junta del riel, golpe de taladro y foco que prende */
+  via() { this.metal(az(300, 340), 0.035, 0.12); this.tabla(az(92, 104), 0.16); this.metal(az(300, 340), 0.025, 0.1, 0.09); this.tabla(az(92, 104), 0.11, 0.09) }
+  taladra(veta) { this.ruido(az(330, 420), 0.42, 0.26, { hasta: 200, ataque: 0.04, de: this.grave }); this.tono(az(62, 68), 0.4, 0.2, { tipo: 'sawtooth', hasta: 56, ataque: 0.04 }); if (veta) this.ruido(az(2100, 2700), 0.3, 0.1, { tipo: 'bandpass', q: 2.5, ataque: 0.05 }); this.granos(0.3, 0.3, { f: veta ? 2600 : 1500 }) }
+  prende() { this.metal(1500, 0.02, 0.06); this.tono(120, 0.5, 0.03, { tipo: 'sawtooth', ataque: 0.02 }); this.tono(1200, 0.25, 0.02, { en: 0.05, ataque: 0.05 }) }
+  /** Sin aire de tanto correr */
+  jadeo() { this.ruido(900, 0.34, 0.06, { tipo: 'bandpass', q: 1.4, hasta: 1300, ataque: 0.16 }); this.ruido(620, 0.42, 0.05, { tipo: 'bandpass', q: 1.2, hasta: 380, ataque: 0.12, en: 0.42 }) }
   martillo() { this.tabla(az(215, 245), 0.42); this.metal(1900, 0.02, 0.09); this.tabla(az(235, 265), 0.32, 0.13); this.metal(2100, 0.016, 0.09, 0.13) }
   desarma() { this.cruje(400, 0.16, 0.1); this.tabla(170, 0.35, 0.12); this.tabla(130, 0.25, 0.21) }
   compra() { [523, 659, 784].forEach((f, i) => { this.tono(f, 0.5, 0.085, { tipo: 'triangle', en: i * 0.075, ataque: 0.006 }) }); this.metal(1250, 0.03, 0.4, 0.2); this.tabla(160, 0.2) }

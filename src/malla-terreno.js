@@ -1,20 +1,26 @@
 // Convierte el campo del terreno en malla de caras planas (surface nets), de a trozos de 3,2 m.
 import * as T from 'three'
 import { H, TR, NX, NY, NZ, CX, CY, CZ, OX, OY, OZ, CARBON, ROCA, esMineral } from './terreno.js'
-import { hash3, ruido, lim, mix } from './ruido.js'
+import { hash3, lim, mix } from './ruido.js'
+import { pintaTierra } from './zonas.js'
 const NXY = NX * NY, L = TR + 1, ids = new Int32Array(L * L * L), N = [NX, NY, NZ], PASO = [1, NX, NXY], LP = [1, L, L * L]
 const ESQ = [0, 1, NX, NX + 1, NXY, NXY + 1, NXY + NX, NXY + NX + 1]
 const ARI = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7])
-const ESTRATOS = [[0.135, 0.088, 0.056], [0.108, 0.069, 0.047], [0.16, 0.112, 0.076], [0.088, 0.062, 0.049], [0.125, 0.077, 0.047], [0.082, 0.064, 0.056]]
-
-// A partir de los 16 m la tierra se vuelve pizarra: fría, oscura y algo violeta
-const HONDOS = [[0.078, 0.07, 0.074], [0.06, 0.056, 0.064], [0.092, 0.078, 0.078], [0.052, 0.052, 0.062], [0.082, 0.066, 0.068], [0.064, 0.063, 0.072]]
 /** Color, rugosidad, metal y brillo propio de una cara de mineral. h y q: azar de la cara. */
 const PINTA = {
   3: (h, q) => (h > 0.7 ? [0.07, 0.24, 0.19, 0.6, 0.1, 0] : h > 0.22 ? [0.5 + q * 0.16, 0.2 + q * 0.07, 0.085, 0.34, 0.62, 0] : [0.11, 0.07, 0.05, 0.85, 0, 0]),
   4: (h, q) => (h > 0.6 ? [0.3 + q * 0.1, 0.095, 0.05, 0.8, 0.08, 0] : h > 0.2 ? [0.19 + q * 0.07, 0.17 + q * 0.06, 0.175 + q * 0.06, 0.3, 0.7, 0] : [0.09, 0.05, 0.045, 0.85, 0, 0]),
   5: (h, q) => (h > 0.42 ? [0.95, 0.56 + q * 0.12, 0.1, 0.25, 0.75, 0.05] : [0.3 + q * 0.1, 0.28 + q * 0.1, 0.25 + q * 0.08, 0.5, 0, 0]),
-  6: (h, q) => (h > 0.25 ? [0.3 + q * 0.2, 0.1 + q * 0.08, 0.55 + q * 0.25, 0.12, 0.1, 0.12] : [0.13, 0.1, 0.17, 0.55, 0, 0])
+  6: (h, q) => (h > 0.25 ? [0.3 + q * 0.2, 0.1 + q * 0.08, 0.55 + q * 0.25, 0.12, 0.1, 0.12] : [0.13, 0.1, 0.17, 0.55, 0, 0]),
+  8: (h, q) => (h > 0.28 ? [0.06 + q * 0.08, 0.3 + q * 0.22, 0.15 + q * 0.12, 0.26, 0.08, 0.06] : [0.08, 0.12, 0.1, 0.6, 0, 0]),
+  9: (h, q) => (h > 0.34 ? [0.5 + q * 0.3, 0.02 + q * 0.03, 0.06 + q * 0.05, 0.1, 0.1, 0.14] : [0.16, 0.08, 0.09, 0.6, 0, 0]),
+  10: (h, q) => (h > 0.42 ? [0.55 + q * 0.3, 0.75 + q * 0.2, 0.85 + q * 0.1, 0.05, 0.1, 0.16] : [0.12, 0.14, 0.16, 0.5, 0, 0]),
+  22: (h, q) => (h > 0.55 ? [0.42 + q * 0.12, 0.4 + q * 0.12, 0.36 + q * 0.1, 0.4, 0.55, 0] : [0.12 + q * 0.05, 0.1 + q * 0.04, 0.09 + q * 0.04, 0.7, 0.2, 0]),
+  23: (h, q) => (h > 0.45 ? [0.62 + q * 0.2, 0.66 + q * 0.2, 0.7 + q * 0.2, 0.18, 0.85, 0.03] : [0.16, 0.16, 0.18, 0.55, 0.1, 0]),
+  24: (h, q) => (h > 0.45 ? [0.22 + q * 0.1, 0.3 + q * 0.12, 0.42 + q * 0.16, 0.2, 0.85, 0.02] : [0.08, 0.08, 0.1, 0.5, 0.3, 0]),
+  25: (h, q) => (h > 0.32 ? [0.03 + q * 0.05, 0.1 + q * 0.12, 0.6 + q * 0.3, 0.08, 0.1, 0.14] : [0.08, 0.09, 0.15, 0.55, 0, 0]),
+  26: (h, q) => (h > 0.34 ? [0.02 + q * 0.04, 0.45 + q * 0.25, 0.14 + q * 0.08, 0.08, 0.1, 0.12] : [0.09, 0.11, 0.07, 0.6, 0, 0]),
+  27: (h, q) => (h > 0.38 ? (q > 0.6 ? [0.95, 0.42, 0.08, 0.08, 0.1, 0.24] : q > 0.3 ? [0.9, 0.16, 0.1, 0.08, 0.1, 0.22] : [0.3, 0.75, 0.55, 0.08, 0.1, 0.18]) : [0.2, 0.14, 0.12, 0.5, 0, 0])
 }
 
 const S3 = [0, 0, 0]
@@ -61,7 +67,7 @@ export function mallar(t, c) {
     if (mat === CARBON) { const k = h > 0.8 ? 0.075 : 0.022 + h * 0.022; r = k; g = k * 1.02; z = k * 1.16; rug = 0.2 + h * 0.35; met = 0.12 }
     else if (mat > ROCA) [r, g, z, rug, met, bri] = PINTA[mat](h, (h * 13.7) % 1)
     else if (mat === ROCA) { const k = 0.07 + h * 0.03; r = k; g = k * 1.02; z = k * 1.1; rug = 0.8 }
-    else { const e = (ay + ruido(ax * 0.35, 3, az * 0.35) * 0.9) * 1.25, q = Math.floor(e), s = ESTRATOS[((q % 6) + 6) % 6], s2 = ESTRATOS[(((q + 1) % 6) + 6) % 6], u = lim((e - q) * 3 - 2), k = (0.82 + h * 0.36) * (h > 0.965 ? 1.5 : 1); const p = lim((-ay - 14.5) / 4 + ruido(ax * 0.3, ay * 0.3, az * 0.3) * 0.25), y = HONDOS[((q % 6) + 6) % 6]; r = mix(mix(s[0], s2[0], u), y[0], p) * k; g = mix(mix(s[1], s2[1], u), y[1], p) * k; z = mix(mix(s[2], s2[2], u), y[2], p) * k }
+    else [r, g, z, rug, met, bri] = pintaTierra(ax, ay, az, h)
     for (let e = 0; e < 3; e++) { const i = (f + e) * 3, q = ind[f + e], y = luz[q]; pos[i] = P[q * 3]; pos[i + 1] = P[q * 3 + 1]; pos[i + 2] = P[q * 3 + 2]; nor[i] = nx; nor[i + 1] = ny; nor[i + 2] = nz; col[i] = r * y; col[i + 1] = g * y; col[i + 2] = z * y; inf[i] = rug; inf[i + 1] = met; inf[i + 2] = bri }
   }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('info', new T.BufferAttribute(inf, 3)); geo.computeBoundingSphere()

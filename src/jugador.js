@@ -27,7 +27,7 @@ export class Jugador {
   paso(ent, carro) {
     this.agachar(!!ent.agachar)
     const s = Math.sin(this.giro), c = Math.cos(this.giro); let x = ent.x, z = ent.z; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l }
-    const tirando = carro?.tirando, v = (this.agachado ? 1.7 : ent.correr && !tirando ? 4.7 : 3) * this.andar * (tirando ? carro.lentitud : 1), dx = (x * c + z * s) * v, dz = (z * c - x * s) * v, k = this.piso ? 0.22 : 0.06
+    const tirando = carro?.tirando, v = (this.agachado ? 1.7 : ent.correr && !tirando ? 4.7 * (ent.corrida || 1) : 3) * this.andar * (tirando ? carro.lentitud : 1), dx = (x * c + z * s) * v, dz = (z * c - x * s) * v, k = this.piso ? 0.22 : 0.06
     this.vel.x += (dx - this.vel.x) * k; this.vel.z += (dz - this.vel.z) * k
     if (tirando) carro.frenar(this)
     if (ent.saltar && this.piso && !this.agachado) { this.vel.y = 4.3; this.piso = false; this.alSaltar?.() }

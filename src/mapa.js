@@ -28,18 +28,22 @@ export class Mapa {
   /** Mira cada columna de la mina: qué hay abierto cerca de la altura del jugador y qué más arriba o más abajo */
   leer() {
     const v = this.j.terreno.v, y0 = this.j.jug.pies.y, x = this.capa.getContext('2d'), im = x.createImageData(NX, NZ), D = im.data, a = Math.max(0, Math.round((y0 - CERCA - OY) / H)), b = Math.round((y0 + 1.6 + CERCA - OY) / H)
-    for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) {
-      let aca = 0, abajo = 0, arriba = 0; const n = i + NXY * k; for (let q = 0; q < NY - 1; q++) if (v[n + NX * q] > 0) q < a ? abajo++ : q > b ? arriba++ : aca++
-      const t = (i + NX * k) * 4, c = aca > 1 ? [214, 164, 100, 255] : abajo > 1 ? [74, 92, 120, 235] : arriba > 1 ? [96, 72, 52, 235] : null; if (c) { D[t] = c[0]; D[t + 1] = c[1]; D[t + 2] = c[2]; D[t + 3] = c[3] }
+    const A = new Uint16Array(NX * 3) // por columna: abajo, acá, arriba
+    for (let k = 0; k < NZ; k++) {
+      A.fill(0); for (let q = 0; q < NY - 1; q++) { const e = q < a ? 0 : q > b ? 2 : 1; for (let i = 0, n = NX * q + NXY * k; i < NX; i++, n++) if (v[n] > 0) A[i * 3 + e]++ }
+      for (let i = 0; i < NX; i++) { const t = (i + NX * k) * 4, c = A[i * 3 + 1] > 1 ? [214, 164, 100, 255] : A[i * 3] > 1 ? [74, 92, 120, 235] : A[i * 3 + 2] > 1 ? [96, 72, 52, 235] : null; if (c) { D[t] = c[0]; D[t + 1] = c[1]; D[t + 2] = c[2]; D[t + 3] = c[3] } }
     }
     x.putImageData(im, 0, 0)
   }
   dibujar() {
     const c = this.c, x = this.x, r = Math.min(2, devicePixelRatio), W = c.clientWidth, A = c.clientHeight, z = this.zoom, j = this.j; if (!W) return; if (c.width !== Math.round(W * r)) { c.width = Math.round(W * r); c.height = Math.round(A * r) } x.setTransform(r, 0, 0, r, 0, 0)
     this.cx = lim(this.cx, OX, OX + NX * H); this.cz = lim(this.cz, OZ, OZ + NZ * H); const X = (q) => W / 2 + (q - this.cx) * z, Z = (q) => A / 2 + (q - this.cz) * z
-    x.fillStyle = '#120c08'; x.fillRect(0, 0, W, A); x.strokeStyle = '#2a1d13'; x.lineWidth = 1; x.beginPath(); for (let q = Math.ceil(OX / 5) * 5; q <= OX + NX * H; q += 5) { x.moveTo(X(q), Z(OZ)); x.lineTo(X(q), Z(OZ + NZ * H)) } for (let q = OZ; q <= OZ + NZ * H; q += 5) { x.moveTo(X(OX), Z(q)); x.lineTo(X(OX + NX * H), Z(q)) } x.stroke()
+    x.fillStyle = '#120c08'; x.fillRect(0, 0, W, A); x.strokeStyle = '#2a1d13'; x.lineWidth = 1; x.beginPath(); for (let q = Math.ceil(OX / 5) * 5; q <= OX + NX * H; q += 5) { x.moveTo(X(q), Z(OZ)); x.lineTo(X(q), Z(OZ + NZ * H)) } for (let q = Math.ceil(OZ / 5) * 5; q <= OZ + NZ * H; q += 5) { x.moveTo(X(OX), Z(q)); x.lineTo(X(OX + NX * H), Z(q)) } x.stroke()
     x.imageSmoothingEnabled = true; x.drawImage(this.capa, X(OX - H / 2), Z(OZ - H / 2), NX * H * z, NZ * H * z)
     const m = j.galpon.medidas; x.strokeStyle = ICONOS.galpon[1]; x.lineWidth = 2; x.setLineDash([6, 5]); x.strokeRect(X(m.x0), Z(m.z0), (m.x1 - m.x0) * z, (m.z1 - m.z0) * z); x.setLineDash([])
+    const cerca = (y) => Math.abs(y - j.jug.pies.y) < 4, te = j.tendido, L_ = 0.8 * z; for (const p of te.lista) { x.globalAlpha = cerca(p.y) ? 1 : 0.35; x.fillStyle = { riel: '#b9c0c8', cintamina: '#c98a4a', taladro: '#ffd24a' }[p.tipo]; const s = p.tipo === 'riel' ? 0.34 : p.tipo === 'taladro' ? 0.9 : 0.55; x.fillRect(X(p.x) - L_ / 2 * (p.tipo === 'riel' ? 1 : s), Z(p.z) - L_ / 2 * s, L_ * (p.tipo === 'riel' ? 1 : s), L_ * s); if (p.tipo === 'riel') x.fillRect(X(p.x) - L_ / 2 * s, Z(p.z) - L_ / 2, L_ * s, L_) }
+    x.fillStyle = '#ffe9a8'; for (const f of te.focos) { x.globalAlpha = cerca(f.p.y) ? 1 : 0.35; x.beginPath(); x.arc(X(f.p.x), Z(f.p.z), 2.6, 0, 7); x.fill() } x.globalAlpha = 1; x.fillStyle = '#7fc4ff'; for (const w of te.vagones) { x.beginPath(); x.arc(X(w.p.x), Z(w.p.z), 4, 0, 7); x.fill() }
+    for (const o of j.obra.cargas) { const u = X((o.i + 1) * 0.5), w = Z((o.k + 1) * 0.5); x.lineWidth = 2; x.strokeStyle = '#8fd07a'; x.strokeRect(u - z * 0.5, w - z * 0.5, z, z); x.fillStyle = '#8fd07a'; x.font = '600 11px Georgia, serif'; x.textAlign = 'center'; x.fillText(Math.round(-o.fondo) + ' m', u, w + 4) }
     x.fillStyle = '#efe2c9'; for (const p of j.carbon.lista) if (p.cuerpo && p.pose.p.y < -0.3) { x.beginPath(); x.arc(X(p.pose.p.x), Z(p.pose.p.z), 2.2, 0, 7); x.fill() }
     x.fillStyle = '#ff9d47'; for (const q of j.pared.lista) { x.beginPath(); x.arc(X(q.p.x), Z(q.p.z), 3.4, 0, 7); x.fill() }
     x.font = '600 13px Georgia, serif'; x.textAlign = 'center'; const et_ = [], pon = (k, p, et) => { const [d, col] = ICONOS[k], u = lim(X(p.x), 16, W - 16), w = lim(Z(p.z), 16, A - 34); x.save(); x.translate(u - 11, w - 11); x.scale(1.1, 1.1); const f = new Path2D(d); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.stroke(f); x.fillStyle = col; x.fill(f); x.restore(); let q = w + 24; while (et_.some((o) => Math.abs(o[0] - u) < 80 && Math.abs(o[1] - q) < 15)) q += 15; et_.push([u, q]); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.strokeText(et, u, q); x.fillStyle = col; x.fillText(et, u, q) }

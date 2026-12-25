@@ -1,29 +1,35 @@
 /* Terreno: un campo de valores en una grilla. v > 0 es aire, v < 0 es sólido y v = 0 es la superficie.
    Cavar, partir carbón, rellenar y alisar son cambios chicos en esos valores: por eso no se ven bloques. */
 import { ruido, azar, lim, suave } from './ruido.js'
-import { MINERALES, POZOS, pozoDe } from './datos.js'
+import { MINERALES, NUEVAS, POZOS, pozoDe } from './datos.js'
+import { zonaEn } from './zonas.js'
 
 export const H = 0.2, TR = 16
-export const NX = 192, NY = 192, NZ = 192
+export const NX = 320, NY = 384, NZ = 320
 export const CX = NX / TR, CY = NY / TR, CZ = NZ / TR
-export const OX = -19.2, OY = -38.2, OZ = -30
+export const OX = -32, OY = -76.6, OZ = -42.8
+/** La mina de antes de la versión 4: 38,4 m de lado. Sigue en el mismo lugar y con las mismas vetas. */
+const X3 = -19.2, Z3 = -30, L3 = 38.4
 export const TIERRA = 0, CARBON = 1, ROCA = 2
 /** Todo lo que sale con el pico: carbón y los minerales de más abajo */
 export const esMineral = (m) => m === CARBON || m > ROCA
-/** Partidas de la versión 1: la mina terminaba a los 19 m. Sus trozos quedan en el mismo lugar, 6 pisos más arriba. */
-export const trozoViejo = (c) => { const x = c % CX, y = ((c / CX) | 0) % 6, z = (c / (CX * 6)) | 0; return x + CX * (y + 6 + CY * z) }
+/** Partidas de la versión 1: la mina terminaba a los 19 m. Sus trozos quedan en el mismo lugar, 6 pisos más arriba, en la grilla de 12 de lado. */
+export const trozoViejo = (c) => { const x = c % 12, y = ((c / 12) | 0) % 6, z = (c / 72) | 0; return x + 12 * (y + 6 + 12 * z) }
+/** De esa grilla de 12 (versiones 2 y 3) a la de ahora */
+export const trozo3 = (c) => c % 12 + 4 + CX * (((c / 12) | 0) % 12 + 12 + CY * (((c / 144) | 0) + 4))
 const TOPE = 0.4, NXY = NX * NY, VISTO = new Uint8Array(29 ** 3), PILA = new Int32Array(29 ** 3)
 const volumen = (v) => lim(0.5 - v / H) * H * H * H
 
 /** Lo que ocupa el elevador ahora: rectángulo y alturas de los pisos. Ahí no se puede rellenar. */
-let POZO = pozoDe(0), PISOS = [POZOS[0].y]
+let OCUPA = null // lo que se armó en la mina: ver tendido.js
+let POZO = pozoDe(0), PISOS = [POZOS[0].y], CARGAS = [] // elevadores de carga: { x, z, f: altura del piso }
 /** Qué tan adentro del aire queda un punto del pozo o de sus galerías (m) */
 const hueco = (x, y, z, P, L) => {
   const lados = Math.min(x - P.x0 + 0.17, P.x1 + 0.17 - x); let d = Math.min(lados, z - P.z0 + 0.17, P.z1 + 0.17 - z, y - Math.min(...L) + 0.3)
   L.forEach((f, i) => { d = Math.max(d, Math.min(lados + 0.05, (y - f + 0.03) * 0.9, f + 2.35 - y, P.z1 - z, z + 3.6)); if (i) d = Math.max(d, Math.min((1 - Math.hypot((x - 1.6) / 2, (y - f - 0.65) / 1.75, (z + 4.3) / 2.1)) * 1.75, y - f)) })
   return d
 }
-const enPozo = (x, y, z) => { if (x < POZO.x0 - 0.2 || x > POZO.x1 + 0.2 || z > POZO.z1 + 0.2 || z < POZO.z0 - 1.1) return false; return z > POZO.z0 - 0.2 ? y > Math.min(...PISOS) - 0.4 : PISOS.some((f) => y > f - 0.03 && y < f + 2.2) }
+const enPozo = (x, y, z) => { if (OCUPA?.(x, y, z)) return true; for (const q of CARGAS) if (y > q.f - 0.4 && Math.abs(x - q.x) < 0.75 && Math.abs(z - q.z) < 0.75) return true; if (x < POZO.x0 - 0.2 || x > POZO.x1 + 0.2 || z > POZO.z1 + 0.2 || z < POZO.z0 - 1.1) return false; return z > POZO.z0 - 0.2 ? y > Math.min(...PISOS) - 0.4 : PISOS.some((f) => y > f - 0.03 && y < f + 2.2) }
 
 export class Terreno {
   constructor(semilla = 7) {
@@ -42,12 +48,22 @@ export class Terreno {
     }
     const veta = (x, y, z, r, pasos) => { let a = R() * 6.28, b = (R() - 0.5) * 0.7; for (let q = 0; q < pasos; q++) { manchon(x, y, z, r * (0.75 + R() * 0.5)); a += (R() - 0.5) * 1.1; b = b * 0.7 + (R() - 0.5) * 0.5; const s = r * 1.15; x += Math.cos(a) * s; z += Math.sin(a) * s; y += Math.sin(b) * s } }
     veta(3.35, -2.5, -5.1, 0.55, 3); veta(-0.35, -2.9, -5.7, 0.45, 3); veta(1.7, -2.2, -7.2, 0.55, 4)
-    for (let i = 0; i < 230; i++) { const p = Math.sqrt(R()), y = -1.6 - p * 16.4; veta(OX + 1.5 + R() * (NX * H - 3), y, OZ + 1.5 + R() * (NZ * H - 3), 0.32 + p * 0.45 * (0.5 + R()), 2 + Math.floor(R() * (2 + p * 5))) }
+    for (let i = 0; i < 230; i++) { const p = Math.sqrt(R()), y = -1.6 - p * 16.4; veta(X3 + 1.5 + R() * (L3 - 3), y, Z3 + 1.5 + R() * (L3 - 3), 0.32 + p * 0.45 * (0.5 + R()), 2 + Math.floor(R() * (2 + p * 5))) }
     // Más abajo de los 18 m: carbón más grueso y los minerales. Con su propio azar, para que lo de arriba no cambie.
     const Q = azar(semilla + 101), cadena = (x, y, z, r, pasos, id) => { let a = Q() * 6.28; for (let q = 0; q < pasos; q++) { const R_ = r * (0.7 + Q() * 0.6); this.zona(x, y, z, R_ * 1.35, (i, X, Y, Z) => { if (m[i] === TIERRA && Math.hypot(X - x, (Y - y) * 1.2, Z - z) + ruido(X * 3.1 + id * 9, Y * 3.1, Z * 3.1) * r * 0.4 < R_) m[i] = id }); a += (Q() - 0.5) * 1.3; x += Math.cos(a) * r * 1.15; z += Math.sin(a) * r * 1.15; y += (Q() - 0.5) * r * 1.3 } }
-    const lugar = () => [OX + 1.5 + Q() * (NX * H - 3), OZ + 1.5 + Q() * (NZ * H - 3)]
+    const lugar = () => [X3 + 1.5 + Q() * (L3 - 3), Z3 + 1.5 + Q() * (L3 - 3)]
     for (let i = 0; i < 230; i++) { const [x, z] = lugar(); cadena(x, -18.5 - Q() * 18, z, 0.5 + Q() * 0.35, 3 + Math.floor(Q() * 5), CARBON) }
     for (const [id, d] of Object.entries(MINERALES)) if (d.vetas) for (let i = 0; i < d.vetas; i++) { const [x, z] = lugar(); cadena(x, d.arriba + (d.abajo - d.arriba) * Math.pow(Q(), 0.8), z, d.grosor * (0.8 + Q() * 0.45), 1 + Math.ceil(Q() * d.largo), +id) }
+    // Lo que se agregó con la versión 4: los costados y lo hondo, con otro azar
+    const N = azar(semilla + 202), W = NX * H - 3, D = NZ * H - 3
+    for (const [id, n, arriba, abajo, grosor, largo, donde] of NUEVAS) for (let i = 0; i < n; i++) {
+      let x, z, y, q = 0; do { x = OX + 1.5 + N() * W; z = OZ + 1.5 + N() * D; y = arriba + (abajo - arriba) * N() } while (q++ < 60 && donde !== 'hondo' && (donde === 'costados' ? x > X3 && x < X3 + L3 && z > Z3 && z < Z3 + L3 : zonaEn(x, y, z) !== donde))
+      const r = grosor * (0.75 + N() * 0.5); let a = N() * 6.28
+      for (let p = 1 + Math.ceil(N() * largo); p > 0; p--) {
+        const g = r * (0.7 + N() * 0.6); this.zona(x, y, z, g * 1.35, (e, X, Y, Z) => { if (m[e] !== TIERRA) return; const d = Math.hypot(X - x, (Y - y) * 1.2, Z - z); if (d < g * 1.4 && d + ruido(X * 3.1 + id * 9, Y * 3.1, Z * 3.1) * r * 0.4 < g) m[e] = id })
+        a += (N() - 0.5) * 1.3; x += Math.cos(a) * r * 1.15; z += Math.sin(a) * r * 1.15; y += (N() - 0.5) * r * 1.3
+      }
+    }
     // Hueco inicial: el pozo del elevador y una mina diminuta
     const P0 = pozoDe(0), L0 = [POZOS[0].y]; for (let k = 0; k < NZ; k++) { const z = OZ + k * H; if (z < -9 || z > 3) continue
       for (let j = 0; j < NY; j++) { const y = OY + j * H; if (y < -5) continue
@@ -67,6 +83,34 @@ export class Terreno {
     const P = POZO = pozoDe(plat), L = PISOS = POZOS.slice(0, pisos + 1).map((p) => p.y); if (!cavar) return; const { v } = this
     const i0 = Math.floor((-1 - OX) / H), i1 = Math.ceil((4.2 - OX) / H), k0 = Math.floor((-7 - OZ) / H), k1 = Math.ceil((2 - OZ) / H), j0 = Math.floor((Math.min(...L) - 0.8 - OY) / H)
     for (let k = k0; k <= k1; k++) for (let j = j0; j < NY; j++) for (let i = i0; i <= i1; i++) { const x = OX + i * H, y = OY + j * H, z = OZ + k * H, a = hueco(x, y, z, P, L), d = lim(a + ruido(x * 1.9, y * 1.9, z * 1.9) * (z > P.z0 - 0.9 ? 0.02 : 0.1), -TOPE, TOPE), n = i + NX * j + NXY * k; if (d > v[n] && (d > 0 || v[n] > -TOPE)) { v[n] = d; this.tocar(n) } }
+  }
+  set ocupa(f) { OCUPA = f }
+  /** ¿Hay una veta o roca donde se quiere asentar una pieza? */
+  trabaAsiento(x, y, z) { let si = false; this.zona(x, y + 0.45, z, 0.5, (n, X, Y, Z) => { if (!si && this.v[n] < -0.03 && Y > y + 0.06 && Y < y + 0.85 && Math.max(Math.abs(X - x), Math.abs(Z - z)) < 0.36 && this.m[n] !== TIERRA) si = true }); return si }
+  /** Deja un piso plano a la altura y, con lugar libre arriba, para armar una pieza */
+  asentar(x, y, z) {
+    const { v, m } = this; this.zona(x, y + 0.1, z, 1.1, (n, X, Y, Z) => {
+      const l = 0.52 - Math.max(Math.abs(X - x), Math.abs(Z - z)); if (l < 0) return; const h = Y - y; let b = v[n]
+      if (h < 0.2 && h > -0.62) { if (b > h) { b = Math.max(-TOPE, h); if (m[n] !== ROCA && v[n] >= 0 && b < 0) m[n] = TIERRA } } if (h > -0.2 && h < 1.05 && m[n] === TIERRA) b = Math.max(b, Math.min(h, l - 0.06, 1.1 - h, TOPE)); if (b !== v[n]) { v[n] = b; this.tocar(n) }
+    })
+  }
+  /** Los elevadores de carga que hay: ahí no se puede rellenar */
+  cargas(L) { CARGAS = L }
+  /** Saca todo lo que haya en una caja, con paredes algo irregulares */
+  vaciar(x0, x1, y0, y1, z0, z1) {
+    const { v } = this, a = (p, o) => Math.floor((p - o) / H) - 2, b = (p, o, n) => Math.min(n - 1, Math.ceil((p - o) / H) + 2)
+    for (let k = a(z0, OZ); k <= b(z1, OZ, NZ); k++) for (let j = Math.max(0, a(y0, OY)); j <= b(y1, OY, NY); j++) for (let i = a(x0, OX); i <= b(x1, OX, NX); i++) {
+      const x = OX + i * H, y = OY + j * H, z = OZ + k * H, l = Math.min(x - x0, x1 - x, z - z0, z1 - z, y1 - y), d = lim(Math.min(l + ruido(x * 1.9, y * 1.9, z * 1.9) * 0.09, (y - y0) * 0.9), -TOPE, TOPE), n = i + NX * j + NXY * k; if (d > v[n] && (d > 0 || v[n] > -TOPE)) { v[n] = d; this.tocar(n) }
+    }
+  }
+  /** Cava el pozo de un elevador de carga, un claro alrededor abajo y una galería hasta la del elevador principal que esquiva a los demás */
+  abrirCarga({ x, z, f }) {
+    this.vaciar(x - 0.62, x + 0.62, f - 0.03, 0.6, z - 0.62, z + 0.62)
+    for (const { y } of POZOS) if (y === f || (y > f && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => this.valor(x + a, y + 1, z + b) > 0))) this.vaciar(x - 1.35, x + 1.35, y - 0.03, y + 2.2, z - 1.35, z + 1.35)
+    const S = 0.5, W = 60, ni = Math.round(x / S), nk = Math.round(z / S), fin = [3, -9], id = (i, k) => i + 40 + W * (k + 24), de = new Map([[id(ni, nk), null]]), cola = [[ni, nk]]
+    const no = (i, k) => { const a = i * S, b = k * S; return i < -34 || i > 9 || k < -12 || k > 26 || (a > POZO.x0 - 0.6 && a < POZO.x1 + 0.6 && b > POZO.z0 - 1 && b < POZO.z1 + 0.6) || CARGAS.some((q) => (q.x !== x || q.z !== z) && Math.abs(q.x - a) < 0.98 && Math.abs(q.z - b) < 0.98) }
+    while (cola.length) { const [i, k] = cola.shift(); if (i === fin[0] && k === fin[1]) break; for (const [a, b] of [[0, -1], [1, 0], [-1, 0], [0, 1]]) { const q = id(i + a, k + b); if (de.has(q) || no(i + a, k + b)) continue; de.set(q, [i, k]); cola.push([i + a, k + b]) } }
+    let p = de.has(id(...fin)) ? fin : null; while (p) { const a = p[0] * S, b = p[1] * S; this.vaciar(a - 0.65, a + 0.65, f - 0.03, f + 2.1, b - 0.65, b + 0.65); p = de.get(id(...p)) }
   }
   /** Partidas de cuando había una escalera: tapa su rampa con la forma que tiene ahora la mina nueva */
   sinEscalera(nueva) { this.zona(1.6, -1.6, -0.9, 3, (n, x, y, z) => { if (x < 0.2 || x > 3.4 || y < -3.5 || z < -3.7 || z > 2) return; if (this.v[n] !== nueva.v[n] || this.m[n] !== nueva.m[n]) { this.v[n] = nueva.v[n]; this.m[n] = nueva.m[n]; this.tocar(n) } }) }
@@ -195,8 +239,8 @@ export class Terreno {
   }
   /** Un trozo comprimido a 8 bits por muestra, para guardar */
   leerTrozo(c) { const q = new Uint8Array(TR ** 3 * 2); this.porTrozo(c, (n, a) => { q[a] = Math.round((this.v[n] / TOPE) * 127) + 128; q[a + TR ** 3] = this.m[n] }); return q }
-  /** desde: filas de abajo que no se pisan (las partidas viejas tenían ahí el fondo de roca) */
-  ponerTrozo(c, q, desde = 0) { this.porTrozo(c, (n, a) => { if (((a >> 4) & 15) < desde) return; this.v[n] = ((q[a] - 128) / 127) * TOPE; this.m[n] = q[a + TR ** 3] }) }
+  /** desde: filas de abajo que no se pisan (las partidas viejas tenían ahí el fondo de roca). viejo: donde había borde de roca y ahora la mina sigue, queda lo nuevo. */
+  ponerTrozo(c, q, desde = 0, viejo = false) { this.porTrozo(c, (n, a) => { if (((a >> 4) & 15) < desde || (viejo && q[a + TR ** 3] === ROCA && this.m[n] !== ROCA)) return; this.v[n] = ((q[a] - 128) / 127) * TOPE; this.m[n] = q[a + TR ** 3] }) }
   /** ¿Pasa la superficie por este trozo? Descarta rápido lo macizo, que es casi toda la mina. */
   conAire(c) { const x = (c % CX) * TR, y = (((c / CX) | 0) % CY) * TR, z = ((c / (CX * CY)) | 0) * TR, v = this.v; for (let k = Math.max(0, z - 1); k <= Math.min(NZ - 1, z + TR); k++) for (let j = Math.max(0, y - 1); j <= Math.min(NY - 1, y + TR); j++) for (let n = Math.max(0, x - 1) + NX * j + NXY * k, e = Math.min(NX - 1, x + TR) + NX * j + NXY * k; n <= e; n++) if (v[n] >= 0) return true; return false }
   porTrozo(c, f) { const x = (c % CX) * TR, y = (((c / CX) | 0) % CY) * TR, z = ((c / (CX * CY)) | 0) * TR; let a = 0; for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let i = 0; i < TR; i++) f(x + i + NX * (y + j) + NXY * (z + k), a++) }
