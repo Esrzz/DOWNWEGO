@@ -192,7 +192,7 @@ export function coserCuerpo(A) {
     c.tubo([H(0.07, 0.012), H(0.022, 0.0), L(0.05), L(0.16), L(0.28, -0.004), L(0.4), L(0.5)], [0.02 * g, 0.044 * g, 0.052 * g, 0.053 * g, 0.048 * g, 0.045 * g, 0.039 * g], [0.028 * g, 0.055 * g, 0.062 * g, 0.059 * g, 0.052 * g, 0.047 * g, 0.039 * g], { n: 20, pasos: 28, col: tela, w, bulto: (a, t) => 1 + 0.045 * Math.sin(t * 50 + Math.sin(a) * 2.2) * Math.exp(-(((t - 0.55) / 0.13) ** 2)) + 0.04 * Math.sin(t * 60 + Math.cos(a) * 2) * suave(0.78, 0.95, t) + 0.045 * ruido(Math.cos(a) * 2 + s * 5, Math.sin(a) * 2, t * 9), punta: [1, 0] })
     c.tubo([L(0.465), L(0.514), L(0.522)], [0.0455 * g, 0.041 * mix(1, g, 0.6), 0.034], [0.0455 * g, 0.041 * mix(1, g, 0.6), 0.032], { n: 18, pasos: 3, col: tono(manga, 0.78), w: [[hA, 1]], punta: [0, 0.25] })
     }
-    if (campera || corta || A.abrigo === 'chaleco') { const q = L(0.285, -0.0405 * g); c.bola(q, [0.029 * g, 0.043, 0.0125], { nu: 14, nv: 6, col: tono(A.cAbrigo, corta ? 0.62 : 1.25), inf: CUERO, w: [[hB, 0.5], [hA, 0.5]] }) } // codera
+    if (campera || corta || A.abrigo === 'chaleco') { const q = L(0.285, -0.0475 * g); c.bola(q, [0.031 * g, 0.045, 0.0125], { nu: 14, nv: 6, col: tono(A.cAbrigo, corta ? 0.62 : 1.25), inf: CUERO, w: [[hB, 0.5], [hA, 0.5]] }) } // codera
     // La mano: del marco del puño (antebrazo +z, mango +y) al brazo caído
     const y = V(0, 0, 1), z = V(-DIR[0] * s, -DIR[1], 0), x = y.clone().cross(z), M = new T.Matrix4().makeBasis(x, y, z), fin = V(...L(0.53)); M.setPosition(fin.clone().sub(V(...munecaDe(s > 0 ? -1 : 1)).applyMatrix4(M)))
     const wm = [[hM, 1]], Mb = M.clone().setPosition(fin); if (s > 0) { coserMano(c, A, -1, { pose: 'puño', w: wm, M }); Mb.multiply(new T.Matrix4().makeScale(-1, 1, 1)) } else { coserMano(suelta, A, 1, { pose: 'suelta', w: wm, M }); coserMano(cerrada, A, 1, { pose: 'puño', w: wm, M }) } coserAntebrazo(c, A, { w: [[hA, 1]], M: Mb, largo: 0.06 })
@@ -200,7 +200,7 @@ export function coserCuerpo(A) {
 
   /* Piernas y botas */
   const b2 = tono(A.cBotas, 0.62), qA = mix(1, B.q, 0.8)
-  c.pano((g, y, o) => { const q = torso(g, Math.max(y, 0.79), o + 0.003 - 0.014 * suave(0.89, 0.8, y) - 0.06 * suave(0.5, 0.0, Math.abs(Math.sin(g))) * suave(0.97, 0.735, y)); q.y = y; return q }, [-PI, PI, 48], [0.755, 1.02, 12], { grosor: 0.004, col: pant, w: [['cadera', 1]] })
+  c.pano((g, y, o) => { const q = torso(g, Math.max(y, 0.79), o + 0.003 - 0.044 * suave(0.93, 0.765, y) - 0.06 * suave(0.5, 0.0, Math.abs(Math.sin(g))) * suave(0.97, 0.735, y)); q.y = y; return q }, [-PI, PI, 48], [0.755, 1.02, 12], { grosor: 0.004, col: pant, w: [['cadera', 1]] })
   c.bola([0, 0.86, -0.01], [0.12 * qA, 0.09, 0.035], { nu: 14, nv: 6, col: pant, w: [['cadera', 1]] })
   for (const [l, s] of [['I', 1], ['D', -1]]) {
     const hU = 'muslo' + l, hP = 'pierna' + l, hF = 'pie' + l, x = xc * s, w = (t) => { const k = suave(0.5, 0.78, t), q = suave(0.25, 0, t) * 0.6; return [[hU, (1 - k) * (1 - q)], [hP, k], ['cadera', (1 - k) * q]] }

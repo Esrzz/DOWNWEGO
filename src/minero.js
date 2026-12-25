@@ -2,14 +2,14 @@
 import * as T from 'three'
 import { expandir, pesosAutomaticos } from './nucleo/esqueleto.js'
 import { MAT, MAT_MANO, piezasDe, normalesDe, traer } from './modelos.js'
-import { DE_FABRICA, personaje } from './aspecto.js'
+import { PERSONAJES, personaje } from './aspecto.js'
 /** Huesos del juego: [nombre, padre, lugar]. Se usan si el archivo no trae los suyos. */
 const HUESOS = [['cadera', null, [0, 0.96, 0]], ['pecho', 'cadera', [0, 1.14, 0]], ['cabeza', 'pecho', [0, 1.5, -0.006]]]
 for (const [l, s] of [['I', 1], ['D', -1]]) HUESOS.push(['brazo' + l, 'pecho', [s * 0.17, 1.39, -0.008]], ['ante' + l, 'brazo' + l, [s * 0.253, 1.122, -0.012]], ['mano' + l, 'ante' + l, [s * 0.327, 0.884, 0]], ['muslo' + l, 'cadera', [s * 0.092, 0.92, 0]], ['pierna' + l, 'muslo' + l, [s * 0.098, 0.5, 0.008]], ['pie' + l, 'pierna' + l, [s * 0.102, 0.09, -0.012]])
 /** Punto de la mano donde nace el antebrazo, y cómo agarra un mango la mano caída (ver herramientas/taller/cuerpo.mjs) */
 const MUNECA = [0.0351, 0, 0.1278], ANG = 0.3
 export const munecaDe = (lado) => [MUNECA[0] * lado, MUNECA[1], MUNECA[2]]
-const listos = new Map()
+const listos = new Map(), rotos = new Set()
 /** Junta las superficies de un archivo en una geometría. ind: a qué hueso del juego va cada hueso del archivo */
 function juntar(L, ind) {
   const n = L.reduce((a, q) => a + q.P.length / 3, 0), g = new T.BufferGeometry(), A = (k, t, C = Float32Array) => { const a = new C(n * t); g.setAttribute(k, new T.BufferAttribute(a, t)); return a }, P = A('position', 3), N = A('normal', 3), C = A('color', 3), F = A('info', 3), I = ind && A('skinIndex', 4, Uint16Array), W = ind && A('skinWeight', 4); let o = 0
@@ -24,9 +24,9 @@ function preparar(L) {
     else { const M = { P: q.P, I: Uint32Array.from({ length: q.P.length / 3 }, (_, i) => i) }; pesosAutomaticos(M, H, 1.75); q.HI = M.HI; q.HW = M.HW; q.mapa = def.map((_, i) => i) }
   } return { L, def }
 }
-/** Trae un personaje. Hay que esperarlo antes de vestir. Si falta alguno de sus archivos, usa los de fábrica. */
+/** Trae un personaje. Hay que esperarlo antes de vestir. Si falta alguno de sus archivos, usa los de otro. */
 export function cargarPersonaje(id) {
-  if (!listos.has(id)) listos.set(id, (async () => { try { const [c, m] = await Promise.all([traer('minero-' + id).then(piezasDe), traer('manos-' + id).then(piezasDe)]); const q = { ...preparar(c), manos: m, geos: {} }; listos.set(id, q); return q } catch (e) { console.warn(`No se pudo leer el personaje ${id}: ${e.message}`); listos.delete(id); if (id === DE_FABRICA) throw e; const q = await cargarPersonaje(DE_FABRICA); listos.set(id, q); return q } })())
+  if (!listos.has(id)) listos.set(id, (async () => { try { const [c, m] = await Promise.all([traer('minero-' + id).then(piezasDe), traer('manos-' + id).then(piezasDe)]); const q = { ...preparar(c), manos: m, geos: {} }; listos.set(id, q); return q } catch (e) { console.warn(`No se pudo leer el personaje ${id}: ${e.message}`); listos.delete(id); rotos.add(id); const otro = PERSONAJES.find((p) => !rotos.has(p.id)); if (!otro) throw e; const q = await cargarPersonaje(otro.id); listos.set(id, q); return q } })())
   return Promise.resolve(listos.get(id))
 }
 const de = (id) => { const q = listos.get(id); if (!q?.def) throw new Error('El personaje ' + id + ' no está cargado'); return q }
