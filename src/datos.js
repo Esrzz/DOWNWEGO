@@ -11,7 +11,7 @@ export const PALAS = [
 // golpe: daño al carbón. muesca: cuánto lo hunde cada golpe (m). quiebre: radio del pedazo que se parte.
 export const PICOS = [
   { nombre: 'Pico oxidado', golpe: 1, muesca: 0.022, quiebre: 0.31, radio: 0.23, tiempo: 0.8, metal: '#75503c' },
-  { nombre: 'Pico de hierro', golpe: 1.8, muesca: 0.032, quiebre: 0.34, radio: 0.26, tiempo: 0.7, precio: 70, metal: '#7d8086', nota: 'Parte el carbón con la mitad de los golpes' },
+  { nombre: 'Pico de hierro', golpe: 1.8, muesca: 0.032, quiebre: 0.34, radio: 0.26, tiempo: 0.7, precio: 70, metal: '#7d8086', nota: 'Seis golpes para partir una veta, en vez de diez' },
   { nombre: 'Pico de acero', golpe: 3.1, muesca: 0.045, quiebre: 0.39, radio: 0.3, tiempo: 0.6, precio: 220, metal: '#a3adb8', nota: 'Cuatro golpes para partir una veta' },
   { nombre: 'Pico templado', golpe: 5, muesca: 0.06, quiebre: 0.46, radio: 0.34, tiempo: 0.52, precio: 600, metal: '#c9a45c', nota: 'Dos golpes y saca más carbón' }
 ]

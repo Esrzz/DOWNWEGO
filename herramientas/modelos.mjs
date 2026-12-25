@@ -2,6 +2,7 @@
 // Las partes que se llaman "metal..." toman el color de la mejora; las "rueda..." giran.
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { CARROS } from '../src/datos.js'
+import { guardarMalla } from '../src/nucleo/malla.js'
 mkdirSync('public/modelos', { recursive: true })
 let n = 0, usados = new Set()
 const MAD = '#6b4a2e', MAD2 = '#5a3d27', MAD3 = '#7a5836', HIE = '#5b5652', OSC = '#2c2826', CUE = '#6a4630', SOGA = '#9a8058'
@@ -12,6 +13,14 @@ const caja = (nom, [x, y, z], pos, m, rot, ruido = 0.05, red) => parte(nom, 'caj
 const cil = (nom, r1, r2, y, pos, m, rot, seg = 7, ruido = 0.12) => parte(nom, 'cilindro', { r1, r2, y, seg, ruido, ruidoT: 9 }, pos, rot, m)
 const guardar = (archivo, nombre, uso, partes) => { usados = new Set(); writeFileSync(`public/modelos/${archivo}.modelo.json`, JSON.stringify({ formato: 'taller3d', version: 1, nombre, uso, colision: '', notas: 'Generado por herramientas/modelos.mjs', partes }, null, 1)) }
 const G = Math.PI / 180
+/** Hoja de pala: una sola chapa forjada, cóncava y con punta */
+function hoja() {
+  const F = [[0.838, 0.098], [0.87, 0.114], [0.95, 0.117], [1.03, 0.114], [1.09, 0.1], [1.14, 0.074], [1.178, 0.04], [1.2, 0.012]], C = [-1, -0.72, -0.4, -0.13, 0, 0.13, 0.4, 0.72, 1], P = [], I = [], a = C.length, k = a * F.length, q = (x, y, z, w) => I.push(x, y, z, x, z, w)
+  for (const s of [0, 1]) for (const [y, w] of F) for (const u of C) P.push(u * w, y, -0.034 * u * u * (w / 0.117) + (Math.abs(u) < 0.2 ? 0.009 * (1.2 - y) / 0.36 : 0) - s * 0.007 * (1 - 0.7 * Math.max(0, (y - 1.03) / 0.17)))
+  for (let j = 0; j < F.length - 1; j++) for (let i = 0; i < a - 1; i++) { const v = i + a * j; q(v, v + 1, v + a + 1, v + a); q(k + v, k + v + a, k + v + a + 1, k + v + 1) }
+  for (let j = 0; j < F.length - 1; j++) { const v = a * j, w = v + a - 1; q(v, v + a, k + v + a, k + v); q(w, k + w, k + w + a, w + a) } for (let i = 0; i < a - 1; i++) { const v = a * (F.length - 1) + i; q(i, k + i, k + i + 1, i + 1); q(v, v + 1, k + v + 1, k + v) }
+  return guardarMalla({ P: new Float32Array(P), C: new Float32Array(P.length).fill(1), I: new Uint32Array(I) })
+}
 
 guardar('pico', 'Pico', 'Herramienta en mano. El mango sube por +y y la punta que golpea mira a -z.', [
   cil('mango', 0.02, 0.026, 0.86, [0, 0.4, 0], mat(MAD), null, 7), cil('mango pomo', 0.032, 0.027, 0.05, [0, -0.02, 0], mat(MAD2), null, 7),
@@ -23,8 +32,7 @@ guardar('pico', 'Pico', 'Herramienta en mano. El mango sube por +y y la punta qu
 guardar('pala', 'Pala', 'Herramienta en mano. El mango sube por +y y la hoja mira a -z.', [
   cil('mango', 0.019, 0.022, 0.82, [0, 0.38, 0], mat(MAD3), null, 7), cil('empuñadura', 0.019, 0.019, 0.15, [0, -0.05, 0], mat(MAD2), [0, 0, 90 * G], 7),
   cil('metal cuello', 0.03, 0.024, 0.16, [0, 0.8, 0], mat(HIE, 0.5, 0.75), null, 6), caja('metal nervio', [0.03, 0.2, 0.018], [0, 0.94, -0.012], mat(HIE, 0.45, 0.8), null, 0.05),
-  caja('metal hoja', [0.13, 0.27, 0.012], [0, 0.985, 0], mat(HIE, 0.4, 0.8), null, 0.03), caja('metal ala i', [0.07, 0.25, 0.012], [0.09, 0.975, -0.014], mat(HIE, 0.4, 0.8), [0, 24 * G, 0], 0.03), caja('metal ala d', [0.07, 0.25, 0.012], [-0.09, 0.975, -0.014], mat(HIE, 0.4, 0.8), [0, -24 * G, 0], 0.03),
-  parte('metal punta', 'cono', { r: 0.125, y: 0.13, seg: 4, ruido: 0.03, ruidoT: 7 }, [0, 1.165, -0.006], [0, 45 * G * 0, 0], mat(HIE, 0.3, 0.85), [1, 1, 0.09]),
+  parte('metal hoja', 'malla', { malla: hoja(), sombreado: 'facetado', facetas: undefined }, [0, 0, 0], null, mat(HIE, 0.4, 0.8)),
   caja('metal pie i', [0.07, 0.018, 0.034], [0.075, 0.845, -0.006], mat(HIE, 0.5, 0.7)), caja('metal pie d', [0.07, 0.018, 0.034], [-0.075, 0.845, -0.006], mat(HIE, 0.5, 0.7))
 ])
 guardar('pison', 'Pisón', 'Herramienta en mano para rellenar y alisar. La placa va arriba (+y).', [
@@ -34,15 +42,6 @@ guardar('pison', 'Pisón', 'Herramienta en mano para rellenar y alisar. La placa
 guardar('antorcha', 'Antorcha', 'Se lleva en la mano izquierda o se clava. La llama nace en y = 0.5.', [
   cil('palo', 0.027, 0.019, 0.46, [0, 0.21, 0], mat(MAD2), null, 6, 0.2), cil('trapo', 0.05, 0.034, 0.13, [0, 0.43, 0], mat('#3a2a1e'), [0, 0.4, 0], 7, 0.35), cil('trapo quemado', 0.036, 0.052, 0.05, [0, 0.505, 0], mat('#171210'), null, 6, 0.4),
   parte('alambre', 'aro', { r: 0.045, tubo: 0.005, seg: 8 }, [0, 0.4, 0], [84 * G, 0, 0], mat(OSC, 0.5, 0.8)), parte('alambre 2', 'aro', { r: 0.049, tubo: 0.005, seg: 8 }, [0, 0.45, 0], [95 * G, 0, 0], mat(OSC, 0.5, 0.8))
-])
-guardar('mano', 'Mano', 'Mano cerrada sobre un mango vertical (+y). El brazo sale hacia +z.', [
-  caja('palma', [0.075, 0.1, 0.06], [0.008, 0, 0.038], mat('#7a5a3e'), null, 0.1, 0.018),
-  ...[0, 1, 2, 3].map((i) => caja('dedo ' + i, [0.088, 0.022, 0.034], [0, 0.036 - i * 0.0245, -0.032], mat('#80603f'), [0, 0, (i - 1.5) * 0.03], 0.12, 0.009)),
-  caja('pulgar', [0.03, 0.03, 0.08], [-0.045, 0.045, 0.0], mat('#80603f'), [0.2, 0.35, 0], 0.1, 0.01),
-  caja('puño', [0.085, 0.095, 0.045], [0.012, -0.004, 0.09], mat('#4a3526'), null, 0.1, 0.012)
-])
-guardar('manga', 'Manga', 'Antebrazo: sale de la muñeca (origen) hacia +z.', [
-  cil('manga', 0.043, 0.068, 0.62, [0, 0, 0.33], mat('#3d4038'), [-90 * G, 0, 0], 8, 0.22), cil('manga vuelta', 0.054, 0.052, 0.05, [0, 0, 0.045], mat('#4b4f45'), [-90 * G, 0, 0], 8, 0.12)
 ])
 for (const [ci, c] of CARROS.entries()) {
   const { ancho: a, alto: h, largo: l, base: b } = c, P = [], g = 0.035, met = ci === 2

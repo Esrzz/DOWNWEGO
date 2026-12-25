@@ -18,6 +18,7 @@ npm run dev
 | E | Agarrar carbón, tirar del carro, vender, comprar |
 | Q (mantener) | Vaciar la mochila adelante |
 | F | Tomar o clavar la antorcha |
+| Esc | Pausa |
 | F3 | Ver los FPS |
 
-La partida se guarda sola en el navegador.
+Antes de entrar se puede personalizar al minero: contextura, cara, pelo, ropa y accesorios. La partida se guarda sola en el navegador; el aspecto y las opciones se conservan aunque se empiece de cero.

@@ -7,6 +7,8 @@ Juego de minería en primera persona. Three.js + Rapier + Vite, sin framework. C
 - `src/fisica.js`: Rapier a 60 pasos por segundo; `Pose` interpola para dibujar. Grupos de choque en `GR`.
 - `src/carbon.js`: pedazos físicos. Los que quedan quietos dentro del carro se pegan a él (`meter`). `carro.js`: se tira con una soga atada a la punta más cercana al jugador; mientras se tira, el jugador lo atraviesa para no quedar encerrado.
 - `src/main.js`: clase `Juego`: entrada, golpes (`pegar`), venta, compras y guardado (IndexedDB, solo los trozos modificados).
+- Personaje: `aspecto.js` (qué se puede elegir; es solo estético), `minero.js` (cuerpo, cabeza, ropa y manos según el aspecto) y `costura.js` (tubos, paños y recortes con los que se cose). Las manos en primera persona salen de `coserMano`, la misma del cuerpo; la izquierda es su espejo.
+- Pantallas: `juego.pantalla` es `menu`, `juego` o `pausa`. `vestidor.js` es la escena de la portada y de personalizar; `interfaz.js` maneja ventanas y HUD; `opciones.js` guarda preferencias y aspecto en localStorage, aparte de la partida. Al agregar una opción de aspecto, sumar un valor de fábrica en `DE_FABRICA`.
 - `src/galpon.js`: galpón armado por código. `src/nucleo/`: copia del núcleo del Taller 3D (`modelador-three.js`); no editar acá.
 - Modelos: `public/modelos/*.modelo.json`, formato del Taller 3D. Los genera `npm run modelos` (`herramientas/modelos.mjs`); si se retoca uno en el Taller, no volver a generarlo encima. Las partes `metal...` toman el color de la mejora y las `rueda...` giran.
 - Todo usa el material de `material.js`: color por cara y atributo `info` (rugosidad, metal, emisión).

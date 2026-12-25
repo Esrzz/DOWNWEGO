@@ -7,7 +7,7 @@
  "notas": "Generado por herramientas/modelos.mjs",
  "partes": [
   {
-   "id": "p20",
+   "id": "p17",
    "nombre": "mango",
    "tipo": "cilindro",
    "params": {
@@ -42,7 +42,7 @@
    }
   },
   {
-   "id": "p21",
+   "id": "p18",
    "nombre": "empuñadura",
    "tipo": "cilindro",
    "params": {
@@ -77,7 +77,7 @@
    }
   },
   {
-   "id": "p22",
+   "id": "p19",
    "nombre": "bloque",
    "tipo": "caja",
    "params": {
@@ -113,7 +113,7 @@
    }
   },
   {
-   "id": "p23",
+   "id": "p20",
    "nombre": "bloque aro",
    "tipo": "caja",
    "params": {
@@ -149,7 +149,7 @@
    }
   },
   {
-   "id": "p24",
+   "id": "p21",
    "nombre": "metal placa",
    "tipo": "caja",
    "params": {

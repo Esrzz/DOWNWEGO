@@ -6,6 +6,7 @@ export const RADIO = 0.28, MEDIO = 0.5, OJOS = 1.46, ALTO = (RADIO + MEDIO) * 2
 
 export class Jugador {
   constructor(f, terreno, camara, pos = [-0.3, 0.05, 1.7]) {
+    this.vaiven = 1
     this.f = f; this.t = terreno; this.cam = camara; this.giro = 0; this.cabeceo = -0.05; this.vel = new T.Vector3(); this.piso = false; this.andado = 0; this.balanceo = 0; this.rapidez = 0; this.golpeCam = new T.Vector2()
     this.cuerpo = f.mundo.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1] + ALTO / 2, pos[2]))
     this.col = f.mundo.createCollider(R.ColliderDesc.capsule(MEDIO, RADIO).setCollisionGroups(GR.jugador).setFriction(0), this.cuerpo)
@@ -38,8 +39,8 @@ export class Jugador {
   tras() { this.pose.leer(this.cuerpo) }
   camara(a, dt) {
     this.pose.en(a, this.ojo); this.ojoY = this.ojoY === undefined || Math.abs(this.ojoY - this.ojo.y) > 1 ? this.ojo.y : this.ojoY + (this.ojo.y - this.ojoY) * (1 - Math.exp(-dt * 22))
-    const f = (this.andado / 1.05) * Math.PI, b = this.balanceo; this.golpeCam.multiplyScalar(Math.exp(-dt * 11))
+    const f = (this.andado / 1.05) * Math.PI, b = this.balanceo * this.vaiven, g = this.vaiven; this.golpeCam.multiplyScalar(Math.exp(-dt * 11))
     this.cam.position.set(this.ojo.x, this.ojoY - ALTO / 2 + OJOS + Math.abs(Math.sin(f)) * 0.035 * b, this.ojo.z)
-    this.cam.rotation.set(this.cabeceo + this.golpeCam.x, this.giro + this.golpeCam.y, Math.cos(f) * 0.0045 * b, 'YXZ')
+    this.cam.rotation.set(this.cabeceo + this.golpeCam.x * g, this.giro + this.golpeCam.y * g, Math.cos(f) * 0.0045 * b, 'YXZ')
   }
 }

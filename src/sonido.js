@@ -1,8 +1,13 @@
 // Todos los sonidos se sintetizan: no hay archivos de audio.
 export class Sonido {
+  nivel = 0.75
+  volumen(v) { this.nivel = v; if (this.c) this.vol.gain.setTargetAtTime(v, this.c.currentTime, 0.03) }
+  /** Corta los sonidos continuos (pausa) */
+  callar() { if (this.c) for (const l of [this.arr, this.fue, this.gra]) l.g.gain.setTargetAtTime(0, this.c.currentTime, 0.05) }
+  boton() { this.iniciar(); this.ruido(1700, 0.04, 0.12, { tipo: 'bandpass' }) }
   iniciar() {
     if (this.c) return this.c.resume(); const c = this.c = new (window.AudioContext || window.webkitAudioContext)()
-    this.sal = c.createDynamicsCompressor(); const v = this.vol = c.createGain(); v.gain.value = 0.75; this.sal.connect(v).connect(c.destination)
+    this.sal = c.createDynamicsCompressor(); const v = this.vol = c.createGain(); v.gain.value = this.nivel; this.sal.connect(v).connect(c.destination)
     this.r = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.r.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
     const ir = c.createBuffer(2, c.sampleRate * 1.7, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3.4 } const con = c.createConvolver(); con.buffer = ir; this.eco = c.createGain(); this.eco.gain.value = 0.18; const lp = c.createBiquadFilter(); lp.frequency.value = 2100; this.eco.connect(con).connect(lp).connect(this.sal)
     const lazo = (tipo, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.r; s.loop = true; b.type = tipo; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(this.sal); s.start(0, Math.random()); return { b, g } }

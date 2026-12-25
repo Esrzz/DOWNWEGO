@@ -29,7 +29,7 @@ export class Carbon {
   /** Junta el carbón que se va sacando y lo suelta en pedazos de 2 a 4 kg */
   sacar(vol, pos, hacia) {
     this.resto += kgDe(vol); let n = 0
-    while (this.resto > 2) { const kg = Math.min(this.resto, 2 + Math.random() * 2); this.resto -= kg; const r = () => (Math.random() - 0.5); this.crear(Math.round(kg * 10) / 10, { x: pos.x + hacia.x * 0.16 + r() * 0.2, y: pos.y + hacia.y * 0.16 + r() * 0.2, z: pos.z + hacia.z * 0.16 + r() * 0.2 }, { x: hacia.x * 1.6 + r() * 1.4, y: hacia.y * 1.2 + 1 + Math.random(), z: hacia.z * 1.6 + r() * 1.4 }); n++ }
+    while (this.resto > 2 && this.lista.length < MAX) { const kg = Math.min(this.resto, 2 + Math.random() * 2); this.resto -= kg; const r = () => (Math.random() - 0.5); this.crear(Math.round(kg * 10) / 10, { x: pos.x + hacia.x * 0.16 + r() * 0.2, y: pos.y + hacia.y * 0.16 + r() * 0.2, z: pos.z + hacia.z * 0.16 + r() * 0.2 }, { x: hacia.x * 1.6 + r() * 1.4, y: hacia.y * 1.2 + 1 + Math.random(), z: hacia.z * 1.6 + r() * 1.4 }); n++ }
     return n
   }
   despertar(x, y, z, r) { for (const p of this.lista) if (p.cuerpo) { const q = p.pose.p; if (Math.hypot(q.x - x, q.y - y, q.z - z) < r) p.cuerpo.wakeUp() } }
