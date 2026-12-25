@@ -19,7 +19,7 @@ export class Tendido {
   constructor(f, escena, terreno, obra) {
     Object.assign(this, { f, escena, t: terreno, obra }); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.sectores = new Map(); this.sucios = new Set(); this.n = 0; this.fase = 0; this.luces = []; this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1 }; this.ojo = new T.Vector3()
     const inst = (g, max, mat = MAT) => { const m = new T.InstancedMesh(g, mat, max); m.count = 0; m.visible = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; escena.add(m); return m }, geo = (c) => c.malla().geometry
-    this.mod = { vagoneta: inst(geo(modeloVagoneta()), 80), broca: inst(geo(modeloBroca()), 80), varilla: inst(new Carpintero(5).tabla(0, 0, -0.5, 0.07, 0.07, 1, '#7d8086', { info: [0.35, 0.8, 0], torcido: 0 }).malla().geometry, 80), foco: inst(geo(modeloFoco()), 300), caja: inst(geo(modeloCaja()), 20), liston: inst(new Carpintero(9).tabla(0, 0, 0, 0.42, 0.018, 0.1, '#3a302a', { torcido: 0.3, info: [0.8, 0.1, 0] }).malla().geometry, 1200) }
+    this.mod = { vagoneta: inst(geo(modeloVagoneta()), 80), broca: inst(geo(modeloBroca()), 80), varilla: inst(new Carpintero(5).tabla(0, 0, -0.5, 0.07, 0.07, 1, '#7d8086', { info: [0.35, 0.8, 0], torcido: 0 }).malla().geometry, 80), foco: inst(geo(modeloFoco()), 300), caja: inst(geo(modeloCaja()), 20), liston: inst(new Carpintero(9).tabla(0, 0, 0, 0.42, 0.018, 0.1, '#3a302a', { torcido: 0.3, info: [0.8, 0.1, 0] }).malla().geometry, 2400) }
     this.vidrio = new T.InstancedMesh(new T.IcosahedronGeometry(0.052, 1), new T.MeshBasicMaterial({ color: '#fff', fog: false }), 300); this.vidrio.count = 0; this.vidrio.frustumCulled = false; escena.add(this.vidrio)
     this.cable = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ color: '#15110f', roughness: 0.7 })); this.cable.frustumCulled = false; escena.add(this.cable)
     // Vista previa
@@ -103,7 +103,7 @@ export class Tendido {
     if (p) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) this.sucios.add(this.sector(p.i + a, p.k + b, p.y)); if (this.carga) return
     for (const q of this.lista) { q.entra = 0; q.dan = []; q.comp = null; q.atrasDe = false } for (const q of this.lista) if (q.tipo === 'cintamina') { const n = this.vecino(q, q.r, 0.6); q.va = n && n.tipo !== 'taladro' && !(n.tipo === 'cintamina' && n.r === op(q.r)) ? n : null; if (q.va) { q.va.entra++; q.va.dan.push(q); if (q.va.r === q.r) q.va.atrasDe = true } q.baja = q.va ? null : this.monta(q.x + DIR[q.r][0] * C, q.z + DIR[q.r][1] * C, q.y, 0.95) }
     for (const q of this.lista) if (q.tipo === 'cintamina') { q.lados = []; if (q.filtro) for (const d of [(q.r + 3) % 4, (q.r + 1) % 4]) { const n = this.vecino(q, d, 0.6); if (n && (n.tipo === 'riel' || (n.tipo === 'cintamina' && n.r !== op(d)))) { q.lados.push([n, op(d)]); n.entra++; n.dan.push(q); if (n.r === d) n.atrasDe = true } } }
-    this.desvios = this.lista.filter((q) => q.tipo === 'riel' && q.con.size === 3)
+    for (const w of this.vagones) this.acomodar(w); this.desvios = this.lista.filter((q) => q.tipo === 'riel' && q.con.size === 3)
     for (const q of this.lista) if (q.tipo === 'taladro') { q.salidas = this.alcanza(q); for (const [n] of q.salidas) { n.entra++; if (n.tipo === 'riel') n.dan.push(q) } q.baja = this.monta(q.x, q.z, q.y, 1.75) }
     for (const q of this.lista) if (q.tipo === 'riel') q.baja = this.monta(q.x, q.z, q.y, 1.75)
     for (const q of this.lista) if (q.tipo === 'riel' && !q.comp) { const c = { L: [], ciclo: true, bajan: 0, suben: 0 }, pila = [q]; q.comp = c; while (pila.length) { const a = pila.pop(); c.L.push(a); if (a.con.size < 2) c.ciclo = false; if (a.baja) c.bajan++; if (a.entra) c.suben++; for (const d of a.con) { const n = this.vecino(a, d); if (n && !n.comp) { n.comp = c; pila.push(n) } } } }
@@ -148,6 +148,10 @@ export class Tendido {
   vuelta(w) { [w.a, w.b] = [w.b, w.a]; w.s = 1 - w.s }
   /** ¿Es una parada para lo que está haciendo? */
   parada(w, p = w.riel) { return w.modo === 'vaciar' ? !!p.baja : p.entra > 0 && (this.viva(p) || !p.comp.L.some((q) => q.entra && this.viva(q))) }
+  /** A medio cargar y fuera de una parada: si en unos segundos nadie le pone más, vuelve sola a donde se carga */
+  dejada(w) { if (w.eran !== w.L.length) { w.eran = w.L.length; w.sola = 0 } return (w.sola = (w.sola || 0) + PASO) > 6 }
+  /** Si le cambiaron la vía de abajo, toma los lados que tiene ahora */
+  acomodar(w) { const c = w.riel.con; if (!c.size || c.has(w.a) || c.has(w.b)) return; [w.a, w.b] = this.lados(w.riel); w.s = 0.5; w.v = 0; this.situar(w); w.p0.copy(w.p); w.cuerpo.setTranslation(w.p, true); w.cuerpo.setRotation(w.q, true) }
   /** Va a descargar, pero le queda lugar y acá hay algo esperando: para, lo carga y sigue */
   dePaso(w) { return w.modo === 'vaciar' && !w.riel.baja && w.riel.dan.length > 0 && !w_lleno(this, w) && this.hayCarga(w.riel) }
   hayParada(w) { const c = w.riel.comp; return w.modo === 'vaciar' ? c.bajan > 0 : c.suben > 0 }
@@ -160,7 +164,7 @@ export class Tendido {
     w.p0.copy(w.p); w.t += PASO; const d = VAGONETAS[this.nivel.vagonetas]
     if (!w.anda) {
       w.v = 0; w.tapan = null; if (w.paseo) return; if (w.carga) { if (w_lleno(this, w) || !this.hayCarga(w.riel)) { if ((w.nada = (w.nada || 0) + PASO) > 1.2 || w_lleno(this, w)) { w.carga = false; w.nada = 0; w.va = true } } else w.nada = 0 } else if (w.modo === 'vaciar') { if (!w.L.length) { w.modo = 'llenar'; w.t = 0; w.va = true } else if (w.riel.baja) { if (w.t > 0.1 && this.obra.cabe(w.riel.baja, true)) { w.t = 0; const u = w.L.at(-1); u.o = this.donde(w, u, new T.Vector3()); u.v = 0; w.L.pop(); this.alElevador(w.riel.baja, u); this.alPasar?.(w.p) } } else if (this.hayParada(w)) w.va = true }
-      else if (toca(w, d.cupo, PASO) || w.manda) { if (w.L.length) { w.modo = 'vaciar'; w.t = 0; w.va = true } w.manda = false } else if (!this.parada(w) && this.hayParada(w) && (!w.L.length || w.riel.entra)) w.va = true
+      else if (toca(w, d.cupo, PASO) || w.manda) { if (w.L.length) { w.modo = 'vaciar'; w.t = 0; w.va = true } w.manda = false } else if (!this.parada(w) && this.hayParada(w) && (!w.L.length || w.riel.entra || this.dejada(w))) w.va = true
       if (w.va && w.t > 0.6 && w.L.every((u) => u.v >= 1)) { w.va = false; if (this.arrancar(w)) this.alVagon?.('sale', w) } return
     }
     const largo = w.b === op(w.a) ? C : M2 * Math.PI / 2; let libre = true; this.traza(w.riel, w.a, w.b, Math.min(1, w.s + 0.1), V).sub(w.p); if (V.lengthSq() < 1e-8) V.copy(FRENTE).applyQuaternion(w.q); V.setY(0).normalize(); (w.dir ||= new T.Vector3()).copy(V)
@@ -254,7 +258,7 @@ export class Tendido {
     const f = (this.fase + mas) * LISTONES % 1
     for (const p of this.lista) {
       if (p.tipo === 'riel' || (p.tipo === 'taladro' && p === this.salvo)) continue; if (lejos(p)) { vuela(p); continue } poner(p); S.set(1, 1, 1)
-      if (p.tipo === 'cintamina') for (let j = 0; j < LISTONES && n.liston < 1200; j++) { const s = (j + f) / LISTONES, a0 = p.curva ?? op(p.r); this.traza(p, a0, p.r, s, V); this.traza(p, a0, p.r, Math.min(1, s + 0.05), W).sub(this.traza(p, a0, p.r, Math.min(0.95, s), U)); Q.setFromEuler(EU.set(Math.asin(lim(W.y / (W.length() || 1), -1, 1)), Math.atan2(-W.x, -W.z), 0, 'YXZ')); V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q, S)) }
+      if (p.tipo === 'cintamina') for (let j = 0; j < LISTONES && n.liston < 2400; j++) { const s = (j + f) / LISTONES, a0 = p.curva ?? op(p.r); this.traza(p, a0, p.r, s, V); this.traza(p, a0, p.r, Math.min(1, s + 0.05), W).sub(this.traza(p, a0, p.r, Math.min(0.95, s), U)); Q.setFromEuler(EU.set(Math.asin(lim(W.y / (W.length() || 1), -1, 1)), Math.atan2(-W.x, -W.z), 0, 'YXZ')); V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q, S)) }
       else { if (p.anda) p.gira += dt * 9; Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2); const tiembla = p.anda ? Math.sin(this.n * 1.7) * 0.004 : 0; this.punta(p, -0.42 + (p.anda ? 0.06 * Math.sin(p.gira * 1.3) : 0), V); V.y += tiembla; const largo = Math.max(0.05, p.avance + 0.1); m.broca.setMatrixAt(n.broca++, M.compose(V, GIRO.setFromAxisAngle(FRENTE, p.gira).premultiply(Q), S.set(2.4, 2.4, 1.3))); V.set(p.x + DIR[p.r][0] * 0.2, p.y + 0.6 + tiembla, p.z + DIR[p.r][1] * 0.2); m.varilla.setMatrixAt(n.varilla++, M.compose(V, Q, S.set(1, 1, largo))); S.set(1, 1, 1) }
     }
     for (const w of this.vagones) { if (lejos(w.p)) { vuela(w); continue } const p = w.p; w.ver ||= new T.Vector3(); w.ver.lerpVectors(w.p0, p, a); const b = w.p; w.p = w.ver; poner(w); S.set(1, 1, 1); m.vagoneta.setMatrixAt(n.vagoneta++, M.compose(w.ver, w.q, S)); w.p = b }

@@ -8,7 +8,7 @@ import { crearGalpon, enGalpon, enOficina, limites, Carpintero } from './galpon.
 import { ESTANTE, copa } from './oficina.js'
 import { MAT } from './modelos.js'
 import { LOGROS, cumplido } from './logros.js'
-import { fondoDe, COMO } from './montacargas.js'
+import { fondoDe, COMO, ARRIBA } from './montacargas.js'
 import { Jugador, ALTO } from './jugador.js'
 import { Mapa } from './mapa.js'
 import { Carbon } from './carbon.js'
@@ -483,6 +483,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   /** A qué piso va el próximo elevador de carga: por defecto, al más hondo */
   get pisoCarga() { return this.mueve?.piso ?? Math.min(this.piso, this.e.pozo) }
   sinAbrir(t) { if (t in MINA) return this.e[MINA[t].nodo] > 0 ? '' : `Falta la mejora ${RED[MINA[t].nodo].nombre}, en el banco`; if (t === 'montacargas') return this.obra.cargas.length < this.e.montacargas ? '' : 'Para armar otro, mejorá los elevadores de carga en el banco'; return (t === 'ventanilla' ? this.e.venta > 0 || this.e.regalo > 0 : this.e[t] > 0) ? '' : t === 'ventanilla' ? 'Para tener otra, mejorá la ventanilla de venta en el banco' : `Falta la mejora ${RED[t].nombre}, en el banco` }
+  faltaPlata(t) { const f = this.mueve ? 0 : this.precioParte(t) - this.e.dinero; return f > 1e-6 ? `Te faltan $ ${Math.ceil(f)}` : '' }
   precioParte(t) { return t === 'ventanilla' && this.e.regalo > 0 ? 0 : (OBRA[t] || MINA[t]).precio }
   estorba(tipo) {
     return (x0, x1, z0, z1) => { const p = this.jug.pose.p, r = 0.3, c = this.carro; if (p.y < 1.5 && p.x > x0 - r && p.x < x1 + r && p.z > z0 - r && p.z < z1 + r && (tipo !== 'cinta' || (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1))) return 'Estás parado ahí'
@@ -539,7 +540,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   sacarParte(o = null) {
     const suya = !!o; if (!o) { const p = this.apunta(); o = p && this.obra.en(Math.floor(p.x * 2), Math.floor(p.z * 2)); if (!o && this.mira?.tipo === 'obra') o = this.mira.o } if (!o) return void this.son.no()
     if (this.carbon.lista.length + o.L.length > 480) return void this.ui.aviso('Hay demasiado mineral suelto. Vaciá antes el almacén.')
-    const c = this.obra.centro(o); this.obra.quitar(o); if (o.tipo === 'montacargas') { this.ponerCargas(); if (!suya) this.rehacerGalpon() } o.L.forEach((u, n) => this.carbon.crear(u.kg, { x: c.x + ((n % 4) - 1.5) * 0.2, y: 0.2 + ((n / 16) | 0) * 0.2, z: c.z + (((n / 4) | 0) % 4 - 1.5) * 0.2 * (o.tipo === 'cinta' || o.tipo === 'ventanilla' ? 0.3 : 1) }, null, null, u.t))
+    const c = this.obra.centro(o), abajo = o.tipo === 'montacargas' && o.est !== ARRIBA; this.obra.quitar(o); if (o.tipo === 'montacargas') { this.ponerCargas(); if (!suya) this.rehacerGalpon() } o.L.forEach((u, n) => this.carbon.crear(u.kg, { x: c.x + ((n % 4) - 1.5) * 0.2, y: (abajo ? o.fondo : 0) + 0.2 + ((n / 16) | 0) * 0.2, z: c.z + (((n / 4) | 0) % 4 - 1.5) * 0.2 * (o.tipo === 'cinta' || o.tipo === 'ventanilla' ? 0.3 : 1) }, null, null, u.t))
     this.e.dinero += o.pagado; if (o.tipo === 'ventanilla' && !o.pagado) this.e.regalo = (this.e.regalo || 0) + 1; this.trazo = null; this.son.desarma(); this.sucio = true; return o
   }
   // ---------- Armar en la mina ----------
@@ -574,26 +575,26 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     const t = a.t; if (!t || a.en?.tipo === 'foco') return { no: a.en ? 'Ya hay un foco ahí' : 'Los focos van en la tierra: paredes, techo o piso' }; const p = new T.Vector3(t.p.x, t.p.y, t.p.z), n = t.n, o = new T.Vector3(n.x, n.y, n.z).multiplyScalar(0.22).add(p), precio = this.precioParte('foco'), de = p.y < -1 && this.tendido.enganche(p, o)
     return { p, n, de, no: p.y > -1 ? 'Esto se arma adentro de la mina' : !de ? 'El cable no llega. Tiene que haber otro foco prendido, o la caja del elevador, a menos de 8 m y sin tierra en el medio.' : this.e.dinero + 1e-6 < precio ? `Te faltan $ ${Math.ceil(precio - this.e.dinero)}` : '' }
   }
-  /** Saca una pieza de la mina: devuelve lo pagado y deja lo que llevaba en el piso */
-  sacarMina(o = this.apuntaMina()?.en) {
-    const M = this.tendido; if (!o) return void this.son.no(); if (o.tipo === 'riel') { const w = M.vagones.find((q) => q.riel === o || (!o.con.size && q.riel === o)); if (w) o = w } if (this.carbon.lista.length + o.L.length > 480) return void this.ui.aviso('Hay demasiado mineral suelto. Juntá antes lo que quedó tirado.')
-    const c = o.p || new T.Vector3(o.x, o.y, o.z); M.quitar(o); o.L.forEach((u, n) => this.carbon.crear(u.kg, { x: c.x + ((n % 3) - 1) * 0.16, y: c.y + 0.25 + ((n / 9) | 0) * 0.18, z: c.z + (((n / 3) | 0) % 3 - 1) * 0.16 }, null, null, u.t)); this.e.dinero += o.pagado; this.trazo = null; this.son.desarma(); this.sucio = true; return o
+  /** Saca una pieza de la mina: devuelve lo pagado y deja lo que llevaba en el piso. fuerza: sí o sí; el mineral que no entre se paga. */
+  sacarMina(o = this.apuntaMina()?.en, fuerza = false) {
+    const M = this.tendido; if (!o) return void this.son.no(); if (o.tipo === 'riel') { const w = M.vagones.find((q) => q.riel === o || (!o.con.size && q.riel === o)); if (w) o = w } if (!fuerza && this.carbon.lista.length + o.L.length > 480) return void this.ui.aviso('Hay demasiado mineral suelto. Juntá antes lo que quedó tirado.')
+    const c = o.p || new T.Vector3(o.x, o.y, o.z); M.quitar(o); o.L.forEach((u, n) => { if (this.carbon.lista.length > 494) this.e.dinero += Math.round(u.kg * MINERALES[u.t].precio); else this.carbon.crear(u.kg, { x: c.x + ((n % 3) - 1) * 0.16, y: c.y + 0.25 + ((n / 9) | 0) * 0.18, z: c.z + (((n / 3) | 0) % 3 - 1) * 0.16 }, null, null, u.t) }); this.e.dinero += o.pagado; this.trazo = null; this.son.desarma(); this.sucio = true; return o
   }
   /** Clic derecho apretado: sigue sacando lo que sea igual a lo primero */
   seguirSacando(q) { if (q?.tipo !== this.borra || this.tendido.vagones.some((w) => w.riel === q)) return; const o = this.armando === 'mina' ? this.sacarMina(q) : this.sacarParte(q); if (o && this.cuenta) { this.cuenta.n++; this.cuenta.plata += o.pagado } }
   /** Al abrir un pozo o agrandar la plataforma, lo que quedó en el medio se devuelve */
-  limpiarMina() { const M = this.tendido; if (!M) return; M.unir(); const L = M.chocan(this.elev.P); for (const o of L) this.sacarMina(o); if (L.length) this.ui?.aviso('Lo que estaba en el lugar del elevador se desarmó y te devolvieron la plata') }
+  limpiarMina() { const M = this.tendido; if (!M) return; M.unir(); const L = M.chocan(this.elev.P); for (const o of L) this.sacarMina(o, true); if (L.length) this.ui?.aviso('Lo que estaba en el lugar del elevador se desarmó y te devolvieron la plata') }
   pasoArmarMina() {
     if (!this.enMina) return this.armar(false); if (this.trazo) this.colocarMina(false); const M = this.tendido, L = this.abiertas; if (this.mueve) { if (!M.lista.includes(this.mueve) && !M.vagones.includes(this.mueve)) this.dejarMover() } else { if (!L.length) return this.armar(false); if (!L.includes(this.parte)) this.parte = L[0] }
     const a = this.apuntaMina(), t = this.parte, r = this.rumboDe(); this.puede = ''; this.apuntada = a?.en || null; if (this.borra) this.seguirSacando(a?.en); if (this.mueve) { if (this.apuntada === this.mueve) { this.apuntada = null; if (t === 'taladro') a.en = null } } if (!a || this.borra || (this.trazo && t !== 'foco')) return M.previa(null); const plata = !!this.mueve || this.e.dinero + 1e-6 >= this.precioParte(t)
     if (t === 'foco') { if (a.en) return M.previa(null); const q = this.lugarFoco(a); this.puede = this.trazo && this.falta > 0.05 ? '' : q.no; return M.previa(q.p ? t : null, q.p, 0, !q.no && !(this.trazo && this.falta > 0.05), q.n, q.de) }
-    if (t === 'vagoneta') { if (a.en && a.en.tipo !== 'riel') return M.previa(null); if (a.i === undefined) return M.previa(null); this.puede = M.trabaVagon(a.en); this.apuntada = this.puede ? a.en : null; const p = a.en || { x: (a.i + 0.5) * TRAMO, y: a.y, z: (a.k + 0.5) * TRAMO }; return M.previa(t, p, a.en ? M.lados(a.en)[1] : r, !this.puede && plata) }
-    if (a.en || a.i === undefined) return M.previa(null); const q = M.lugar(t, a.i, a.k, a.y, null, this.entorno); this.puede = q.no; M.previa(t, q, r, !q.no && plata); if (t === 'taladro') { this.largoT = M.alcance(q.x, q.y, q.z, r); const s = M.alcanza({ i: q.i, k: q.k, y: q.y, r }).map((u) => u[0].tipo); this.dondeT = s.includes('riel') ? 'Va a cargar las vagonetas de esa vía' : s.length ? 'Va a cargar en esa cinta' : '' }
+    if (t === 'vagoneta') { if (a.en && a.en.tipo !== 'riel') return M.previa(null); if (a.i === undefined) return M.previa(null); const no = M.trabaVagon(a.en); this.puede = no || this.faltaPlata(t); this.apuntada = no ? a.en : null; const p = a.en || { x: (a.i + 0.5) * TRAMO, y: a.y, z: (a.k + 0.5) * TRAMO }; return M.previa(t, p, a.en ? M.lados(a.en)[1] : r, !this.puede && plata) }
+    if (a.en || a.i === undefined) return M.previa(null); const q = M.lugar(t, a.i, a.k, a.y, null, this.entorno); this.puede = q.no || this.faltaPlata(t); M.previa(t, q, r, !q.no && plata); if (t === 'taladro') { this.largoT = M.alcance(q.x, q.y, q.z, r); const s = M.alcanza({ i: q.i, k: q.k, y: q.y, r }).map((u) => u[0].tipo); this.dondeT = s.includes('riel') ? 'Va a cargar las vagonetas de esa vía' : s.length ? 'Va a cargar en esa cinta' : '' }
   }
   pasoArmar() {
     if (!this.armando) return; if (this.armando === 'mina') return this.pasoArmarMina(); if (!enGalpon(this.jug.pose.p)) return this.armar(false); if (this.trazo) this.colocar(false)
     if (this.mueve && !this.obra.lista.includes(this.mueve)) this.dejarMover(); if (!this.mueve && this.sinAbrir(this.parte)) { const L = this.abiertas; if (!L.length) return this.armar(false); this.parte = L[0] } const p = this.apunta(), t = this.parte; this.puede = ''; if (!p) return this.obra.previa(null); const r = this.rumboDe(), [i, k] = this.obra.lugar(t, r, p.x, p.z), e0 = this.obra.en(Math.floor(p.x * 2), Math.floor(p.z * 2)), en = e0 === this.mueve ? null : e0
-    this.apuntada = en; if (this.borra) this.seguirSacando(en); if (this.trazo || this.borra) return this.obra.previa(null); this.puede = en ? '' : (!this.mueve && this.sinAbrir(t)) || this.obra.traba(t, i, k, r, this.estorba(t)) || this.trabaPozo(t, i, k); this.obra.previa(en && t === 'cinta' ? null : t, i, k, r, !this.puede && !en && (!!this.mueve || this.e.dinero + 1e-6 >= this.precioParte(t)))
+    this.apuntada = en; if (this.borra) this.seguirSacando(en); if (this.trazo || this.borra) return this.obra.previa(null); this.puede = en ? '' : (!this.mueve && this.sinAbrir(t)) || this.obra.traba(t, i, k, r, this.estorba(t)) || this.trabaPozo(t, i, k) || this.faltaPlata(t); this.obra.previa(en && t === 'cinta' ? null : t, i, k, r, !this.puede && !en && (!!this.mueve || this.e.dinero + 1e-6 >= this.precioParte(t)))
   }
 
   abrirBanco(cual = 'banco') { this.son.panel(true); this.enBanco = true; this.tecla.clear(); this.apreta = this.apreta2 = false; this.ui[cual](); this.ui.pantalla(cual); document.exitPointerLock?.() }
@@ -617,7 +618,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   /** Si cambió el galpón o el elevador, los vuelve a construir */
   rehacerGalpon() {
     if (this.obra) while (this.obra.cargas.length > this.e.montacargas) this.sacarParte(this.obra.cargas.at(-1)) // solo desde el menú de desarrollador
-    const g = this.galpon, e = this.e, E = this.elev, cava = E.plat !== e.plataforma || E.pozo !== e.pozo; if (cava) { this.terreno.abrirPozo(e.plataforma, e.pozo, true); this.mallas?.actualizar() } const otro = E.armar(e.plataforma, e.motor, e.pozo); if (cava) this.alBorde(); if (otro && this.tendido) { this.limpiarMina(); this.tendido.fuentes(E.L, E.P) }
+    const g = this.galpon, e = this.e, E = this.elev, cava = E.plat !== e.plataforma || E.pozo !== e.pozo; if (cava) { this.terreno.abrirPozo(e.plataforma, e.pozo, true); this.mallas?.actualizar(); this.revisar = 2 } const otro = E.armar(e.plataforma, e.motor, e.pozo); if (cava) this.alBorde(); if (otro && this.tendido) { this.limpiarMina(); this.tendido.fuentes(E.L, E.P) }
     if (g.nivel === e.galpon && g.plat === e.plataforma && g.suelo === e.suelo && g.luces === e.luces && g.of === e.oficina && g.huecos === this.huecos().join()) { if (otro) this.vest?.elevador(E.vista()); return } const antes = g.medidas; g.quitar(); this.escena.remove(g.malla)
     const n = this.hacerGalpon(); this.escena.add(n.malla); if (this.vest) { this.vest.galpon.geometry = n.malla.geometry; this.vest.elevador(E.vista()) } if (!this.ant.enMano) this.correrAntorcha(antes)
     // Solo pasa al achicarlo desde el menú de desarrollador

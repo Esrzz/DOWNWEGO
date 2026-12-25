@@ -16,12 +16,12 @@ export function estadoDe(o, O, Mi) {
   if (o.tipo === 'montacargas') { o.saco ??= O.n; return o.est === ARRIBA && o.L.length && O.n - o.saco > 480 ? [FRENADA, 'arriba y nadie lo vacía'] : o.est === ABAJO && !o.L.length ? [ESPERA, 'esperando carga'] : nada }
   if (o.tipo === 'taladro') return o.dice ? [FRENADA, { roca: 'dio con roca madre' }[o.dice] || o.dice.split(':')[0]] : nada
   if (o.tipo === 'vagoneta') {
-    if (o.carga) return nada; if (o.anda) return o.traba > 4 ? [FRENADA, 'algo le corta el paso'] : nada; if (o.paseo) return nada
-    if (o.modo === 'vaciar') return !o.riel.comp?.bajan ? [FRENADA, 'llena, y su vía no llega a un elevador de carga'] : o.riel.baja && o.t > 20 ? [FRENADA, 'espera lugar en el elevador de carga'] : nada
+    if (o.carga) return nada; if (o.anda) return o.traba > 4 ? (o.tapan?.length && o.traba < 60 ? [ESPERA, 'hace fila'] : [FRENADA, 'algo le corta el paso']) : nada; if (o.paseo) return nada
+    if (o.modo === 'vaciar') return !o.riel.comp?.bajan ? [FRENADA, 'con carga, y su vía no llega a un elevador de carga'] : o.riel.baja && o.t > 2 ? [estadoDe(o.riel.baja, O, Mi)[0] === FRENADA ? FRENADA : ESPERA, 'espera lugar en el elevador de carga'] : nada
     return o.L.length ? nada : [ESPERA, 'esperando carga']
   }
   if (o.tipo === 'cinta') return o.L[0]?.s >= 1 && !o.va ? [FRENADA, 'no lleva a ningún lado'] : nada
-  if (o.tipo === 'cintamina') return o.L[0]?.s >= 1 && !o.va && !o.baja ? [FRENADA, 'no lleva a ningún lado'] : nada
+  if (o.tipo === 'cintamina') return o.L[0]?.s >= 1 && !o.va && !o.baja ? [FRENADA, 'no lleva a ningún lado'] : o.L[0]?.s >= 1 && o.va?.tipo === 'riel' && !Mi.vagones.some((w) => w.riel.comp === o.va.comp) ? [FRENADA, 'necesita una vagoneta en esa vía'] : nada
   return nada
 }
 export const nombreDe = (o) => (OBRA[o.tipo] || MINA[o.tipo]).nombre

@@ -11,7 +11,7 @@ import { modeloHorno, modeloPrensa, modeloPulidora, modeloBrasa, modeloCabezal, 
 import { andar, crearJaula, crearPolea, fondoDe, ABAJO, ARRIBA, SUBE, BAJA, ESCALA } from './montacargas.js'
 /** Rumbos: 0 es -z y siguen en el sentido del reloj, vistos desde arriba */
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
-const MAX = 600, GAP = 0.5, LISTONES = 4, ALTO = { cinta: 0.3, almacen: 0.74, ventanilla: 0.88, horno: 1.02, prensa: 0.56, pulidora: 0.56, montacargas: 2.3 }, VUELO = 0.3, HIERRO = [0.5, 0.75, 0]
+const MAX = 1200, GAP = 0.5, LISTONES = 4, ALTO = { cinta: 0.3, almacen: 0.74, ventanilla: 0.88, horno: 1.02, prensa: 0.56, pulidora: 0.56, montacargas: 2.3 }, VUELO = 0.3, HIERRO = [0.5, 0.75, 0]
 /** De acá puede sacar una cinta que nazca pegada */
 const DA = new Set(['almacen', 'montacargas', ...Object.keys(MAQUINAS)]), MODELO = { horno: modeloHorno, prensa: modeloPrensa, pulidora: modeloPulidora }
 export const esMaquina = (o) => o.tipo in MAQUINAS
@@ -118,7 +118,7 @@ export class Obra {
   quitar(o) { this.lista.splice(this.lista.indexOf(o), 1); if (o.g) { this.escena.remove(o.g); o.torre.geometry.dispose() } for (const [k, q] of this.celdas) if (q === o) this.celdas.delete(k); for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } this.unir() }
   girar(o, r) { if (o.r === r) return; o.r = r; for (const u of o.L) if ((u.de + 2) % 4 === r) u.de = r; this.unir() }
   /** A dónde entrega una cinta */
-  destino(o) { const d = DIR[o.r], n = this.en(o.i + d[0], o.k + d[1]); return n && !(n.tipo === 'cinta' && (n.r + 2) % 4 === o.r) ? n : null }
+  destino(o) { const d = DIR[o.r], n = this.en(o.i + d[0], o.k + d[1]); return n && n.tipo !== 'montacargas' && !(n.tipo === 'cinta' && (n.r + 2) % 4 === o.r) ? n : null }
   /** Rehace las uniones y los dibujos fijos después de cada cambio */
   unir() {
     const m = this.mod, n = { recta: 0, izq: 0, der: 0, almacen: 0, ventanilla: 0, horno: 0, prensa: 0, pulidora: 0 }; for (const o of this.lista) { o.salidas = []; o.entra = [] }
