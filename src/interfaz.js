@@ -11,6 +11,8 @@ import { OPCIONES, CALIDADES, calidadDe, nombreTecla, cambiarTecla, sirve } from
 import { MINERALES, OBRA, MINA, TIERRA, RECETAS } from './datos.js'
 import { ZONAS } from './zonas.js'
 import { FRENADA, ANDA, nombreDe, lugarDe } from './estado.js'
+/** En una sala hay textos que vienen de otra compu: nunca van como HTML */
+const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa', 'oficina', 'inventario', 'filtro'], SOBRE = ['opciones', 'controles', 'borrar', 'copias', 'sala']
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
 export class Interfaz {
@@ -49,7 +51,7 @@ export class Interfaz {
   tablero() {
     const { caja, estados, obra, elev, reloj } = this.j, { barras, ultimo, medio } = caja.cuentas(reloj), L = estados.todas(), mal = L.filter(([, e]) => e[0] === FRENADA), maq = L.filter(([o]) => !['cinta', 'cintamina', 'almacen'].includes(o.tipo)), max = Math.max(1, ...barras); this.txt('#tab-min', plata(ultimo)); this.txt('#tab-med', plata(medio)); this.txt('#tab-and', `${maq.filter(([, e]) => e[0] === ANDA).length} de ${maq.length}`)
     const h = barras.map((v, i) => `<i style="height:${Math.max(3, v / max * 100)}%" title="${i === 9 ? 'Este minuto' : `Hace ${9 - i} min`}: ${plata(v)}"></i>`).join(''); if (this.cache.barras !== h) { this.cache.barras = h; $('#tab-barras').innerHTML = h }
-    const G = new Map(); for (const [o, e] of mal) { const k = `${nombreDe(o)}|${e[1]}|${lugarDe(o, obra, elev)}`; G.set(k, (G.get(k) || 0) + 1) } const t = [...G].map(([k, n]) => { const [a, b, c] = k.split('|'); return `<li><b>${a}${n > 1 ? ` (${n})` : ''}</b> ${b}<small>${c}</small></li>` }).join('') || `<li class="bien">${maq.length ? 'Nada está frenado' : 'Todavía no armaste ninguna máquina'}</li>`; if (this.cache.mal !== t) { this.cache.mal = t; $('#tab-mal').innerHTML = t }
+    const G = new Map(); for (const [o, e] of mal) { const k = `${nombreDe(o)}|${e[1]}|${lugarDe(o, obra, elev)}`; G.set(k, (G.get(k) || 0) + 1) } const t = [...G].map(([k, n]) => { const [a, b, c] = k.split('|'); return `<li><b>${limpio(a)}${n > 1 ? ` (${n})` : ''}</b> ${limpio(b)}<small>${limpio(c)}</small></li>` }).join('') || `<li class="bien">${maq.length ? 'Nada está frenado' : 'Todavía no armaste ninguna máquina'}</li>`; if (this.cache.mal !== t) { this.cache.mal = t; $('#tab-mal').innerHTML = t }
   }
   /** Qué separa una cinta por el costado */
   filtro() {
@@ -117,12 +119,12 @@ export class Interfaz {
     const y = -jug.pies.y; this.ver('#h-hondo', y > 1.5); if (y > 1.5) this.txt('#hondo', Math.round(y) + ' m · ' + ZONAS[this.j.zona].nombre)
     const ai = this.j.aire; this.ver('#aire', ai < 0.995); if (ai < 0.995) { const v = ai.toFixed(2); if (this.cache.aire !== v) { this.cache.aire = v; $('#aire i').style.transform = `scaleX(${v})` } this.clase('#aire', 'sin', this.j.agotado) }
     if (this.actual === 'oficina' && this.ofi === 'tablero' && !(Math.abs(reloj - (this.tTab || -9)) < 1)) { this.tTab = reloj; this.tablero() }
-    const { barra, sel } = this.j.inv, B = barra.map((t) => t && t + this.j.e[t]).join() + sel; if (this.cache.lugares !== B) { this.cache.lugares = B; $('#lugares').innerHTML = barra.map((t, i) => `<span class="celda${i === sel ? ' activa' : ''}"><kbd>${i + 1}</kbd>${t ? `<img src="${dibujoDe(t, this.j.e)}" alt="">` : ''}</span>`).join('') }
+    const { barra, sel } = this.j.inv, B = barra.map((t) => t && t + this.j.e[t]).join() + sel; if (this.cache.lugares !== B) { this.cache.lugares = B; $('#lugares').innerHTML = barra.map((t, i) => `<span class="celda${i === sel ? ' activa' : ''}"><kbd>${i + 1}</kbd>${t ? `<img src="${limpio(dibujoDe(t, this.j.e))}" alt="">` : ''}</span>`).join('') }
     this.txt('#en-mano', manos.tipo ? HERRAMIENTAS[manos.tipo].L[e[manos.tipo]].nombre : 'Manos libres'); this.txt('#en-modo', this.j.claseModo === 'rellenar' ? this.j.modo[0] : '')
     this.txt('#h-ant span', ant.enMano ? 'Clavar la antorcha' : `Antorcha clavada a ${Math.max(1, Math.round(ant.pos.distanceTo(jug.pose.p)))} m`); this.clase('#h-ant', 'activa', ant.enMano); this.ver('#h-q', mochila.length > 0 || !!this.j.enMano); const nA = e.antorchas - this.j.pared.lista.length; this.ver('#h-par', e.antorchas > 0); this.txt('#h-par span', nA > 0 ? `Antorcha de pared (${nA})` : 'Antorchas de pared: todas clavadas')
   }
   consejo(t) { this.txt('#consejo', t) }
-  indicar(lineas) { const h = lineas.map(([t, q]) => `<div><kbd>${/^[A-Z]$/.test(t) ? nombreTecla(this.j.op, 'Key' + t) : t}</kbd>${q}</div>`).join(''); if (this.cache.ind !== h) { this.cache.ind = h; $('#indicar').innerHTML = h } }
+  indicar(lineas) { const h = lineas.map(([t, q]) => `<div><kbd>${/^[A-Z]$/.test(t) ? nombreTecla(this.j.op, 'Key' + t) : limpio(t)}</kbd>${limpio(q)}</div>`).join(''); if (this.cache.ind !== h) { this.cache.ind = h; $('#indicar').innerHTML = h } }
 /** Mensaje en pantalla. Se muestran de a uno; ya: responde a algo que se acaba de hacer y pasa adelante. */
   aviso(t, ya = false) {
     if (this.dice?.t === t && !ya) return; if (!ya) { if (this.dice) { if (this.cola.length < 4 && !this.cola.includes(t)) this.cola.push(t); return } } else if (this.dice && !this.dice.ya && performance.now() - this.dice.en < 1800) this.cola.unshift(this.dice.t)
