@@ -511,7 +511,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   /** Rehace la pieza en el lugar nuevo, con lo que tenía adentro. No cuesta nada. */
   mudar(q, r) {
     const o = this.mueve, O = this.obra, M = this.tendido; let n
-    if (o.tipo === 'vagoneta') { const d = M.dato(o); M.quitar(o); M.ponerVagon(q, o.pagado, { modo: d.modo, sale: d.sale, L: d.L }) }
+    if (o.tipo === 'vagoneta') { const d = M.dato(o); M.quitar(o); M.ponerVagon(q, o.pagado, { modo: d.modo, sale: d.sale, junta: d.junta, L: d.L }) }
     else if (o.tipo === 'taladro' && q.i === o.i && q.k === o.k && r === o.r) { /* en el mismo lugar: sigue como estaba */ }
     else if (o.tipo === 'taladro') { const d = M.dato(o); M.quitar(o); n = M.poner(o.tipo, q.i, q.k, q.y, r, o.pagado, { L: d.L, resto: d.resto }); this.mallas.actualizar(); this.carbon.despertar(q.x, q.y, q.z, 1.4); this.revisar = 2 }
     else { const d = O.dato(o); O.quitar(o); n = O.poner(o.tipo, q[0], q[1], r, o.pagado, d[5], d[6]); n.turno = o.turno; if (o.tipo === 'montacargas') this.cavarCarga(n) } this.dejarMover(); this.son.martillo(); this.sucio = true
