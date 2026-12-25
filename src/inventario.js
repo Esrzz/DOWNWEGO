@@ -1,6 +1,8 @@
 // Inventario: qué herramienta va en cada número de la barra, cuáles quedan guardadas y qué hay en la mochila.
 import { HERRAMIENTAS, MINERALES, capacidad } from './datos.js'
 import { dibujo } from './iconos.js'
+/** El dibujo de una herramienta en su nivel. La pala es la única que se tiene desde el nivel 0. */
+export const dibujoDe = (t, e) => dibujo(t, e[t] + (HERRAMIENTAS[t].L[0].metal ? 1 : 0))
 export const BARRA = 6, BOLSO = 12
 const $ = (q) => document.querySelector(q), num = (n, d = 1) => n.toLocaleString('es-AR', { maximumFractionDigits: d })
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
@@ -60,7 +62,7 @@ export class Ventana {
   pintar() {
     const { inv, mochila, e } = this.j, v = this.lleva, foco = document.activeElement?.dataset, volver = foco?.z && [foco.z, foco.i]
     const pon = (id, z, L, con) => { const d = $(id); d.innerHTML = ''; L.forEach((t, i) => { const c = crear('button', 'celda' + (v && v.z === z && v.i === i ? ' va' : '') + (z === 'barra' && i === inv.sel ? ' activa' : '')); c.dataset.z = z; c.dataset.i = i; if (z === 'barra') c.append(crear('kbd', '', i + 1)); if (t) { c.dataset.t = t; con(c, t) } else c.setAttribute('aria-label', 'Lugar vacío'); d.append(c) }) }
-    const herr = (c, t) => { const i = crear('img'); i.src = dibujo(t); i.alt = HERRAMIENTAS[t].L[e[t]].nombre; i.draggable = false; c.append(i) }
+    const herr = (c, t) => { const i = crear('img'); i.src = dibujoDe(t, e); i.alt = HERRAMIENTAS[t].L[e[t]].nombre; i.draggable = false; c.append(i) }
     pon('#inv-barra', 'barra', inv.barra, herr); pon('#inv-bolso', 'bolso', inv.bolso, herr)
     const pilas = new Map(); let kg = 0; for (const q of mochila) { pilas.set(q.t, (pilas.get(q.t) || 0) + q.kg); kg += q.kg } const cap = capacidad(e), M = [...pilas.keys()]; $('#inv-kg').textContent = cap ? `${num(kg)} de ${cap} kg` : 'todavía no tenés'; while (M.length < 6) M.push(null)
     pon('#inv-mineral', 'mineral', M, (c, t) => { const g = crear('i', 'gema'); g.style.background = MINERALES[t].color; c.append(g, crear('span', '', num(pilas.get(t)) + ' kg')); c.setAttribute('aria-label', MINERALES[t].nombre) }); if (volver) this.celda(...volver)?.focus({ preventScroll: true })

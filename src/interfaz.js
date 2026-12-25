@@ -1,9 +1,9 @@
 // Todo lo que no es 3D: portada, vestidor, pausa, opciones, banco y lo que se ve encima del juego.
 import { PALAS, PICOS, HERRAMIENTAS, capacidad } from './datos.js'
-import { Ventana } from './inventario.js'
+import { Ventana, dibujoDe } from './inventario.js'
 import { Red } from './red.js'
 import { LOGROS, cuentas } from './logros.js'
-import { imagen, dibujo } from './iconos.js'
+import { imagen } from './iconos.js'
 import { SECCIONES, alAzar } from './aspecto.js'
 import { OPCIONES, CALIDADES, calidadDe, nombreTecla, cambiarTecla, sirve } from './opciones.js'
 import { MINERALES, OBRA, MINA, TIERRA, RECETAS } from './datos.js'
@@ -113,7 +113,7 @@ export class Interfaz {
     const y = -jug.pies.y; this.ver('#h-hondo', y > 1.5); if (y > 1.5) this.txt('#hondo', Math.round(y) + ' m · ' + ZONAS[this.j.zona].nombre)
     const ai = this.j.aire; this.ver('#aire', ai < 0.995); if (ai < 0.995) { const v = ai.toFixed(2); if (this.cache.aire !== v) { this.cache.aire = v; $('#aire i').style.transform = `scaleX(${v})` } this.clase('#aire', 'sin', this.j.agotado) }
     if (this.actual === 'oficina' && this.ofi === 'tablero' && !(Math.abs(reloj - (this.tTab || -9)) < 1)) { this.tTab = reloj; this.tablero() }
-    const { barra, sel } = this.j.inv, B = barra.join() + sel; if (this.cache.lugares !== B) { this.cache.lugares = B; $('#lugares').innerHTML = barra.map((t, i) => `<span class="celda${i === sel ? ' activa' : ''}"><kbd>${i + 1}</kbd>${t ? `<img src="${dibujo(t)}" alt="">` : ''}</span>`).join('') }
+    const { barra, sel } = this.j.inv, B = barra.map((t) => t && t + this.j.e[t]).join() + sel; if (this.cache.lugares !== B) { this.cache.lugares = B; $('#lugares').innerHTML = barra.map((t, i) => `<span class="celda${i === sel ? ' activa' : ''}"><kbd>${i + 1}</kbd>${t ? `<img src="${dibujoDe(t, this.j.e)}" alt="">` : ''}</span>`).join('') }
     this.txt('#en-mano', manos.tipo ? HERRAMIENTAS[manos.tipo].L[e[manos.tipo]].nombre : 'Manos libres'); this.txt('#en-modo', this.j.modo?.[0] || '')
     this.txt('#h-ant span', ant.enMano ? 'Clavar la antorcha' : `Antorcha clavada a ${Math.max(1, Math.round(ant.pos.distanceTo(jug.pose.p)))} m`); this.clase('#h-ant', 'activa', ant.enMano); this.ver('#h-q', mochila.length > 0); const nA = e.antorchas - this.j.pared.lista.length; this.ver('#h-par', e.antorchas > 0); this.txt('#h-par span', nA > 0 ? `Antorcha de pared (${nA})` : 'Antorchas de pared: todas clavadas')
   }
