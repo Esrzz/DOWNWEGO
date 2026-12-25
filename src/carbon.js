@@ -4,7 +4,7 @@ import { R, GR, PASO, Pose } from './fisica.js'
 import { MAT, pintar } from './modelos.js'
 import { azar, hash3 } from './ruido.js'
 import { MINERALES } from './datos.js'
-const VAR = 4, MAX = 500, VOL_KG = 0.021 / 3 // m³ de veta por kilo
+const VAR = 4, MAX = 500, DIB = 1500, VOL_KG = 0.021 / 3 // m³ de veta por kilo
 export const kgDe = (vol) => vol / VOL_KG
 
 /** Piedra oscura con caras del mineral */
@@ -20,7 +20,7 @@ export class Carbon {
     const A = azar(3), c = new T.Color('#2b2d35')
     for (let i = 0; i < VAR; i++) {
       const g = new T.IcosahedronGeometry(0.1, 0), a = g.attributes.position, pts = new Map(); for (let j = 0; j < a.count; j++) { const k = [a.getX(j), a.getY(j), a.getZ(j)].map((q) => q.toFixed(3)).join(); if (!pts.has(k)) pts.set(k, [0.75 + A() * 0.5, 0.7 + A() * 0.45, 0.8 + A() * 0.45]); const q = pts.get(k); a.setXYZ(j, a.getX(j) * q[0], a.getY(j) * q[1], a.getZ(j) * q[2]) }
-      this.formas.push(new Float32Array(a.array)); for (const t of Object.keys(MINERALES)) { const m = new T.InstancedMesh(+t === 1 ? pintar(g, c, [0.26, 0.12, 0], i + 1) : veteada(g, +t, i), MAT, MAX); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; (this.mallas[t] ||= []).push(m); escena.add(m) }
+      this.formas.push(new Float32Array(a.array)); for (const t of Object.keys(MINERALES)) { const m = new T.InstancedMesh(+t === 1 ? pintar(g, c, [0.26, 0.12, 0], i + 1) : veteada(g, +t, i), MAT, DIB); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; (this.mallas[t] ||= []).push(m); escena.add(m) }
     }
   }
   desc(p) { const v = this.formas[p.forma], s = p.esc; return R.ColliderDesc.convexHull(v.map((q) => q * s)).setMass(p.kg).setFriction(0.85).setRestitution(0.05) }
@@ -55,7 +55,7 @@ export class Carbon {
       const p = this.lista[i]; if (!p.cuerpo) continue
       const dormido = p.cuerpo.isSleeping(); if (dormido && p.dorm) continue; p.dorm = dormido
       p.pose.leer(p.cuerpo); const q = p.pose.p
-      if (carro && p !== enMano && carro.adentro(q)) { const v = p.cuerpo.linvel(), w = carro.velEn(q); if (Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z) < 0.35) p.quieto += PASO; else p.quieto = 0; if (p.quieto > 0.3) { this.meter(p, carro); this.alMeter?.(p); continue } }
+      if (carro && !enMano.includes(p) && carro.adentro(q)) { const v = p.cuerpo.linvel(), w = carro.velEn(q); if (Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z) < 0.35) p.quieto += PASO; else p.quieto = 0; if (p.quieto > 0.3) { this.meter(p, carro); this.alMeter?.(p); continue } }
       if ((this.n + i) % 6 === 0 && q.y < -0.35 && this.t.valor(q.x, q.y, q.z) < -0.09) { // quedó bajo tierra: vuelve al aire
         const s = { x: q.x, y: q.y, z: q.z }; for (let k = 0; k < 40 && this.t.valor(s.x, s.y, s.z) < 0.06; k++) { const n = this.t.normal(s.x, s.y, s.z), plano = Math.hypot(...n) < 0.5; s.x += n[0] * 0.08; s.y += plano ? 0.1 : n[1] * 0.08; s.z += n[2] * 0.08 }
         p.cuerpo.setTranslation(s, true); p.cuerpo.setLinvel({ x: 0, y: 0, z: 0 }, true)
@@ -66,6 +66,7 @@ export class Carbon {
     const n = Carbon.N ||= {}, P = Carbon.P ||= new T.Vector3(), Q = Carbon.Q ||= new T.Quaternion(), S = Carbon.S ||= new T.Vector3(), M = Carbon.M ||= new T.Matrix4()
     for (const t in this.mallas) (n[t] ||= [0, 0, 0, 0]).fill(0)
     for (const p of this.lista) { if (p.carro) { P.copy(p.local).applyQuaternion(p.carro.verQ).add(p.carro.verP); Q.copy(p.carro.verQ).multiply(p.localQ) } else if (p.dorm) { P.copy(p.pose.p); Q.copy(p.pose.q) } else p.pose.en(a, P, Q); this.mallas[p.tipo][p.forma].setMatrixAt(n[p.tipo][p.forma]++, M.compose(P, Q, S.setScalar(p.esc))) }
+    this.demas?.((t, f, m) => { if (n[t][f] < DIB) this.mallas[t][f].setMatrixAt(n[t][f]++, m) }) // lo que está en almacenes y cintas
     for (const t in this.mallas) this.mallas[t].forEach((m, i) => { const q = n[t][i]; m.visible = q > 0; m.count = q; if (!q) return; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, q * 16); m.instanceMatrix.needsUpdate = true })
   }
 }

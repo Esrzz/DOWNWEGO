@@ -67,8 +67,12 @@ export class Interfaz {
   aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.remove('sale'); void a.offsetWidth; a.classList.add('sale') }
   /** Total de la venta en curso; se va cuando deja de sumar */
   ganancia(total) { const a = $('#sumas'); a.textContent = '+ $ ' + Math.round(total); a.classList.remove('suma'); clearTimeout(this.tSuma); this.tSuma = setTimeout(() => a.classList.add('suma'), 900) }
+  /** Barra de lo que se puede armar */
+  obra(d) { this.ver('#obra', d); this.ver('#herr', !d); if (d) d.precios.forEach((p, i) => { this.txt(`#o${i} i`, p ? '$ ' + p : 'gratis'); this.clase('#o' + i, 'activa', i === d.parte) }); this.ver('#h-b', this.j.enCasa) }
   fps(t) { this.ver('#fps', t); if (t) this.txt('#fps', t) }
 
   banco() { this.red.pintar() }
+  /** Entró plata con el banco abierto */
+  cobro() { if (this.actual === 'banco') this.red.pintar(); else this.txt('#dev-dinero', plata(this.j.e.dinero)) }
   dev() { this.red.dev() }
 }

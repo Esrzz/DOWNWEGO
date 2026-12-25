@@ -45,13 +45,27 @@ export const PENDIENTE = 0.3
 // Son los niveles de un solo nodo: cada uno reemplaza al anterior. Medidas de la caja por dentro (m). base: altura del piso de la caja. roce: con el suelo.
 export const CARROS = [
   { modelo: 'trineo', nombre: 'Trineo de tablas', ancho: 0.6, alto: 0.26, largo: 0.82, base: 0.12, masa: 22, roce: 0.32, freno: 0.42, precio: 35, nota: 'Sin ruedas, se arrastra. Entran unos 90 kg' },
-  { modelo: 'carro', nombre: 'Carro de ruedas', ancho: 0.7, alto: 0.4, largo: 1.0, base: 0.22, masa: 32, roce: 0.07, freno: 0.26, precio: 135, nota: 'Rueda liviano. Entran unos 180 kg' },
-  { modelo: 'vagoneta', nombre: 'Vagoneta de hierro', ancho: 0.86, alto: 0.52, largo: 1.24, base: 0.26, masa: 55, roce: 0.04, freno: 0.16, precio: 430, nota: 'La más grande. Entran unos 300 kg' }
+  { modelo: 'carro', nombre: 'Carro de ruedas', ancho: 0.7, alto: 0.4, largo: 1.0, base: 0.22, masa: 32, roce: 0.07, freno: 0.26, precio: 135, nota: 'Rueda liviano y ensancha la escalera. Entran unos 180 kg' },
+  { modelo: 'vagoneta', nombre: 'Vagoneta de hierro', ancho: 0.86, alto: 0.52, largo: 1.24, base: 0.26, masa: 55, roce: 0.04, freno: 0.16, precio: 430, nota: 'La más grande. Ensancha más la escalera. Entran unos 300 kg' }
 ]
-// Galpón y escalera (m). El agujero del piso va de z0 a z1 y la escalera baja hacia -z.
-export const GALPON = { x0: -2.4, x1: 2.4, z0: -2.7, z1: 3.1, alto: 2.45 }
-export const ESCALERA = { x0: 0.8, x1: 2.3, z0: -1.4, z1: 1.4, pend: 0.75, fondo: -3.4 }
-export const LUGAR_CARRO = [-0.75, 0.06, -1.5]
+// Galpón (m), por nivel. El primero viene de regalo. Solo crece hacia -x y +z: lo que ya está armado no se mueve.
+export const GALPONES = [
+  { nombre: 'Galpón', x0: -3.5, z1: 3.5 },
+  { nombre: 'Galpón con ala', x0: -6, z1: 3.5, precio: 150, nota: 'Más piso hacia el costado del banco' },
+  { nombre: 'Galpón largo', x0: -6, z1: 6, precio: 400, nota: 'El doble de lugar para cintas y almacenes' },
+  { nombre: 'Galpón fábrica', x0: -9, z1: 8, precio: 900, nota: 'Entra un circuito grande' }
+]
+export const GALPON = { x1: 3.1, z0: -3, alto: 2.45 }
+// Escalera: baja hacia -z. anchos: uno por carro, para que pase.
+export const ESCALERA = { x0: 0.8, x1: 2.3, z0: -1.4, z1: 1.4, pend: 0.75, fondo: -3.4, anchos: [1.5, 1.8, 2.2] }
+export const LUGAR_CARRO = [-2.6, 0.06, 1.5]
+// Lo que se arma en el galpón, en una cuadrícula. w y h: celdas. cupo: minerales que entran. Al sacarlo se devuelve lo pagado.
+export const CELDA = 0.5
+export const OBRA = {
+  cinta: { nombre: 'Cinta', w: 1, h: 1, precio: 6, cupo: 2, rapidez: 0.8 },
+  almacen: { nombre: 'Almacén', w: 2, h: 2, precio: 60, cupo: 80 },
+  ventanilla: { nombre: 'Ventanilla', w: 3, h: 1, precio: 120, cupo: 10, cada: 1 }
+}
 
 /**
  * Red de mejoras. Un nodo se puede comprar cuando un vecino suyo tiene al menos un nivel; los del anillo de adentro están siempre abiertos.
@@ -70,13 +84,15 @@ export const RED = {
   brazo: { nombre: 'Brazo firme', ang: 22, anillo: 2, paso: 0.06, precios: [20, 40, 70, 125, 220], nota: 'Paladas más seguidas', ver: (n) => `+${pc(n * 0.06)} de velocidad` },
   muneca: { nombre: 'Muñeca suelta', ang: 58, anillo: 2, paso: 0.06, precios: [25, 45, 85, 150, 260], nota: 'Golpes de pico más seguidos', ver: (n) => `+${pc(n * 0.06)} de velocidad` },
   punta: { nombre: 'Punta afilada', ang: 92, anillo: 2, paso: 0.12, precios: [30, 55, 100, 180, 310], nota: 'El pico pega más fuerte', ver: (n) => `+${pc(n * 0.12)} de fuerza` },
-  bolsillos: { nombre: 'Bolsillos', ang: 128, anillo: 2, paso: 3, precios: [15, 30, 55, 100, 170], nota: 'Kilos extra, incluso sin mochila', ver: (n) => `+${n * 3} kg` },
-  botas: { nombre: 'Botas', ang: 163, anillo: 2, paso: 0.04, precios: [20, 40, 75, 130, 220], nota: 'Caminás y corrés más rápido', ver: (n) => `+${pc(n * 0.04)} de paso` },
-  ejes: { nombre: 'Ejes engrasados', ang: 232, anillo: 2, paso: 0.09, precios: [20, 40, 70, 125, 220], nota: 'El carro te frena menos', ver: (n) => `−${pc(n * 0.09)} de freno` },
+  bolsillos: { nombre: 'Bolsillos', ang: 117, anillo: 2, paso: 3, precios: [15, 30, 55, 100, 170], nota: 'Kilos extra, incluso sin mochila', ver: (n) => `+${n * 3} kg` },
+  botas: { nombre: 'Botas', ang: 167, anillo: 2, paso: 0.04, precios: [20, 40, 75, 130, 220], nota: 'Caminás y corrés más rápido', ver: (n) => `+${pc(n * 0.04)} de paso` },
+  manos: { nombre: 'Manos grandes', ang: 142, anillo: 2, paso: 1, precios: [30, 60, 120, 220, 380], nota: 'Agarrás, tirás y guardás más minerales de una vez', ver: (n) => `${n + 1} por vez` },
+  galpon: { nombre: 'Galpón', ang: 201, anillo: 2, L: GALPONES, piso: 1 },
+  ejes: { nombre: 'Ejes engrasados', ang: 236, anillo: 2, paso: 0.09, precios: [20, 40, 70, 125, 220], nota: 'El carro te frena menos', ver: (n) => `−${pc(n * 0.09)} de freno` },
   pison: { nombre: 'Pisón', ang: 295, anillo: 2, L: PISONES, piso: 0 }
 }
 /** Hilos que unen los nodos del anillo de afuera con los de adentro y entre sí */
-const UNE = 'pala-hoja pala-brazo pico-muneca pico-punta mochila-bolsillos mochila-botas luz-botas carro-ejes rastra-pison hoja-brazo brazo-muneca muneca-punta punta-bolsillos bolsillos-botas botas-ejes ejes-pison pison-hoja pala-pico pico-mochila mochila-luz luz-carro carro-rastra rastra-pala'
+const UNE = 'pala-hoja pala-brazo pico-muneca pico-punta mochila-bolsillos mochila-manos luz-botas carro-galpon carro-ejes rastra-pison hoja-brazo brazo-muneca muneca-punta punta-bolsillos bolsillos-manos manos-botas botas-galpon galpon-ejes ejes-pison pison-hoja pala-pico pico-mochila mochila-luz luz-carro carro-rastra rastra-pala'
 export const HILOS = UNE.split(' ').map((h) => h.split('-'))
 /** Cuántos niveles se ven en total. El carro y las herramientas cuentan el que ya se tiene. */
 export const topeDe = (k) => { const q = RED[k]; return q.precios ? q.precios.length : k === 'carro' ? CARROS.length : q.L.length - 1 + q.piso }
@@ -87,6 +103,8 @@ export const abierto = (e, k) => RED[k].anillo === 1 || vecinos(k).some((v) => n
 const mas = (e, k) => (e[k] || 0) * RED[k].paso
 /** Lo que valen las mejoras sumadas */
 export const capacidad = (e) => MOCHILAS[e.mochila].kg + mas(e, 'bolsillos')
+/** Minerales por vez al agarrar, tirar y guardar */
+export const porVez = (e) => 1 + mas(e, 'manos')
 export const andar = (e) => 1 + mas(e, 'botas')
 export const alumbra = (e) => 1 + mas(e, 'luz')
 export const engrase = (e) => 1 - mas(e, 'ejes')

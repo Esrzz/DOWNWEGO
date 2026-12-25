@@ -12,7 +12,7 @@ const DIBUJOS = {
   carro: 'M3 7h18l-2.5 9h-13zM8 20.5a1.8 1.8 0 1 0 0-.1M16 20.5a1.8 1.8 0 1 0 0-.1M10 7l-.8 9M14 7l.8 9', rastra: 'M12 2v13M4 15h16v3H4zM6 18v3M10 18v3M14 18v3M18 18v3',
   hoja: 'M8 8h8v6c0 4-2.5 6-4 7-1.5-1-4-3-4-7zM12 8V4M5 11 2 13.5l3 2.5M19 11l3 2.5-3 2.5', brazo: 'M4 20c0-6 2-11 6-13l3-4 3 1-1 4c0 0 5 2 5 7s-5 6-9 5M10 12c2-1 4-1 5 1',
   muneca: 'M20 12a8 8 0 1 1-3-6.2M20.5 2.5V7H16M12 8v4.5l3 2', punta: 'M12 2 17 13 12 22 7 13zM7 13h10M3 5l2 2M21 5l-2 2', bolsillos: 'M4 5h16v9c0 4-4 7-8 7s-8-3-8-7zM4 9h16M12 12.5v5M9.5 15h5',
-  botas: 'M8 3h6v10c3 1 6 1.5 6 5v2H8zM8 17h12M8 6.5h6', ejes: 'M12 12m-8.5 0a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3.5v6M12 14.5v6M3.5 12h6M14.5 12h6', pison: 'M12 2v12M8.5 2h7M6 14h12v7H6zM3 21h18'
+  botas: 'M8 3h6v10c3 1 6 1.5 6 5v2H8zM8 17h12M8 6.5h6', ejes: 'M12 12m-8.5 0a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3.5v6M12 14.5v6M3.5 12h6M14.5 12h6', manos: 'M7 12V6.5a1.4 1.4 0 0 1 2.8 0V11V4.5a1.4 1.4 0 0 1 2.8 0V11V5.5a1.4 1.4 0 0 1 2.8 0V12V8a1.3 1.3 0 0 1 2.6 0v7c0 4-2.5 6.5-6 6.5S6.5 19 4.5 14.5c-.7-1.6 1-2.8 2.5-1', galpon: 'M3 21V10l9-6 9 6v11zM8 21v-7h8v7M3 10h18', pison: 'M12 2v12M8.5 2h7M6 14h12v7H6zM3 21h18'
 }
 /** Lo que da un nodo en el nivel n */
 const da = (k, n) => { const q = RED[k]; if (q.ver) return n ? q.ver(n) : 'Sin mejorar'; if (k === 'carro') return n ? CARROS[n - 1].nombre : 'Sin carro'; return q.L[n - q.piso].nombre }

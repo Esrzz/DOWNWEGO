@@ -17,7 +17,8 @@ const volumen = (v) => lim(0.5 - v / H) * H * H * H
 
 const pisoEscalera = (z) => Math.max(E.fondo, -(E.z1 - z) * E.pend)
 /** Zona de la escalera: no se puede rellenar */
-const enEscalera = (x, y, z) => x > E.x0 - 0.15 && x < E.x1 + 0.15 && z > -3.6 && z < E.z1 + 0.15 && y > pisoEscalera(z) - 0.05 && y < pisoEscalera(z) + 2.2
+let ANCHO = E.x1
+const enEscalera = (x, y, z) => x > E.x0 - 0.15 && x < ANCHO + 0.15 && z > -3.6 && z < E.z1 + 0.15 && y > pisoEscalera(z) - 0.05 && y < pisoEscalera(z) + 2.2
 
 export class Terreno {
   constructor(semilla = 7) {
@@ -57,6 +58,13 @@ export class Terreno {
     // Borde de roca madre: es el límite del mapa y sostiene el galpón
     for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) { const t = NY - 1 - j, c = Math.min(j, k, NZ - 1 - k), n0 = NX * j + NXY * k, entera = c < 4 || t < 3
       for (let i = 0; i < NX; i++) { if (!entera && i === 4) i = NX - 4; const n = n0 + i, b = Math.min(c, i, NX - 1 - i); if (b < 4) { m[n] = ROCA; v[n] = -TOPE } else if (t < 3 && v[n] < TOPE) m[n] = ROCA } }
+  }
+  /** Ancho de la escalera. cavar: abre el terreno que ahora estorba. */
+  ensanchar(x1, cavar) {
+    ANCHO = x1; if (!cavar) return; this.zona(1.5, -2, -1, 4.5, (n, x, y, z) => {
+      if (z < -3.7) return; const f = pisoEscalera(z), techo = z > E.z0 - 0.1 ? 1 : Math.min(f + 2.3, -0.25), d = lim(Math.min(x - E.x0 + 0.12, x1 + 0.12 - x, (y - f + 0.12) * 0.8, techo - y, E.z1 + 0.05 - z, z + 3.6), -TOPE, TOPE)
+      if (d > this.v[n]) { this.v[n] = d; this.tocar(n) }
+    })
   }
   /** Recorre las muestras dentro de una caja de lado 2r */
   zona(x, y, z, r, f) {

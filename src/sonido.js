@@ -28,7 +28,7 @@ export class Sonido {
   paso(f, madera) { madera ? (this.tono(125 + Math.random() * 30, 0.07, 0.17 * f, { hasta: 75 }), this.ruido(600, 0.05, 0.08 * f)) : (this.ruido(520 + Math.random() * 260, 0.09, 0.13 * f, { hasta: 160 }), this.ruido(2400, 0.04, 0.02 * f, { en: 0.03 })) }
   piedra(f = 1) { this.ruido(1500 + Math.random() * 900, 0.05, 0.22 * f, { tipo: 'bandpass', q: 2.4 }); this.tono(230 + Math.random() * 80, 0.05, 0.16 * f, { hasta: 130 }) }
   agarrar() { this.ruido(1300, 0.06, 0.16, { tipo: 'bandpass' }); this.piedra(0.5) }
-  moneda(i) { const f = 1250 * 2 ** (Math.min(i, 14) / 14); this.tono(f, 0.16, 0.09); this.tono(f * 1.5, 0.22, 0.06, { en: 0.03 }); this.piedra(0.5) }
+  moneda(i, k = 1) { const f = 1250 * 2 ** (Math.min(i, 14) / 14); this.tono(f, 0.16, 0.09 * k); this.tono(f * 1.5, 0.22, 0.06 * k, { en: 0.03 }); this.piedra(0.5 * k) }
   compra() { [523, 659, 784].forEach((f, i) => this.tono(f, 0.35, 0.1, { tipo: 'triangle', en: i * 0.07 })); this.metal(900, 0.05) }
   no() { this.tono(150, 0.14, 0.2, { tipo: 'triangle' }); this.tono(118, 0.2, 0.2, { tipo: 'triangle', en: 0.09 }) }
   antorcha() { this.ruido(500, 0.35, 0.22, { tipo: 'bandpass', hasta: 1100, ataque: 0.05 }) }
