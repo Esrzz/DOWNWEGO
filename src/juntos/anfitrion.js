@@ -16,7 +16,7 @@ import { ponerPose, leerPose, poseDe } from './pose.js'
 import { Compa, latir } from './gente.js'
 import { marcas } from './puerta.js'
 /** Lo que es de cada jugador y no de la partida */
-const PROPIO = ['jug', 'cam', 'manos', 'inv', 'mochila', 'llevo', 'mira', 'armando', 'parte', 'rumbo', 'alza', 'trazo', 'desde', 'cuenta', 'mueve', 'borra', 'apuntada', 'agarro', 'antesParte', 'recta', 'salteo', 'solo', 'falta', 'puede', 'dondeV', 'dondeT', 'largoT', 'viaja', 'rumboW', 'plano', 'ultPlano', 'cava', 'modos', 'gacho', 'apreta', 'apreta2', 'avisoMochila', 'avisoRoca', 'tLleno', 'tTope', 'tPiedra', 'verModo', 'repetir', 'ui', 'ant', 'antN', 'op', 'enBanco', 'jugando', 'sinCaptura', 'tecla']
+const PROPIO = ['jug', 'cam', 'manos', 'inv', 'mochila', 'fijo', 'llevo', 'mira', 'armando', 'parte', 'rumbo', 'alza', 'trazo', 'desde', 'cuenta', 'mueve', 'borra', 'apuntada', 'agarro', 'antesParte', 'recta', 'salteo', 'solo', 'falta', 'puede', 'dondeV', 'dondeT', 'largoT', 'viaja', 'rumboW', 'plano', 'ultPlano', 'cava', 'modos', 'gacho', 'apreta', 'apreta2', 'avisoMochila', 'avisoRoca', 'tLleno', 'tTope', 'tPiedra', 'verModo', 'repetir', 'ui', 'ant', 'antN', 'op', 'enBanco', 'jugando', 'sinCaptura', 'tecla']
 /** Ruidos de una acción que también oyen los que están cerca, y los que son solo para quien la hizo */
 const RUIDOS = ['pala', 'tierra', 'pica', 'carbon', 'quiebre', 'roca', 'madera', 'pison', 'rasca', 'martillo', 'desarma', 'clavar', 'antorcha', 'agarrar', 'guarda', 'piedra', 'sogaToma', 'sogaSuelta', 'palanca', 'prende'], SUYOS = ['compra', 'no', 'boton', 'llena', 'hallazgo', 'tope', 'sogaCorta'], OYE = 18, VE = 26, GUARDADOS = 12
 const r3 = (n) => Math.round(n * 1000) / 1000, v3 = (p) => [r3(p.x), r3(p.y), r3(p.z)], q4 = (q) => [r3(q.x), r3(q.y), r3(q.z), r3(q.w)], corto = (a) => a.map((v) => (typeof v === 'number' ? r3(v) : v && typeof v === 'object' ? { x: r3(v.x), y: r3(v.y), z: r3(v.z) } : v)), nada = () => {}
@@ -27,7 +27,9 @@ export class Anfitrion {
   constructor(juego, sala, nombre) {
     Object.assign(this, { J: juego, codigo: sala.codigo, llave: sala.llave, nombre, gente: new Map(), n: 0, cosas: new Map(), copias: new Map(), llevados: juego.llevo, actor: null, dentro: 0, tP: 0, tC: 0, tD: 0, tN: 0, tick: 0, estado: 'abriendo' }); this.enPausa = ''
   }
-  get jugadores() { return [{ n: 0, nombre: this.nombre, yo: true, jefe: true }, ...[...this.gente.values()].filter((g) => g.listo).map((g) => ({ n: g.n, nombre: g.nombre, via: g.via }))] }
+  get jugadores() { return [{ n: 0, nombre: this.nombre, yo: true, jefe: true, jug: this.J.jug }, ...[...this.gente.values()].filter((g) => g.listo).map((g) => ({ n: g.n, nombre: g.nombre, via: g.via, ms: g.ms, jug: g.jug }))] }
+  /** Cada 2 segundos se mide a todos y se le cuenta a todos */
+  async pings() { const L = [...this.gente.values()].filter((g) => g.listo); await Promise.all(L.map(async (g) => { g.ms = await g.lazo.ping() })); this.todos({ k: 'ping', L: L.map((g) => [g.n, g.ms]) }) }
 
   // ---------- Abrir y cerrar ----------
   abrir() {
@@ -175,7 +177,7 @@ export class Anfitrion {
   }
   cuadro(dt, a) {
     let hay = false; for (const g of this.gente.values()) { if (g.listo) { hay = true; g.compa.dibujar(a, dt); if (performance.now() - g.lazo.visto > 12000) this.sacar(g) } else if (g.cola !== undefined) hay = true; } if (!hay) return
-    if ((this.tP += dt) >= 0.05) { this.tP %= 0.05; this.poses() } this.tC += dt; if (this.tC >= 0.1 || (this.prisa && this.tC >= 0.03)) { this.tC = 0; this.prisa = false; this.cambios() } if ((this.tD += dt) >= 0.5) { this.tD = 0; this.dentroDe() } if ((this.tN += dt) >= 2) { this.tN = 0; this.cuentas() }
+    if ((this.tP += dt) >= 0.05) { this.tP %= 0.05; this.poses() } this.tC += dt; if (this.tC >= 0.1 || (this.prisa && this.tC >= 0.03)) { this.tC = 0; this.prisa = false; this.cambios() } if ((this.tD += dt) >= 0.5) { this.tD = 0; this.dentroDe() } if ((this.tN += dt) >= 2) { this.tN = 0; this.cuentas(); this.pings() }
   }
   di(g, m) { this.manda(g, empacar(m)) }
   manda(g, b) { if (g.fuera || (!g.cola && !g.mandada)) return; if (g.cola) g.cola.push(b); else g.lazo.seguro(b) }

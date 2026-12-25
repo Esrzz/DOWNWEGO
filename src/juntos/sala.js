@@ -48,6 +48,8 @@ export class Lazo {
   rapido(b) { if (!this.muerto && this.b.readyState === 'open' && this.b.bufferedAmount < 65536) this.b.send(b) }
   get atascado() { return this.cola.length > 40 }
   cortar() { if (this.muerto) return; this.muerto = true; this.pc.onconnectionstatechange = this.a.onclose = null; try { this.pc.close() } catch { /* ya cerrado */ } this.alCorte?.() }
+  /** Ida y vuelta hasta el otro lado, en ms, medida por el navegador; null si todavía no se sabe */
+  async ping() { try { let r = null; (await this.pc.getStats()).forEach((q) => { if (q.type === 'candidate-pair' && q.nominated && q.state === 'succeeded' && q.currentRoundTripTime !== undefined) r = Math.max(1, Math.round(q.currentRoundTripTime * 1000)) }); return r } catch { return null } }
   /** 'directa', 'respaldo' (pasa por TURN) o '' si todavía no se sabe */
   async via() { try { const S = await this.pc.getStats(); let r = ''; S.forEach((q) => { if (q.type === 'candidate-pair' && q.nominated && q.state === 'succeeded') r = [q.localCandidateId, q.remoteCandidateId].some((i) => S.get(i)?.candidateType === 'relay') ? 'respaldo' : 'directa' }); return r } catch { return '' } }
 }

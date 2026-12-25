@@ -1,5 +1,6 @@
 // Íconos del árbol y de los logros, dibujados en SVG de 64 × 64. La luz viene de arriba a la izquierda.
 // Se arman con f (forma rellena con contorno y bisel), l (línea con contorno) y b (brillo sin contorno). Las herramientas tienen un dibujo por nivel, parecido a su modelo.
+import { MINERALES } from './datos.js'
 const TINTA = '#1b110a'
 const TONOS = { hierro: ['#e4e8ec', '#8b949e', '#4c545d'], oro: ['#ffeaa3', '#e2a530', '#8d5a14'], cobre: ['#ffc08a', '#c9703a', '#73371a'], madera: ['#c98f55', '#8f5c30', '#54331a'], cuero: ['#c4804a', '#8a4f2a', '#4d2914'], tierra: ['#a8794d', '#77502f', '#472d1a'], carbon: ['#5c6070', '#2c2f39', '#121319'], rojo: ['#ff8a6a', '#cf3f2c', '#74180f'], verde: ['#b6e88a', '#5c9f45', '#2a5524'], azul: ['#b5e0f5', '#4c8fbd', '#214a6b'], lila: ['#dcb6ff', '#9156d2', '#4c2382'], fuego: ['#fff1a8', '#ffa02e', '#dd4513'], piel: ['#f6cba0', '#d69a6a', '#935c36'], hueso: ['#fff8e6', '#e0cfa8', '#9d8860'], jade: ['#b4f5cf', '#3fae74', '#176040'], piedra: ['#b5aca0', '#7d746a', '#4a433c'], noche: ['#4a3b30', '#2c211a', '#16100c'], hielo: ['#ffffff', '#a8e2f2', '#4c94ae'], oxido: ['#d79a70', '#93563a', '#4d281a'], acero: ['#ffffff', '#a9bacb', '#51647a'], fundido: ['#9aa1a9', '#565d66', '#2b2f36'], osc: ['#8a5a3a', '#57341f', '#2e1a0f'] }
 const DEFS = Object.entries(TONOS).map(([k, [a, b, c]]) => `<linearGradient id="${k}" x2=".7" y2="1"><stop stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('')
@@ -104,4 +105,16 @@ export const imagen = (k, rama = 'superficie') => (memo[k + rama] ||= dato(88, `
 const NIVELES = { pala: [36, PALAS], pico: [16, PICOS], pison: [0, PISON] }
 /** Solo el dibujo, sin medalla: para la barra y el inventario. n: nivel de la herramienta, desde 1 */
 export const dibujo = (k, n) => { const L = n && NIVELES[k], q = L ? giro(L[0], L[1][Math.min(n, L[1].length) - 1]) : DIB[k]; return (memo['_' + k + (L ? n : '')] ||= dato(64, '', `<g filter="url(#cae)">${q || ''}</g>`)) }
+/** Un color más claro (k > 0) o más oscuro (k < 0) */
+const tono = (h, k) => '#' + [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, '0') }).join('')
+const cara = (d, c) => `<path d="${d}" fill="${c}"/>`, contorno = (d) => `<path d="${d}" fill="none" stroke="#120b07" stroke-width="2.200" stroke-linejoin="round"/>`
+/** Cada forma son sus caras: [recorrido, cuánto más clara u oscura] */
+const BULTO = {
+  piedra: ['M14 24L27 9L46 12L57 30L51 49L31 56L11 46Z', [['M14 24L27 9L33 27Z', 0.3], ['M27 9L46 12L33 27Z', 0.45], ['M46 12L57 30L33 27Z', 0.12], ['M57 30L51 49L40 40L33 27Z', -0.18], ['M51 49L31 56L40 40Z', -0.42], ['M31 56L11 46L24 38L40 40Z', -0.34], ['M11 46L14 24L24 38Z', -0.08], ['M14 24L33 27L40 40L24 38Z', 0.06]]],
+  lingote: ['M4 45L14 24H50L60 45L56 50H8Z', [['M14 24H50L54 32H10Z', 0.5], ['M10 32H54L60 45H4Z', 0.05], ['M4 45H60L56 50H8Z', -0.4]]],
+  prensada: ['M8 27L20 16H44L56 27V38L44 50H20L8 38Z', [['M8 27L20 16H44L56 27L44 38H20Z', 0.35], ['M8 27L20 38V50L8 38Z', -0.12], ['M20 38H44V50H20Z', -0.25], ['M44 38L56 27V38L44 50Z', -0.42]]],
+  joya: ['M6 24L18 10H46L58 24L32 57Z', [['M6 24L18 10L22 24Z', 0.25], ['M18 10H46L42 24H22Z', 0.55], ['M46 10L58 24H42Z', 0.1], ['M6 24H22L32 57Z', 0], ['M22 24H42L32 57Z', 0.2], ['M42 24H58L32 57Z', -0.35]]]
+}
+/** El dibujo de un mineral, con su color y según salga de la mina o de una máquina */
+export const dibujoMineral = (t) => (memo['m' + t] ||= (() => { const q = MINERALES[t], [d, L] = BULTO[q.forma || 'piedra']; return dato(64, '', `<g filter="url(#cae)">${L.map(([p, k]) => cara(p, tono(q.color, k))).join('')}${contorno(d)}</g>`) })())
 export const HAY = Object.keys(DIB)

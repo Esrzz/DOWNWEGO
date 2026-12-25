@@ -10,9 +10,10 @@
   <div id="mira"></div><div id="avance"></div><div id="aire" hidden><i></i></div><div id="brujula" aria-hidden="true"></div><div id="consejo" role="status"></div>
   <div id="arriba"><div id="dinero">$ 0</div><div class="dato" id="h-mochila" hidden>Mochila<b id="mochila"></b><div class="barra"><i id="mochila-barra"></i></div></div><div class="dato" id="h-carro" hidden>Carro<b id="carga"></b></div><div class="dato" id="h-hondo" hidden>Profundidad<b id="hondo"></b></div><div id="sumas"></div></div>
   <div id="aviso" role="status"></div><div id="guardo">Guardado</div><div id="indicar"></div>
-  <div id="herr"><div class="h" id="h-ant"><kbd data-t="KeyF"></kbd><span></span></div><div class="h" id="h-par" hidden><kbd data-t="KeyG"></kbd><span></span></div><div class="h" id="h-q" hidden><kbd data-t="KeyQ"></kbd><span>Dejar lo que llevás</span></div><div class="h" id="h-b" hidden><kbd data-t="KeyB"></kbd><span>Armar</span></div><div class="h"><kbd data-t="Tab"></kbd><span>Inventario</span></div></div>
+  <div id="herr"><div class="h" id="h-ant"><kbd data-t="KeyF"></kbd><span></span></div><div class="h" id="h-par" hidden><kbd data-t="KeyG"></kbd><span></span></div><div class="h" id="h-q" hidden><kbd data-t="KeyQ"></kbd><span>Dejar lo que llevás</span></div><div class="h" id="h-b" hidden><kbd data-t="KeyB"></kbd><span>Armar</span></div><div class="h"><kbd data-t="KeyI"></kbd><span>Inventario</span></div><div class="h"><kbd data-t="Tab"></kbd><span>Jugadores</span></div></div>
   <div id="barra"><p><b id="en-mano"></b><small id="en-modo"></small></p><div id="lugares"></div></div>
   <div id="obra" hidden><div></div><p></p></div>
+  <div id="jugadores" hidden><h2>Jugadores</h2><table><thead><tr><th>Nombre</th><th>Dónde está</th><th>Distancia</th><th>Ping</th></tr></thead><tbody id="jug-filas"></tbody></table><p id="jug-nota"></p></div>
 </div>
 <div id="fps" hidden></div>
 <div id="captura" hidden><p>Hacé clic para seguir jugando</p></div>
@@ -25,7 +26,7 @@
 <div id="ofi-copias-p" class="ofi" hidden><section><h3>Copias de la partida</h3><p id="ofi-dice" role="status"></p><div id="ofi-copias"></div></section><section><h3>Cuentas</h3><dl id="ofi-cuentas"></dl></section></div>
 <div id="ofi-logros-p" hidden><h3>Logros <span id="ofi-n"></span></h3><ul id="ofi-logros"></ul></div></div></div>
 <div class="panel" id="filtro" hidden><div class="caja"><div class="cab"><h2>Separar minerales</h2><button class="sec" id="fil-cerrar">Volver (<span data-t="KeyE"></span>)</button></div><p id="fil-dice" role="status"></p><div class="ops" id="fil-grupos"></div><div id="fil-lista"></div></div></div>
-<div class="panel" id="inventario" hidden><div class="caja"><div class="cab"><h2>Inventario</h2><button class="sec" id="inv-cerrar">Volver (<span data-t="Tab"></span>)</button></div><h3>Mochila <small id="inv-kg"></small></h3><div class="celdas" id="inv-mineral"></div><h3>Guardadas</h3><div class="celdas" id="inv-bolso"></div><h3>En la barra</h3><div class="celdas" id="inv-barra"></div><p id="inv-dice" role="status"></p></div></div>
+<div class="panel" id="inventario" hidden><div class="caja"><div class="cab"><h2>Inventario</h2><button class="sec" id="inv-cerrar">Volver (<span data-t="KeyI"></span>)</button></div><div class="inv-cab"><h3>Mochila</h3><small id="inv-kg"></small><b id="inv-vale"></b><button class="sec" id="inv-orden">Ordenar</button></div><div class="inv-peso"><i id="inv-peso"></i></div><div class="celdas" id="inv-bolso"></div><h3>En la barra</h3><div class="celdas" id="inv-barra"></div><p id="inv-dice" role="status"></p></div></div>
 <div class="panel" id="dev" hidden><div class="caja ancha"><div class="cab"><h2>Desarrollador</h2><span id="dev-dinero"></span></div><p>Los cambios quedan guardados en esta partida.</p><div id="dev-lista"></div><div class="pie"><button class="sec" id="dev-cerrar">Volver (F2)</button></div></div></div>
 
 <main class="menu" id="menu" hidden>
@@ -52,7 +53,8 @@
   <dt><kbd>Clic</kbd></dt><dd>Golpear. Mantenelo apretado para seguir</dd>
   <dt><kbd>Clic der.</kbd></dt><dd>Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, separar minerales; en una vagoneta o un elevador de carga, cuándo sale</dd>
   <dt><kbd>1</kbd>a<kbd>6</kbd></dt><dd>Lo que haya en ese lugar de la barra. También con la rueda</dd>
-  <dt><button class="tec" data-tecla="Tab"></button></dt><dd>Inventario: elegir qué herramienta va en cada número, guardarlas y ver la mochila</dd>
+  <dt><button class="tec" data-tecla="KeyI"></button></dt><dd>Inventario: acomodar las herramientas y los minerales en la barra o en la mochila. El mineral que tengas en la mano es el único que se deja</dd>
+  <dt><button class="tec" data-tecla="Tab"></button></dt><dd>Mantenela para ver a los jugadores: dónde están, a qué distancia y su ping</dd>
   <dt><button class="tec" data-tecla="KeyE"></button></dt><dd>Usar lo que mirás: agarrar mineral, elevador, atar o soltar el carro, subirse a una vagoneta y bajarse, llamar un elevador de carga, desvíos, taladros y mejoras. Armando, mover cualquier máquina</dd>
   <dt><button class="tec" data-tecla="KeyQ"></button></dt><dd>Dejar lo que llevás: en el carro, un almacén, una máquina, una vagoneta o la venta, según lo que mires. Si no, al piso. Mantenela para dejar todo</dd>
   <dt><button class="tec" data-tecla="KeyR"></button></dt><dd>Sacar mineral de donde sea y llevarlo encima. Armando, girar la pieza</dd>

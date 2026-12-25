@@ -1,6 +1,7 @@
 // Herramienta en mano y su golpe: preparar, pegar (acá pasa todo) y volver.
 import * as T from 'three'
 import { modelo, MAT_MANO } from './modelos.js'
+import { piedra } from './carbon.js'
 import { manoPropia, mangaPropia, munecaDe } from './minero.js'
 import { HERRAMIENTAS } from './datos.js'
 import { lim } from './ruido.js'
@@ -25,11 +26,16 @@ export class Brazo {
 }
 const sal = (t) => 1 - (1 - t) ** 3, ent = (t) => t * t * t, IMPACTO = 0.46
 export class Manos {
-  constructor(camara) { this.g = new T.Group(); camara.add(this.g); this.brazo = new Brazo(camara, 1, v(0.5, -0.75, 0.15)); this.izq = new Brazo(camara, -1, v(-0.46, -0.8, 0.12)); this.dos = 0; this.carga = [1, -1].map((s) => ({ b: new Brazo(camara, s, v(0.44 * s, -0.78, 0.12), 'suelta'), g: new T.Group(), k: 0 })); for (const c of this.carga) camara.add(c.g); this.tipo = null; this.t = 1; this.saca = 1; this.p = v(0, 0, 0); this.q = new T.Quaternion(); this.mec = new T.Vector2() }
+  constructor(camara) { this.cam = camara; this.mineral = null; this.g = new T.Group(); camara.add(this.g); this.brazo = new Brazo(camara, 1, v(0.5, -0.75, 0.15)); this.izq = new Brazo(camara, -1, v(-0.46, -0.8, 0.12)); this.dos = 0; this.carga = [1, -1].map((s) => ({ b: new Brazo(camara, s, v(0.44 * s, -0.78, 0.12), 'suelta'), g: new T.Group(), k: 0 })); for (const c of this.carga) camara.add(c.g); this.tipo = null; this.t = 1; this.saca = 1; this.p = v(0, 0, 0); this.q = new T.Quaternion(); this.mec = new T.Vector2() }
   /** tipo: null, manos vacías. d: datos de la herramienta con sus mejoras */
   poner(tipo, d) {
     this.tipo = tipo; this.d = d; if (this.obj) this.g.remove(this.obj); this.t = 1; this.saca = 0; if (!tipo) { this.obj = null; return }
     this.g.add(this.obj = modelo(this.archivo = archivoDe(tipo, d), { material: MAT_MANO, sombra: false }))
+  }
+  /** El mineral elegido en la barra, en la palma derecha. Devuelve dónde está, visto desde la cámara, o null. */
+  tener(t, dt, balanceo, andado) {
+    if (t !== this.mineral) { this.mineral = t; if (this.gema) this.cam.remove(this.gema); this.gema = t ? piedra(t, MAT_MANO) : null; this.sube = 0; if (t) this.cam.add(this.gema) } if (!t) return null
+    this.sube += (1 - this.sube) * (1 - Math.exp(-dt * 11)); const f = (andado / 1.05) * Math.PI; return this.gema.position.set(0.25 + Math.cos(f) * 0.01 * balanceo, -0.27 - (1 - this.sube) * 0.4 + Math.abs(Math.sin(f)) * 0.012 * balanceo, -0.62)
   }
   vestir(A) { this.brazo.vestir(A); this.izq.vestir(A); for (const c of this.carga) c.b.vestir(A) }
   /** Por dónde se agarra la herramienta: derecha e izquierda */

@@ -147,8 +147,8 @@ class Juego {
     d.addEventListener('mousemove', (e) => { if (!this.activo()) return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; const k = 0.0021 * this.op.sens; this.jug.mirar(e.movementX * k, e.movementY * k * (this.op.invertir ? -1 : 1)); this.mdx += e.movementX * k; this.mdy += e.movementY * k })
     d.addEventListener('mousedown', (e) => { if (!this.activo()) { if (this.jugando && !this.enBanco) this.capturar(); return } if (this.armando) return this.clicArmar(e.button); if (e.button === 0) { this.apreta = true; this.plano = null } if (e.button === 2) { const o = this.mira?.o; if (o && ['vagoneta', 'montacargas'].includes(o.tipo)) return this.cambiarSalida(o); if (o && ['cinta', 'cintamina'].includes(o.tipo)) { this.filtra = o; return this.abrirBanco('filtro') } this.apreta2 = true; if (!this.enMano) this.cambiarModo() } if (e.button === 0 && this.enMano) { this.tirar(4.5); this.apreta = false } })
     d.addEventListener('mouseup', (e) => { if (e.button === 0) this.apreta = false; if (e.button === 2) this.apreta2 = false; this.soltarArmar(e.button) }); d.addEventListener('contextmenu', (e) => e.preventDefault())
-    d.addEventListener('wheel', (e) => { if (!this.activo()) return; if (this.armando) { if (this.mueve) return this.dejarMover(); const L = this.abiertas; this.parte = L[(L.indexOf(this.parte) + (e.deltaY > 0 ? 1 : L.length - 1)) % L.length]; this.trazo = null; return } if (this.mira?.tipo === 'elevador' && this.mira.dentro && this.elev.L.length > 2) { this.elev.elegir(e.deltaY > 0 ? 1 : -1); return this.son.boton() } const I = this.inv; for (let n = 1; n < BARRA; n++) { const i = (I.sel + (e.deltaY > 0 ? n : BARRA - n)) % BARRA; if (I.barra[i]) return this.elegir(i) } }, { passive: true })
-    d.addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); this.verFps = this.op.fps = !this.verFps; guardarOpciones(this.op); return } if (e.repeat) return; if (this.enBanco) { if (e.code === 'Escape' || e.code === 'F2' || (canon(this.op, e.code) === 'KeyE' && e.target.tagName !== 'INPUT') || (this.ui.actual === 'mapa' && canon(this.op, e.code) === 'KeyM') || (this.ui.actual === 'inventario' && canon(this.op, e.code) === 'Tab')) this.cerrarBanco(); else if (this.ui.actual === 'inventario' && e.code.startsWith('Digit')) this.ui.inv.numero(+e.code.slice(5) - 1); return } if (!this.jugando) { if (e.code === 'Escape' && !this.ui.atras() && this.pantalla === 'pausa' && performance.now() - this.tPausa > 250) this.jugar(); return } if (e.code === 'Escape') return this.mueve ? this.dejarMover() : this.armando ? this.armar(false) : this.pausar(); if (e.code === 'F2' && this.dev) return this.abrirBanco('dev'); const c = canon(this.op, e.code); if (!c || !this.activo()) return; this.tecla.add(c); this.pulsar(c) })
+    d.addEventListener('wheel', (e) => { if (!this.activo()) return; if (this.armando) { if (this.mueve) return this.dejarMover(); const L = this.abiertas; this.parte = L[(L.indexOf(this.parte) + (e.deltaY > 0 ? 1 : L.length - 1)) % L.length]; this.trazo = null; return } if (this.mira?.tipo === 'elevador' && this.mira.dentro && this.elev.L.length > 2) { this.elev.elegir(e.deltaY > 0 ? 1 : -1); return this.son.boton() } const I = this.inv; for (let n = 1; n < BARRA; n++) { const i = (I.sel + (e.deltaY > 0 ? n : BARRA - n)) % BARRA; if (I.barra[i] !== null) return this.elegir(i) } }, { passive: true })
+    d.addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); this.verFps = this.op.fps = !this.verFps; guardarOpciones(this.op); return } if (e.repeat) return; if (this.enBanco) { if (e.code === 'Escape' || e.code === 'F2' || (canon(this.op, e.code) === 'KeyE' && e.target.tagName !== 'INPUT') || (this.ui.actual === 'mapa' && canon(this.op, e.code) === 'KeyM') || (this.ui.actual === 'inventario' && canon(this.op, e.code) === 'KeyI')) this.cerrarBanco(); else if (this.ui.actual === 'inventario' && e.code.startsWith('Digit')) this.ui.inv.numero(+e.code.slice(5) - 1); return } if (!this.jugando) { if (e.code === 'Escape' && !this.ui.atras() && this.pantalla === 'pausa' && performance.now() - this.tPausa > 250) this.jugar(); return } if (e.code === 'Escape') return this.mueve ? this.dejarMover() : this.armando ? this.armar(false) : this.pausar(); if (e.code === 'F2' && this.dev) return this.abrirBanco('dev'); const c = canon(this.op, e.code); if (!c || !this.activo()) return; this.tecla.add(c); this.pulsar(c) })
     d.addEventListener('keyup', (e) => this.tecla.delete(canon(this.op, e.code))); addEventListener('blur', () => { this.tecla.clear(); this.apreta = this.apreta2 = false }); d.addEventListener('visibilitychange', () => { if (d.hidden) { if (this.jugando && !this.enBanco) this.pausar(); else this.guardar() } }); addEventListener('pagehide', () => { if (this.sigue) this.guardar() })
   }
   /** El mouse mientras se arma: el izquierdo pone o empieza a trazar; el derecho saca */
@@ -185,7 +185,7 @@ class Juego {
   alMenu() { this.pantalla = 'menu'; this.son.tema(0); this.ui.pantalla('menu') }
   pulsar(c) {
     if (this.armando === 'mina' && this.parte === 'riel' && !this.mueve && (c === 'KeyR' || c === 'KeyQ')) return this.alzar(c === 'KeyR' ? 1 : -1)
-    if (c === 'KeyM') return this.abrirBanco('mapa'); if (c === 'Tab') { this.sugerido.inv = true; return this.abrirBanco('inventario') } if (c === 'KeyC') this.gacho = !this.gacho
+    if (c === 'KeyM') return this.abrirBanco('mapa'); if (c === 'Tab') return /* mientras se la tiene apretada, `Interfaz.jugadores` */; if (c === 'KeyI') { this.sugerido.inv = true; return this.abrirBanco('inventario') } if (c === 'KeyC') this.gacho = !this.gacho
     if (c === 'KeyB') return this.armar(!this.armando)
     if (this.armando) { if (c === 'KeyE') return this.mover(); if (this.mueve && c.startsWith('Digit')) return this.dejarMover(); const i = this.abiertas[+c.slice(5) - 1]; if (c.startsWith('Digit') && i) { this.parte = i; this.trazo = null; this.son.boton() } if (c === 'KeyR') { if (this.parte === 'montacargas') return; this.rumbo = (this.rumbo + 1) % 4; this.trazo = null; this.son.boton() } if (c !== 'KeyF') return }
     if (this.viaja) { if (c === 'KeyW' || c === 'KeyS') return this.manejar(c === 'KeyW'); if (c === 'KeyR') return }
@@ -198,6 +198,13 @@ class Juego {
   elegir(i) { if (i === this.inv.sel) return; this.inv.sel = i; this.verModo = 1.6; this.tomar() }
   /** Lleva a la mano lo que hay en el lugar elegido. Si está en medio de un golpe, cambia apenas termina. */
   tomar() { const t = this.inv.tipo, m = this.manos; this.quiere = false; if (m.tipo === t) return; if (m.ocupada) { this.quiere = true; return } m.poner(t, t && herramienta(this.e, t)); if (t) this.son?.empunar(t) }
+  /** Cada mineral de la mochila tiene su lugar en el inventario: se mira cuando cambió lo que se lleva */
+  acomodar(ya) { const L = this.mochila, u = L.at(-1); if (!ya && L === this.mAntes && L.length === this.nAntes && u === this.uAntes) return; this.mAntes = L; this.nAntes = L.length; this.uAntes = u; this.inv.ordenar((t) => this.tiene(t), new Set(L.map((q) => q.t))) }
+  /** El mineral elegido en la barra, o null */
+  get tengo() { const t = this.inv.mineral; return t !== null && this.mochila.some((u) => u.t === t) ? t : null }
+  /** Qué se deja de la mochila: solo lo que se tiene en la mano o, si no es mineral (o ahí no sirve), lo último que se juntó. `fijo`: lo que se venía dejando con la tecla apretada, para no seguir con otra cosa cuando se acaba. */
+  propio(va = () => true) { const t = this.fijo || this.tengo; return this.mochila.findLast(t && va(t) ? (u) => u.t === t : (u) => va(u.t)) }
+  saco(u) { this.mochila.splice(this.mochila.indexOf(u), 1) }
   /** Tira adelante todo lo que hay de un mineral en la mochila */
   tirarPila(t) {
     const { o, d } = this.ojo(), L = this.mochila.filter((u) => u.t === t), l = Math.hypot(d.x, d.z) || 1, r = this.f.rayo(o, { x: d.x / l, y: -0.3, z: d.z / l }, 1, G.FIJO | G.CARRO), k = Math.max(0.3, (r ? r.d : 0.95) - 0.25)
@@ -205,6 +212,8 @@ class Juego {
   }
 
   // ---------- Mirar y usar ----------
+  /** En qué parte está alguien, en palabras. p: el centro de su cuerpo */
+  lugarDe(p, vagon) { const y = p.y - 0.78, E = this.elev, n = E.cerca(y); return E.lleva(p) ? 'En el elevador' : y > -1 ? (enGalpon(p) ? 'En el galpón' : 'Arriba') : `Piso de ${Math.round(-E.L[n])} m · ${ZONAS[zonaEn(p.x, y, p.z)].nombre}${vagon ? ', en vagoneta' : ''}` }
   get mochilaKg() { return this.mochila.reduce((a, b) => a + b.kg, 0) }
   ojo() { return { o: this.cam.getWorldPosition(new T.Vector3()), d: this.cam.getWorldDirection(new T.Vector3()) } }
   mirarA() {
@@ -262,12 +271,14 @@ class Juego {
   receptor() { const m = this.mira, o = m?.o; return !this.viaja && o && m.tipo !== 'desvio' && o.tipo !== 'taladro' ? o : null }
   /** Q: deja lo que se lleva en lo que se mira o, si ahí no va nada, en el piso. `sigue`: con la tecla apretada, sin avisos. */
   poner(sigue) {
+    if (!sigue) this.fijo = this.enMano ? null : this.tengo
     const o = this.receptor(), lleva = this.enMano || this.mochila.length
     if (o) { if (!this.fuente(o)) { if (!sigue) { this.son.no(); this.ui.aviso(this.pide(o), true) } return } if (!sigue || this.sis(o).cabe(o, true)) this.depositar(o); return }
-    if (!lleva) return; if (this.mira?.tipo === 'carro' && !this.viaja) return this.cargar(); if (this.enMano) return this.tirar(0); this.volcar()
+    if (!lleva || (!this.enMano && !this.propio())) return; if (this.mira?.tipo === 'carro' && !this.viaja) return this.cargar(); if (this.enMano) return this.tirar(0); this.volcar()
   }
   /** T: carga el carro que se lleva atado (o el que se mira) con lo que hay guardado en lo que se mira o, si no hay, con lo que se lleva */
   alCarro(sigue) {
+    if (!sigue) this.fijo = this.enMano ? null : this.tengo
     const c = this.carro; if (!c || this.viaja || !(c.tirando || this.mira?.tipo === 'carro')) { if (!sigue && c) this.ui.aviso(`Primero atá el carro: miralo y apretá ${nombreTecla(this.op, 'KeyE')}`, true); return }
     if (c.lleno) { if (!sigue) this.son.no(); return this.avisoLleno() } const o = this.receptor() || (this.mira?.tipo === 'mina' ? this.mira.o : null)
     if (!o || !this.sale(o)) { if (this.enMano || this.mochila.length) return this.cargar(); if (!sigue) { this.son.no(); this.ui.aviso(o ? 'Acá no hay nada para cargar' : 'No llevás nada para cargar en el carro', true) } return }
@@ -287,7 +298,7 @@ class Juego {
   cargar() {
     const c = this.carro; if (c.lleno) { this.son.no(); return this.avisoLleno() } let g = 0
     for (let n = porVez(this.e); n > 0 && !c.lleno; n--) {
-      let p; if (this.llevo.length) { p = this.llevo.pop(); if (p.fuera || !p.cuerpo) continue } else if (this.mochila.length) { const u = this.mochila.at(-1), [a, b] = PUÑADO[n - 1]; p = this.carbon.crear(u.kg, this.cam.localToWorld(new T.Vector3(0.1 + a, -0.4 + b, -0.5)), null, null, u.t); if (!p) break; this.mochila.pop() } else break
+      let p; if (this.llevo.length) { p = this.llevo.pop(); if (p.fuera || !p.cuerpo) continue } else if (this.propio()) { const u = this.propio(), [a, b] = PUÑADO[n - 1]; p = this.carbon.crear(u.kg, this.cam.localToWorld(new T.Vector3(0.1 + a, -0.4 + b, -0.5)), null, null, u.t); if (!p) break; this.saco(u) } else break
       this.carbon.meter(p, c, 0.28 + g++ * 0.05)
     }
     if (g) { this.son.agarrar(); this.sucio = true }
@@ -299,13 +310,14 @@ class Juego {
   }
   /** Q y T apretadas: siguen de a un puñado */
   vaciar(dt) {
+    if (!this.tecla.has('KeyQ') && !this.tecla.has('KeyT')) this.fijo = null
     this.pausaQ = (this.pausaQ || 0) - dt; if (this.tecla.has('KeyQ') && this.pausaQ <= 0) { this.pausaQ = 0.12; this.poner(true) }
     this.pausaT = (this.pausaT || 0) - dt; if (this.tecla.has('KeyT') && this.pausaT <= 0) { this.pausaT = 0.12; this.alCarro(true) }
   }
   /** Tira al piso un puñado de la mochila */
   volcar() {
     const { o, d } = this.ojo(), r = this.f.rayo(o, d, 1.2, G.FIJO | G.CARRO), L = Math.max(0.35, (r ? r.d : 1.1) - 0.2), w = this.jug.vel, c = this.cam.matrixWorld.elements
-    for (let i = 0, n = porVez(this.e); i < n && this.mochila.length; i++) { const [a, b, e] = PUÑADO[i], p = { x: o.x + d.x * (L + e * 0.5) + c[0] * a + c[4] * b, y: o.y + d.y * (L + e * 0.5) + c[1] * a + c[5] * b, z: o.z + d.z * (L + e * 0.5) + c[2] * a + c[6] * b }, u = this.mochila.at(-1); if (!this.carbon.crear(u.kg, p, { x: d.x * 0.8 + w.x, y: d.y * 0.8, z: d.z * 0.8 + w.z }, null, u.t)) break; this.mochila.pop(); if (!i) this.son.piedra(0.5) }
+    for (let i = 0, n = porVez(this.e); i < n && this.propio(); i++) { const [a, b, e] = PUÑADO[i], p = { x: o.x + d.x * (L + e * 0.5) + c[0] * a + c[4] * b, y: o.y + d.y * (L + e * 0.5) + c[1] * a + c[5] * b, z: o.z + d.z * (L + e * 0.5) + c[2] * a + c[6] * b }, u = this.propio(); if (!this.carbon.crear(u.kg, p, { x: d.x * 0.8 + w.x, y: d.y * 0.8, z: d.z * 0.8 + w.z }, null, u.t)) break; this.saco(u); if (!i) this.son.piedra(0.5) }
   }
   usarAntorcha() {
     const a = this.ant; if (!a.enMano) { const L = a.pos.distanceTo(this.jug.pose.p); if (this.mira?.tipo === 'antorcha' || L < 1.6) { a.enMano = true; this.son.antorcha(); this.sugerido.antorcha = true } else { this.son.no(); this.ui.aviso(L < 4 ? 'Acercate a la antorcha para tomarla' : `La antorcha está a ${Math.round(L)} m. Acercate para tomarla`, true) } return }
@@ -462,9 +474,9 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   }
   /** Lo que se depositaría en una pieza: [de dónde, cuál], de la mano, la mochila o el carro si está cerca. Las máquinas toman solo lo que les sirve. */
   aPoner(o) {
-    if (o.tipo === 'taladro' || o.tipo === 'riel' || (o.tipo === 'vagoneta' && (o.anda || o.modo !== 'llenar'))) return null; if (o.tipo in MINA) { if (this.enMano) return ['mano', this.llevo.at(-1)]; if (this.mochila.length) return ['mochila', this.mochila.at(-1)]; const c = this.carro; return c?.carga.size && c.pose.p.distanceTo(o.p || o) < 2.6 ? ['carro', [...c.carga].at(-1)] : null }
+    if (o.tipo === 'taladro' || o.tipo === 'riel' || (o.tipo === 'vagoneta' && (o.anda || o.modo !== 'llenar'))) return null; if (o.tipo in MINA) { if (this.enMano) return ['mano', this.llevo.at(-1)]; if (this.propio()) return ['mochila', this.propio()]; const c = this.carro; return c?.carga.size && c.pose.p.distanceTo(o.p || o) < 2.6 ? ['carro', [...c.carga].at(-1)] : null }
     const O = this.obra, abajo = o.tipo === 'montacargas'; if (abajo && (o.est || o.manda || !O.aca(o, this.jug.pies.y))) return null; const va = (t) => O.acepta(o, t)
-    if (this.enMano) { const p = this.llevo.findLast((q) => va(q.tipo)); return p ? ['mano', p] : null } const m = this.mochila.findLast((q) => va(q.t)); if (m) return ['mochila', m]
+    if (this.enMano) { const p = this.llevo.findLast((q) => va(q.tipo)); return p ? ['mano', p] : null } const m = this.propio(va); if (m) return ['mochila', m]
     const c = this.carro; if (!c?.carga.size || (abajo ? Math.abs(c.pose.p.y - o.para) > 1.5 : !this.carroEnGalpon()) || O.centro(o).setY(abajo ? o.para : 0).distanceTo(c.pose.p) > 2.8) return null
     const p = [...c.carga].findLast((q) => va(q.tipo)); return p ? ['carro', p] : null
   }
@@ -474,7 +486,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   depositar(o) {
     const O = this.sis(o); let n = 0; for (const de0 = this.fuente(o), N = porVez(this.e); n < N && O.cabe(o, true); n++) {
       const q = this.aPoner(o); if (!q || q[0] !== de0) break; const p = q[1]; let u
-      if (de0 === 'mochila') { this.mochila.splice(this.mochila.indexOf(p), 1); u = this.obra.ficha(p.t, p.kg, this.cam.localToWorld(new T.Vector3(0.1, -0.45, -0.45))) } else { if (de0 === 'mano') this.llevo.splice(this.llevo.indexOf(p), 1); u = this.obra.ficha(p.tipo, p.kg, p.cuerpo ? p.pose.p : p.col.translation()); u.f = p.forma; this.carbon.quitar(p) }
+      if (de0 === 'mochila') { this.saco(p); u = this.obra.ficha(p.t, p.kg, this.cam.localToWorld(new T.Vector3(0.1, -0.45, -0.45))) } else { if (de0 === 'mano') this.llevo.splice(this.llevo.indexOf(p), 1); u = this.obra.ficha(p.tipo, p.kg, p.cuerpo ? p.pose.p : p.col.translation()); u.f = p.forma; this.carbon.quitar(p) }
       O === this.obra ? O.meter(o, u, o.r, true) : O.meter(o, u)
     }
     if (n) { this.son.guarda(); this.sucio = true } else { this.son.no(); this.ui.aviso({ almacen: 'El almacén está lleno', cinta: 'La cinta está ocupada', cintamina: 'La cinta está ocupada', vagoneta: 'La vagoneta está llena', ventanilla: 'El mostrador está lleno: esperá a que venda', montacargas: 'El cajón está lleno' }[o.tipo] || 'La máquina está ocupada: esperá a que termine', true) }
@@ -684,7 +696,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   }
   /** Lo que se le dice a quien compró */
   alComprar(k) {
-    const lugar = this.inv.barra.indexOf(k); if (lugar >= 0) this.elegir(lugar); if (k === 'pico' && this.e.pico === 1) this.ui.aviso(`Abajo todo es piedra: se saca con el pico (${lugar + 1}). Con ${nombreTecla(this.op, 'Tab')} abrís el inventario y elegís en qué número va cada herramienta.`)
+    const lugar = this.inv.barra.indexOf(k); if (lugar >= 0) this.elegir(lugar); if (k === 'pico' && this.e.pico === 1) this.ui.aviso(`Abajo todo es piedra: se saca con el pico (${lugar + 1}). Con ${nombreTecla(this.op, 'KeyI')} abrís el inventario y elegís qué va en cada número.`)
     if (k === 'antorchas' && this.e.antorchas === 1) this.ui.aviso(`Con ${nombreTecla(this.op, 'KeyG')} clavás la antorcha de pared donde mires`)
     if (nivelDe(this.e, k) === 1 && ['rieles', 'cintamina', 'taladro', 'luzmina'].includes(k)) this.ui.aviso(`Adentro de la mina, con ${nombreTecla(this.op, 'KeyB')} lo armás donde mires`); if (k === 'vagonetas' && this.e.vagonetas === 1) this.ui.aviso('Poné la vagoneta sobre una vía que termine al lado de un elevador de carga: descarga sola')
     if (k === 'pison' && this.e.pison === 1) this.ui.aviso('Pisón: clic tapa los pozos hasta el nivel del piso. Clic derecho, para paredes o alisar.')
@@ -753,13 +765,13 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   }
   avanzar(dt) {
     this.dt = dt; this.reloj += dt; if (this.quiere && !this.manos.ocupada) this.tomar(); this.acum = Math.min(this.acum + dt, PASO * 5); while (this.acum >= PASO) { this.acum -= PASO; this.paso() }
-    const a = this.acum / PASO, j = this.jug; j.camara(a, dt); this.cam.updateMatrixWorld()
+    const a = this.acum / PASO, j = this.jug; j.camara(a, dt); this.cam.updateMatrixWorld(); this.acomodar()
     const act = this.activo(); this.mira = act ? this.mirarA() : null; if (act) this.pasoArmar()
     if (act && !this.armando) { if (this.apreta && !this.enMano) this.golpear(); this.vaciar(dt)
       if (this.tecla.has('KeyE') && capacidad(this.e) && this.mira?.tipo === 'pieza' && (this.repetir -= dt) < 0 && this.mochilaKg + this.mira.p.kg <= capacidad(this.e)) { this.repetir = 0.13; this.juntar(this.mira.p) }
       const o = this.mira?.o; if (o && !this.viaja && this.tecla.has('KeyR') && this.sale(o) && (this.repetir -= dt) < 0 && (this.mochilaKg + 0.8 < capacidad(this.e))) { this.repetir = 0.13; this.retirar(o) } }
     this.manos.actualizar(dt, !!this.enMano || !!this.armando, this.mdx, this.mdy, j.balanceo, j.andado, !this.ant.enMano); this.mdx = this.mdy = 0;
-    if (this.verModo > 0) this.verModo -= dt; this.verGuia(); const lleva = this.enMano?.pose.en(a, this.vLleva, this.qLleva) || (this.enMano && this.vLleva); this.manos.llevar(lleva ? this.cam.worldToLocal(this.vLocal.copy(lleva)) : null, !this.ant.enMano, 0.075 + 0.075 * (this.enMano?.esc || 0) + (this.llevo.length > 1 ? 0.17 : 0), dt)
+    if (this.verModo > 0) this.verModo -= dt; this.verGuia(); let lleva = this.enMano?.pose.en(a, this.vLleva, this.qLleva) || (this.enMano && this.vLleva); const muestra = this.manos.tener(!lleva && !this.armando && !this.viaja ? this.tengo : null, dt, j.balanceo, j.andado); if (muestra) lleva = this.cam.localToWorld(this.vLleva.copy(muestra)); this.manos.llevar(lleva ? this.cam.worldToLocal(this.vLocal.copy(lleva)) : null, !this.ant.enMano && !muestra, 0.075 + 0.075 * (this.enMano?.esc || 0) + (this.llevo.length > 1 ? 0.17 : 0), dt)
     this.sombra.actualizar({ ver: !this.ant.enMano, jug: j, cam: this.cam, manos: this.manos, carga: lleva, soga: this.carro?.tirando ? this.carro.mano(j) : null })
     this.carro?.dibujar(a, j.ojoY - j.ojo.y, this.cam); this.carbon.dibujar(a); this.ant.actualizar(dt, lim(j.rapidez / 5 || 0)); this.pared.actualizar(dt, alumbra(this.e)); this.estados.cuadro(dt, this.reloj); this.elev.dibujar(a, dt); if (this.lampara.visible) this.lampara.intensity = [0, 4.5, 7.5, 13][this.e.luces] * suave(-2.4, -0.3, this.cam.position.y); if (this.luzOf.visible) this.luzOf.intensity = 5 * suave(-2, -0.3, this.cam.position.y) * suave(9, 6, this.cam.position.distanceTo(this.luzOf.position)); this.part.actualizar(dt, this.cam.position, this.ant.luz.position, this.alto)
     const c = this.carro, dist = this.ant.boca.distanceTo(this.cam.position); this.son.cuadro(dt, this.oir(c, dist))
