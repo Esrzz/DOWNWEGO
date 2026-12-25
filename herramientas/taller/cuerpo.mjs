@@ -211,7 +211,7 @@ export function coserCuerpo(A) {
   for (const [l, s] of [['I', 1], ['D', -1]]) {
     const hU = 'muslo' + l, hP = 'pierna' + l, hF = 'pie' + l, x = xc * s, w = (t) => { const k = suave(0.5, 0.78, t), q = suave(0.25, 0, t) * 0.6; return [[hU, (1 - k) * (1 - q)], [hP, k], ['cadera', (1 - k) * q]] }
     c.tubo([[x * 1.01 + s * 0.088 * qA, 0.84, 0.0], [x * 1.03 + s * 0.075 * qA, 0.63, 0.006], [x * 1.05 + s * 0.064, 0.49, 0.008], [x * 1.08 + s * 0.067, 0.35, 0]], 0.0022, 0.0022, { n: 4, pasos: 12, col: tono(pant, 1.5), w }) // costura del costado
-    if (A.parche && s < 0) c.tubo([[x * 1.012, 0.75, 0.0385 * qA], [x * 1.022, 0.67, 0.034 * qA]], [0.05, 0.048], [0.066, 0.06], { n: 8, pasos: 2, col: A.parche, w: [[hU, 1]] })
+    if (A.parche && s < 0) c.pano((u, v, o) => { const px = x * 1.015 + u * 0.034, y = 0.7 + v * 0.042; let z = 0.2; for (let i = 0; i < 90; i++) { const d = campo(px, y, z); if (d < 0.0003) break; z -= d * 0.6 } return V(px, y, z + o) }, [-1, 1, 8], [-1, 1, 8], { grosor: 0.004, base: -0.004, col: A.parche, w: [[hU, 1]] }) // remiendo, apoyado sobre la tela
     c.tubo([[x * 1.035, 0.55, 0.043], [x * 1.05, 0.44, 0.042]], [0.04, 0.038], [0.036, 0.035], { n: 10, pasos: 3, col: tono(pant, 0.75), w: [[hU, 0.5], [hP, 0.5]] }) // rodillera
     // Bota: caña, vuelta, empeine, puntera, suela y taco
     const X = (xc + 0.01) * s, wb = [[hP, 1]], wf = [[hF, 1]], abre = 0.05 * s
