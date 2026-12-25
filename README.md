@@ -28,7 +28,7 @@ Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los 
 | Q (mantener) | Vaciar la mochila adelante |
 | R | Sacar mineral de un almacén, una máquina, una cinta, una vagoneta, un taladro o un elevador de carga |
 | Espacio, mirando una vagoneta | Subirse. Arriba: E arranca y frena, R cambia el rumbo, Espacio baja |
-| B | Armar. En el galpón: cintas, almacenes, ventanillas, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos. Clic coloca, clic derecho saca (apretado, varios), E mueve una máquina con lo que tiene |
+| B | Armar. En el galpón: cintas, almacenes, ventanillas, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos. Clic coloca, clic derecho saca (apretado, varios), E mueve una máquina con lo que tiene. Con un riel, R y Q suben y bajan la vía; donde no llega al piso, la sostiene un andamio |
 | G | Clavar o sacar una antorcha de pared |
 | F | Tomar o clavar la antorcha |
 | C (mantener) | Agacharse para pasar por túneles bajos |

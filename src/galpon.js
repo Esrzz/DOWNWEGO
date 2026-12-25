@@ -23,6 +23,8 @@ export class Carpintero {
     return this
   }
   clavo(x, y, z) { return this.tabla(x, y, z, 0.016, 0.016, 0.016, '#26221f', { info: [0.5, 0.8, 0] }) }
+  /** Agrega lo que ya armó otro */
+  sumar(o) { for (const k of ['p', 'c', 'f']) { const A = this[k], B = o[k]; for (let i = 0; i < B.length; i++) A.push(B[i]) } }
   malla() { const g = new T.BufferGeometry(); for (const [k, v] of [['position', this.p], ['color', this.c], ['info', this.f]]) g.setAttribute(k, new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const m = new T.Mesh(g, MAT); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; return m }
 }
 

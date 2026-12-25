@@ -93,11 +93,11 @@ export class Terreno {
   firme(n, x, y, z) { if (this.blanda && this.m[n] === TIERRA && esPiedra(x, y, z)) return (this.topo = true); return this.sosten(x, y, z) }
   /** ¿Hay una veta o roca donde se quiere asentar una pieza? */
   trabaAsiento(x, y, z) { let si = false; this.zona(x, y + 0.45, z, 0.5, (n, X, Y, Z) => { if (!si && this.v[n] < -0.03 && Y > y + 0.06 && Y < y + 0.85 && Math.max(Math.abs(X - x), Math.abs(Z - z)) < 0.36 && this.m[n] !== TIERRA) si = true }); return si }
-  /** Deja un piso plano a la altura y, con lugar libre arriba, para armar una pieza */
-  asentar(x, y, z) {
+  /** Deja un piso plano a la altura y, con lugar libre arriba, para armar una pieza. aire: solo hace lugar, porque la sostiene un andamio. */
+  asentar(x, y, z, aire = false) {
     const { v, m } = this; this.zona(x, y + 0.1, z, 1.1, (n, X, Y, Z) => {
       const l = 0.52 - Math.max(Math.abs(X - x), Math.abs(Z - z)); if (l < 0) return; const h = Y - y; let b = v[n]
-      if (h < 0.2 && h > -0.62) { if (b > h) { b = Math.max(-TOPE, h); if (m[n] !== ROCA && v[n] >= 0 && b < 0) m[n] = TIERRA } } if (h > -0.2 && h < 1.05 && m[n] === TIERRA) b = Math.max(b, Math.min(h, l - 0.06, 1.1 - h, TOPE)); if (b !== v[n]) { v[n] = b; this.tocar(n) }
+      if (!aire && h < 0.2 && h > -0.62) { if (b > h) { b = Math.max(-TOPE, h); if (m[n] !== ROCA && v[n] >= 0 && b < 0) m[n] = TIERRA } } if (h > -0.2 && h < 1.05 && m[n] === TIERRA) b = Math.max(b, Math.min(h, l - 0.06, 1.1 - h, TOPE)); if (b !== v[n]) { v[n] = b; this.tocar(n) }
     })
   }
   /** Los elevadores de carga que hay: ahí no se puede rellenar */
@@ -128,10 +128,13 @@ export class Terreno {
   }
   /** Una muestra cambió: hay que rehacer los trozos que la usan */
   tocar(n) {
-    const i = n % NX, j = ((n / NX) | 0) % NY, k = (n / NXY) | 0, x0 = Math.max(0, (i - 1) >> 4), x1 = Math.min(CX - 1, (i + 1) >> 4), y0 = Math.max(0, (j - 1) >> 4), y1 = Math.min(CY - 1, (j + 1) >> 4), z0 = Math.max(0, (k - 1) >> 4), z1 = Math.min(CZ - 1, (k + 1) >> 4)
+    const q = this.zonaTocada, i = n % NX, j = ((n / NX) | 0) % NY, k = (n / NXY) | 0, x0 = Math.max(0, (i - 1) >> 4), x1 = Math.min(CX - 1, (i + 1) >> 4), y0 = Math.max(0, (j - 1) >> 4), y1 = Math.min(CY - 1, (j + 1) >> 4), z0 = Math.max(0, (k - 1) >> 4), z1 = Math.min(CZ - 1, (k + 1) >> 4)
+    if (q) { if (i < q[0]) q[0] = i; if (i > q[1]) q[1] = i; if (k < q[2]) q[2] = k; if (k > q[3]) q[3] = k } else this.zonaTocada = [i, i, k, k]
     this.tocados.add((i >> 4) + CX * ((j >> 4) + CY * (k >> 4)))
     for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.sucios.add(x + CX * (y + CY * z))
   }
+  /** El rectángulo (x0, x1, z0, z1) que cambió desde la última vez que se preguntó, o null */
+  cambiado() { const q = this.zonaTocada; this.zonaTocada = null; return q && [OX + q[0] * H, OX + q[1] * H, OZ + q[2] * H, OZ + q[3] * H] }
   /** Valor interpolado en un punto */
   valor(x, y, z) {
     if (y > 0) return TOPE
