@@ -25,8 +25,10 @@ const PINTA = {
 
 /** Los dos triángulos de una cara, según para dónde mira y qué diagonal es más corta */
 const TA = [0, 1, 2, 0, 2, 3], TB = [0, 1, 3, 1, 2, 3], TC = [0, 2, 1, 0, 3, 2], TD = [0, 3, 1, 1, 3, 2], Q4 = new Int32Array(4)
-const MAX = L * L * L, P = new Float64Array(MAX * 3), GRA = new Float64Array(MAX * 3), CARB = new Float64Array(MAX), CUAL = new Uint8Array(MAX), LUZ = new Float32Array(MAX), CEL = new Int32Array(MAX), w = new Float32Array(8), IND = new Uint32Array(MAX * 18), CARA = new Float64Array(MAX * 12), S3 = [0, 0, 0] // borradores: se usan de nuevo en cada trozo
-export function mallar(t, c) {
+const MAX = L * L * L, P = new Float64Array(MAX * 3), GRA = new Float64Array(MAX * 3), CARB = new Float64Array(MAX), CUAL = new Uint8Array(MAX), LUZ = new Float32Array(MAX), CEL = new Int32Array(MAX), w = new Float32Array(8), IND = new Uint32Array(MAX * 18), CARA = new Float64Array(MAX * 12), P32 = new Float32Array(MAX * 3), S3 = [0, 0, 0] // borradores: se usan de nuevo en cada trozo
+const igual = (a, b, n) => { if (a.length !== n) return false; for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false; return true }
+/** antes: lo que devolvió la vez anterior. Si no cambió nada (pasa en uno de cada tres: solo cambió tierra que no se ve), devuelve lo mismo; si cambiaron solo los colores, conserva `vertices` e `indices`. */
+export function mallar(t, c, antes) {
   const v = t.v, m = t.m, o = [(c % CX) * TR, (((c / CX) | 0) % CY) * TR, ((c / (CX * CY)) | 0) * TR]; let nv = 0, ni = 0, nc = 0
   ids.fill(-1)
   for (let k = -1; k < TR; k++) { const K = o[2] + k; if (K < 0 || K > NZ - 2) continue
@@ -56,6 +58,7 @@ export function mallar(t, c) {
     }
   }
   if (!ni) return null
+  for (let i = nv * 3; i--;) P32[i] = P[i]; const quieto = antes && igual(antes.vertices, P32, nv * 3) && igual(antes.indices, IND, ni); if (quieto && igual(antes.luz, LUZ, nv) && igual(antes.carb, CARB, nv) && igual(antes.cual, CUAL, nv) && igual(antes.cara, CARA, nc)) return antes
   const ind = IND, nt = ni, pos = new Float32Array(nt * 3), nor = new Float32Array(nt * 3), col = new Float32Array(nt * 3), inf = new Float32Array(nt * 3)
   for (let f = 0; f < nt; f += 3) {
     const a = ind[f] * 3, b = ind[f + 1] * 3, d = ind[f + 2] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, wx = P[d] - ax, wy = P[d + 1] - ay, wz = P[d + 2] - az
@@ -69,18 +72,18 @@ export function mallar(t, c) {
     for (let e = 0; e < 3; e++) { const i = (f + e) * 3, q = ind[f + e], y = LUZ[q]; pos[i] = P[q * 3]; pos[i + 1] = P[q * 3 + 1]; pos[i + 2] = P[q * 3 + 2]; nor[i] = nx; nor[i + 1] = ny; nor[i + 2] = nz; col[i] = r * y; col[i + 1] = g * y; col[i + 2] = z * y; inf[i] = rug; inf[i + 1] = met; inf[i + 2] = bri }
   }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('info', new T.BufferAttribute(inf, 3)); geo.computeBoundingSphere()
-  return { geo, vertices: new Float32Array(P.subarray(0, nv * 3)), indices: IND.slice(0, ni) }
+  return { geo, vertices: quieto ? antes.vertices : P32.slice(0, nv * 3), indices: quieto ? antes.indices : IND.slice(0, ni), luz: LUZ.slice(0, nv), carb: CARB.slice(0, nv), cual: CUAL.slice(0, nv), cara: CARA.slice(0, nc) }
 }
 
 export class MallaTerreno {
   constructor(terreno, fisica, material) { this.t = terreno; this.f = fisica; this.mat = material; this.grupo = new T.Group(); this.trozos = new Map() }
   todo() { for (let c = 0; c < CX * CY * CZ; c++) this.rehacer(c); this.t.sucios.clear() }
   rehacer(c) {
-    const viejo = this.trozos.get(c), r = mallar(this.t, c)
-    if (viejo) { this.f.mundo.removeCollider(viejo.col, true); viejo.malla.geometry.dispose(); if (!r) { this.grupo.remove(viejo.malla); this.trozos.delete(c); return } }
+    const viejo = this.trozos.get(c), r = mallar(this.t, c, viejo?.r); if (r && r === viejo?.r) return
+    const col = r && r.vertices === viejo?.r.vertices ? viejo.col : null; if (viejo) { if (!col) this.f.mundo.removeCollider(viejo.col, true); viejo.malla.geometry.dispose(); if (!r) { this.grupo.remove(viejo.malla); this.trozos.delete(c); return } }
     if (!r) return
     let malla = viejo?.malla; if (malla) malla.geometry = r.geo; else { malla = new T.Mesh(r.geo, this.mat); malla.castShadow = malla.receiveShadow = true; malla.matrixAutoUpdate = false; this.grupo.add(malla) }
-    this.trozos.set(c, { malla, col: this.f.malla(r.vertices, r.indices) })
+    this.trozos.set(c, { malla, r, col: col || this.f.malla(r.vertices, r.indices) })
   }
   actualizar() { if (!this.t.sucios.size) return false; for (const c of this.t.sucios) this.rehacer(c); this.t.sucios.clear(); return true }
 }
