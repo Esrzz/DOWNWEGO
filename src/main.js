@@ -25,7 +25,7 @@ import { Luces, Caja, FRENADA } from './estado.js'
 import { Interfaz } from './interfaz.js'
 import { Guardado } from './guardado.js'
 import { crearPost } from './post.js'
-import { MINERALES, CARROS, OBRA, MINA, TRAMO, VENTAS, PALAS, TIERRA, CASCOS, porVez, LUGAR_CARRO, RED, SUELO, MUNDO, mundoViejo, topeDe, nivelDe, precioDe, abierto, capacidad, andar, corrida, aguante, AIRE, MONTA, MAQUINAS, POZOS, SALIDAS, VARIOS, TALADROS, FOCOS, alumbra, engrase, aliviado, agarre, cupoCarro, vision, herramienta } from './datos.js'
+import { MINERALES, CARROS, OBRA, MINA, TRAMO, VENTAS, PALAS, TIERRA, CASCOS, porVez, LUGAR_CARRO, RED, SUELO, MUNDO, mundoViejo, topeDe, nivelDe, precioDe, abierto, capacidad, andar, corrida, aguante, MONTA, MAQUINAS, POZOS, SALIDAS, VARIOS, TALADROS, FOCOS, alumbra, engrase, aliviado, agarre, cupoCarro, vision, herramienta } from './datos.js'
 import { lim, suave, ruido } from './ruido.js'
 import { ZONAS, zonaEn, esPiedra } from './zonas.js'
 import { Vestidor } from './vestidor.js'
@@ -747,7 +747,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   }
   /** Correr gasta el aire; sin aire se camina hasta recuperar un tercio */
   respirar(e) {
-    const corre = e.correr && (e.x || e.z) && !this.jug.agachado && !this.carro?.tirando && this.jug.rapidez > 2, a = aguante(this.e); this.aire = lim(this.aire + (corre ? -PASO / a : PASO * (a / AIRE) ** 0.5 / 7))
+    const corre = e.correr && (e.x || e.z) && !this.jug.agachado && !this.carro?.tirando && this.jug.rapidez > 2, a = aguante(this.e); this.aire = lim(this.aire + (corre ? -PASO / a : PASO * Math.max(1, a / 6) ** 0.5 / 7))
     if (this.aire <= 0 && !this.agotado) { this.agotado = true; this.son.jadeo() } else if (this.agotado) { if (this.aire > 0.33) this.agotado = false; else if ((this.tJadeo = (this.tJadeo || 0) + PASO) > 0.95) { this.tJadeo = 0; this.son.jadeo() } }
     const c = this.cu; c.tiempo = (c.tiempo || 0) + PASO; if (this.carro?.tirando) c.tirado = (c.tirado || 0) + this.jug.rapidez * PASO; if ((this.tLogro = (this.tLogro || 0) + PASO) > 1) { this.tLogro = 0; this.mirarLogros() }
   }
