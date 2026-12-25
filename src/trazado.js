@@ -46,7 +46,7 @@ export function revisarMina(M, t, ent, precio, dinero) {
     if (en) { if (antes && via && Math.abs(en.y - antes.y) > 0.5) { corta('Hay mucho desnivel entre esos rieles'); break } antes = { ...pieza(en), ya: true, en: ya ? null : en, d }; L.push(antes); if (!n) y0 = en.y; continue }
     const q = M.lugar(tipo, i, k, antes ? antes.y : t.y, antes, { ...ent, alza: antes ? 0 : t.sube0, meta: antes ? meta : undefined, montar: true })
     if (q.no) { if (antes && q.no === 'Está el elevador de carga' && (via ? M.monta(antes.x, antes.z, antes.y, 1.75) : M.monta(q.x, q.z, antes.y, 0.95))) { R.llega = via ? 'La vía quedó conectada: acá la vagoneta descarga en el elevador de carga' : 'La cinta quedó conectada: descarga en el elevador de carga'; break } corta(q.no); break }
-    antes = { i, k, x: q.x, y: q.y, z: q.z, alto: q.alto || 0, d }; L.push(antes); hechas.set(i + ',' + k, antes); if (!n) y0 = q.y; R.n++
+    antes = { tipo, i, k, x: q.x, y: q.y, z: q.z, alto: q.alto || 0, d }; L.push(antes); hechas.set(i + ',' + k, antes); if (!n) y0 = q.y; R.n++
   }
   return cobrar(R, celdas, precio, dinero, (c) => { const u = L.at(-1); return { i: c[0], k: c[1], x: (c[0] + 0.5) * 0.8, y: u ? u.y : t.y + (t.sube0 || 0), z: (c[1] + 0.5) * 0.8, alto: 0 } })
 }
