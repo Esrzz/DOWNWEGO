@@ -2,7 +2,8 @@
 import { PALAS, PICOS, PISONES, RASTRAS, capacidad } from './datos.js'
 import { Red } from './red.js'
 import { SECCIONES, alAzar } from './aspecto.js'
-import { OPCIONES, CALIDADES, calidadDe } from './opciones.js'
+import { OPCIONES, CALIDADES, calidadDe, nombreTecla, cambiarTecla, sirve } from './opciones.js'
+import { MINERALES } from './datos.js'
 const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev'], SOBRE = ['opciones', 'controles', 'borrar']
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
 export class Interfaz {
@@ -12,7 +13,7 @@ export class Interfaz {
     al('#listo', () => (this.entrando ? j.jugar() : this.pantalla('menu'))); al('#azar', () => { j.vestir(alAzar()); this.campos() }); al('#volver', () => j.jugar()); al('#al-menu', () => j.alMenu()); al('#cerrar', () => j.cerrarBanco()); al('#dev-cerrar', () => j.cerrarBanco()); this.red = new Red(j); for (const e of document.querySelectorAll('.solo-dev')) e.hidden = !j.dev; al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
     for (const b of document.querySelectorAll('[data-ver]')) b.onclick = () => { this.ajustes(); this.sobre(b.dataset.ver) }; for (const b of document.querySelectorAll('[data-cerrar]')) b.onclick = () => this.sobre(null)
     document.addEventListener('keydown', () => { this.conTeclas = true }, true); document.addEventListener('pointerdown', () => { this.conTeclas = false }, true)
-    document.addEventListener('click', (e) => { if (e.target.closest?.('button')) j.son.boton() }); this.armarVestidor()
+    document.addEventListener('click', (e) => { if (e.target.closest?.('button')) j.son.boton() }); this.armarVestidor(); this.cola = []; $('#aviso').addEventListener('animationend', () => { this.dice = null; this.seguir() }); this.armarTeclas()
   }
   txt(q, t) { if (this.cache[q] !== t) { this.cache[q] = t; $(q).textContent = t } }
   ver(q, s) { s = !!s; if (this.cache['v' + q] !== s) { this.cache['v' + q] = s; $(q).hidden = !s } }
@@ -21,7 +22,7 @@ export class Interfaz {
   // ---------- Pantallas ----------
   /** null: jugando */
   pantalla(n) { for (const p of PANT) this.ver('#' + p, p === n); this.sobre(null); this.actual = n; this.ver('#hud', !n || n === 'banco' || n === 'dev'); this.ver('#pista', n === 'vestidor'); this.j.vest.mirar(n === 'vestidor' ? SECCIONES[this.solapa].vista : 'menu'); if (n === 'menu') this.portada(); if (this.conTeclas && n && n !== 'banco' && n !== 'dev') $('#' + n + ' button:not([hidden])')?.focus({ preventScroll: true }) }
-  sobre(n) { const antes = this.encima; if (n && !antes) this.foco = document.activeElement; for (const p of SOBRE) this.ver('#' + p, p === n); this.encima = n; if (n) $('#' + n + (n === 'borrar' ? ' #no' : ' [data-cerrar]'))?.focus(); else if (antes) this.foco?.focus?.() }
+  sobre(n) { const antes = this.encima; this.soltarTecla?.(); if (n && !antes) this.foco = document.activeElement; for (const p of SOBRE) this.ver('#' + p, p === n); this.encima = n; if (n) $('#' + n + (n === 'borrar' ? ' #no' : ' [data-cerrar]'))?.focus(); else if (antes) this.foco?.focus?.() }
   /** Escape: cierra lo de arriba. Devuelve si había algo para cerrar. */
   atras() { if (this.encima) return this.sobre(null), true; if (this.actual === 'vestidor') return this.pantalla('menu'), true; return false }
   portada() { const { sigue, e } = this.j; this.ver('#seguir', sigue); this.txt('#resumen', `${plata(e.dinero)} · ${PICOS[e.pico].nombre}`); $('#nueva').className = sigue ? 'sec' : '' }
@@ -54,17 +55,38 @@ export class Interfaz {
     marcar()
   }
 
+  // ---------- Teclas ----------
+  armarTeclas() {
+    const op = this.j.op, L = [...document.querySelectorAll('#controles [data-tecla]')]; let espera = null
+    const soltar = () => { espera?.classList.remove('espera'); espera = null; this.rotular() }
+    for (const b of L) b.onclick = () => { const era = espera; soltar(); if (era === b) return; espera = b; b.classList.add('espera'); b.textContent = '…'; this.txt('#tecla-ayuda', 'Apretá la tecla nueva. Esc cancela.') }
+    addEventListener('keydown', (e) => { if (!espera) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'Escape') return soltar(); if (!sirve(e.code)) return this.txt('#tecla-ayuda', 'Esa tecla no se puede usar. Probá con otra.'); cambiarTecla(op, espera.dataset.tecla, e.code); this.j.aplicar(); soltar() }, true)
+    addEventListener('keyup', (e) => { if (e.code === 'Space' && e.target.dataset?.tecla) e.preventDefault() }, true) // que Espacio no vuelva a apretar el botón
+    $('#teclas-fabrica').onclick = () => { op.teclas = {}; this.j.aplicar(); soltar() }; this.soltarTecla = soltar; this.rotular()
+  }
+  /** Escribe el nombre de cada tecla donde aparece */
+  rotular() { const op = this.j.op; for (const e of document.querySelectorAll('[data-tecla],[data-t]')) e.textContent = nombreTecla(op, e.dataset.tecla || e.dataset.t); this.txt('#tecla-ayuda', 'Tocá una tecla de la lista para cambiarla.'); this.ver('#teclas-fabrica', Object.keys(op.teclas).length); this.cache.ind = null }
+
   // ---------- Encima del juego ----------
   hud() {
-    const { e, carro, mochilaKg, manos, mochila, ant, mira } = this.j, cap = capacidad(e); this.txt('#dinero', plata(e.dinero)); this.clase('#mira', 'algo', mira)
-    this.ver('#h-mochila', cap > 0); if (cap) { this.txt('#mochila', kg(mochilaKg) + ' / ' + cap); const p = Math.min(1, mochilaKg / cap).toFixed(3); if (this.cache.barra !== p) { this.cache.barra = p; $('#mochila-barra').style.transform = `scaleX(${p})` } }
-    this.ver('#h-carro', carro); if (carro) this.txt('#carga', kg(carro.kg))
-    for (const [i, t] of ['pala', 'pico', 'pison', 'rastra'].entries()) { this.ver('#t' + (i + 1), i < 2 || e[t] > 0); this.clase('#t' + (i + 1), 'activa', manos.tipo === t) }
-    this.txt('#t1 span', PALAS[e.pala].nombre); this.txt('#t2 span', PICOS[e.pico].nombre); this.txt('#t3 span', PISONES[e.pison].nombre); this.txt('#t4 span', RASTRAS[e.rastra].nombre); this.txt('#h-ant span', ant.enMano ? 'Clavar la antorcha' : 'La antorcha está clavada'); this.clase('#h-ant', 'activa', ant.enMano); this.ver('#h-q', mochila.length > 0)
+    const { e, carro, mochilaKg, manos, mochila, ant, mira, jug, reloj } = this.j, cap = capacidad(e); if (!(reloj - this.tVale < 0.25)) { this.tVale = reloj; let a = 0, b = 0; for (const q of mochila) a += q.kg * MINERALES[q.t].precio; if (carro) for (const q of carro.carga) b += q.kg * MINERALES[q.tipo].precio; this.vale = { mochila: a, carro: b } } this.txt('#dinero', plata(e.dinero)); this.clase('#mira', 'algo', mira)
+    this.ver('#h-mochila', cap > 0); if (cap) { this.txt('#mochila', kg(mochilaKg) + ' / ' + cap + (this.vale.mochila ? ' · ' + plata(this.vale.mochila) : '')); const p = Math.min(1, mochilaKg / cap).toFixed(3); if (this.cache.barra !== p) { this.cache.barra = p; $('#mochila-barra').style.transform = `scaleX(${p})` } }
+    this.ver('#h-carro', carro); if (carro) { const d = carro.pose.p.distanceTo(jug.pose.p); this.txt('#carga', kg(carro.kg) + (this.vale.carro ? ' · ' + plata(this.vale.carro) : '') + (d > 6 ? ` · a ${Math.round(d)} m` : '')) }
+    const y = -jug.pies.y; this.ver('#h-hondo', y > 1.5); if (y > 1.5) this.txt('#hondo', Math.round(y) + ' m')
+    for (const [i, t] of ['pala', 'pico', 'pison', 'rastra'].entries()) { this.ver('#t' + (i + 1), i < 2 || e[t] > 0); const si = manos.tipo === t; this.clase('#t' + (i + 1), 'activa', si); this.txt(`#t${i + 1} small`, (si && this.j.modo?.[0]) || '') }
+    this.txt('#t1 span', PALAS[e.pala].nombre); this.txt('#t2 span', PICOS[e.pico].nombre); this.txt('#t3 span', PISONES[e.pison].nombre); this.txt('#t4 span', RASTRAS[e.rastra].nombre); this.txt('#h-ant span', ant.enMano ? 'Clavar la antorcha' : `Antorcha clavada a ${Math.max(1, Math.round(ant.pos.distanceTo(jug.pose.p)))} m`); this.clase('#h-ant', 'activa', ant.enMano); this.ver('#h-q', mochila.length > 0)
   }
   consejo(t) { this.txt('#consejo', t) }
-  indicar(lineas) { const h = lineas.map(([t, q]) => `<div><kbd>${t}</kbd>${q}</div>`).join(''); if (this.cache.ind !== h) { this.cache.ind = h; $('#indicar').innerHTML = h } }
-  aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.remove('sale'); void a.offsetWidth; a.classList.add('sale') }
+  indicar(lineas) { const h = lineas.map(([t, q]) => `<div><kbd>${/^[ERQFB]$/.test(t) ? nombreTecla(this.j.op, 'Key' + t) : t}</kbd>${q}</div>`).join(''); if (this.cache.ind !== h) { this.cache.ind = h; $('#indicar').innerHTML = h } }
+/** Mensaje en pantalla. Se muestran de a uno; ya: responde a algo que se acaba de hacer y pasa adelante. */
+  aviso(t, ya = false) {
+    if (this.dice?.t === t && !ya) return; if (!ya) { if (this.dice) { if (this.cola.length < 4 && !this.cola.includes(t)) this.cola.push(t); return } } else if (this.dice && !this.dice.ya && performance.now() - this.dice.en < 1800) this.cola.unshift(this.dice.t)
+    this.dice = { t, ya, en: performance.now() }; const a = $('#aviso'); a.textContent = t; a.style.animationDuration = Math.max(ya ? 2 : 2.8, 0.9 + t.length * 0.055) + 's'; a.classList.remove('sale'); void a.offsetWidth; a.classList.add('sale')
+  }
+  seguir() { if (this.cola.length) this.aviso(this.cola.shift()) }
+  /** Cuánto falta para partir la veta (0 a 1) */
+  avance(k) { const a = $('#avance'); a.style.setProperty('--k', k >= 0.999 ? 1 : k); a.classList.remove('va'); void a.offsetWidth; a.classList.add('va') }
+  guardo(si) { if (!si) return this.j.guardado.db && this.aviso('No se pudo guardar la partida. Se vuelve a intentar en unos segundos.'); const a = $('#guardo'); a.classList.remove('sale'); void a.offsetWidth; a.classList.add('sale') }
   /** Total de la venta en curso; se va cuando deja de sumar */
   ganancia(total) { const a = $('#sumas'); a.textContent = '+ $ ' + Math.round(total); a.classList.remove('suma'); clearTimeout(this.tSuma); this.tSuma = setTimeout(() => a.classList.add('suma'), 900) }
   /** Barra de lo que se puede armar */

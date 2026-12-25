@@ -13,7 +13,7 @@ npm run dev
 | --- | --- |
 | W A S D, Shift, Espacio | Caminar, correr, saltar |
 | Clic (mantener) | Golpear con la herramienta. Con carbón en la mano, tirarlo |
-| Clic derecho | Con el pisón, alisar. Con la rastra, elegir piso plano o rampa |
+| Clic derecho | Cambiar el modo de la pala, el pico y la rastra: a nivel, rampa que baja, rampa que sube o libre. Con el pisón, alisar |
 | 1 2 3 4 o rueda | Pala, pico, pisón, rastra |
 | E | Agarrar mineral, tirar del carro, vender, comprar |
 | Q (mantener) | Vaciar la mochila adelante |
@@ -24,6 +24,10 @@ npm run dev
 | F11 | Pantalla completa |
 | F3 | Ver los FPS |
 | F2 | Menú de desarrollador (solo con `npm run dev`, o con `?dev` en la dirección) |
+
+Las teclas de letras, Shift y Espacio se cambian en Controles.
+
+La pala y el pico cavan a nivel: el piso queda a la altura de los pies, así un túnel sale parejo. Para bajar a pique, mirar bien al suelo o usar el modo libre. El pisón tapa pozos hasta la altura de los pies.
 
 Antes de entrar se puede personalizar al minero: contextura, cara, pelo, ropa y accesorios. La partida se guarda sola en el navegador; el aspecto y las opciones se conservan aunque se empiece de cero.
 

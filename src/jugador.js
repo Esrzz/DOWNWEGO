@@ -23,13 +23,13 @@ export class Jugador {
     const tirando = carro?.tirando, v = (ent.correr && !tirando ? 4.7 : 3) * this.andar * (tirando ? carro.lentitud : 1), dx = (x * c + z * s) * v, dz = (z * c - x * s) * v, k = this.piso ? 0.22 : 0.06
     this.vel.x += (dx - this.vel.x) * k; this.vel.z += (dz - this.vel.z) * k
     if (tirando) carro.frenar(this)
-    if (ent.saltar && this.piso) { this.vel.y = 4.3; this.piso = false }
+    if (ent.saltar && this.piso) { this.vel.y = 4.3; this.piso = false; this.alSaltar?.() }
     this.vel.y = Math.max(-18, this.vel.y - 12 * PASO)
     const m = { x: this.vel.x * PASO, y: this.vel.y * PASO, z: this.vel.z * PASO }
     this.ctl.computeColliderMovement(this.col, m, R.QueryFilterFlags.EXCLUDE_SENSORS, GR.jugador)
     const r = this.ctl.computedMovement(), p = this.cuerpo.translation(), antes = this.piso, cae = this.vel.y; this.piso = this.ctl.computedGrounded()
     if (this.piso && this.vel.y < 0) this.vel.y = -0.6; else if (r.y < m.y * 0.2 && this.vel.y > 0) this.vel.y = 0
-    if (this.piso && !antes && cae < -3.2) { this.golpeCam.x -= Math.min(0.09, -cae * 0.011); this.alPisar?.(1.4) }
+    if (this.piso && !antes && cae < -3.2) { this.golpeCam.x -= Math.min(0.09, -cae * 0.011); this.alCaer?.(Math.min(1, -cae / 9)) }
     const q = { x: p.x + r.x, y: p.y + r.y, z: p.z + r.z }
     // Si quedó enterrado (relleno, piso raro), sale hacia el aire
     if (q.y < -0.9 && this.t.valor(q.x, q.y, q.z) < -0.12) { const n = this.t.normal(q.x, q.y, q.z); q.x += n[0] * 0.08; q.y += Math.max(0.05, n[1] * 0.08); q.z += n[2] * 0.08 }

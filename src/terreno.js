@@ -103,18 +103,38 @@ export class Terreno {
     }
     return null
   }
-  /** Saca material. tierra y mineral: cuánto se hunde cada uno como máximo (m). Devuelve el volumen (m³) sacado de cada mineral, por número. */
-  cavar(x, y, z, r, tierra, mineral) {
-    const { v, m } = this, s = {}
-    this.zona(x, y, z, r * 1.25, (n, X, Y, Z) => {
+  /** Saca material. tierra y mineral: cuánto se hunde cada uno como máximo (m). piso(x, z): altura de la que no se pasa para abajo, o null.
+      cara: dirección del golpe. Con ella la palada es ancha y poco honda (el mismo volumen que la redonda), así la pared avanza pareja, sin pilares.
+      Devuelve el volumen (m³) sacado de cada mineral, por número. En `quitado` queda el total. */
+  cavar(x, y, z, r, tierra, mineral, piso = null, cara = null) {
+    const { v, m } = this, s = {}, an = 1 / 1.42, ho = 1.98; this.quitado = 0
+    this.zona(x, y, z, r * (cara ? 1.42 : 1) + 0.25 * r + 0.06, (n, X, Y, Z) => {
       if (m[n] === ROCA) return
-      const q = Math.hypot(X - x, Y - y, Z - z) * (1 + ruido(X * 3.7, Y * 3.7, Z * 3.7) * 0.2), e = r - q; if (e <= -TOPE) return
+      let q = Math.hypot(X - x, Y - y, Z - z), g = 1
+      if (cara) { const a = (X - x) * cara.x + (Y - y) * cara.y + (Z - z) * cara.z, b = Math.sqrt(Math.max(0, q * q - a * a)); q = Math.hypot(a * ho, b * an); g = q > 1e-4 ? Math.hypot(a * ho * ho, b * an * an) / q : 1 }
+      let e = (r - q * (1 + ruido(X * 3.7, Y * 3.7, Z * 3.7) * 0.1)) / g; if (piso) e = Math.min(e, Y - piso(X, Z)); if (e <= -TOPE) return
       const max = esMineral(m[n]) ? mineral * lim(e / r * 2.4) : tierra
       if (max <= 0) return
       const a = v[n], b = Math.min(TOPE, Math.max(a, Math.min(e, a + max))); if (b === a) return
-      v[n] = b; this.tocar(n); if (esMineral(m[n])) s[m[n]] = (s[m[n]] || 0) + volumen(a) - volumen(b)
+      v[n] = b; this.tocar(n); this.quitado += volumen(a) - volumen(b); if (esMineral(m[n])) s[m[n]] = (s[m[n]] || 0) + volumen(a) - volumen(b)
     })
     this.quitarSueltos(x, y, z, r, s); return s
+  }
+  /** Lima los filos que quedan entre palada y palada. Solo saca, nunca agrega, y no toca vetas ni baja del piso. */
+  limar(x, y, z, r, piso = null) {
+    const { v, m } = this, L = []; this.zona(x, y, z, r, (n, X, Y, Z, i, j, k) => {
+      if (m[n] !== TIERRA || i < 2 || j < 2 || k < 2 || i > NX - 3 || j > NY - 3 || k > NZ - 3) return; const e = 1 - Math.hypot(X - x, Y - y, Z - z) / r; if (e <= 0) return
+      let s = 0; for (const o of [1, NX, NXY]) s += v[n + o] + v[n - o] + 0.6 * (v[n + 2 * o] + v[n - 2 * o]); s /= 9.6
+      let b = v[n] + (s - v[n]) * 0.75 * suave(0, 0.45, e); if (piso) b = Math.min(b, Y - piso(X, Z)); if (b > v[n] + 0.002) L.push(n, b)
+    })
+    for (let i = 0; i < L.length; i += 2) { v[L[i]] = Math.min(TOPE, L[i + 1]); this.tocar(L[i]) }
+  }
+  /** Quita los bordes finos (17 cm) y los resaltos bajos de tierra que traban al caminar, desde p hasta `largo` metros en la dirección (dx, dz). Deja un paso del ancho y alto de una persona sobre el piso. */
+  despejar(p, dx, dz, largo, piso, ancho = 0.42, alto = 1.8) {
+    const { v, m } = this, R = Math.max(largo, alto) * 0.5 + 0.7; this.zona(p.x + dx * largo / 2, p.y + alto / 2, p.z + dz * largo / 2, R, (n, X, Y, Z) => {
+      if (v[n] >= 0.12 || v[n] < -0.36 || m[n] !== TIERRA) return; const x = X - p.x, z = Z - p.z, a = x * dx + z * dz; if (a < -0.3 || a > largo) return
+      const h = Y - piso(X, Z); if (v[n] < (h < 0.5 ? -0.36 : -0.17)) return; const b = Math.min(ancho - Math.abs(x * dz - z * dx), alto - h, h, TOPE); if (b > v[n]) { v[n] = b; this.tocar(n) }
+    })
   }
   /** Los pedacitos que quedaron flotando se desprenden: lo sólido que no llega al borde de la zona */
   quitarSueltos(x, y, z, r, s = {}) {
@@ -127,13 +147,13 @@ export class Terreno {
     for (q = 0; q < n; q++) if (VISTO[q]) { const g = i0 + (q % w) + NX * (j0 + (((q / w) | 0) % h)) + NXY * (k0 + ((q / wh) | 0)); if (m[g] === ROCA) continue; if (esMineral(m[g])) s[m[g]] = (s[m[g]] || 0) + volumen(v[g]); v[g] = 0.15; this.tocar(g) }
     return s
   }
-  /** Agrega tierra. libre(x, y, z): distancia a lo que no se puede tapar (jugador, carro). */
-  rellenar(x, y, z, r, libre) {
+  /** Agrega tierra. libre(x, y, z): distancia a lo que no se puede tapar (jugador, carro). techo(x, z): altura hasta la que llega, o null. */
+  rellenar(x, y, z, r, libre, techo = null) {
     const { v, m } = this; let puesto = 0
     this.zona(x, y, z, r + TOPE, (n, X, Y, Z, i, j) => {
       if (m[n] === ROCA && v[n] < 0) return
       if (enEscalera(X, Y, Z)) return
-      const q = Math.hypot(X - x, Y - y, Z - z) * (1 + ruido(X * 3.1, Y * 3.1, Z * 3.1) * 0.1) - r, b = Math.max(-TOPE, Math.max(q, 0.12 - libre(X, Y, Z))), a = v[n]
+      const q = Math.hypot(X - x, Y - y, Z - z) * (1 + ruido(X * 3.1, Y * 3.1, Z * 3.1) * 0.1) - r, b = Math.max(-TOPE, q, 0.12 - libre(X, Y, Z), techo ? Y - techo(X, Z) : -9), a = v[n]
       if (b >= a) return
       if (a >= 0 && b < 0) m[n] = j > NY - 4 ? ROCA : TIERRA
       puesto += volumen(b) - volumen(a); v[n] = b; this.tocar(n)

@@ -144,7 +144,7 @@ export class Obra {
   /** Lo que se tira sobre una pieza entra solo */
   recoger(carbon, enMano) {
     if (this.n % 5) return; const B = carbon.lista
-    for (let i = B.length - 1; i >= 0; i--) { const p = B[i]; if (!p.cuerpo || enMano.includes(p)) continue; const q = p.pose.p; if (q.y < 0.2 || q.y > 1.3) continue; const o = this.en(Math.floor(q.x / C), Math.floor(q.z / C)); if (!o || q.y > ALTO[o.tipo] + 0.3 || q.y < ALTO[o.tipo] - 0.1 || !this.cabe(o)) continue; const v = p.cuerpo.linvel(); if (Math.hypot(v.x, v.y, v.z) > 3) continue; const u = this.ficha(p.tipo, p.kg, q); u.f = p.forma; u.q.copy(p.pose.q); this.meter(o, u); carbon.quitar(p); this.alCaer?.() }
+    for (let i = B.length - 1; i >= 0; i--) { const p = B[i]; if (!p.cuerpo || enMano.includes(p)) continue; const q = p.pose.p; if (q.y < 0.2 || q.y > 1.3) continue; const o = this.en(Math.floor(q.x / C), Math.floor(q.z / C)); if (!o || q.y > ALTO[o.tipo] + 0.3 || q.y < ALTO[o.tipo] - 0.1 || !this.cabe(o)) continue; const v = p.cuerpo.linvel(); if (Math.hypot(v.x, v.y, v.z) > 3) continue; const u = this.ficha(p.tipo, p.kg, q); u.f = p.forma; u.q.copy(p.pose.q); this.meter(o, u); carbon.quitar(p); this.alCaer?.(q) }
   }
 
   // ---------- Dibujo ----------

@@ -54,7 +54,7 @@ export class Carbon {
     for (let i = this.lista.length - 1; i >= 0; i--) {
       const p = this.lista[i]; if (!p.cuerpo) continue
       const dormido = p.cuerpo.isSleeping(); if (dormido && p.dorm) continue; p.dorm = dormido
-      p.pose.leer(p.cuerpo); const q = p.pose.p
+      p.pose.leer(p.cuerpo); const q = p.pose.p, w0 = p.cuerpo.linvel(), v0 = Math.hypot(w0.x, w0.y, w0.z); if (p.va - v0 > 1.1 && !enMano.includes(p)) this.alChocar?.(p, Math.min(1, (p.va - v0) / 5)); p.va = v0
       if (carro && !enMano.includes(p) && carro.adentro(q)) { const v = p.cuerpo.linvel(), w = carro.velEn(q); if (Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z) < 0.35) p.quieto += PASO; else p.quieto = 0; if (p.quieto > 0.3) { this.meter(p, carro); this.alMeter?.(p); continue } }
       if ((this.n + i) % 6 === 0 && q.y < -0.35 && this.t.valor(q.x, q.y, q.z) < -0.09) { // quedó bajo tierra: vuelve al aire
         const s = { x: q.x, y: q.y, z: q.z }; for (let k = 0; k < 40 && this.t.valor(s.x, s.y, s.z) < 0.06; k++) { const n = this.t.normal(s.x, s.y, s.z), plano = Math.hypot(...n) < 0.5; s.x += n[0] * 0.08; s.y += plano ? 0.1 : n[1] * 0.08; s.z += n[2] * 0.08 }

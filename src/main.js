@@ -19,11 +19,11 @@ import { crearPost } from './post.js'
 import { MINERALES, CARROS, OBRA, ESCALERA, porVez, LUGAR_CARRO, PENDIENTE, RED, topeDe, nivelDe, precioDe, abierto, vecinos, capacidad, andar, alumbra, engrase, herramienta } from './datos.js'
 import { lim, suave } from './ruido.js'
 import { Vestidor } from './vestidor.js'
-import { crearMinero, poseAndar } from './minero.js'
-import { leerOpciones, guardarOpciones, leerAspecto, guardarAspecto } from './opciones.js'
+import { Sombra } from './sombra.js'
+import { leerOpciones, guardarOpciones, leerAspecto, guardarAspecto, canon, nombreTecla } from './opciones.js'
 const ALCANCE = 2.5, COL = { tierra: '#6b452a', hondo: '#3d373b' }, TIPOS = ['pala', 'pico', 'pison', 'rastra']
-/** Rastra: [nombre, sentido de la pendiente] */
-const MODOS = [['piso plano', 0], ['rampa que sube', 1], ['rampa que baja', -1]]
+/** Cómo trabaja cada herramienta: [nombre, sentido de la pendiente; null: sin guía]. La pala y el pico comparten el modo. */
+const CAVAR = [['a nivel', 0], ['rampa que baja', -1], ['rampa que sube', 1], ['libre', null]], NIVELAR = [['piso plano', 0], ['rampa que sube', 1], ['rampa que baja', -1]], MODOS = { pala: CAVAR, pico: CAVAR, rastra: NIVELAR }
 /** Cómo se acomodan los minerales que van en las manos: derecha, arriba, adelante (m) */
 const PUÑADO = [[0, 0, 0], [0.19, 0.01, 0.04], [-0.19, 0.01, 0.04], [0.09, 0.17, 0.02], [-0.1, 0.17, 0.03], [0, 0.02, 0.2]]
 const PARTES = Object.keys(OBRA)
@@ -51,25 +51,26 @@ class Juego {
     if (!s) this.ponerCarro(0); else if (s.carro) this.ponerCarro(s.carro.nivel, new T.Vector3(...s.carro.p), new T.Quaternion(...s.carro.q))
     this.mochila = (s?.mochila || []).map((q) => (typeof q === 'number' ? { kg: q, t: 1 } : q)); for (const p of s?.piezas || []) { const q = this.carbon.crear(p.kg, new T.Vector3(...p.p), null, new T.Quaternion(...p.q), p.t || 1); if (p.l && this.carro) { q.local = new T.Vector3(...p.p); q.localQ = new T.Quaternion(...p.q); this.carbon.porCol.delete(q.col.handle); f.mundo.removeRigidBody(q.cuerpo); q.cuerpo = null; this.carbon.pegar(q, this.carro) } }
     this.efectos()
-    this.obra = new Obra(f, es); this.obra.alCaer = () => this.son.piedra(0.5); if (s?.obra) this.obra.cargar(s.obra); else this.obra.poner('ventanilla', -3, -6, 0) // la primera viene con el galpón
+    this.obra = new Obra(f, es); this.obra.alCaer = (p) => this.son.aca(p, () => this.son.guarda(0.8)); if (s?.obra) this.obra.cargar(s.obra); else this.obra.poner('ventanilla', -3, -6, 0) // la primera viene con el galpón
     this.carbon.demas = (pon) => this.obra.dibujar(this.acum / PASO, this.dt, pon); this.rumbo = 0; this.parte = 0
     this.golpes = []; this.ent = { x: 0, z: 0 }; this.tecla = new Set(); this.jugando = false; this.acum = 0; this.reloj = 0; this.mdx = this.mdy = 0; this.sigue = !!s; this.dt = 0; this.sugerido = { ...s?.sugerido }
-    this.modo = 0; this.guia = this.crearGuia(); es.add(this.guia)
-    this.jug.alPisar = (k) => this.son.paso(k, this.pisoMadera()); this.carbon.alMeter = () => this.son.piedra(0.6)
+    this.vLleva = new T.Vector3(); this.qLleva = new T.Quaternion(); this.vLocal = new T.Vector3(); this.modos = { cavar: 0, nivelar: 0, ...s?.modos }; this.guia = this.crearGuia(); es.add(this.guia)
+    const son = this.son; this.jug.alPisar = (k) => son.paso(k, this.suelo()); this.jug.alCaer = (k) => son.aterriza(k, this.suelo()); this.jug.alSaltar = () => son.salto()
+    this.carbon.alMeter = (p) => son.caida(p.pose.p, 0.35, true); this.carbon.alChocar = (p, k) => son.caida(p.pose.p, k, p.pose.p.y > -0.3)
     this.post = crearPost(r, es, this.cam); this.escala = 1; addEventListener('resize', () => this.medir())
     this.vest = new Vestidor(this.galpon.malla)
     // Silueta del jugador: no se ve, pero hace sombra cuando la antorcha queda clavada
-    this.sinColor = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.cuerpo = new T.Group(); es.add(this.cuerpo); this.vestir(this.aspecto)
+    this.sombra = new Sombra(es); this.vestir(this.aspecto)
     this.ui = new Interfaz(this); this.controles(); this.aplicar(); this.f.mundo.step(); this.avanzar(1 / 60); this.dibujar('juego'); this.vest.actualizar(9)
     const de0 = sessionStorage.getItem('nueva'); sessionStorage.removeItem('nueva'); de0 ? this.ui.vestidor(true) : this.ui.pantalla('menu'); this.dibujar(); document.querySelector('#cargando').hidden = true
     if (!this.guardado.db) this.ui.aviso('Este navegador no permite guardar: la partida se pierde al cerrar'); this.ultimo = performance.now(); r.setAnimationLoop((t) => this.cuadro(t)); this.terreno.tocados.clear(); if (vieja) { this.convertir = true; for (const c of pasados) this.terreno.tocados.add(c) } // partida de antes: se vuelve a guardar entera en los lugares nuevos
   }
   /** Cambia el aspecto en todos lados: portada, manos y sombra */
   vestir(A) { this.aspecto = A; guardarAspecto(A); this.vest.vestir(A); this.manosViejas = true }
-  vestirManos() { if (!this.manosViejas) return; this.manosViejas = false; const A = this.aspecto; this.manos.vestir(A); this.ant.brazo.vestir(A); this.silueta?.quitar(); this.silueta = crearMinero({ ...A, puño: false }); this.silueta.malla.material = this.sinColor; this.silueta.malla.receiveShadow = false; this.cuerpo.add(this.silueta.grupo) }
+  vestirManos() { if (!this.manosViejas) return; this.manosViejas = false; const A = this.aspecto; this.manos.vestir(A); this.ant.brazo.vestir(A); this.sombra.vestir(A) }
   /** Aplica las opciones */
   aplicar() {
-    const o = this.op, u = this.post.final.uniforms; guardarOpciones(o); this.cam.fov = o.fov; this.son.volumen(o.vol); this.jug.vaiven = o.vaiven ? 1 : 0; this.escala = 1; this.verFps = o.fps
+    const o = this.op, u = this.post.final.uniforms; guardarOpciones(o); this.cam.fov = o.fov; this.son.volumen(o.vol, o.volE, o.volA); document.documentElement.style.setProperty('--hud', o.hud); this.jug.vaiven = o.vaiven ? 1 : 0; this.escala = 1; this.verFps = o.fps
     u.exp.value = 1.25 * o.brillo; u.con.value = o.contraste; u.sat.value = o.color; u.gra.value = +o.grano; u.vin.value = +o.vineta
     this.post.muestras({ no: 0, x2: 2, x4: 4 }[o.suavizado]); this.post.brillo.enabled = o.resplandor !== 'no'; this.post.brillo.strength = o.resplandor === 'suave' ? 0.2 : 0.42; this.part.cantidad({ pocas: 0.45, normales: 1, muchas: 1.55 }[o.particulas])
     const s = { no: 0, bajas: 512, medias: 1024, altas: 2048 }[o.sombras]; for (const l of [this.ant.luz, this.vest.luz]) { l.castShadow = s > 0; if (s && l.shadow.mapSize.x !== s) { l.shadow.mapSize.set(s, s); l.shadow.map?.dispose(); l.shadow.map = null } }
@@ -78,22 +79,25 @@ class Juego {
   /** Entra o sale de pantalla completa. Solo ahí el navegador deja trabar Ctrl+W y similares. */
   completa(si) { const d = document; if (!d.fullscreenEnabled || si === !!d.fullscreenElement) return; this.tCompleta = performance.now(); try { (si ? d.documentElement.requestFullscreen({ navigationUI: 'hide' }) : d.exitFullscreen())?.catch(() => {}) } catch { /* sigue en ventana */ } }
   medir() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, 1.5) * this.op.res * this.escala; this.vest.medir(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.r.setPixelRatio(d); this.r.setSize(w, h, false); this.post.c.setPixelRatio(d); this.post.c.setSize(w, h); this.alto = h * d }
-  ponerCarro(n, p, q) { this.carro = new Carro(this.f, this.escena, n, p || new T.Vector3(...LUGAR_CARRO), q || 0.35); this.carro.chocar(false); this.e.carro = n + 1; this.carro.liviano = engrase(this.e); this.carro.alCortar = () => this.ui.aviso('Se te escapó la soga') }
+  ponerCarro(n, p, q) { this.carro = new Carro(this.f, this.escena, n, p || new T.Vector3(...LUGAR_CARRO), q || 0.35); this.carro.chocar(false); this.e.carro = n + 1; this.carro.liviano = engrase(this.e); this.carro.alCortar = () => { this.son.sogaCorta(); this.ui.aviso('Se te escapó la soga', true) }; this.carro.alGolpe = (k) => this.son.carroGolpe(this.carro.pose.p, k, this.carro.nivel === 2) }
   get enCasa() { return enGalpon(this.jug.pose.p) }
   get enMano() { return this.llevo[0] || null }
   anchoEsc() { return ESCALERA.x0 + ESCALERA.anchos[this.e.escalera] }
   pisoMadera() { const p = this.jug.pies; return p.y > -0.2 || (p.x > 0.7 && p.x < 3.1 && p.z > -3.2 && p.z < 1.5 && p.y > -3.3 + 0.1) }
+
+  /** Qué se pisa, para el sonido. A partir de los 16 m la tierra es pizarra. */
+  suelo() { return this.pisoMadera() ? 'madera' : this.jug.pies.y < -16 ? 'piedra' : 'tierra' }
 
   // ---------- Entrada ----------
   controles() {
     const d = document, el = this.r.domElement; this.atajos()
     d.addEventListener('pointerlockchange', () => { this.ui.ver('#captura', false); if (d.pointerLockElement !== el && this.jugando && !this.enBanco) { if (performance.now() - (this.tCompleta || -9e9) < 1500 && this.op.completa) this.capturar(); else this.pausar() } else if (d.pointerLockElement === el && (!this.jugando || this.enBanco)) d.exitPointerLock() })
     d.addEventListener('mousemove', (e) => { if (!this.activo()) return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; const k = 0.0021 * this.op.sens; this.jug.mirar(e.movementX * k, e.movementY * k * (this.op.invertir ? -1 : 1)); this.mdx += e.movementX * k; this.mdy += e.movementY * k })
-    d.addEventListener('mousedown', (e) => { if (!this.activo()) { if (this.jugando && !this.enBanco) this.capturar(); return } if (this.armando) { if (e.button === 0) this.colocar(true); if (e.button === 2) this.sacarParte(); return } if (e.button === 0) { this.apreta = true; this.plano = null } if (e.button === 2) { this.apreta2 = true; if (this.manos.tipo === 'rastra' && !this.enMano) { this.modo = (this.modo + 1) % 3; this.plano = null; this.son.boton() } } if (e.button === 0 && this.enMano) { this.tirar(4.5); this.apreta = false } })
+    d.addEventListener('mousedown', (e) => { if (!this.activo()) { if (this.jugando && !this.enBanco) this.capturar(); return } if (this.armando) { if (e.button === 0) this.colocar(true); if (e.button === 2) this.sacarParte(); return } if (e.button === 0) { this.apreta = true; this.plano = null } if (e.button === 2) { this.apreta2 = true; if (!this.enMano) this.cambiarModo() } if (e.button === 0 && this.enMano) { this.tirar(4.5); this.apreta = false } })
     d.addEventListener('mouseup', (e) => { if (e.button === 0) { this.apreta = false; this.trazo = null } if (e.button === 2) this.apreta2 = false }); d.addEventListener('contextmenu', (e) => e.preventDefault())
-    d.addEventListener('wheel', (e) => { if (!this.activo()) return; if (this.armando) { this.parte = (this.parte + (e.deltaY > 0 ? 1 : 2)) % 3; this.trazo = null; return } const L = TIPOS.filter((t, i) => i < 2 || this.e[t]); this.elegir(L[(L.indexOf(this.manos.tipo) + (e.deltaY > 0 ? 1 : L.length - 1)) % L.length]) }, { passive: true })
-    d.addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); this.verFps = this.op.fps = !this.verFps; guardarOpciones(this.op); return } if (e.repeat) return; if (this.enBanco) { if (e.code === 'Escape' || e.code === 'F2' || (e.code === 'KeyE' && e.target.tagName !== 'INPUT')) this.cerrarBanco(); return } if (!this.jugando) { if (e.code === 'Escape' && !this.ui.atras() && this.pantalla === 'pausa' && performance.now() - this.tPausa > 250) this.jugar(); return } if (e.code === 'Escape') return this.pausar(); if (e.code === 'F2' && this.dev) return this.abrirBanco('dev'); if (!this.activo()) return; this.tecla.add(e.code); this.pulsar(e.code) })
-    d.addEventListener('keyup', (e) => this.tecla.delete(e.code)); addEventListener('blur', () => { this.tecla.clear(); this.apreta = this.apreta2 = false }); d.addEventListener('visibilitychange', () => { if (d.hidden) { if (this.jugando && !this.enBanco) this.pausar(); else this.guardar() } }); addEventListener('pagehide', () => { if (this.sigue) this.guardar() })
+    d.addEventListener('wheel', (e) => { if (!this.activo()) return; if (this.armando) { this.parte = (this.parte + (e.deltaY > 0 ? 1 : 2)) % 3; this.trazo = null; return } const L = TIPOS.filter((t, i) => i < 2 || this.e[t]); this.elegir(L[(L.indexOf(this.quiere || this.manos.tipo) + (e.deltaY > 0 ? 1 : L.length - 1)) % L.length]) }, { passive: true })
+    d.addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); this.verFps = this.op.fps = !this.verFps; guardarOpciones(this.op); return } if (e.repeat) return; if (this.enBanco) { if (e.code === 'Escape' || e.code === 'F2' || (canon(this.op, e.code) === 'KeyE' && e.target.tagName !== 'INPUT')) this.cerrarBanco(); return } if (!this.jugando) { if (e.code === 'Escape' && !this.ui.atras() && this.pantalla === 'pausa' && performance.now() - this.tPausa > 250) this.jugar(); return } if (e.code === 'Escape') return this.pausar(); if (e.code === 'F2' && this.dev) return this.abrirBanco('dev'); const c = canon(this.op, e.code); if (!c || !this.activo()) return; this.tecla.add(c); this.pulsar(c) })
+    d.addEventListener('keyup', (e) => this.tecla.delete(canon(this.op, e.code))); addEventListener('blur', () => { this.tecla.clear(); this.apreta = this.apreta2 = false }); d.addEventListener('visibilitychange', () => { if (d.hidden) { if (this.jugando && !this.enBanco) this.pausar(); else this.guardar() } }); addEventListener('pagehide', () => { if (this.sigue) this.guardar() })
   }
   /** Atajos del navegador que cortan la partida: cerrar, recargar, buscar, guardar la página, zoom, volver atrás */
   atajos() {
@@ -115,7 +119,7 @@ class Juego {
     for (let i = 0; i < 6; i++) { for (const o of [{ unadjustedMovement: true }, undefined]) { if (listo()) return; try { await el.requestPointerLock(o) } catch { /* se reintenta */ } } await new Promise((r) => setTimeout(r, i ? 300 : 60)); if (listo()) return; if (i === 1) this.ui.ver('#captura', true) }
   }
   jugar() { this.son.iniciar(); this.jugando = true; this.pantalla = 'juego'; this.sigue = true; this.ui.pantalla(null); document.activeElement?.blur?.(); this.capturar(); if (this.op.completa && !this.sinCaptura) this.completa(true) /* primero el mouse: la pantalla completa gasta el permiso del clic */; this.vestirManos() }
-  pausar() { if (!this.jugando) return; this.jugando = false; document.exitPointerLock?.(); this.pantalla = 'pausa'; this.tPausa = performance.now(); this.tecla.clear(); this.apreta = this.apreta2 = false; this.ui.ver('#captura', false); this.ui.pantalla('pausa'); this.son.callar(); this.ui.txt('#guardado', 'Guardando…'); this.guardar().then((si) => this.ui.txt('#guardado', si ? 'Partida guardada' : 'No se pudo guardar la partida')) }
+  pausar() { if (!this.jugando) return; this.jugando = false; document.exitPointerLock?.(); this.son.panel(false); this.pantalla = 'pausa'; this.tPausa = performance.now(); this.tecla.clear(); this.apreta = this.apreta2 = false; this.ui.ver('#captura', false); this.ui.pantalla('pausa'); this.son.callar(); this.ui.txt('#guardado', 'Guardando…'); this.guardar().then((si) => this.ui.txt('#guardado', si ? 'Partida guardada' : 'No se pudo guardar la partida')) }
   alMenu() { this.pantalla = 'menu'; this.ui.pantalla('menu') }
   pulsar(c) {
     if (c === 'KeyB') return this.armar(!this.armando)
@@ -124,7 +128,8 @@ class Juego {
     const n = TIPOS[['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(c)]; if (n && (n === 'pala' || n === 'pico' || this.e[n])) this.elegir(n)
     if (c === 'KeyF') this.usarAntorcha(); if (c === 'KeyE') { this.usar(); this.repetir = 0.3 }
   }
-  elegir(t) { if (this.manos.tipo === t || this.manos.ocupada) return; this.manos.poner(t, herramienta(this.e, t)); this.son.ruido(900, 0.08, 0.1, { tipo: 'bandpass' }) }
+  /** Si está en medio de un golpe, cambia apenas termina */
+  elegir(t) { this.quiere = null; if (this.manos.tipo === t) return; if (this.manos.ocupada) { this.quiere = t; return } this.manos.poner(t, herramienta(this.e, t)); this.son.empunar(t) }
 
   // ---------- Mirar y usar ----------
   get mochilaKg() { return this.mochila.reduce((a, b) => a + b.kg, 0) }
@@ -144,16 +149,16 @@ class Juego {
   usar() {
     const m = this.mira, o = m?.tipo === 'obra' && m.o; if (o && this.fuente(o)) return this.depositar(o)
     if (this.enMano && m?.tipo !== 'banco') return this.tirar(0)
-    if (this.carro?.tirando && m?.tipo !== 'banco') { this.carro.soltar(); return this.son.agarrar() }
+    if (this.carro?.tirando && m?.tipo !== 'banco') { this.carro.soltar(); return this.son.sogaSuelta() }
     if (!m) return
-    if (m.tipo === 'pieza') this.juntar(m.p); if (m.tipo === 'carro') { this.carro.agarrar(this.jug); this.son.agarrar() } if (m.tipo === 'antorcha') this.usarAntorcha(); if (m.tipo === 'banco') this.abrirBanco()
-    if (o && o.tipo !== 'cinta') { this.son.no(); this.ui.aviso('Traé mineral en la mano, en la mochila o en el carro.') }
+    if (m.tipo === 'pieza') this.juntar(m.p); if (m.tipo === 'carro') { this.carro.agarrar(this.jug); this.son.sogaToma() } if (m.tipo === 'antorcha') this.usarAntorcha(); if (m.tipo === 'banco') this.abrirBanco()
+    if (o && o.tipo !== 'cinta') { this.son.no(); this.ui.aviso('Traé mineral en la mano, en la mochila o en el carro.', true) }
   }
   /** Junta el mineral apuntado y los de al lado, hasta lo que se puede por vez */
   juntar(p) {
     const cap = capacidad(this.e), n = porVez(this.e), a = p.pose.p, L = [p]; if (n > 1) L.push(...this.carbon.lista.filter((q) => q !== p && q.cuerpo && q.pose.p.distanceTo(a) < 0.95).sort((u, v) => u.pose.p.distanceTo(a) - v.pose.p.distanceTo(a)).slice(0, n - 1))
     let g = 0; for (const q of L) if (this.mochilaKg + q.kg <= cap + 1e-6) { this.mochila.push({ kg: q.kg, t: q.tipo }); this.carbon.quitar(q); g++ }
-    this.son.agarrar(); if (g) return
+    if (g) return this.son.agarrar(); cap ? this.son.llena() : this.son.agarrar()
     for (const q of L) { this.llevo.push(q); q.cuerpo.wakeUp(); q.cuerpo.setAngularDamping(8) } if (cap && !this.avisoMochila) { this.avisoMochila = true; this.ui.aviso('No entra más. Vaciala en el carro o en un almacén.') }
   }
   /** Velocidad para que algo caiga adentro del carro */
@@ -168,10 +173,10 @@ class Juego {
     for (let i = 0, n = porVez(this.e); i < n && this.mochila.length; i++) { const [a, b, e] = PUÑADO[i], p = { x: o.x + d.x * (L + e * 0.5) + c[0] * a + c[4] * b, y: o.y + d.y * (L + e * 0.5) + c[1] * a + c[5] * b, z: o.z + d.z * (L + e * 0.5) + c[2] * a + c[6] * b }, u = this.mochila.at(-1); if (!this.carbon.crear(u.kg, p, dentro ? this.alCarro(p) : { x: d.x * 0.8 + w.x, y: d.y * 0.8, z: d.z * 0.8 + w.z }, null, u.t)) break; this.mochila.pop(); if (!i) this.son.piedra(0.5) }
   }
   usarAntorcha() {
-    const a = this.ant; if (!a.enMano) { if (this.mira?.tipo === 'antorcha' || a.pos.distanceTo(this.jug.pose.p) < 1.6) { a.enMano = true; this.son.antorcha(); this.sugerido.antorcha = true } return }
-    const { o, d } = this.ojo(); let r = this.f.rayo(o, d, 2.3, G.FIJO); if (!r) { const q = o.clone().addScaledVector(d, 0.9); r = this.f.rayo(q, { x: 0, y: -1, z: 0 }, 4, G.FIJO) } if (!r) return this.ui.aviso('No hay dónde clavarla')
+    const a = this.ant; if (!a.enMano) { const L = a.pos.distanceTo(this.jug.pose.p); if (this.mira?.tipo === 'antorcha' || L < 1.6) { a.enMano = true; this.son.antorcha(); this.sugerido.antorcha = true } else { this.son.no(); this.ui.aviso(L < 4 ? 'Acercate a la antorcha para tomarla' : `La antorcha está a ${Math.round(L)} m. Acercate para tomarla`, true) } return }
+    const { o, d } = this.ojo(); let r = this.f.rayo(o, d, 2.3, G.FIJO); if (!r) { const q = o.clone().addScaledVector(d, 0.9); r = this.f.rayo(q, { x: 0, y: -1, z: 0 }, 4, G.FIJO) } if (!r) return this.ui.aviso('No hay dónde clavarla', true)
     const n = r.n, s = Math.sign(-(n.x * d.x + n.y * d.y + n.z * d.z)) || 1, N = Math.abs(n.y) > 0.98 ? { x: n.x, y: Math.abs(n.y), z: n.z } : { x: n.x * s, y: n.y * s, z: n.z * s }, techo = N.y < -0.5
-    a.clavar(new T.Vector3(r.p.x + N.x * 0.03, r.p.y + N.y * 0.03 - (techo ? 0.5 : N.y > 0.7 ? 0.09 : 0.12), r.p.z + N.z * 0.03), techo ? { x: 0, y: 1, z: 0 } : N); this.antN = techo ? [0, 1, 0] : [N.x, N.y, N.z]; this.son.antorcha(); this.son.tierra()
+    a.clavar(new T.Vector3(r.p.x + N.x * 0.03, r.p.y + N.y * 0.03 - (techo ? 0.5 : N.y > 0.7 ? 0.09 : 0.12), r.p.z + N.z * 0.03), techo ? { x: 0, y: 1, z: 0 } : N); this.antN = techo ? [0, 1, 0] : [N.x, N.y, N.z]; this.son.clavar()
   }
   cuidarAntorcha() { // si le cavaron el apoyo, cae hasta el próximo suelo
     const a = this.ant; if (a.enMano || a.pos.y > -0.3) return; const n = this.antN, q = a.pos; if (this.terreno.valor(q.x - n[0] * 0.12, q.y - n[1] * 0.12, q.z - n[2] * 0.12) < 0.1 && this.terreno.valor(q.x, q.y + 0.3, q.z) > 0) return
@@ -179,21 +184,46 @@ class Juego {
   }
   libre() { return (x, y, z) => Math.min(this.jug.distancia(x, y, z), this.carro ? this.carro.distancia(x, y, z) : 9) }
 
-  // ---------- Rastra ----------
-  /** Plano que sigue la rastra: nace en el piso bajo los pies, al apretar, y no cambia hasta soltar */
-  anclar() { const p = this.jug.pies, r = this.terreno.rayo({ x: p.x, y: p.y + 0.7, z: p.z }, { x: 0, y: -1, z: 0 }, 1.6), g = this.jug.giro; return { x: p.x, y: r ? r.p.y : p.y - 0.02, z: p.z, dx: -Math.sin(g), dz: -Math.cos(g), s: MODOS[this.modo][1] * PENDIENTE } }
+  // ---------- Pisos y rampas ----------
+  /** Clase de modo de la herramienta en mano, o null */
+  get claseModo() { const t = this.manos.tipo; return t === 'rastra' ? 'nivelar' : t === 'pala' || t === 'pico' ? 'cavar' : null }
+  get modo() { const c = this.claseModo; return c ? MODOS[this.manos.tipo][this.modos[c]] : null }
+  cambiarModo() { const c = this.claseModo; if (!c) return; this.modos[c] = (this.modos[c] + 1) % MODOS[this.manos.tipo].length; this.plano = this.ultPlano = null; this.verModo = 2.6; this.sugerido['modo' + c] = true; this.son.boton() }
+  /** Altura del piso bajo los pies: la segunda más baja de cinco, así un pozo o el borde de una pared no la corren */
+  pisoAca() { const p = this.jug.pies, L = []; for (const [x, z] of [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) { const r = this.terreno.rayo({ x: p.x + x, y: p.y + 0.7, z: p.z + z }, { x: 0, y: -1, z: 0 }, 1.6); if (r) L.push(r.p.y) } return L.length ? L.sort((a, b) => a - b)[Math.min(1, L.length - 1)] : p.y - 0.02 }
+  /** Plano que siguen las herramientas: nace en el piso bajo los pies, al apretar, y no cambia hasta soltar.
+      Si uno sigue parado sobre el plano anterior, lo continúa: así un camino hecho por partes queda parejo. */
+  anclar(s = this.modo?.[1] ?? 0) {
+    const p = this.jug.pies, y = this.pisoAca(), g = this.jug.giro, dx = -Math.sin(g), dz = -Math.cos(g), u = this.ultPlano; s *= PENDIENTE
+    if (u && u.s === s && (!s || u.dx * dx + u.dz * dz > 0.93)) { const h = this.altoDe(u)(p.x, p.z); if (h !== null && Math.abs(h - y) < 0.24) return u }
+    return { x: p.x, y, z: p.z, dx, dz, s }
+  }
   altoDe(q) { return (x, z) => { if (!q.s) return q.y; const a = (x - q.x) * q.dx + (z - q.z) * q.dz; return a < -0.05 ? null : q.y + a * q.s } }
-  /** Aro que muestra hasta dónde y a qué altura va a quedar el piso */
+  /** Piso que respeta la pala: nada por debajo del plano. Para bajar a pique hay que mirar bien al suelo o usar el modo libre. */
+  pisoCava(t, q) { const m = this.modo; if (!m || m[1] === null || !q || t.p.y > -0.3) return null; const f = this.altoDe(q), piso = (x, z) => f(x, z) ?? q.y; if (!m[1] && this.jug.cabeceo < -0.95 && t.p.y < q.y + 0.15) return null; return piso }
+  /** Hacia dónde va la palada ancha: contra una pared va derecha, así el corte llega parejo del piso para arriba. null: palada redonda */
+  caraDe(t, d) { if (!this.modo || this.modo[1] === null) return null; const l = Math.hypot(d.x, d.z); return Math.abs(t.n.y) > 0.8 || l < 0.35 ? d : { x: d.x / l, y: 0, z: d.z / l } }
+  /** El relleno tapa pozos hasta quedar a la altura de los pies. En paredes y pisos parejos suma sin tope. */
+  techoRelleno(t, q) { if (t.p.y > q.y - 0.05 && !q.tapa) return null; q.tapa = true; return () => q.y }
+  /** Aro que muestra dónde trabaja la herramienta y a qué altura queda el piso */
   crearGuia() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(49 * 3 + 9), 3)); const i = []; for (let k = 0; k < 48; k++) i.push(k, k + 1); i.push(49, 50, 50, 51); g.setIndex(i); const m = new T.LineSegments(g, new T.LineBasicMaterial({ color: '#ffc873', transparent: true, opacity: 0.55, depthTest: false, fog: false })); m.frustumCulled = m.visible = false; m.renderOrder = 5; return m }
   verGuia() {
-    const g = this.guia; g.visible = false; if (this.manos.tipo !== 'rastra' || this.enMano || !this.activo()) return; const { o, d } = this.ojo(), t = this.terreno.rayo(o, d, ALCANCE); if (!t || t.p.y > -0.3) return
-    const q = (this.apreta && this.plano) || this.anclar(), f = this.altoDe(q), R = this.manos.d.radio * 0.86, a = g.geometry.attributes.position, pon = (i, x, z) => { let y = f(x, z); if (y === null) { const k = (x - q.x) * q.dx + (z - q.z) * q.dz; x -= q.dx * k; z -= q.dz * k; y = q.y } a.setXYZ(i, x, y + 0.02, z) }
-    for (let i = 0; i <= 48; i++) pon(i, t.p.x + Math.cos(i / 48 * 6.2832) * R, t.p.z + Math.sin(i / 48 * 6.2832) * R)
-    const L = R * 0.55, px = q.dz * L * 0.35, pz = -q.dx * L * 0.35; pon(49, t.p.x + px, t.p.z + pz); pon(50, t.p.x + q.dx * L * 0.5, t.p.z + q.dz * L * 0.5); pon(51, t.p.x - px, t.p.z - pz); a.needsUpdate = true; g.visible = true
+    const g = this.guia, tipo = this.manos.tipo; g.visible = false; if (!this.op.guia || this.enMano || this.armando || !this.activo()) return; const { o, d } = this.ojo(), t = this.terreno.rayo(o, d, ALCANCE); if (!t || t.p.y > -0.3 || t.material === ROCA || (tipo !== 'rastra' && this.mira?.tipo)) return
+    const q = ((this.apreta || this.apreta2) && this.plano) || this.anclar(), D = this.manos.d, a = g.geometry.attributes.position
+    if (tipo !== 'rastra') {
+      if (esMineral(t.material) && tipo !== 'pison') return; const piso = tipo === 'pison' ? null : this.pisoCava(t, q), techo = tipo === 'pison' ? this.techoRelleno(t, { ...q }) : null, n = t.n, R = D.radio * (tipo === 'pison' ? 0.92 : this.modo[1] === null ? 0.95 : 1.32), ux = Math.abs(n.y) > 0.9 ? 1 : n.z, uz = Math.abs(n.y) > 0.9 ? 0 : -n.x, l = Math.hypot(ux, uz) || 1, u = [ux / l, 0, uz / l], w = [n.y * u[2], n.z * u[0] - n.x * u[2], -n.y * u[0]]
+      for (let i = 0; i <= 48; i++) { const c = Math.cos(i / 48 * 6.2832) * R, s = Math.sin(i / 48 * 6.2832) * R, x = t.p.x + u[0] * c + w[0] * s + n.x * 0.03, z = t.p.z + u[2] * c + w[2] * s + n.z * 0.03; let y = t.p.y + w[1] * s + n.y * 0.03; if (piso) y = Math.max(y, piso(x, z) + 0.01); if (techo) y = q.y + 0.01; a.setXYZ(i, x, y, z) }
+      for (let i = 49; i < 52; i++) a.setXYZ(i, a.getX(0), a.getY(0), a.getZ(0)); g.material.opacity = 0.34
+    } else {
+      const f = this.altoDe(q), R = D.radio * 0.86, pon = (i, x, z) => { let y = f(x, z); if (y === null) { const k = (x - q.x) * q.dx + (z - q.z) * q.dz; x -= q.dx * k; z -= q.dz * k; y = q.y } a.setXYZ(i, x, y + 0.02, z) }
+      for (let i = 0; i <= 48; i++) pon(i, t.p.x + Math.cos(i / 48 * 6.2832) * R, t.p.z + Math.sin(i / 48 * 6.2832) * R)
+      const L = R * 0.55, px = q.dz * L * 0.35, pz = -q.dx * L * 0.35; pon(49, t.p.x + px, t.p.z + pz); pon(50, t.p.x + q.dx * L * 0.5, t.p.z + q.dz * L * 0.5); pon(51, t.p.x - px, t.p.z - pz); g.material.opacity = 0.55
+    }
+    a.needsUpdate = true; g.visible = true
   }
 
   // ---------- Golpes ----------
-  golpear(secundario) { if (this.manos.tipo === 'rastra' && !this.manos.ocupada && !this.plano) this.plano = this.anclar(); if (this.manos.golpear(() => this.pegar(secundario))) this.son.aire() }
+  golpear(secundario) { if (!this.manos.ocupada && !this.plano) this.plano = this.ultPlano = this.anclar(); if (this.manos.golpear(() => this.pegar(secundario))) this.son.aire() }
   pegar(secundario) {
     const { o, d } = this.ojo(), t = this.terreno.rayo(o, d, ALCANCE), obj = this.f.rayo(o, d, ALCANCE, G.FIJO | G.CARRO), cam = this.jug.golpeCam, D = this.manos.d, tipo = this.manos.tipo
     if (obj && (!t || obj.d < t.d - 0.12)) { if (this.mallasTiene(obj.col)) { /* terreno recién cambiado */ } else { cam.x -= 0.012; if (this.carro?.nivel === 2 && obj.col.parent()) this.son.roca(); else this.son.madera(); this.part.astilla(obj.p, { x: -d.x, y: -d.y, z: -d.z }, '#6b4a2e', 5, 0.8, 0.012); return 0.05 } }
@@ -205,21 +235,21 @@ class Juego {
       if (q.cambio < 0.0015) { this.son.ruido(700, 0.1, 0.12, { hasta: 300 }); return 0 } this.golpes = this.golpes.filter((g) => Math.hypot(g.x - p.x, g.z - p.z) > D.radio); this.son.rastra(); cam.x -= 0.012; this.part.nube(p, n, 9, 0.3); this.part.astilla(p, { x: -d.x * 0.6, y: 0.4, z: -d.z * 0.6 }, tierra, 10, 1.1, 0.022); this.cambio(p, D.radio + 0.5); return 0.03
     }
     if (tipo === 'pison') {
-      if (secundario) this.terreno.alisar(p.x, p.y, p.z, D.radio * 1.35, 0.85, this.libre()); else if (this.terreno.rellenar(p.x + n.x * 0.02, p.y + n.y * 0.02, p.z + n.z * 0.02, D.radio, this.libre()) < 0.0004) { this.son.no(); return 0 }
+      if (secundario) this.terreno.alisar(p.x, p.y, p.z, D.radio * 1.35, 0.85, this.libre()); else { const techo = this.techoRelleno(t, this.plano), q = this.terreno.rellenar(p.x + n.x * 0.02, p.y + n.y * 0.02, p.z + n.z * 0.02, D.radio, this.libre(), techo); if (q < 0.0004) { this.son.rasca(); return 0 } if (!techo) this.terreno.alisar(p.x, p.y, p.z, D.radio * 1.2, 0.35, this.libre()) }
       this.golpes = this.golpes.filter((g) => Math.hypot(g.x - p.x, g.y - p.y, g.z - p.z) > D.radio); this.son.pison(); cam.x -= 0.02; this.part.nube(p, n, 7, 0.26); this.part.astilla(p, n, tierra, 7, 1, 0.022); this.cambio(p, D.radio); return 0.04
     }
     if (t.material === ROCA) { this.son.roca(); this.part.chispas(p, n, 7); cam.x += 0.02; if (!this.avisoRoca) { this.avisoRoca = true; this.ui.aviso('Roca madre: no se puede romper') } return 0.07 }
     const c = (k) => ({ x: p.x + d.x * k, y: p.y + d.y * k, z: p.z + d.z * k })
-    const min = esMineral(t.material) && MINERALES[t.material], saca = (s) => { if (!Object.keys(s).length) return; this.carbon.sacar(s, p, hacia); for (const k in s) if (k > 1 && !this.sugerido['m' + k] && s[k] > 0.001) { this.sugerido['m' + k] = true; this.ui.aviso(`Encontraste ${MINERALES[k].nombre}: se vende a $ ${MINERALES[k].precio} el kilo`) } }
+    const min = esMineral(t.material) && MINERALES[t.material], saca = (s) => { if (!Object.keys(s).length) return; this.carbon.sacar(s, p, hacia); for (const k in s) if (k > 1 && !this.sugerido['m' + k] && s[k] > 0.001) { this.sugerido['m' + k] = true; this.son.hallazgo(); this.ui.aviso(`Encontraste ${MINERALES[k].nombre}: se vende a $ ${MINERALES[k].precio} el kilo`) } }
     if (tipo === 'pala') {
       if (min) { const q = c(0); this.terreno.cavar(q.x, q.y, q.z, 0.24, 0.05, 0.006); this.son.roca(); this.part.chispas(p, n, 5); this.part.astilla(p, n, min.color, 3, 1, 0.012); cam.x += 0.016; if (!this.sugerido.pico) { this.sugerido.pico = true; this.ui.aviso('La pala no puede con las vetas. Usá el pico (2).') } this.cambio(p, 0.3); return 0.06 }
-      const q = c(D.radio * 0.42), s = this.terreno.cavar(q.x, q.y, q.z, D.radio, 9, 0); this.son.pala(); cam.x -= 0.018; cam.y += (Math.random() - 0.5) * 0.012
-      this.part.astilla(p, hacia, tierra, 20, 1.9, 0.034); this.part.nube(p, hacia, 9, 0.34); saca(s); this.cambio(p, D.radio); return 0.03
+      const cara = this.caraDe(t, d), q = c(D.radio * (cara ? 0.3 : 0.42)), piso = this.pisoCava(t, this.plano), s = this.terreno.cavar(q.x, q.y, q.z, D.radio, 9, 0, piso, cara); if (this.alPiso(piso)) return 0.02; this.terreno.limar(q.x, q.y, q.z, D.radio * 1.45, piso); this.abrirPaso(t, d, piso); this.son.pala(); cam.x -= 0.018; cam.y += (Math.random() - 0.5) * 0.012
+      this.part.astilla(p, hacia, tierra, 20, 1.9, 0.034); this.part.astilla(p, { x: hacia.x, y: 0.3, z: hacia.z }, tierra, 5, 1.1, 0.075); this.part.nube(p, hacia, 9, 0.34); saca(s); this.cambio(p, D.radio); return 0.03
     }
     // Pico
-    if (!min) { const q = c(D.radio * 0.4), s = this.terreno.cavar(q.x, q.y, q.z, D.radio, 9, 0); this.son.tierra(); cam.x -= 0.016; this.part.astilla(p, hacia, tierra, 11, 1.7, 0.026); this.part.nube(p, hacia, 5, 0.24); saca(s); this.cambio(p, D.radio); return 0.03 }
+    if (!min) { const cara = this.caraDe(t, d), q = c(D.radio * (cara ? 0.3 : 0.4)), piso = this.pisoCava(t, this.plano), s = this.terreno.cavar(q.x, q.y, q.z, D.radio, 9, 0, piso, cara); if (this.alPiso(piso)) return 0.02; this.terreno.limar(q.x, q.y, q.z, D.radio * 1.4, piso); this.abrirPaso(t, d, piso); this.son.tierra(); cam.x -= 0.016; this.part.astilla(p, hacia, tierra, 11, 1.7, 0.026); this.part.nube(p, hacia, 5, 0.24); saca(s); this.cambio(p, D.radio); return 0.03 }
     let g = this.golpes.find((g) => Math.hypot(g.x - p.x, g.y - p.y, g.z - p.z) < 0.46); if (!g) { g = { ...p, d: 0 }; this.golpes.push(g); if (this.golpes.length > 24) this.golpes.shift() } else { g.x += (p.x - g.x) * 0.4; g.y += (p.y - g.y) * 0.4; g.z += (p.z - g.z) * 0.4 }
-    g.max = min.dureza; g.d += D.golpe; const k = g.d / g.max
+    g.max = min.dureza; g.d += D.golpe; const k = g.d / g.max; this.ui.avance(k)
     if (k >= 0.999) {
       this.golpes.splice(this.golpes.indexOf(g), 1); const q = c(D.quiebre * 0.4), s = this.terreno.cavar(q.x, q.y, q.z, D.quiebre, D.quiebre * 0.5, 9); saca(s); this.son.quiebre(); cam.x -= 0.045; cam.y += (Math.random() - 0.5) * 0.04
       this.part.astilla(p, hacia, min.color, 46, 2.6, 0.034); this.part.nube(p, hacia, 18, 0.5, 0.35); this.part.chispas(p, n, 10); this.cambio(p, D.quiebre); return 0.1
@@ -227,6 +257,10 @@ class Juego {
     const s = this.terreno.cavar(p.x, p.y, p.z, 0.27, 0.06, D.muesca); saca(s); this.son.carbon(k); cam.x += 0.012; cam.y += (Math.random() - 0.5) * 0.014
     this.part.astilla(p, hacia, min.color, 7 + Math.round(k * 9), 1.7, 0.016 + k * 0.01); this.part.chispas(p, n, 4); this.part.nube(p, hacia, 3, 0.2, 0.3); this.cambio(p, 0.3); return 0.055
   }
+  /** Lo que queda entre uno y la pared que se cava no tiene que trabar el paso */
+  abrirPaso(t, d, piso) { const l = Math.hypot(d.x, d.z); if (piso && l > 0.35) this.terreno.despejar(this.jug.pies, d.x / l, d.z / l, t.d * l, piso) }
+  /** El golpe dio en el piso que se está respetando y no sacó nada */
+  alPiso(piso) { if (!piso || this.terreno.quitado > 0.0006) return false; this.son.rasca(); if (!this.sugerido.bajarPiso) { this.sugerido.bajarPiso = true; this.ui.aviso('El piso queda a la altura de tus pies. Para cavar hacia abajo, mirá más al suelo o cambiá el modo con clic derecho.') } return true }
   mallasTiene(col) { for (const q of this.mallas.trozos.values()) if (q.col.handle === col.handle) return true; return false }
   cambio(p, r) { this.mallas.actualizar(); this.carbon.despertar(p.x, p.y, p.z, r + 1); if (this.carro && this.carro.distancia(p.x, p.y, p.z) < r + 0.8) this.carro.cuerpo.wakeUp(); this.revisar = 2; this.sucio = true; this.pintarGrietas() }
   pintarGrietas() { const L = [...this.golpes].sort((a, b) => b.d / b.max - a.d / a.max); GRIETAS.value.forEach((v, i) => { const g = L[i]; g ? v.set(g.x, g.y, g.z, lim(g.d / g.max)) : v.set(0, 0, 0, 0) }) }
@@ -240,7 +274,7 @@ class Juego {
       let u; if (de0 === 'mochila') { const q = this.mochila.pop(); u = this.obra.ficha(q.t, q.kg, this.cam.localToWorld(new T.Vector3(0.1, -0.45, -0.45))) } else { const p = de0 === 'mano' ? this.llevo.pop() : [...this.carro.carga].at(-1), q = p.cuerpo ? p.pose.p : p.col.translation(); u = this.obra.ficha(p.tipo, p.kg, q); u.f = p.forma; this.carbon.quitar(p) }
       this.obra.meter(o, u)
     }
-    if (n) { this.son.piedra(0.7); this.sucio = true } else { this.son.no(); if (o.tipo === 'almacen') this.ui.aviso('El almacén está lleno') }
+    if (n) { this.son.guarda(); this.sucio = true } else { this.son.no(); this.ui.aviso(o.tipo === 'almacen' ? 'El almacén está lleno' : o.tipo === 'cinta' ? 'La cinta está ocupada' : 'El mostrador está lleno: vende uno por segundo', true) }
   }
   /** Saca minerales de un almacén a la mochila o a las manos */
   retirar(o) {
@@ -251,14 +285,14 @@ class Juego {
     n ? this.son.agarrar() : this.son.no()
   }
   /** Una ventanilla vendió un mineral */
-  vendido(u) {
+  vendido(u, o) {
     const v = valorDe(u); this.e.dinero += v; this.sucio = this.sugerido.venta = true; if (this.reloj - (this.tVenta || -9) > 4) this.suma = 0; this.tVenta = this.reloj; this.suma += v; if (this.enBanco) this.ui.cobro()
-    if (this.jugando) { const d = this.obra.centro(this.obra.lista[0]).distanceTo(this.jug.pose.p), k = lim(1.2 - d / 11); if (k > 0) { this.son.moneda((this.nVenta = ((this.nVenta || 0) + 1) % 4) * 2, k); this.ui.ganancia(this.suma) } }
+    if (this.jugando) { const p = this.obra.centro(o).setY(1), d = p.distanceTo(this.jug.pose.p); if (d < 13) { this.son.aca(p, () => this.son.moneda((this.nVenta = ((this.nVenta || 0) + 1) % 4) * 2)); this.ui.ganancia(this.suma) } }
   }
 
   // ---------- Armar en el galpón ----------
   armar(si) {
-    if (si && !enGalpon(this.jug.pose.p)) { this.son.no(); return this.ui.aviso('Los almacenes y las cintas se arman en el galpón') }
+    if (si && !enGalpon(this.jug.pose.p)) { this.son.no(); return this.ui.aviso('Los almacenes y las cintas se arman en el galpón', true) }
     if (si && this.enMano) this.tirar(0); this.armando = si; this.trazo = null; this.apreta = this.apreta2 = false; if (!si) this.obra.previa(null); else this.sugerido.armar = true; this.son.boton()
   }
   /** Punto del piso al que se apunta */
@@ -273,18 +307,18 @@ class Juego {
   }
   intentar(tipo, i, k, r) {
     const t = this.obra.traba(tipo, i, k, r, this.estorba(tipo)), p = this.precioParte(tipo); if (t) return t; if (this.e.dinero + 1e-6 < p) return `Te faltan $ ${Math.ceil(p - this.e.dinero - 1e-6)}`
-    this.e.dinero -= p; if (tipo === 'ventanilla' && !p) this.e.regalo--; const o = this.obra.poner(tipo, i, k, r, p); this.sucio = true; this.son.madera(); return o
+    this.e.dinero -= p; if (tipo === 'ventanilla' && !p) this.e.regalo--; const o = this.obra.poner(tipo, i, k, r, p); this.sucio = true; this.son.martillo(); return o
   }
   /** Clic: coloca una pieza. Con la cinta, mantener y mover va trazando el recorrido. */
   colocar(nuevo) {
     const p = this.apunta(), tipo = PARTES[this.parte]; if (!p) return; const r = this.rumboDe(), O = this.obra
-    if (tipo !== 'cinta') { if (!nuevo) return; const [i, k] = O.lugar(tipo, r, p.x, p.z), o = this.intentar(tipo, i, k, r); if (typeof o === 'string') { this.son.no(); this.ui.aviso(o) } return }
+    if (tipo !== 'cinta') { if (!nuevo) return; const [i, k] = O.lugar(tipo, r, p.x, p.z), o = this.intentar(tipo, i, k, r); if (typeof o === 'string') { this.son.no(); this.ui.aviso(o, true) } return }
     const i = Math.floor(p.x * 2), k = Math.floor(p.z * 2)
-    if (nuevo) { this.trazo = { i, k }; const q = O.en(i, k); if (q) return; const o = this.intentar(tipo, i, k, r); if (typeof o === 'string') { this.trazo = null; this.son.no(); this.ui.aviso(o) } return }
+    if (nuevo) { this.trazo = { i, k }; const q = O.en(i, k); if (q) return; const o = this.intentar(tipo, i, k, r); if (typeof o === 'string') { this.trazo = null; this.son.no(); this.ui.aviso(o, true) } return }
     const z = this.trazo; for (let n = 0; z && n < 12 && (z.i !== i || z.k !== k); n++) {
       const di = i - z.i, dk = k - z.k, d = Math.abs(di) > Math.abs(dk) ? (di > 0 ? 1 : 3) : dk > 0 ? 2 : 0, a = z.i + (d === 1) - (d === 3), b = z.k + (d === 2) - (d === 0), aca = O.en(z.i, z.k), sig = O.en(a, b)
       if (aca?.tipo === 'cinta') { if (sig?.tipo === 'cinta' && sig.r === (d + 2) % 4 && O.destino(sig) === aca) { z.i = a; z.k = b; continue } O.girar(aca, d) } // volver sobre lo trazado no lo da vuelta
-      if (!sig) { const o = this.intentar('cinta', a, b, d); if (typeof o === 'string') { this.trazo = null; this.son.no(); this.ui.aviso(o); return } } else if (sig.tipo !== 'cinta' && aca?.tipo === 'cinta') { this.trazo = null; return }
+      if (!sig) { const o = this.intentar('cinta', a, b, d); if (typeof o === 'string') { this.trazo = null; this.son.no(); this.ui.aviso(o, true); return } } else if (sig.tipo !== 'cinta' && aca?.tipo === 'cinta') { this.trazo = null; return }
       z.i = a; z.k = b
     }
   }
@@ -293,7 +327,7 @@ class Juego {
     if (!o) { const p = this.apunta(); o = p && this.obra.en(Math.floor(p.x * 2), Math.floor(p.z * 2)); if (!o && this.mira?.tipo === 'obra') o = this.mira.o } if (!o) return this.son.no()
     if (this.carbon.lista.length + o.L.length > 480) return this.ui.aviso('Hay demasiado mineral suelto. Vaciá antes el almacén.')
     const c = this.obra.centro(o); this.obra.quitar(o); o.L.forEach((u, n) => this.carbon.crear(u.kg, { x: c.x + ((n % 4) - 1.5) * 0.2, y: 0.2 + ((n / 16) | 0) * 0.2, z: c.z + (((n / 4) | 0) % 4 - 1.5) * 0.2 * (o.tipo === 'almacen' ? 1 : 0.3) }, null, null, u.t))
-    this.e.dinero += o.pagado; if (o.tipo === 'ventanilla' && !o.pagado) this.e.regalo = (this.e.regalo || 0) + 1; this.trazo = null; this.son.agarrar(); this.sucio = true
+    this.e.dinero += o.pagado; if (o.tipo === 'ventanilla' && !o.pagado) this.e.regalo = (this.e.regalo || 0) + 1; this.trazo = null; this.son.desarma(); this.sucio = true
   }
   pasoArmar() {
     if (!this.armando) return; if (!enGalpon(this.jug.pose.p)) return this.armar(false); if (this.trazo) this.colocar(false)
@@ -301,8 +335,8 @@ class Juego {
     this.apuntada = en; if (this.trazo) return this.obra.previa(null); this.puede = en ? '' : this.obra.traba(t, i, k, r, this.estorba(t)); this.obra.previa(en && t === 'cinta' ? null : t, i, k, r, !this.puede && !en && this.e.dinero + 1e-6 >= this.precioParte(t))
   }
 
-  abrirBanco(cual = 'banco') { this.enBanco = true; this.tecla.clear(); this.apreta = this.apreta2 = false; this.ui[cual](); this.ui.pantalla(cual); document.exitPointerLock?.() }
-  cerrarBanco() { if (!this.enBanco) return; this.enBanco = false; this.ui.pantalla(null); this.capturar() }
+  abrirBanco(cual = 'banco') { this.son.panel(true); this.enBanco = true; this.tecla.clear(); this.apreta = this.apreta2 = false; this.ui[cual](); this.ui.pantalla(cual); document.exitPointerLock?.() }
+  cerrarBanco() { if (!this.enBanco) return; this.son.panel(false); this.enBanco = false; this.ui.pantalla(null); this.capturar() }
   pagar(n) { if (this.e.dinero + 1e-6 < n) { this.son.no(); return false } this.e.dinero -= n; this.son.compra(); this.sucio = true; return true }
   /** Por qué no se puede comprar el próximo nivel, aparte de la plata */
   traba(k) { if (!abierto(this.e, k)) return 'Se abre al tener ' + vecinos(k).map((v) => RED[v].nombre.toLowerCase()).join(' o '); return k === 'carro' && this.carro && !this.carroEnGalpon() ? 'Traé el carro al galpón para cambiarlo' : '' }
@@ -350,35 +384,43 @@ class Juego {
 
   // ---------- Tiempo ----------
   paso() {
-    const T_ = this.tecla, a = this.activo(), e = this.ent; e.x = a ? T_.has('KeyD') - T_.has('KeyA') : 0; e.z = a ? T_.has('KeyS') - T_.has('KeyW') : 0; e.correr = T_.has('ShiftLeft'); e.saltar = a && T_.has('Space')
+    const T_ = this.tecla, a = this.activo(), e = this.ent; e.x = a ? T_.has('KeyD') - T_.has('KeyA') : 0; e.z = a ? T_.has('KeyS') - T_.has('KeyW') : 0; e.correr = T_.has('ShiftLeft') !== this.op.correr; e.saltar = a && T_.has('Space')
     this.jug.paso(e, this.carro); this.carro?.paso(this.jug)
     if (this.enMano) {
       const { o, d } = this.ojo(), c = this.cam.matrixWorld.elements; this.llevo = this.llevo.filter((p) => !p.fuera && p.cuerpo)
       for (const [i, p] of this.llevo.entries()) { const [u, v, w] = PUÑADO[i], t = p.cuerpo.translation(), x = o.x + d.x * (0.85 + w) + c[0] * u + c[4] * v - t.x, y = o.y + d.y * (0.85 + w) - 0.12 + c[1] * u + c[5] * v - t.y, z = o.z + d.z * (0.85 + w) + c[2] * u + c[6] * v - t.z, L = Math.hypot(x, y, z); if (L > 1.9) { this.tirar(0); break } const k = Math.min(14, 9 / Math.max(L, 0.01)); p.cuerpo.setLinvel({ x: x * k, y: y * k, z: z * k }, true) }
     }
-    this.obra.paso((u) => this.vendido(u)); this.obra.recoger(this.carbon, this.llevo)
+    this.obra.paso((u, o) => this.vendido(u, o)); this.obra.recoger(this.carbon, this.llevo)
     this.f.mundo.step(); this.jug.tras()
     if (this.carro) { const volco = this.carro.tras(this.terreno, this.jug); this.carbon.tras(this.carro, this.llevo); if (volco) for (const q of [...this.carro.carga]) this.carbon.sacarDelCarro(q) } else this.carbon.tras(null, this.llevo)
     if (this.revisar && !--this.revisar) this.cuidarAntorcha()
   }
   avanzar(dt) {
-    this.dt = dt;    this.reloj += dt; this.acum = Math.min(this.acum + dt, PASO * 5); while (this.acum >= PASO) { this.acum -= PASO; this.paso() }
+    this.dt = dt; this.reloj += dt; if (this.quiere && !this.manos.ocupada) this.elegir(this.quiere); this.acum = Math.min(this.acum + dt, PASO * 5); while (this.acum >= PASO) { this.acum -= PASO; this.paso() }
     const a = this.acum / PASO, j = this.jug; j.camara(a, dt); this.cam.updateMatrixWorld()
     const act = this.activo(); this.mira = act ? this.mirarA() : null; if (act) this.pasoArmar()
     if (act && !this.armando) { if ((this.apreta || (this.apreta2 && this.manos.tipo === 'pison')) && !this.enMano) this.golpear(!this.apreta); this.vaciar(dt)
       if (this.tecla.has('KeyE') && capacidad(this.e) && this.mira?.tipo === 'pieza' && (this.repetir -= dt) < 0 && this.mochilaKg + this.mira.p.kg <= capacidad(this.e)) { this.repetir = 0.13; this.juntar(this.mira.p) }
       const o = this.mira?.tipo === 'obra' && this.mira.o; if (o && this.tecla.has('KeyE') && this.fuente(o) && (this.repetir -= dt) < 0) { this.repetir = 0.13; if (this.obra.cabe(o)) this.depositar(o) } if (o?.tipo === 'almacen' && this.tecla.has('KeyR') && o.L.length && (this.repetir -= dt) < 0 && (this.mochilaKg + 0.8 < capacidad(this.e))) { this.repetir = 0.13; this.retirar(o) } }
     this.manos.actualizar(dt, !!this.enMano || !!this.armando, this.mdx, this.mdy, j.balanceo, j.andado, !this.ant.enMano); this.mdx = this.mdy = 0;
-    this.verGuia(); if (this.silueta) { const s = this.cuerpo; s.visible = !this.ant.enMano; if (s.visible) { const p = j.pies; s.position.set(this.cam.position.x, p.y, this.cam.position.z); s.rotation.y = j.giro + Math.PI; const t = this.manos.t; poseAndar(this.silueta.huesos, (j.andado / 1.05) * Math.PI, j.balanceo, t < 1 ? Math.sin(t * Math.PI) : 0) } }
+    if (this.verModo > 0) this.verModo -= dt; this.verGuia(); const lleva = this.enMano?.pose.en(a, this.vLleva, this.qLleva) || (this.enMano && this.vLleva); this.manos.llevar(lleva ? this.cam.worldToLocal(this.vLocal.copy(lleva)) : null, !this.ant.enMano, 0.075 + 0.075 * (this.enMano?.esc || 0) + (this.llevo.length > 1 ? 0.17 : 0), dt)
+    this.sombra.actualizar({ ver: !this.ant.enMano, jug: j, cam: this.cam, manos: this.manos, carga: lleva, soga: this.carro?.tirando ? this.carro.mano(j) : null })
     this.carro?.dibujar(a, j.ojoY - j.ojo.y, this.cam); this.carbon.dibujar(a); this.ant.actualizar(dt, lim(j.rapidez / 5 || 0)); this.part.actualizar(dt, this.cam.position, this.ant.luz.position, this.alto)
-    const c = this.carro, dist = this.ant.boca.distanceTo(this.cam.position); this.son.cuadro(dt, { arrastre: c && this.jugando ? c.rapidez * (c.tirando ? 1 : 0.6) : 0, ruedas: c?.nivel > 0, fuego: lim(1.3 - dist / 6), hondo: suave(0, 6, -this.cam.position.y) })
+    const c = this.carro, dist = this.ant.boca.distanceTo(this.cam.position); this.son.cuadro(dt, this.oir(c, dist))
     if (this.jugando) { this.ui.hud(); this.indicaciones(); this.consejos(dt) }
-    if ((this.tGuardar = (this.tGuardar || 0) + dt) > 20) { this.tGuardar = 0; if (this.jugando) this.guardar() }
+    if ((this.tGuardar = (this.tGuardar || 0) + dt) > 20) { this.tGuardar = 0; if (this.jugando) { const cambio = this.sucio; this.sucio = false; this.guardar().then((si) => { if (cambio || !si) this.ui.guardo(si) }) } }
+  }
+  /** Lo que se escucha alrededor */
+  oir(c, dist) {
+    const o = this.oye ||= { oido: {}, carro: {}, fuego: {}, cinta: {} }, m = this.cam.matrixWorld.elements, p = this.cam.position, casa = p.y > -1; Object.assign(o.oido, { x: p.x, y: p.y, z: p.z, dx: m[0], dz: m[2] }); let cinta = null, d = 9
+    if (casa) for (const q of this.obra.cintas || []) { const x = (q.i + 0.5) * 0.5, z = (q.k + 0.5) * 0.5, L = Math.hypot(x - p.x, z - p.z, 1.2); if (L < d) { d = L; cinta = o.cinta; cinta.p = { x, y: 0.3, z } } } if (cinta) { cinta.k = lim(1 - d / 9); cinta.fase = this.obra.fase }
+    const u = c && this.jugando && Object.assign(o.carro, { v: c.rapidez, p: c.pose.p, nivel: c.nivel, madera: c.pose.p.y > -0.3 || (c.pose.p.y > -3.2 && this.pisoMadera()), kg: c.kg, tension: c.tirando ? c.tension : 0, liviano: c.liviano })
+    return { oido: o.oido, carro: u || null, fuego: Object.assign(o.fuego, { k: lim(1.3 - dist / 6), p: this.ant.enMano ? p : this.ant.boca }), cinta, hondo: suave(0, 6, -p.y) }
   }
   /** Una línea por vez, hasta la primera compra */
   consejos(dt) {
     if ((this.tCon = (this.tCon || 0) - dt) > 0) return; this.tCon = 0.3; const s = this.sugerido, y = this.jug.pies.y; if (this.ant.enMano) s.antorcha = true; if (y < -2.6) s.bajar = true; if (this.carbon.lista.length || this.mochila.length) s.picar = true; if (this.enMano || this.mochila.length || this.carro?.carga.size) s.juntar = true
-    const L = [['antorcha', 'Acercate a la antorcha de la pared y tomala con F'], ['bajar', 'Bajá por la escalera a la mina'], ['picar', 'Buscá una veta negra y partila con el pico (2)'], ['juntar', 'Juntá los pedazos con E'], ['venta', 'Subí lo que juntaste y ponelo en el mostrador de la ventanilla'], ['compra', this.e.dinero >= 40 ? 'En el banco del galpón hay herramientas mejores' : ''], ['armar', this.e.dinero >= 66 && enGalpon(this.jug.pose.p) ? 'Con B armás almacenes y cintas que llevan el mineral a la ventanilla' : '']]
+    const N = (k) => nombreTecla(this.op, k), L = [['antorcha', `Acercate a la antorcha de la pared y tomala con ${N('KeyF')}`], ['bajar', 'Bajá por la escalera a la mina'], ['picar', 'Buscá una veta negra y partila con el pico (2)'], ['juntar', `Juntá los pedazos con ${N('KeyE')}`], ['venta', 'Subí lo que juntaste y ponelo en el mostrador de la ventanilla'], ['compra', this.e.dinero >= 40 ? 'En el banco del galpón hay herramientas mejores' : ''], ['armar', this.e.dinero >= 66 && enGalpon(this.jug.pose.p) ? `Con ${N('KeyB')} armás almacenes y cintas que llevan el mineral a la ventanilla` : '']]
     let i = L.length - 1; while (i >= 0 && !s[L[i][0]]) i--; this.ui.consejo(this.op.consejos && !this.enBanco ? L[i + 1]?.[1] || '' : '')
   }
   indicaciones() {
@@ -393,7 +435,7 @@ class Juego {
     else if (m?.tipo === 'carro' && !this.enMano) { L.push(['E', 'Tirar del carro']); if (this.mochila.length) L.push(['Q', 'Vaciar la mochila en el carro']) }
     else if (m?.tipo === 'antorcha') L.push(['F', 'Tomar la antorcha'])
     if (m?.tipo === 'banco') L.push(['E', 'Mejoras'])
-    if (!m && !this.enMano && this.manos.tipo === 'rastra') L.push(['Clic', 'Nivelar: ' + MODOS[this.modo][0]], ['Clic der.', 'Cambiar a ' + MODOS[(this.modo + 1) % 3][0]])
+    const cl = this.claseModo; if (!m && !this.enMano && !c?.tirando && cl && this.jug.pies.y < -0.5 && (this.verModo > 0 || !this.sugerido['modo' + cl])) L.push(['Clic', (cl === 'cavar' ? 'Cavar ' : 'Nivelar: ') + this.modo[0]], ['Clic der.', 'Cambiar de modo'])
     this.ui.indicar(L)
   }
   cuadro(t) {
@@ -411,7 +453,7 @@ class Juego {
   // ---------- Guardado ----------
   async guardar() {
     if (this.borrando || !this.jug) return false; const v = (q) => [q.x, q.y, q.z], w = (q) => [q.x, q.y, q.z, q.w], p = this.jug.pies, L = [...this.terreno.tocados]; this.terreno.tocados.clear()
-    const lim_ = this.convertir, e = { version: 2, e: { ...this.e }, mano: this.manos.tipo, sugerido: this.sugerido, obra: this.obra.datos(), mochila: [...this.mochila], jug: { p: [p.x, p.y + 0.02, p.z], giro: this.jug.giro, cabeceo: this.jug.cabeceo }, ant: { enMano: this.ant.enMano, p: v(this.ant.pos), n: this.antN }, carro: this.carro && { nivel: this.carro.nivel, p: v(this.carro.pose.p), q: w(this.carro.pose.q) }, piezas: this.carbon.lista.map((p) => (p.carro ? { kg: p.kg, t: p.tipo, l: 1, p: v(p.local), q: w(p.localQ) } : { kg: p.kg, t: p.tipo, p: v(p.pose.p), q: w(p.pose.q) })) }
+    const lim_ = this.convertir, e = { version: 2, e: { ...this.e }, mano: this.manos.tipo, sugerido: this.sugerido, modos: this.modos, obra: this.obra.datos(), mochila: [...this.mochila], jug: { p: [p.x, p.y + 0.02, p.z], giro: this.jug.giro, cabeceo: this.jug.cabeceo }, ant: { enMano: this.ant.enMano, p: v(this.ant.pos), n: this.antN }, carro: this.carro && { nivel: this.carro.nivel, p: v(this.carro.pose.p), q: w(this.carro.pose.q) }, piezas: this.carbon.lista.map((p) => (p.carro ? { kg: p.kg, t: p.tipo, l: 1, p: v(p.local), q: w(p.localQ) } : { kg: p.kg, t: p.tipo, p: v(p.pose.p), q: w(p.pose.q) })) }
     try { const ok = await this.guardado.guardar(e, L.map((c) => [c, this.terreno.leerTrozo(c)]), lim_); if (ok && lim_) this.convertir = false; return ok } catch (x) { for (const c of L) this.terreno.tocados.add(c); console.warn('No se pudo guardar', x); return false }
   }
   async nueva() { this.borrando = true; await this.guardado.borrar(); try { sessionStorage.setItem('nueva', '1') } catch { /* sigue igual */ } location.reload() }

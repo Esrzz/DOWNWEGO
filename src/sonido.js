@@ -1,42 +1,138 @@
 // Todos los sonidos se sintetizan: no hay archivos de audio.
+// Los golpes son capas de ruido filtrado, tonos cortos y granos; lo continuo (carro, fuego, cintas, ambiente) son lazos que siguen al juego en `cuadro`.
+import { lim } from './ruido.js'
+const az = (a, b) => a + Math.random() * (b - a)
+/** Deja un ruido sin corte al repetirse: mezcla la cola con el principio */
+const cerrar = (d, n) => { const L = d.length - n; for (let i = 0; i < n; i++) { const k = i / n; d[i] = d[i] * Math.sqrt(k) + d[L + i] * Math.sqrt(1 - k) } return d.slice(0, L) }
+
 export class Sonido {
-  nivel = 0.75
-  volumen(v) { this.nivel = v; if (this.c) this.vol.gain.setTargetAtTime(v, this.c.currentTime, 0.03) }
+  nivel = 0.75; efectos = 1; ambiente = 1
+  oido = { x: 0, y: 0, z: 0, dx: 1, dz: 0 }; reloj = 0; ultimo = {}
+  /** General, efectos y ambiente, de 0 a 1 */
+  volumen(v, e = 1, a = 1) { this.nivel = v; this.efectos = e; this.ambiente = a; if (this.c) { const t = this.c.currentTime; this.vol.gain.setTargetAtTime(v, t, 0.03); this.efe.gain.setTargetAtTime(e, t, 0.03); this.amb.gain.setTargetAtTime(a, t, 0.03) } }
   /** Corta los sonidos continuos (pausa) */
-  callar() { if (this.c) for (const l of [this.arr, this.fue, this.gra]) l.g.gain.setTargetAtTime(0, this.c.currentTime, 0.05) }
-  boton() { this.iniciar(); this.ruido(1700, 0.04, 0.12, { tipo: 'bandpass' }) }
-  iniciar() {
-    if (this.c) return this.c.resume(); const c = this.c = new (window.AudioContext || window.webkitAudioContext)()
-    this.sal = c.createDynamicsCompressor(); const v = this.vol = c.createGain(); v.gain.value = this.nivel; this.sal.connect(v).connect(c.destination)
-    this.r = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = this.r.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
-    const ir = c.createBuffer(2, c.sampleRate * 1.7, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3.4 } const con = c.createConvolver(); con.buffer = ir; this.eco = c.createGain(); this.eco.gain.value = 0.18; const lp = c.createBiquadFilter(); lp.frequency.value = 2100; this.eco.connect(con).connect(lp).connect(this.sal)
-    const lazo = (tipo, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.r; s.loop = true; b.type = tipo; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(this.sal); s.start(0, Math.random()); return { b, g } }
-    this.arr = lazo('bandpass', 260, 0.8); this.fue = lazo('bandpass', 420, 0.5); this.gra = lazo('lowpass', 85, 1)
+  callar() { if (this.c) for (const l of Object.values(this.L)) l.g.gain.setTargetAtTime(0, this.c.currentTime, 0.06) }
+  iniciar() { if (this.c) return this.c.resume(); this.montar(new (window.AudioContext || window.webkitAudioContext)()) }
+  montar(c) {
+    this.c = c; const nodo = (g, a) => { const n = c.createGain(); n.gain.value = g; n.connect(a); return n }
+    this.vol = nodo(this.nivel, c.destination); const m = c.createDynamicsCompressor(); m.threshold.value = -11; m.knee.value = 9; m.ratio.value = 9; m.attack.value = 0.003; m.release.value = 0.16; const g0 = nodo(1.5, this.vol); m.connect(g0)
+    this.efe = nodo(this.efectos, m); this.amb = nodo(this.ambiente, m)
+    // Eco de la mina: más largo y opaco cuanto más abajo
+    const F = c.sampleRate, ir = c.createBuffer(2, F * 1.9, F); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); let y = 0; for (let i = 0; i < q.length; i++) { const u = i / q.length, a = 0.75 - 0.62 * u; y += (Math.random() * 2 - 1 - y) * a; q[i] = i < F * 0.012 ? 0 : y * (1 - u) ** 3.6 } }
+    const con = c.createConvolver(); con.buffer = ir; con.connect(this.efe); this.eco = nodo(0.18, con)
+    // Materia prima: ruido parejo, ruido grave y gravilla (granitos sueltos)
+    const buf = (d) => { const b = c.createBuffer(1, d.length, F); b.copyToChannel(d, 0); return b }, crudo = (s) => new Float32Array(F * s | 0)
+    const r = crudo(2); for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1; this.r = buf(r)
+    const b = crudo(5.5); let y = 0, w = 0; for (let i = 0; i < b.length; i++) { y += (Math.random() * 2 - 1) * 0.045; y *= 0.996; w = Math.max(w, Math.abs(b[i] = y)) } for (let i = 0; i < b.length; i++) b[i] /= w; this.grave = buf(cerrar(b, F * 0.5 | 0))
+    const g = crudo(4.5); for (let n = 0; n < 620; n++) { const p = Math.random() * g.length | 0, l = F * az(0.002, 0.013), a = Math.random() ** 2.6 * 0.9 + 0.05, f = az(600, 3800) / F * 6.283, z = Math.random() * 6; for (let i = 0; i < l * 4 && p + i < g.length; i++) g[p + i] += Math.exp(-i / l) * a * (Math.sin(i * f + z) * 0.55 + (Math.random() * 2 - 1) * 0.45) } this.gravilla = buf(cerrar(g, F * 0.3 | 0))
+    const lazo = (de, tipo, f, q, a, vel = 1) => { const s = c.createBufferSource(), h = c.createBiquadFilter(), n = c.createGain(), p = c.createStereoPanner(); s.buffer = de; s.loop = true; s.playbackRate.value = vel; h.type = tipo; h.frequency.value = f; h.Q.value = q; n.gain.value = 0; s.connect(h).connect(p).connect(n).connect(a); s.start(0, Math.random() * 2); return { s, b: h, g: n, p } }
+    this.L = {
+      rueda: lazo(this.grave, 'lowpass', 210, 0.5, this.efe), piso: lazo(this.gravilla, 'lowpass', 1500, 0.4, this.efe, 0.7), cinta: lazo(this.gravilla, 'bandpass', 620, 0.8, this.efe, 0.55), fuego: lazo(this.grave, 'bandpass', 380, 0.6, this.efe, 1.6),
+      viento: lazo(this.grave, 'bandpass', 330, 0.7, this.amb, 1.4), mina: lazo(this.grave, 'lowpass', 92, 0.8, this.amb, 0.6), tiraje: lazo(this.r, 'bandpass', 480, 3, this.amb, 0.5)
+    }
   }
-  ruido(f, dur, vol, { tipo = 'lowpass', q = 0.8, hasta, en = 0, ataque = 0.002 } = {}) { const c = this.c; if (!c) return; const t = c.currentTime + en, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.r; b.type = tipo; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (hasta) b.frequency.exponentialRampToValueAtTime(hasta, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(b).connect(g); g.connect(this.sal); g.connect(this.eco); s.start(t, Math.random() * 1.2, dur + 0.05) }
-  tono(f, dur, vol, { tipo = 'sine', hasta, en = 0 } = {}) { const c = this.c; if (!c) return; const t = c.currentTime + en, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(this.sal); g.connect(this.eco); o.start(t); o.stop(t + dur + 0.02) }
-  metal(f, vol, dur = 0.4) { for (const [k, a] of [[1, 1], [2.76, 0.6], [5.4, 0.35], [8.9, 0.18]]) this.tono(f * k * (0.99 + Math.random() * 0.02), dur / Math.sqrt(k), vol * a) }
-  aire() { this.ruido(500, 0.2, 0.07, { tipo: 'bandpass', hasta: 1300, ataque: 0.08 }) }
-  pala() { const k = 0.85 + Math.random() * 0.3; this.ruido(1500 * k, 0.16, 0.5, { hasta: 240 }); this.tono(105 * k, 0.12, 0.4, { hasta: 50 }); for (let i = 0; i < 6; i++) this.ruido(500 + Math.random() * 900, 0.05, 0.1, { tipo: 'bandpass', q: 2, en: 0.1 + Math.random() * 0.4 }) }
-  tierra() { const k = 0.85 + Math.random() * 0.3; this.ruido(900 * k, 0.12, 0.45, { hasta: 180 }); this.tono(140 * k, 0.1, 0.4, { hasta: 60 }); for (let i = 0; i < 3; i++) this.ruido(700, 0.04, 0.08, { en: 0.1 + Math.random() * 0.3 }) }
-  carbon(avance) { const k = 0.95 + Math.random() * 0.1 - avance * 0.12; this.metal(620 * k, 0.09, 0.32); this.ruido(3600, 0.07, 0.4, { hasta: 900 }); this.tono(170 * k, 0.09, 0.5, { hasta: 75 }); this.ruido(1800, 0.05, 0.14, { tipo: 'bandpass', q: 3, en: 0.07 + Math.random() * 0.1 }); if (avance > 0.6) this.ruido(700, 0.18, 0.2, { tipo: 'bandpass', q: 4, en: 0.04 }) }
-  quiebre() { this.ruido(4200, 0.12, 0.7, { hasta: 400 }); this.tono(120, 0.3, 0.75, { hasta: 36 }); for (let i = 0; i < 12; i++) this.ruido(700 + Math.random() * 2200, 0.05 + Math.random() * 0.05, 0.2, { tipo: 'bandpass', q: 3, en: 0.04 + Math.random() ** 1.5 * 0.7 }); this.ruido(260, 0.7, 0.35, { hasta: 70 }) }
-  roca() { this.metal(1150, 0.09, 0.35); this.ruido(5000, 0.04, 0.3) }
-  madera() { this.tono(210, 0.1, 0.5, { hasta: 120 }); this.ruido(900, 0.07, 0.3) }
-  pison() { this.tono(85, 0.2, 0.8, { hasta: 38 }); this.ruido(420, 0.14, 0.5, { hasta: 110 }) }
-  rastra() { const k = 0.9 + Math.random() * 0.2; this.ruido(1100 * k, 0.34, 0.42, { hasta: 260, ataque: 0.05 }); this.tono(95 * k, 0.12, 0.35, { hasta: 55 }); for (let i = 0; i < 5; i++) this.ruido(600 + Math.random() * 900, 0.05, 0.09, { tipo: 'bandpass', en: 0.05 + i * 0.05 }) }
-  paso(f, madera) { madera ? (this.tono(125 + Math.random() * 30, 0.07, 0.17 * f, { hasta: 75 }), this.ruido(600, 0.05, 0.08 * f)) : (this.ruido(520 + Math.random() * 260, 0.09, 0.13 * f, { hasta: 160 }), this.ruido(2400, 0.04, 0.02 * f, { en: 0.03 })) }
-  piedra(f = 1) { this.ruido(1500 + Math.random() * 900, 0.05, 0.22 * f, { tipo: 'bandpass', q: 2.4 }); this.tono(230 + Math.random() * 80, 0.05, 0.16 * f, { hasta: 130 }) }
-  agarrar() { this.ruido(1300, 0.06, 0.16, { tipo: 'bandpass' }); this.piedra(0.5) }
-  moneda(i, k = 1) { const f = 1250 * 2 ** (Math.min(i, 14) / 14); this.tono(f, 0.16, 0.09 * k); this.tono(f * 1.5, 0.22, 0.06 * k, { en: 0.03 }); this.piedra(0.5 * k) }
-  compra() { [523, 659, 784].forEach((f, i) => this.tono(f, 0.35, 0.1, { tipo: 'triangle', en: i * 0.07 })); this.metal(900, 0.05) }
-  no() { this.tono(150, 0.14, 0.2, { tipo: 'triangle' }); this.tono(118, 0.2, 0.2, { tipo: 'triangle', en: 0.09 }) }
-  antorcha() { this.ruido(500, 0.35, 0.22, { tipo: 'bandpass', hasta: 1100, ataque: 0.05 }) }
-  cuadro(dt, { arrastre, ruedas, fuego, hondo }) {
-    if (!this.c) return; const t = this.c.currentTime, p = (a, v) => Number.isFinite(v) && a.setTargetAtTime(v, t, 0.08)
-    p(this.arr.g.gain, Math.min(0.32, arrastre * 0.16)); p(this.arr.b.frequency, (ruedas ? 160 : 330) + arrastre * 60); p(this.fue.g.gain, fuego * 0.045); p(this.gra.g.gain, 0.05 + hondo * 0.12); p(this.eco.gain, 0.1 + hondo * 0.3)
-    if (Math.random() < dt * 7 * fuego) this.ruido(2500 + Math.random() * 3000, 0.018, 0.09 * fuego, { tipo: 'bandpass', q: 2 })
-    if (hondo > 0.3 && Math.random() < dt * 0.14) { const f = 900 + Math.random() * 900; this.tono(f, 0.09, 0.05, { hasta: f * 1.7 }) }
-    if (hondo > 0.5 && Math.random() < dt * 0.02) this.ruido(140, 1.8, 0.16, { hasta: 55, ataque: 0.5 })
+
+  // ---------- Piezas ----------
+  /** Los sonidos que arranca f salen de un lugar: más bajos, opacos y a un costado según la distancia */
+  aca(p, f, alcance = 14) {
+    if (!this.c) return; const c = this.c, d = Math.hypot(p.x - this.oido.x, p.y - this.oido.y, p.z - this.oido.z); if (d > alcance) return; if (d < 0.7) return f()
+    const n = c.createGain(), b = c.createBiquadFilter(), s = c.createStereoPanner(); n.gain.value = (1 - d / alcance) / (1 + d * 0.22); b.frequency.value = 14000 / (1 + d * 0.7); s.pan.value = this.lado(p); b.connect(s).connect(n); n.connect(this.efe); n.connect(this.eco); this.sal = b; f(); this.sal = null
+  }
+  lado(p) { const o = this.oido, x = p.x - o.x, z = p.z - o.z; return lim((x * o.dx + z * o.dz) / Math.max(1.4, Math.hypot(x, z)), -1, 1) * 0.75 }
+  /** No deja repetir un sonido antes de s segundos */
+  cada(k, s) { const t = this.c?.currentTime || 0; if (t - (this.ultimo[k] || -9) < s) return false; this.ultimo[k] = t; return true }
+  salir(g) { if (this.sal) return g.connect(this.sal); g.connect(this.efe); g.connect(this.eco) }
+  curva(g, t, vol, dur, ataque = 0.002) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, ataque + 0.005)) }
+  ruido(f, dur, vol, { tipo = 'lowpass', q = 0.8, hasta, en = 0, ataque = 0.002, de = this.r, vel = 1 } = {}) { const c = this.c; if (!c) return; const t = c.currentTime + en, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = de; s.playbackRate.value = vel; b.type = tipo; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (hasta) b.frequency.exponentialRampToValueAtTime(hasta, t + dur); this.curva(g, t, vol, dur, ataque); s.connect(b).connect(g); this.salir(g); s.start(t, Math.random() * (de.duration - (dur + 0.05) * vel), (dur + 0.05) * vel) }
+  tono(f, dur, vol, { tipo = 'sine', hasta, en = 0, ataque = 0.002 } = {}) { const c = this.c; if (!c) return; const t = c.currentTime + en, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t + dur); this.curva(g, t, vol, dur, ataque); o.connect(g); this.salir(g); o.start(t); o.stop(t + dur + 0.02) }
+  /** Tierra y piedritas que caen después de un golpe */
+  granos(dur, vol, { en = 0, f = 2600, vel = 1 } = {}) { if (this.c) this.ruido(f, dur, vol, { de: this.gravilla, en, vel: vel * az(0.85, 1.2), ataque: 0.02, q: 0.4 }) }
+  metal(f, vol, dur = 0.4, en = 0) { for (const [k, a] of [[1, 1], [2.76, 0.6], [5.4, 0.35], [8.9, 0.18]]) if (f * k < 11000) this.tono(f * k * az(0.99, 1.01), dur / Math.sqrt(k), vol * a, { en }) }
+  /** Golpe seco en una tabla */
+  tabla(f, vol, en = 0) { vol *= 0.55; this.tono(f, 0.085, vol, { hasta: f * 0.72, en }); this.tono(f * 2.32, 0.045, vol * 0.45, { en }); this.ruido(f * 5, 0.03, vol * 0.55, { tipo: 'bandpass', q: 1.2, en }) }
+  /** Crujido: madera o soga que se queja */
+  cruje(f, dur, vol, en = 0) {
+    const c = this.c; if (!c) return; const t = c.currentTime + en, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(az(28, 40), t); o.frequency.linearRampToValueAtTime(az(48, 75), t + dur * 0.6); o.frequency.linearRampToValueAtTime(az(25, 40), t + dur); this.curva(g, t, vol, dur, dur * 0.35)
+    for (const [k, a] of [[1, 1], [1.73, 0.6]]) { const b = c.createBiquadFilter(), n = c.createGain(); b.type = 'bandpass'; b.frequency.setValueAtTime(f * k, t); b.frequency.linearRampToValueAtTime(f * k * az(1.05, 1.25), t + dur); b.Q.value = 9; n.gain.value = a * 3; o.connect(b).connect(n).connect(g) } this.salir(g); o.start(t); o.stop(t + dur + 0.02)
+  }
+
+  // ---------- Herramientas ----------
+  aire(k = 1) { this.ruido(420 * k, 0.22, 0.075, { tipo: 'bandpass', hasta: 1150 * k, ataque: 0.1, q: 1.1 }) }
+  pala() { const k = az(0.88, 1.14); this.ruido(2300 * k, 0.07, 0.3, { tipo: 'bandpass', q: 0.7 }); this.ruido(1150 * k, 0.19, 0.5, { hasta: 210, ataque: 0.008 }); this.tono(98 * k, 0.14, 0.45, { hasta: 46 }); this.metal(1480 * k, 0.012, 0.12); this.granos(az(0.5, 0.8), 0.34, { en: 0.09 }) }
+  tierra() { const k = az(0.88, 1.14); this.ruido(1000 * k, 0.11, 0.48, { hasta: 170 }); this.tono(132 * k, 0.12, 0.45, { hasta: 55 }); this.granos(az(0.35, 0.55), 0.24, { en: 0.06 }) }
+  carbon(avance) { const k = az(0.95, 1.05) - avance * 0.12; this.metal(640 * k, 0.085, 0.34); this.ruido(3800, 0.05, 0.42, { hasta: 1000 }); this.tono(168 * k, 0.1, 0.5, { hasta: 72 }); this.granos(0.25 + avance * 0.3, 0.16 + avance * 0.16, { en: 0.04, f: 4200, vel: 1.3 }); if (avance > 0.55) { this.ruido(760, 0.16, 0.24, { tipo: 'bandpass', q: 4, en: 0.03 }); this.ruido(480, 0.2, 0.16, { tipo: 'bandpass', q: 5, en: 0.09 }) } }
+  quiebre() { this.ruido(4300, 0.12, 0.68, { hasta: 400 }); this.tono(118, 0.34, 0.75, { hasta: 34 }); this.ruido(240, 0.8, 0.5, { hasta: 60, de: this.grave }); for (let i = 0; i < 7; i++) this.piedra(az(0.3, 0.8), 0.07 + Math.random() ** 1.5 * 0.65); this.granos(1.1, 0.45, { en: 0.05, f: 3600 }) }
+  roca() { this.metal(az(1080, 1200), 0.09, 0.38); this.ruido(5200, 0.035, 0.3); this.tono(210, 0.06, 0.25, { hasta: 120 }) }
+  madera() { this.tabla(az(170, 215), 0.5) }
+  pison() { const k = az(0.93, 1.07); this.tono(82 * k, 0.22, 0.85, { hasta: 36 }); this.ruido(440 * k, 0.13, 0.5, { hasta: 100 }); this.granos(0.3, 0.12, { en: 0.05, f: 1500 }) }
+  rastra() { const k = az(0.92, 1.1); this.ruido(900 * k, 0.36, 0.34, { hasta: 300, ataque: 0.07 }); this.tono(88 * k, 0.12, 0.32, { hasta: 52 }); this.granos(0.5, 0.42, { f: 2200, vel: 1.1 }) }
+  /** La herramienta roza y no saca nada */
+  rasca() { this.ruido(1300, 0.13, 0.13, { tipo: 'bandpass', hasta: 620, ataque: 0.03 }); this.granos(0.16, 0.14) }
+  empunar(tipo) { this.ruido(700, 0.09, 0.09, { tipo: 'bandpass', ataque: 0.03 }); tipo === 'pala' || tipo === 'pico' ? this.metal(tipo === 'pico' ? 900 : 1250, 0.014, 0.14, 0.06) : this.tabla(170, 0.1, 0.06) }
+
+  // ---------- Pasos ----------
+  /** suelo: 'madera', 'tierra' o 'piedra'. Cada pie suena apenas distinto. */
+  paso(f, suelo) {
+    this.pie = !this.pie; const k = (this.pie ? 1 : 0.9) * az(0.94, 1.06)
+    if (suelo === 'madera') { this.tono(104 * k, 0.09, 0.2 * f, { hasta: 62 }); this.ruido(330 * k, 0.07, 0.2 * f, { tipo: 'bandpass', q: 2.2 }); this.ruido(900, 0.03, 0.05 * f, { en: 0.055 }); if (Math.random() < 0.07) this.cruje(az(330, 460), 0.28, 0.035, 0.04) }
+    else if (suelo === 'piedra') { this.ruido(1500 * k, 0.045, 0.13 * f, { hasta: 420 }); this.tono(120 * k, 0.05, 0.09 * f, { hasta: 70 }); this.granos(0.16, 0.15 * f, { en: 0.03, f: 4200, vel: 1.25 }) }
+    else { this.ruido(420 * k, 0.1, 0.24 * f, { hasta: 130, ataque: 0.006 }); this.tono(76 * k, 0.07, 0.12 * f, { hasta: 48 }); this.granos(0.15, 0.13 * f, { en: 0.03, f: 1900 }) }
+  }
+  salto() { this.ruido(520, 0.13, 0.07, { tipo: 'bandpass', hasta: 850, ataque: 0.05 }) }
+  aterriza(k, suelo) { this.tono(72, 0.15, 0.5 * k, { hasta: 38 }); this.paso(1.3 * k, suelo); this.ruido(300, 0.14, 0.25 * k, { hasta: 90 }) }
+
+  // ---------- Minerales, soga y antorcha ----------
+  piedra(f = 1, en = 0) { const k = az(0.85, 1.2); this.ruido(1750 * k, 0.045, 0.2 * f, { tipo: 'bandpass', q: 2.4, en }); this.tono(255 * k, 0.05, 0.16 * f, { hasta: 140, en }); this.tono(640 * k, 0.025, 0.06 * f, { en }) }
+  /** Un mineral suelto que golpea contra algo. f: 0 a 1 */
+  caida(p, f, madera) { if (this.cada('caida', 0.04)) this.aca(p, () => { this.piedra(0.35 + f * 0.7); if (madera) this.tabla(az(130, 170), 0.2 * f); else this.ruido(300, 0.06, 0.2 * f, { hasta: 110 }) }, 11) }
+  agarrar() { this.ruido(900, 0.07, 0.1, { tipo: 'bandpass', ataque: 0.015 }); this.piedra(0.5, 0.02) }
+  /** La mochila no da más */
+  llena() { this.tabla(118, 0.24); this.tabla(98, 0.2, 0.11) }
+  /** Primera vez que aparece un mineral */
+  hallazgo() { [659, 988, 1319].forEach((f, i) => { this.tono(f, 0.9, 0.075, { en: 0.12 + i * 0.1, ataque: 0.01 }); this.tono(f * 2.01, 0.5, 0.02, { en: 0.12 + i * 0.1 }) }) }
+  sogaToma() { this.ruido(800, 0.1, 0.13, { tipo: 'bandpass', hasta: 500, ataque: 0.02 }); this.cruje(520, 0.22, 0.07, 0.06) }
+  sogaSuelta() { this.ruido(650, 0.16, 0.12, { tipo: 'bandpass', hasta: 280, ataque: 0.02 }); this.tono(95, 0.07, 0.13, { hasta: 60, en: 0.13 }) }
+  sogaCorta() { this.ruido(2400, 0.05, 0.4, { tipo: 'bandpass' }); this.ruido(1500, 0.26, 0.2, { tipo: 'bandpass', hasta: 400, en: 0.03 }); this.tono(150, 0.12, 0.3, { hasta: 60 }) }
+  /** El carro choca contra algo. k: 0 a 1 */
+  carroGolpe(p, k, metal) { if (this.cada('carro', 0.18)) this.aca(p, () => { this.tabla(az(78, 96), 0.55 * k); this.ruido(260, 0.12, 0.35 * k, { hasta: 90 }); if (metal) this.metal(430, 0.05 * k, 0.3) }) }
+  antorcha() { this.ruido(420, 0.4, 0.24, { tipo: 'bandpass', hasta: 1000, ataque: 0.07 }); this.ruido(200, 0.3, 0.25, { ataque: 0.05, de: this.grave }) }
+  clavar() { this.antorcha(); this.tabla(150, 0.3); this.ruido(700, 0.1, 0.3, { hasta: 170 }); this.granos(0.3, 0.2, { en: 0.05 }) }
+
+  // ---------- Galpón e interfaz ----------
+  moneda(i, k = 1) { if (!this.cada('moneda', 0.05)) return; const f = 1180 * 2 ** (Math.min(i, 14) / 14); this.metal(f, 0.05 * k, 0.32); this.metal(f * 1.34, 0.045 * k, 0.4, 0.06); this.tabla(210, 0.09 * k) }
+  /** Un mineral entra en un almacén, una cinta o el mostrador */
+  guarda(k = 1) { this.piedra(0.65 * k, 0.05); this.tabla(az(125, 150), 0.24 * k, 0.055) }
+  martillo() { this.tabla(az(215, 245), 0.42); this.metal(1900, 0.02, 0.09); this.tabla(az(235, 265), 0.32, 0.13); this.metal(2100, 0.016, 0.09, 0.13) }
+  desarma() { this.cruje(400, 0.16, 0.1); this.tabla(170, 0.35, 0.12); this.tabla(130, 0.25, 0.21) }
+  compra() { [523, 659, 784].forEach((f, i) => { this.tono(f, 0.5, 0.085, { tipo: 'triangle', en: i * 0.075, ataque: 0.006 }) }); this.metal(1250, 0.03, 0.4, 0.2); this.tabla(160, 0.2) }
+  no() { this.tabla(135, 0.24); this.tabla(108, 0.24, 0.1) }
+  boton() { this.iniciar(); this.tabla(330, 0.12) }
+  panel(abre) { this.ruido(abre ? 500 : 900, 0.13, 0.08, { tipo: 'bandpass', hasta: abre ? 1000 : 450, ataque: 0.04 }); this.tabla(abre ? 190 : 150, 0.15, abre ? 0 : 0.05) }
+
+  // ---------- Lo continuo ----------
+  /** oido: posición y vector derecha. carro: { v, p, nivel, madera, kg, tension, liviano } o null. fuego: { k, p }. cinta: { k, p, fase } o null. hondo: 0 (galpón) a 1 (6 m) */
+  cuadro(dt, { oido, carro, fuego, cinta, hondo }) {
+    this.oido = oido; if (!this.c) return; this.reloj += dt; const t = this.c.currentTime, L = this.L, pon = (a, v, s = 0.08) => Number.isFinite(v) && a.setTargetAtTime(v, t, s), lejos = (p, a) => { const d = Math.hypot(p.x - oido.x, p.y - oido.y, p.z - oido.z); return lim(1 - d / a) }
+    this.arrastre(dt, carro, pon, carro ? lejos(carro.p, 14) : 0)
+    pon(L.fuego.g.gain, fuego.k * 0.075); pon(L.fuego.p.pan, this.lado(fuego.p) * 0.8); if (Math.random() < dt * 6 * fuego.k) { const v = Math.random() ** 2 * 0.13 * fuego.k; this.aca(fuego.p, () => { this.ruido(az(1800, 5200), az(0.006, 0.02), v, { tipo: 'bandpass', q: 1.6 }); if (v > 0.07) this.tono(az(240, 420), 0.02, v * 0.6) }) }
+    pon(L.cinta.g.gain, cinta ? cinta.k * 0.2 : 0, 0.15); if (cinta) { pon(L.cinta.p.pan, this.lado(cinta.p)); const n = Math.floor(cinta.fase * 4); if (n !== this.nCinta) { this.nCinta = n; this.aca(cinta.p, () => this.tabla(n % 2 ? 236 : 208, 0.05 * cinta.k)) } }
+    // Ambiente: viento contra las tablas arriba; abajo, un fondo grave, aire que se cuela, gotas y derrumbes lejanos
+    const u = this.reloj, onda = 0.6 + 0.25 * Math.sin(u * 0.31) + 0.25 * Math.sin(u * 0.83 + 1.7), a = 1 - hondo
+    pon(L.viento.g.gain, a * 0.075 * onda, 0.4); pon(L.viento.b.frequency, 260 + 170 * onda, 0.5); pon(L.mina.g.gain, 0.012 + hondo * 0.055 * (0.8 + 0.2 * Math.sin(u * 0.17)), 0.4); pon(L.tiraje.g.gain, hondo * 0.012 * (0.5 + onda), 0.6); pon(L.tiraje.b.frequency, 420 + 120 * Math.sin(u * 0.23), 0.6); pon(this.eco.gain, 0.05 + hondo * 0.38, 0.2)
+    const rincon = (d) => { const g = Math.random() * 6.283; return { x: oido.x + Math.cos(g) * d, y: oido.y, z: oido.z + Math.sin(g) * d } }, v = this.ambiente; if (v < 0.02) return
+    if (a > 0.6 && Math.random() < dt * 0.05) this.aca(rincon(3), () => this.cruje(az(240, 420), az(0.4, 0.9), 0.07 * v))
+    if (hondo > 0.3 && Math.random() < dt * 0.13) { const f = az(850, 1700), p = rincon(az(2, 7)); this.aca(p, () => { this.tono(f, 0.07, 0.11 * v, { hasta: f * 1.8 }); if (Math.random() < 0.4) this.tono(f * 1.1, 0.06, 0.06 * v, { hasta: f * 1.9, en: az(0.12, 0.3) }) }) }
+    if (hondo > 0.5 && Math.random() < dt * 0.022) this.aca(rincon(8), () => { this.ruido(150, 2.2, 0.8 * v, { hasta: 55, ataque: 0.6, de: this.grave }); this.granos(1.6, 0.35 * v, { en: 0.4, f: 1100 }) }, 20)
+  }
+  /** El carro: un rodar grave que no cambia de tono, más golpes y rechinidos según los metros que avanza */
+  arrastre(dt, c, pon, cerca) {
+    const L = this.L, v = c ? c.v : 0, k = lim((v - 0.12) / 2.2) * cerca, peso = c ? lim(c.kg / 90) : 0, onda = 0.72 + 0.28 * Math.sin(this.reloj * 7.3) * Math.sin(this.reloj * 3.1 + 1)
+    pon(L.rueda.g.gain, c ? k * onda * (c.nivel ? 0.2 : 0.12) * (0.7 + peso * 0.5) : 0, 0.07); pon(L.piso.g.gain, c ? k * (c.madera ? 0.09 : c.nivel ? 0.22 : 0.42) * onda : 0, 0.07); if (!c || k <= 0.01) return
+    const lado = this.lado(c.p); pon(L.rueda.p.pan, lado); pon(L.piso.p.pan, lado); pon(L.piso.b.frequency, c.madera ? 700 : 1500, 0.2); this.metros = (this.metros || 0) + v * dt
+    if (this.metros > (this.proximo || 0)) { // una tabla floja, una piedra bajo la rueda
+      this.proximo = this.metros + az(0.22, 0.75); const f = az(0.35, 1) * (0.35 + k * 0.65); this.aca(c.p, () => { c.nivel === 2 ? this.metal(az(330, 420), 0.022 * f, 0.13) : 0; this.tabla(az(82, 112), 0.2 * f); if (!c.madera) this.ruido(480, 0.05, 0.1 * f, { hasta: 160 }); if (c.kg > 4 && Math.random() < 0.3 + peso * 0.5) this.piedra(0.3 * f, az(0.01, 0.06)) })
+    }
+    if (c.nivel && this.metros > (this.eje || 0)) { this.eje = this.metros + az(1.6, 4.5); const q = lim(c.liviano); if (Math.random() < q) this.aca(c.p, () => this.cruje(az(620, 780), 0.16, 0.05 * q)) }
+    if (c.tension > 0.45 && Math.random() < dt * 0.9 * c.tension) this.cruje(az(430, 560), az(0.12, 0.25), 0.04 * c.tension)
   }
 }

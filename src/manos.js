@@ -12,8 +12,8 @@ const POSES = {
 }
 /** Una mano que agarra un mango y su antebrazo, que siempre viene desde el codo por más que gire la herramienta */
 export class Brazo {
-  constructor(camara, lado, codo) { this.lado = lado; this.codo = codo; this.cam = camara; this.o = new T.Group(); camara.add(this.o); this.mano = new T.Group(); this.a = v(0, 0, 0); this.d = v(0, 0, 0); this.i = new T.Quaternion(); this.x = v(0, 0, 0); this.y = v(0, 0, 0); this.M = new T.Matrix4() }
-  vestir(A) { for (const g of [this.o, this.mano]) { for (const m of g.children) m.geometry.dispose(); g.clear() } this.o.add(mangaPropia(A, this.lado)); this.mano.add(manoPropia(A, this.lado)) }
+  constructor(camara, lado, codo, pose = 'puño') { this.pose = pose; this.lado = lado; this.codo = codo; this.cam = camara; this.o = new T.Group(); camara.add(this.o); this.mano = new T.Group(); this.a = v(0, 0, 0); this.d = v(0, 0, 0); this.i = new T.Quaternion(); this.x = v(0, 0, 0); this.y = v(0, 0, 0); this.M = new T.Matrix4() }
+  vestir(A) { for (const g of [this.o, this.mano]) { for (const m of g.children) m.geometry.dispose(); g.clear() } this.o.add(mangaPropia(A, this.lado)); this.mano.add(manoPropia(A, this.lado, this.pose)) }
   /** agarre: a qué altura del mango. La muñeca gira sobre el mango para mirar al codo. */
   seguir(grupo, agarre, ver = grupo.visible) {
     this.o.visible = this.mano.visible = ver; if (!ver) return; if (this.mano.parent !== grupo) grupo.add(this.mano); this.mano.position.set(0, agarre, 0); const codo = this.d.copy(this.codo); codo.y += grupo.position.y * 0.35
@@ -23,13 +23,17 @@ export class Brazo {
 }
 const sal = (t) => 1 - (1 - t) ** 3, ent = (t) => t * t * t, IMPACTO = 0.46
 export class Manos {
-  constructor(camara) { this.g = new T.Group(); camara.add(this.g); this.brazo = new Brazo(camara, 1, v(0.5, -0.75, 0.15)); this.izq = new Brazo(camara, -1, v(-0.46, -0.8, 0.12)); this.dos = 0; this.tipo = null; this.t = 1; this.saca = 1; this.p = v(0, 0, 0); this.q = new T.Quaternion(); this.mec = new T.Vector2() }
+  constructor(camara) { this.g = new T.Group(); camara.add(this.g); this.brazo = new Brazo(camara, 1, v(0.5, -0.75, 0.15)); this.izq = new Brazo(camara, -1, v(-0.46, -0.8, 0.12)); this.dos = 0; this.carga = [1, -1].map((s) => ({ b: new Brazo(camara, s, v(0.44 * s, -0.78, 0.12), 'suelta'), g: new T.Group(), k: 0 })); for (const c of this.carga) camara.add(c.g); this.tipo = null; this.t = 1; this.saca = 1; this.p = v(0, 0, 0); this.q = new T.Quaternion(); this.mec = new T.Vector2() }
   /** d: datos de la herramienta con sus mejoras */
   poner(tipo, d) {
     this.tipo = tipo; this.d = d; if (this.obj) this.g.remove(this.obj); this.t = 1; this.saca = 0
     this.g.add(this.obj = modelo(tipo, { metal: this.d.metal, material: MAT_MANO, sombra: false }))
   }
-  vestir(A) { this.brazo.vestir(A); this.izq.vestir(A) }
+  vestir(A) { this.brazo.vestir(A); this.izq.vestir(A); for (const c of this.carga) c.b.vestir(A) }
+  /** Por dónde se agarra la herramienta: derecha e izquierda */
+  get agarres() { const P = POSES[this.tipo]; return [P.agarre, P.otra] }
+  /** Manos abiertas a los costados de lo que se lleva. p: centro, visto desde la cámara, o null. dos: si la izquierda está libre. ancho: medio ancho de lo que lleva. */
+  llevar(p, dos, ancho, dt) { this.carga.forEach(({ b, g, k }, i) => { const ver = !!p && (!i || dos), c = this.carga[i]; c.k = ver ? Math.min(1, k + dt * 7) : 0; if (ver) g.position.set(p.x + (i ? -1 : 1) * (ancho + (1 - c.k) * 0.12), p.y - 0.035 - (1 - c.k) * 0.3, p.z + 0.03); g.visible = ver; b.seguir(g, 0) }) }
   get ocupada() { return this.t < 1 }
   golpear(alPegar) { if (this.ocupada || this.saca < 0.7) return false; this.t = 0; this.pego = false; this.alPegar = alPegar; this.freno = 0; return true }
   actualizar(dt, escondida, dx, dy, balanceo, andado, dos) {

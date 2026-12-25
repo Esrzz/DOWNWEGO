@@ -62,16 +62,18 @@ function coserAntebrazo(c, A, { w, M, largo = 0.075 } = {}) {
   if (M) c.mover(ini, M); return c
 }
 const telaManga = (A) => (A.abrigo === 'campera' ? A.cAbrigo : A.cCamisa)
+/** En primera persona el lente achica lo que está cerca del borde: mano y brazo van más robustos. El físico elegido también cuenta. */
+const GMANO = 1.36, GBRAZO = 1.54
 /** Mano y manga en primera persona. lado: 1 derecha, -1 izquierda. */
-export function manoPropia(A, lado) { const c = new Costura(); coserMano(c, A, lado); const m = new T.Mesh(c.geometria(0.85), MAT_MANO); m.receiveShadow = false; return m }
+export function manoPropia(A, lado, pose = 'puño') { const c = new Costura(); coserMano(c, A, lado, { pose }); const m = new T.Mesh(c.geometria(0.85).scale(GMANO, GMANO, GMANO), MAT_MANO); m.receiveShadow = false; return m }
 /** Punto de la mano donde nace la manga */
-export const munecaDe = (lado) => [MUNECA[0] * lado, MUNECA[1], MUNECA[2]]
+export const munecaDe = (lado) => [MUNECA[0] * lado * GMANO, MUNECA[1], MUNECA[2] * GMANO]
 export function mangaPropia(A, lado) { // sale de la muñeca (origen) hacia +z; el ancho de la muñeca va en y
-  const c = new Costura(), t = telaManga(A), P = [[0, 0, 0.036], [0, 0, 0.11], [0, 0.002, 0.23], [0, 0, 0.38], [0, -0.004, 0.8]]; coserAntebrazo(c, A, { M: lado < 0 ? new T.Matrix4().makeScale(-1, 1, 1) : null })
-  c.tubo(P, [0.039, 0.043, 0.051, 0.058, 0.07], [0.034, 0.039, 0.048, 0.056, 0.068], { n: 20, pasos: 26, frente: [1, 0, 0], col: t, inf: TELA, punta: [0, 0], bulto: (g, q) => 1 + 0.05 * Math.sin(q * 34 + Math.sin(g + 1) * 2.4) * suave(0.02, 0.2, q) + 0.05 * ruido(Math.cos(g) * 2, Math.sin(g) * 2, q * 9) })
+  const c = new Costura(), t = telaManga(A), P = [[0, 0, 0.036], [0, 0, 0.11], [0, 0.002, 0.23], [0, 0, 0.38], [0, -0.004, 0.86]]; coserAntebrazo(c, A, { M: lado < 0 ? new T.Matrix4().makeScale(-1, 1, 1) : null })
+  c.tubo(P, [0.039, 0.045, 0.056, 0.062, 0.074], [0.034, 0.041, 0.053, 0.06, 0.072], { n: 20, pasos: 26, frente: [1, 0, 0], col: t, inf: TELA, punta: [0, 0], bulto: (g, q) => 1 + 0.05 * Math.sin(q * 34 + Math.sin(g + 1) * 2.4) * suave(0.02, 0.2, q) + 0.05 * ruido(Math.cos(g) * 2, Math.sin(g) * 2, q * 9) })
   c.tubo([[0, 0, 0.026], [0, 0, 0.033], [0, 0, 0.072]], [0.0395, 0.0415, 0.044], [0.0335, 0.0355, 0.0385], { n: 20, pasos: 3, frente: [1, 0, 0], col: tono(t, 0.8), inf: TELA, punta: [0, 0] }); c.tubo([[0, 0, 0.069], [0, 0, 0.0745]], 0.0452, 0.0398, { n: 20, frente: [1, 0, 0], col: tono(t, 0.55), inf: TELA, punta: [0, 0] })
   c.bola([0.0372 * lado, 0.006, 0.05], [0.004, 0.0068, 0.0068], { nu: 9, nv: 5, col: '#8d8070', inf: METAL }); c.pano((g, v, o) => { const r = mix(0.0395, 0.028, v); return V(Math.cos(g) * r * 0.86, Math.sin(g) * r, 0.0262 + v * 0.016 + o) }, [PI, -PI, 20], [0, 1, 1], { col: tono(t, 0.3), w: null })
-  return new T.Mesh(c.geometria(0.8), MAT_MANO)
+  const k = GBRAZO * mix(1, CUERPOS[A.cuerpo].m, 0.5); return new T.Mesh(c.geometria(0.8).scale(k, k, 1.16), MAT_MANO)
 }
 
 /* ---------- Cuerpo ---------- */
@@ -151,7 +153,7 @@ export function crearMinero(A) {
     if (campera) c.tubo([L(0.25, -0.0325), L(0.31, -0.0325)], [0.03, 0.03], [0.022, 0.022], { n: 8, pasos: 2, col: tono(A.cAbrigo, 0.7), w: [[hB, 0.5], [hA, 0.5]] }) // codera
     // La mano: del marco del puño (antebrazo +z, mango +y) al brazo caído
     const y = V(0, 0, 1), z = V(-DIR[0] * s, -DIR[1], 0), x = y.clone().cross(z), M = new T.Matrix4().makeBasis(x, y, z), fin = V(...L(0.53)); M.setPosition(fin.clone().sub(V(...munecaDe(s > 0 ? -1 : 1)).applyMatrix4(M)))
-    coserMano(c, A, s > 0 ? -1 : 1, { pose: l === 'I' && A.puño !== false ? 'puño' : 'suelta', w: [[hM, 1]], M }); const Mb = M.clone().setPosition(fin); if (s > 0) Mb.multiply(new T.Matrix4().makeScale(-1, 1, 1)); coserAntebrazo(c, A, { w: [[hA, 1]], M: Mb, largo: 0.06 }); if (l === 'I') raiz.userData.agarre = { p: V(0, 0, 0).applyMatrix4(M).sub(V(...pos[hM])), q: new T.Quaternion().setFromRotationMatrix(M) }
+    coserMano(c, A, s > 0 ? -1 : 1, { pose: A.puño === 'dos' || (l === 'I' && A.puño !== false) ? 'puño' : 'suelta', w: [[hM, 1]], M }); const Mb = M.clone().setPosition(fin); if (s > 0) Mb.multiply(new T.Matrix4().makeScale(-1, 1, 1)); coserAntebrazo(c, A, { w: [[hA, 1]], M: Mb, largo: 0.06 }); if (l === 'I') raiz.userData.agarre = { p: V(0, 0, 0).applyMatrix4(M).sub(V(...pos[hM])), q: new T.Quaternion().setFromRotationMatrix(M) }
   }
 
   /* Piernas y botas */

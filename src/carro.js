@@ -62,7 +62,7 @@ export class Carro {
     if (e > 0.22 && va < 0.25) this.cuerpo.applyImpulseAtPoint({ x: 0, y: M * 10 * PASO, z: 0 }, a, true)
   }
   tras(t, j) {
-    this.pose.leer(this.cuerpo); if (this.tirando) this.colgar(t, j); const p = this.pose.p, v = this.cuerpo.linvel(); this.rapidez = Math.hypot(v.x, v.y, v.z)
+    this.pose.leer(this.cuerpo); if (this.tirando) this.colgar(t, j); const p = this.pose.p, v = this.cuerpo.linvel(); const va = this.rapidez; this.rapidez = Math.hypot(v.x, v.y, v.z); if (va - this.rapidez > 0.7) this.alGolpe?.(lim((va - this.rapidez) / 3, 0.2, 1))
     if (p.y < -0.9 && t.valor(p.x, p.y + this.d.base + 0.1, p.z) < -0.15) { const n = t.normal(p.x, p.y + 0.3, p.z); this.cuerpo.setTranslation({ x: p.x + n[0] * 0.06, y: p.y + 0.09, z: p.z + n[2] * 0.06 }, true); this.cuerpo.setLinvel({ x: 0, y: 0, z: 0 }, true) }
     const fr = Carro.v.set(0, 0, 1).applyQuaternion(this.pose.q); this.rodado += (v.x * fr.x + v.y * fr.y + v.z * fr.z) * PASO
     return new T.Vector3(0, 1, 0).applyQuaternion(this.pose.q).y < 0.25 && this.carga.size > 0 // volcó
