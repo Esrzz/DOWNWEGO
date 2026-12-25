@@ -21,7 +21,7 @@ Juego de minería en primera persona. Three.js + Rapier + Vite, sin framework. C
 - `src/obra.js`: ventanillas, almacenes y cintas del galpón, en una cuadrícula de 0,5 m (`OBRA` en `datos.js`). Los minerales de adentro son fichas, no cuerpos físicos, y los dibuja `Carbon` (`demas`). Una cinta saca de un almacén solo si nace pegada a él, de espaldas. El modo de armar está en `main.js` (`armar`, `colocar`, `sacarParte`). Son solo para el galpón: en la mina habrá otros sistemas más adelante.
 - `src/nucleo/`: copia del núcleo del Taller 3D (`modelador-three.js`); no editar acá.
 - Modelos: `public/modelos/*.modelo.json`, formato del Taller 3D. Los genera `npm run modelos` (`herramientas/modelos.mjs`); si se retoca uno en el Taller, no volver a generarlo encima. Las partes `metal...` toman el color de la mejora y las `rueda...` giran.
-- Publicación: Worker con archivos estáticos (`wrangler.jsonc`, `public/_headers`). `npm run publicar` lo hace público: solo si el usuario lo pide.
+- Publicación: Worker con archivos estáticos (`wrangler.jsonc`, `public/_headers`). Cada push a `main` lo publica solo (`.github/workflows/publicar.yml`): no subir nada sin compilar y probar. `npm run publicar`, a mano, solo si el usuario lo pide.
 - Todo usa el material de `material.js`: color por cara y atributo `info` (rugosidad, metal, emisión).
 
 ## Probar
