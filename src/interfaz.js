@@ -4,13 +4,13 @@ import { Red } from './red.js'
 import { SECCIONES, alAzar } from './aspecto.js'
 import { OPCIONES, CALIDADES, calidadDe, nombreTecla, cambiarTecla, sirve } from './opciones.js'
 import { MINERALES } from './datos.js'
-const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev'], SOBRE = ['opciones', 'controles', 'borrar']
+const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa'], SOBRE = ['opciones', 'controles', 'borrar']
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
 export class Interfaz {
   constructor(j) {
     this.j = j; this.cache = {}; this.solapa = 0; this.grupo = 'Juego'; const al = (q, f) => { $(q).onclick = f }
     al('#seguir', () => j.jugar()); al('#nueva', () => (j.sigue ? this.sobre('borrar') : this.vestidor(true))); al('#no', () => this.sobre(null)); al('#si', () => j.nueva()); al('#ir-vestidor', () => this.vestidor(false))
-    al('#listo', () => (this.entrando ? j.jugar() : this.pantalla('menu'))); al('#azar', () => { j.vestir(alAzar()); this.campos() }); al('#volver', () => j.jugar()); al('#al-menu', () => j.alMenu()); al('#cerrar', () => j.cerrarBanco()); al('#dev-cerrar', () => j.cerrarBanco()); this.red = new Red(j); for (const e of document.querySelectorAll('.solo-dev')) e.hidden = !j.dev; al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
+    al('#listo', () => (this.entrando ? j.jugar() : this.pantalla('menu'))); al('#azar', () => { j.vestir(alAzar()); this.campos() }); al('#volver', () => j.jugar()); al('#al-menu', () => j.alMenu()); al('#cerrar', () => j.cerrarBanco()); al('#mapa-cerrar', () => j.cerrarBanco()); al('#ir-galpon', () => { const no = j.volver(); if (no) return this.txt('#guardado', no); j.jugar() }); al('#traer', () => { j.traerCarro(); this.rescate(); this.txt('#guardado', 'El carro está en el galpón') }); al('#dev-cerrar', () => j.cerrarBanco()); this.red = new Red(j); for (const e of document.querySelectorAll('.solo-dev')) e.hidden = !j.dev; al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
     for (const b of document.querySelectorAll('[data-ver]')) b.onclick = () => { this.ajustes(); this.sobre(b.dataset.ver) }; for (const b of document.querySelectorAll('[data-cerrar]')) b.onclick = () => this.sobre(null)
     document.addEventListener('keydown', () => { this.conTeclas = true }, true); document.addEventListener('pointerdown', () => { this.conTeclas = false }, true)
     document.addEventListener('click', (e) => { if (e.target.closest?.('button')) j.son.boton() }); this.armarVestidor(); this.cola = []; $('#aviso').addEventListener('animationend', () => { this.dice = null; this.seguir() }); this.armarTeclas()
@@ -21,10 +21,12 @@ export class Interfaz {
 
   // ---------- Pantallas ----------
   /** null: jugando */
-  pantalla(n) { for (const p of PANT) this.ver('#' + p, p === n); this.sobre(null); this.actual = n; this.ver('#hud', !n || n === 'banco' || n === 'dev'); this.ver('#pista', n === 'vestidor'); this.j.vest.mirar(n === 'vestidor' ? SECCIONES[this.solapa].vista : 'menu'); if (n === 'menu') this.portada(); if (this.conTeclas && n && n !== 'banco' && n !== 'dev') $('#' + n + ' button:not([hidden])')?.focus({ preventScroll: true }) }
+  pantalla(n) { for (const p of PANT) this.ver('#' + p, p === n); this.sobre(null); this.actual = n; this.ver('#hud', !n || n === 'banco' || n === 'dev' || n === 'mapa'); this.ver('#pista', n === 'vestidor'); this.j.vest.mirar(n === 'vestidor' ? SECCIONES[this.solapa].vista : 'menu'); if (n === 'menu') this.portada(); if (n === 'pausa') this.rescate(); if (n === 'mapa') this.j.mapa.abrir(); this.ver('#brujula', this.j.op.brujula); if (this.conTeclas && n && n !== 'banco' && n !== 'dev') $('#' + n + ' button:not([hidden])')?.focus({ preventScroll: true }) }
   sobre(n) { const antes = this.encima; this.soltarTecla?.(); if (n && !antes) this.foco = document.activeElement; for (const p of SOBRE) this.ver('#' + p, p === n); this.encima = n; if (n) $('#' + n + (n === 'borrar' ? ' #no' : ' [data-cerrar]'))?.focus(); else if (antes) this.foco?.focus?.() }
   /** Escape: cierra lo de arriba. Devuelve si había algo para cerrar. */
   atras() { if (this.encima) return this.sobre(null), true; if (this.actual === 'vestidor') return this.pantalla('menu'), true; return false }
+  /** Botones de la pausa para salir de un apuro: solo cuando sirven */
+  rescate() { const j = this.j; this.ver('#ir-galpon', j.puedeVolver); this.ver('#traer', j.puedeTraer) }
   portada() { const { sigue, e } = this.j; this.ver('#seguir', sigue); this.txt('#resumen', `${plata(e.dinero)} · ${PICOS[e.pico].nombre}`); $('#nueva').className = sigue ? 'sec' : '' }
 
   // ---------- Vestidor ----------
@@ -94,6 +96,7 @@ export class Interfaz {
   fps(t) { this.ver('#fps', t); if (t) this.txt('#fps', t) }
 
   banco() { this.red.pintar() }
+  mapa() {}
   /** Entró plata con el banco abierto */
   cobro() { if (this.actual === 'banco') this.red.pintar(); else this.txt('#dev-dinero', plata(this.j.e.dinero)) }
   dev() { this.red.dev() }

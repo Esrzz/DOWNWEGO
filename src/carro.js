@@ -39,7 +39,7 @@ export class Carro {
   atar(j) { const z = this.local(j.pose.p, Carro.v).z, m = this.d.largo / 2 + 0.25; if (Math.abs(z) > m) this.gancho.z = Math.sign(z) * (this.d.largo / 2 + g + 0.04) }
   soltar() { this.tirando = false; this.tension = 0 }
   /** Mano que lleva la soga: a la altura de la cadera. Sigue el giro del cuerpo con un poco de demora y no depende de hacia dónde se mira en vertical. */
-  mano(j) { const p = j.pose.p, s = Math.sin(this.giro), c = Math.cos(this.giro); return new T.Vector3(p.x + c * 0.2 + s * 0.05, p.y + 0.06, p.z - s * 0.2 + c * 0.05) }
+  mano(j) { const p = j.pose.p, s = Math.sin(this.giro), c = Math.cos(this.giro); return new T.Vector3(p.x + c * 0.2 + s * 0.05, p.y + 0.06 - j.baja * 0.7, p.z - s * 0.2 + c * 0.05) }
   /** La soga tensa no deja alejarse al jugador */
   frenar(j) { const m = this.mano(j), a = this.mundo(this.gancho), d = m.sub(a); d.y = 0; const L = d.length(); if (L < this.tiro + 0.35) return; d.divideScalar(L); const v = j.vel.x * d.x + j.vel.z * d.z; if (v > 0) { const k = lim((L - this.tiro - 0.35) / 0.7); j.vel.x -= d.x * v * k; j.vel.z -= d.z * v * k } }
   paso(j) {

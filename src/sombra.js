@@ -20,7 +20,7 @@ export class Sombra {
   acercar(p, out) { const h = this.min.huesos, o = h.brazoD.getWorldPosition(A), L = (h.anteD.position.length() + h.manoD.position.length()) * ESC * 0.94, d = out.copy(p).sub(o).length(); return out.multiplyScalar(d > L ? L / d - 1 : 0) }
   /** ver: si hace falta (con la antorcha en la mano la luz sale de uno mismo). carga: centro de lo que lleva en las manos, o null. soga: mano que tira del carro, o null. */
   actualizar({ ver, jug: j, cam, manos: M, carga, soga }) {
-    this.g.visible = this.util.visible = ver && !!this.min; if (!this.g.visible) return; const h = this.min.huesos, p = j.pies; this.g.position.set(cam.position.x, p.y, cam.position.z); this.g.rotation.y = j.giro + Math.PI
+    this.g.visible = this.util.visible = ver && !!this.min; if (!this.g.visible) return; const h = this.min.huesos, p = j.pies; this.g.position.set(cam.position.x, p.y, cam.position.z); this.g.rotation.y = j.giro + Math.PI; this.g.scale.y = ESC * (1 - j.baja / OJOS)
     poseAndar(h, (j.andado / 1.05) * Math.PI, j.balanceo, 0); h.pecho.rotation.x += lim(-j.cabeceo, -0.3, 1.2) * 0.16; h.cabeza.rotation.x = -j.cabeceo * 0.6; this.g.updateMatrixWorld(true)
     const con = M.g.visible && M.obj; this.util.visible = !!con
     if (con) {

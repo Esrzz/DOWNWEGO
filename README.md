@@ -20,6 +20,8 @@ npm run dev
 | R | Sacar mineral de un almacén |
 | B | En el galpón, armar cintas, almacenes y ventanillas |
 | F | Tomar o clavar la antorcha |
+| C (mantener) | Agacharse para pasar por túneles bajos |
+| M | Mapa de lo cavado |
 | Esc | Pausa |
 | F11 | Pantalla completa |
 | F3 | Ver los FPS |
@@ -28,6 +30,8 @@ npm run dev
 Las teclas de letras, Shift y Espacio se cambian en Controles.
 
 La pala y el pico cavan a nivel: el piso queda a la altura de los pies, así un túnel sale parejo. Para bajar a pique, mirar bien al suelo o usar el modo libre. El pisón tapa pozos hasta la altura de los pies.
+
+En la pausa se puede volver al galpón o traer el carro. En los dos casos el mineral queda donde estaba.
 
 Antes de entrar se puede personalizar al minero: contextura, cara, pelo, ropa y accesorios. La partida se guarda sola en el navegador; el aspecto y las opciones se conservan aunque se empiece de cero.
 

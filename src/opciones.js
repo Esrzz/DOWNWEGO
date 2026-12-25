@@ -12,6 +12,8 @@ export const OPCIONES = [
   { g: 'Juego', k: 'sens', et: 'Sensibilidad del mouse', min: 0.3, max: 2.5, paso: 0.05, def: 1, ver: pct },
   { g: 'Juego', k: 'invertir', et: 'Invertir el eje vertical', def: false },
   { g: 'Juego', k: 'correr', et: 'Correr siempre', nota: 'La tecla de correr pasa a ser la de caminar', def: false },
+  { g: 'Juego', k: 'agacha', et: 'Agacharse con un toque', nota: 'Si no, hay que mantener la tecla', def: false },
+  { g: 'Juego', k: 'brujula', et: 'Brújula', def: true },
   { g: 'Juego', k: 'vaiven', et: 'Vaivén de la cámara', def: true },
   { g: 'Juego', k: 'guia', et: 'Guía de las herramientas', nota: 'El aro que muestra dónde vas a cavar o rellenar', def: true },
   { g: 'Juego', k: 'consejos', et: 'Consejos al empezar', def: true },
@@ -41,7 +43,7 @@ const leer = (k) => { try { return JSON.parse(localStorage.getItem('downwego.' +
 export const calidadDe = (o) => Object.keys(CALIDADES).find((c) => Object.entries(CALIDADES[c]).every(([k, v]) => o[k] === v)) || ''
 export function leerOpciones() { const g = leer('opciones') || {}; if (g.calidad && g.res === undefined) Object.assign(g, CALIDADES[g.calidad]) /* opciones de antes: la calidad mandaba sobre todo */; const teclas = Object.fromEntries(Object.entries(g.teclas || {}).filter(([k, c]) => TECLAS[k] && sirve(c))); return Object.fromEntries([['teclas', teclas], ...OPCIONES.map((o) => { const v = g[o.k]; return [o.k, typeof v !== typeof o.def || (o.op && !o.op[v]) ? o.def : o.op || typeof v === 'boolean' ? v : Math.min(o.max, Math.max(o.min, v))] })]) }
 /** Teclas que se pueden cambiar. El juego siempre usa las de fábrica: `op.teclas` dice cuál se aprieta en su lugar. */
-export const TECLAS = { KeyW: 'Caminar', KeyA: 'Caminar', KeyS: 'Caminar', KeyD: 'Caminar', ShiftLeft: 'Correr', Space: 'Saltar', KeyE: 'Usar', KeyR: 'Sacar y girar', KeyB: 'Armar', KeyQ: 'Vaciar', KeyF: 'Antorcha' }
+export const TECLAS = { KeyW: 'Caminar', KeyA: 'Caminar', KeyS: 'Caminar', KeyD: 'Caminar', ShiftLeft: 'Correr', KeyC: 'Agacharse', KeyM: 'Mapa', Space: 'Saltar', KeyE: 'Usar', KeyR: 'Sacar y girar', KeyB: 'Armar', KeyQ: 'Vaciar', KeyF: 'Antorcha' }
 /** De la tecla apretada a la de fábrica. null: esa tecla quedó libre. */
 export const canon = (op, c) => { const t = op.teclas || {}; for (const k in t) if (t[k] === c) return k; return t[c] ? null : c }
 const NOMBRES = { Space: 'Espacio', ShiftLeft: 'Shift', ShiftRight: 'Shift der.', Enter: 'Enter', Backspace: 'Borrar', Tab: 'Tab', CapsLock: 'Bloq Mayús', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Semicolon: 'Ñ', Comma: ',', Period: '.', Minus: '-', Slash: '/' }

@@ -7,7 +7,7 @@
 </head>
 <body>
 <div id="hud" hidden>
-  <div id="mira"></div><div id="avance"></div><div id="consejo" role="status"></div>
+  <div id="mira"></div><div id="avance"></div><div id="brujula" aria-hidden="true"></div><div id="consejo" role="status"></div>
   <div id="arriba"><div id="dinero">$ 0</div><div class="dato" id="h-mochila" hidden>Mochila<b id="mochila"></b><div class="barra"><i id="mochila-barra"></i></div></div><div class="dato" id="h-carro" hidden>Carro<b id="carga"></b></div><div class="dato" id="h-hondo" hidden>Profundidad<b id="hondo"></b></div><div id="sumas"></div></div>
   <div id="aviso" role="status"></div><div id="guardo">Guardado</div><div id="indicar"></div>
   <div id="herr"><div class="h" id="t1"><kbd>1</kbd><span></span><small></small></div><div class="h" id="t2"><kbd>2</kbd><span></span><small></small></div><div class="h" id="t3" hidden><kbd>3</kbd><span></span><small></small></div><div class="h" id="t4" hidden><kbd>4</kbd><span></span><small></small></div><div class="h" id="h-ant"><kbd data-t="KeyF"></kbd><span></span></div><div class="h" id="h-q" hidden><kbd data-t="KeyQ"></kbd><span>Vaciar la mochila</span></div><div class="h" id="h-b" hidden><kbd data-t="KeyB"></kbd><span>Armar cintas y almacenes</span></div></div>
@@ -18,6 +18,7 @@
 
 <div class="panel" id="banco" hidden><div class="caja red"><div class="cab"><h2>Banco de mejoras</h2><span id="b-dinero"></span></div><div class="telar"><div id="red"></div>
   <aside><h3 id="nodo-nombre"></h3><p id="nodo-nivel"></p><div id="cambio"><b id="nodo-hoy"></b><i id="nodo-paso" aria-hidden="true">↓</i><b id="nodo-sig"></b></div><p id="nodo-nota"></p><p id="nodo-traba" class="falta"></p><button id="nodo-comprar"></button><button class="sec" id="cerrar">Volver (<span data-t="KeyE"></span>)</button></aside></div></div></div>
+<div class="panel" id="mapa" hidden><div class="caja"><div class="cab"><h2>Mapa</h2><p><i style="background:#d6a464"></i>A tu altura<i style="background:#604834"></i>Más arriba<i style="background:#4a5c78"></i>Más abajo<i style="background:#efe2c9" class="p"></i>Mineral suelto</p></div><canvas id="plano" aria-label="Mapa de lo cavado"></canvas><div class="pie"><span>Arrastrá para moverlo. Con la rueda, acercar o alejar.</span><button class="sec" id="mapa-cerrar">Volver (<span data-t="KeyM"></span>)</button></div></div></div>
 <div class="panel" id="dev" hidden><div class="caja ancha"><div class="cab"><h2>Desarrollador</h2><span id="dev-dinero"></span></div><p>Los cambios quedan guardados en esta partida.</p><div id="dev-lista"></div><div class="pie"><button class="sec" id="dev-cerrar">Volver (F2)</button></div></div></div>
 
 <main class="menu" id="menu" hidden>
@@ -33,12 +34,14 @@
 </section>
 <p id="pista" hidden>Arrastrá para girarlo</p>
 
-<div class="panel" id="pausa" hidden><div class="caja"><h2>Pausa</h2><p id="guardado" role="status"></p><nav><button id="volver">Seguir</button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button><button class="sec" id="al-menu">Menú principal</button></nav></div></div>
+<div class="panel" id="pausa" hidden><div class="caja"><h2>Pausa</h2><p id="guardado" role="status"></p><nav><button id="volver">Seguir</button><button class="sec" id="ir-galpon" hidden>Volver al galpón<small>Con la antorcha. El mineral que llevás encima queda ahí</small></button><button class="sec" id="traer" hidden>Traer el carro al galpón<small>Llega vacío: la carga queda en el lugar</small></button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button><button class="sec" id="al-menu">Menú principal</button></nav></div></div>
 <div class="panel" id="opciones" hidden><div class="caja"><h2>Opciones</h2><div id="grupos" role="tablist"></div><div id="ajustes"></div><div class="pie"><button class="sec" id="fabrica">Restablecer</button><button data-cerrar>Listo</button></div></div></div>
 <div class="panel" id="controles" hidden><div class="caja"><h2>Controles</h2><p id="tecla-ayuda" role="status"></p><dl class="teclas">
   <dt><button class="tec" data-tecla="KeyW"></button><button class="tec" data-tecla="KeyA"></button><button class="tec" data-tecla="KeyS"></button><button class="tec" data-tecla="KeyD"></button></dt><dd>Caminar</dd>
   <dt><button class="tec" data-tecla="ShiftLeft"></button></dt><dd>Correr</dd>
   <dt><button class="tec" data-tecla="Space"></button></dt><dd>Saltar</dd>
+  <dt><button class="tec" data-tecla="KeyC"></button></dt><dd>Agacharse, para pasar por túneles bajos</dd>
+  <dt><button class="tec" data-tecla="KeyM"></button></dt><dd>Mapa de lo cavado</dd>
   <dt><kbd>Clic</kbd></dt><dd>Golpear. Mantenelo apretado para seguir</dd>
   <dt><kbd>Clic der.</kbd></dt><dd>Cambiar el modo de la pala, el pico y la rastra: a nivel, rampa o libre. Con el pisón, alisar</dd>
   <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dt><dd>Pala, pico, pisón y rastra. También con la rueda</dd>
