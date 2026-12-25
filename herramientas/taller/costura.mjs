@@ -54,8 +54,8 @@ export class Costura {
   /** Suma algo tallado (ver tallado.js). lugar(x, y, z): dónde va cada punto. pinta(x, y, z, n): color. inf(x, y, z). */
   tallada({ P, N, I }, { lugar, pinta, inf, w }) {
     const L = this.lisa, n = P.length / 3, Q = [], C = [], F = []; for (let v = 0; v < n; v++) { const a = P[v * 3], b = P[v * 3 + 1], c = P[v * 3 + 2]; Q.push(lugar ? lugar(a, b, c) : [a, b, c]); C.push(pinta(a, b, c, N[v * 3], N[v * 3 + 1], N[v * 3 + 2])); F.push(typeof inf === 'function' ? inf(a, b, c) : inf) }
-    const s = [0, 0, 0, 0], x = [0, 0, 0, 0]; if (this.h) w.forEach(([h, k], j) => { s[j] = this.h[h]; x[j] = k })
-    for (const v of I) { L.p.push(...Q[v]); L.n.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); L.c.push(...C[v]); L.f.push(...F[v]); if (this.h) { L.i.push(...s); L.w.push(...x) } } return this
+    const de = (L) => { const s = [0, 0, 0, 0], x = [0, 0, 0, 0]; if (this.h) L.forEach(([h, k], j) => { s[j] = this.h[h]; x[j] = k }); return [s, x] }, fijo = typeof w === 'function' ? null : de(w), W = fijo ? null : Q.map(([a, b, c]) => de(w(new T.Vector3(a, b, c))))
+    for (const v of I) { L.p.push(...Q[v]); L.n.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); L.c.push(...C[v]); L.f.push(...F[v]); if (this.h) { const [s, x] = fijo || W[v]; L.i.push(...s); L.w.push(...x) } } return this
   }
   /** Dónde va la costura, para mover después solo lo que se sume */
   marca() { return [this.p.length, this.lisa.p.length] }
