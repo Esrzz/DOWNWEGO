@@ -31,7 +31,7 @@
 <main class="menu" id="menu" hidden>
   <h1>DOWNWEGO</h1>
   <nav>
-    <button id="seguir" hidden><span>Seguir</span><small id="resumen"></small></button><button id="nueva">Nueva partida</button>
+    <button id="seguir" hidden><span>Seguir</span><small id="resumen"></small></button><button id="nueva">Nueva partida</button><button class="sec" data-sala>Jugar con otros</button>
     <button class="sec" id="ir-copias" hidden>Cargar una copia</button><button class="sec" id="ir-vestidor">Elegir personaje</button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button>
   </nav>
 </main>
@@ -41,7 +41,7 @@
 </section>
 <p id="pista" hidden>Arrastrá para girarlo</p>
 
-<div class="panel" id="pausa" hidden><div class="caja"><h2>Pausa</h2><p id="guardado" role="status"></p><nav><button id="volver">Seguir</button><button class="sec" id="ir-galpon" hidden>Volver al galpón<small>Con la antorcha. El mineral que llevás encima queda ahí</small></button><button class="sec" id="traer" hidden>Traer el carro al galpón<small>Llega vacío: la carga queda en el lugar</small></button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button><button class="sec" id="al-menu">Menú principal</button></nav></div></div>
+<div class="panel" id="pausa" hidden><div class="caja"><h2>Pausa</h2><p id="guardado" role="status"></p><nav><button id="volver">Seguir</button><button class="sec" id="ir-galpon" hidden>Volver al galpón<small>Con la antorcha. El mineral que llevás encima queda ahí</small></button><button class="sec" id="traer" hidden>Traer el carro al galpón<small>Llega vacío: la carga queda en el lugar</small></button><button class="sec" data-sala>Jugar con otros</button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button><button class="sec" id="al-menu">Menú principal</button></nav></div></div>
 <div class="panel" id="opciones" hidden><div class="caja"><h2>Opciones</h2><div id="grupos" role="tablist"></div><div id="ajustes"></div><div class="pie"><button class="sec" id="fabrica">Restablecer</button><button data-cerrar>Listo</button></div></div></div>
 <div class="panel" id="controles" hidden><div class="caja"><h2>Controles</h2><p id="tecla-ayuda" role="status"></p><dl class="teclas">
   <dt><button class="tec" data-tecla="KeyW"></button><button class="tec" data-tecla="KeyA"></button><button class="tec" data-tecla="KeyS"></button><button class="tec" data-tecla="KeyD"></button></dt><dd>Caminar</dd>
@@ -67,6 +67,7 @@
   <dt class="solo-dev"><kbd>F2</kbd></dt><dd class="solo-dev">Menú de desarrollador</dd></dl><div class="pie"><button class="sec" id="teclas-fabrica" hidden>Teclas de fábrica</button><button data-cerrar>Listo</button></div></div></div>
 <div class="panel" id="copias" hidden><div class="caja"><h2>Copias guardadas</h2><div id="copias-lista"></div><div class="pie"><button data-cerrar>Listo</button></div></div></div>
 <div class="panel" id="borrar" hidden><div class="caja chica"><h2>¿Empezar de cero?</h2><p>Se borran la mina, el dinero y las mejoras de esta partida. No se puede deshacer. Las copias de la oficina quedan.</p><div class="pie"><button class="sec" id="no">Conservarla</button><button class="mal" id="si">Borrar y empezar</button></div></div></div>
-<div id="cargando"><h1>DOWNWEGO</h1><p id="carga-ini" role="status">Cavando la mina…</p></div>
+<div class="panel" id="sala" hidden><div class="caja chica"><h2>Jugar con otros</h2><div id="sala-cuerpo"></div><p id="sala-dice" role="status"></p><div class="pie"><button data-cerrar>Listo</button></div></div></div>
+<div id="cargando"><h1>DOWNWEGO</h1><p id="carga-ini" role="status">Cavando la mina…</p><button class="sec" id="carga-no" hidden>Volver a mi partida</button></div>
 <script type="module" src="/src/main.js"></script>
 </body></html>

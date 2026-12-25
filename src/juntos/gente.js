@@ -1,0 +1,67 @@
+// Los demás jugadores: dónde están, cómo se los ve y cómo se los oye. Igual para el anfitrión y para los invitados.
+import * as T from 'three'
+import { Pose, PASO } from '../fisica.js'
+import { Jugador, ALTO, OJOS } from '../jugador.js'
+import { Sombra } from '../sombra.js'
+import { Manos } from '../manos.js'
+import { Antorcha, crearLlama } from '../antorcha.js'
+import { modelo, MAT } from '../modelos.js'
+import { cargarPersonaje } from '../minero.js'
+import { herramienta, alumbra } from '../datos.js'
+import { ZONAS, zonaEn } from '../zonas.js'
+import { lim } from '../ruido.js'
+import { Rastro } from './paquetes.js'
+import { F, EN_MANO } from './protocolo.js'
+const V = new T.Vector3(), W = new T.Vector3(), Q = new T.Quaternion(), UNO = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EN = new T.Matrix4().compose(new T.Vector3(-0.34, -0.43, -0.6), new T.Quaternion().setFromEuler(new T.Euler(-0.12, 0.12, 0.16)), UNO), CERCA = 45
+
+/** Un jugador que se mueve en otra computadora. Sirve donde el juego espera un `Jugador` (pies, distancia, pose…), pero no tiene cuerpo: a dónde va lo dice la red. */
+export function lejano(alMover) {
+  return Object.assign(Object.create(Jugador.prototype), { pose: new Pose({ x: 0, y: 1, z: 0 }), vel: new T.Vector3(), giro: 0, cabeceo: 0, baja: 0, agachado: false, andado: 0, balanceo: 0, rapidez: 0, sube: 0, golpeCam: new T.Vector2(), vagon: null,
+    mover(p) { this.pose = new Pose(p); this.vel.set(0, 0, 0); alMover?.(p) }, agachar(si) { this.agachado = !!si }, sentado(p) { this.agachado = true; this.pose.p0.copy(this.pose.p); this.pose.p.copy(p); this.rapidez = 0 }, mirar() {}, paso() {}, tras() {} })
+}
+/** El cartel con el nombre. Se dibuja como texto en una imagen: nunca pasa por HTML. */
+function cartel(nombre) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), f = '600 34px Georgia, serif'; x.font = f; const w = c.width = Math.ceil(x.measureText(nombre).width) + 28; c.height = 52; x.font = f; x.textBaseline = 'middle'; x.lineWidth = 7; x.lineJoin = 'round'; x.strokeStyle = '#0a0604d0'; x.strokeText(nombre, 14, 27); x.fillStyle = '#f0dcb4'; x.fillText(nombre, 14, 27)
+  const t = new T.CanvasTexture(c), s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(w / 52 * 0.17, 0.17, 1); return s
+}
+
+export class Compa {
+  constructor(juego, n, nombre, aspecto, alMover) {
+    Object.assign(this, { J: juego, n, nombre }); const es = juego.escena; this.jug = lejano(alMover); this.rastro = new Rastro(); this.cam = new T.PerspectiveCamera(74, 1, 0.03, 60); this.marcas = 0; this.tipo = null
+    this.sombra = new Sombra(es); this.sombra.mat = MAT; this.manos = new Manos(this.cam); this.cartel = cartel(nombre); es.add(this.cartel)
+    this.ant = { enMano: true, p: new T.Vector3(), boca: new T.Vector3(), q: new T.Quaternion() }; this.palo = modelo('antorcha', { sombra: false }); this.palo.matrixAutoUpdate = false; this.fuego = crearLlama(); this.luz = new T.PointLight('#ffc18c', 0, 15, 1.6); es.add(this.palo, this.fuego.g, this.luz); this.reloj = n * 3.7; this.vestir(aspecto)
+  }
+  vestir(id) { this.aspecto = id; cargarPersonaje(id).then(() => { if (!this.fuera && this.aspecto === id) this.sombra.vestir(id) }).catch(() => {}) }
+  quitar() { this.fuera = true; const es = this.J.escena; this.sombra.min?.quitar(); es.remove(this.sombra.g, this.sombra.util, this.palo, this.fuego.g, this.luz, this.cartel); this.cartel.material.map.dispose(); this.cartel.material.dispose(); this.fuego.g.traverse((x) => x.geometry?.dispose()) }
+  /** Dónde quedó clavada su antorcha, o que la lleva en la mano */
+  antorcha(en, p, n) { const a = this.ant; a.enMano = en; if (en) return; a.p.copy(p); a.q.setFromUnitVectors(V.set(0, 1, 0), Antorcha.prototype.inclinar.call({ terreno: this.J.terreno }, a.p, n)) }
+  /** Un paso de física: lo lleva a donde estaba a la hora t */
+  paso(t, vagon) {
+    const j = this.jug, r = this.rastro.en(t); if (!r) return; const [a, b, k] = r, m = k < 0.5 ? a : b, P = j.pose, e = this.J.elev; this.marcas = m.f; const w = m.f & F.VAGON ? vagon(m.w) : null; j.vagon = w
+    j.agachado = !!(m.f & F.AGACHADO); j.giro = a.giro + Math.atan2(Math.sin(b.giro - a.giro), Math.cos(b.giro - a.giro)) * k; j.cabeceo = a.cabeceo + (b.cabeceo - a.cabeceo) * k; j.baja = a.baja + (b.baja - a.baja) * k; j.balanceo = a.balanceo; if (EN_MANO[m.tipo] !== this.tipo) this.tomar(EN_MANO[m.tipo])
+    if (w) V.set(w.p.x, w.p.y + 0.24 + ALTO / 2, w.p.z); else { V.lerpVectors(a.p, b.p, k); if (m.f & F.ELEVADOR) { if (!(a.f & F.ELEVADOR)) V.copy(b.p); V.y += e.y + e.dy } } // en el elevador, la altura se cuenta desde la plataforma: así no se hunde en ella
+    const salto = P.p.distanceTo(V) > 3; P.p0.copy(salto ? V : P.p); P.p.copy(V); const d = Math.hypot(P.p.x - P.p0.x, P.p.z - P.p0.z); j.vel.set((P.p.x - P.p0.x) / PASO, 0, (P.p.z - P.p0.z) / PASO); j.rapidez = w || salto ? 0 : d / PASO; j.sube = 0
+    if (!w && !salto) { j.andado += d; const n = Math.floor(j.andado / 1.05); if (n !== this.nPaso) { this.nPaso = n; if (d > 0.01 && P.p.distanceTo(this.J.cam.position) < 12) this.pisar(0.6 + j.rapidez * 0.1) } }
+    if (m !== this.ultima) { this.ultima = m; if (m.golpe < 1 && (this.manos.t >= 1 || m.golpe < this.manos.t - 0.3)) { this.manos.t = m.golpe; this.manos.pego = true; this.manos.freno = 0 } }
+  }
+  pisar(k) { const p = this.jug.pies, J = this.J, P = J.elev.P, madera = p.y > -0.2 || J.elev.lleva(this.jug.pose.p) || (p.z > P.z0 - 0.6 && p.z < P.z1 && p.x > P.x0 && p.x < P.x1); J.son.aca({ x: p.x, y: p.y, z: p.z }, () => J.son.paso(k * 0.8, madera ? 'madera' : ZONAS[zonaEn(p.x, p.y, p.z)].suelo)) }
+  tomar(t) { this.tipo = t; this.manos.poner(t, t && herramienta(this.J.e, t)) }
+  /** Pone sus ojos donde mira, para que el juego apunte como si fuera él */
+  mirar(p, giro, cabeceo, baja) { const c = this.cam; c.position.set(p.x, p.y - ALTO / 2 + OJOS - baja, p.z); c.rotation.set(cabeceo, giro, 0, 'YXZ'); c.updateMatrixWorld() }
+  dibujar(a, dt) {
+    const j = this.jug, J = this.J, p = j.pose.en(a, V) || V, L = p.distanceTo(J.cam.position), ver = L < CERCA && L > 0.45 /* encimados, no taparle la pantalla */ && this.rastro.L.length > 0, A = this.ant, s = this.sombra, lleva = !!(this.marcas & F.LLEVA); this.mirar(p, j.giro, j.cabeceo, j.baja); this.reloj += dt
+    this.manos.actualizar(dt, lleva || !!(this.marcas & F.OCULTO), 0, 0, j.balanceo, j.andado, !A.enMano); this.cam.updateMatrixWorld(true); const c = J.carro
+    s.actualizar({ ver, jug: j, cam: this.cam, manos: this.manos, carga: lleva ? this.cam.localToWorld(W.set(0, -0.12, -0.85)) : null, soga: c?.quien === j ? c.mano(j) : null })
+    // La antorcha, en la mano izquierda o clavada
+    if (A.enMano) { M.multiplyMatrices(this.cam.matrixWorld, EN); if (ver && s.min) { const g = s.d.set(0, 0.1, 0).applyMatrix4(M), h = s.min.huesos, o = h.brazoI.getWorldPosition(W), max = (h.anteI.position.length() + h.manoI.position.length()) * s.g.scale.x * 0.94, d = g.distanceTo(o); if (d > max) { o.sub(g).multiplyScalar(1 - max / d); M.elements[12] += o.x; M.elements[13] += o.y; M.elements[14] += o.z; g.add(o) } s.tender('I', 1, g); s.g.updateMatrixWorld(true) } } else M.compose(A.p, A.q, UNO)
+    this.palo.matrix.copy(M); this.palo.matrixWorldNeedsUpdate = true; this.palo.visible = this.fuego.g.visible = A.enMano ? ver : A.p.distanceTo(J.cam.position) < CERCA; A.boca.set(0, 0.52, 0).applyMatrix4(M); if (this.palo.visible) this.fuego.mover(this.reloj, A.boca); this.fuego.g.quaternion.identity().slerp(Q.setFromRotationMatrix(M), 0.75)
+    const f = alumbra(J.e); this.luz.distance = 15 * f; this.luz.intensity = (A.enMano ? 6.6 : 9.5) * f * this.fuego.brillo(this.reloj); this.luz.position.copy(A.boca).y += 0.14; if (J.terreno.valor(this.luz.position.x, this.luz.position.y, this.luz.position.z) < 0.1) this.luz.position.copy(this.cam.position)
+    this.cartel.visible = ver && L < 22; this.cartel.position.set(p.x, p.y - ALTO / 2 + 1.86 - j.baja, p.z); this.cartel.material.opacity = lim((22 - L) / 6) * (L < 1.2 ? 0.25 : 0.92)
+  }
+}
+
+/** Con la pestaña tapada el navegador deja de pedir cuadros, y la sala no puede frenar: un reloj aparte la sigue moviendo sin dibujar. */
+export function latir(juego) {
+  const u = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 1000 / 30)'], { type: 'text/javascript' })), w = new Worker(u); URL.revokeObjectURL(u)
+  w.onmessage = () => { if (juego.manual) return; const t = performance.now(), dt = (t - juego.ultimo) / 1000; if (document.hidden ? dt > 0.025 : dt > 0.25) { juego.ultimo = t; juego.avanzar(Math.min(0.08, dt)) } }; return () => w.terminate()
+}

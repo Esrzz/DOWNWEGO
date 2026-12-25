@@ -69,6 +69,7 @@ export class Tendido {
     else if (this.t.valor(x, y + 0.6, z) < 0.02) q.no = 'Falta lugar: cavá un poco más'
     else if (this.t.trabaAsiento(x, y, z)) q.no = 'Asoma una veta o roca: sacala antes'
     else if (tipo !== 'riel' && Math.abs(p.y - 0.78 - y) < 1.2 && L < (tipo === 'taladro' ? 0.62 : 0.3)) q.no = 'Estás parado ahí'
+    else if (tipo !== 'riel' && ent.gente?.some((j) => j !== jug && Math.abs(j.pose.p.y - 0.78 - y) < 1.2 && Math.hypot(j.pose.p.x - x, j.pose.p.z - z) < (tipo === 'taladro' ? 0.62 : 0.3))) q.no = 'Hay alguien parado ahí'
     else if (tipo !== 'riel' && carro && Math.abs(carro.pose.p.y - y) < 1 && carro.distancia(x, y + 0.2, z) < 0.3) q.no = 'Está el carro'
     return q
   }
@@ -204,7 +205,7 @@ export class Tendido {
     }
     const largo = w.b === op(w.a) ? C : M2 * Math.PI / 2; let libre = true; this.traza(w.riel, w.a, w.b, Math.min(1, w.s + 0.1), V).sub(w.p); if (V.lengthSq() < 1e-8) V.copy(FRENTE).applyQuaternion(w.q); V.setY(0).normalize(); (w.dir ||= new T.Vector3()).copy(V)
     const cerca = (p, r, ancho = 0.3 + r * 0.7, tol = 1.5) => { const x = p.x - w.p.x, z = p.z - w.p.z, a = x * V.x + z * V.z, l = Math.abs(x * V.z - z * V.x); return Math.abs(p.y - w.p.y) < tol && a > -0.45 && a < 0.62 + r && l < ancho }
-    if ((!w.jinete && cerca(jug.pose.p, 0.4)) || (carro && cerca(carro.pose.p, 0.75))) libre = false; const tapan = this.vagones.filter((o) => o !== w && cerca(o.p, 0.75, 0.62, 1)); w.abre = Math.max(0, (w.abre || 0) - PASO); w.volvio = Math.max(0, (w.volvio || 0) - PASO)
+    if ((!w.jinete && cerca(jug.pose.p, 0.4)) || this.otros?.some((j) => j.vagon !== w && cerca(j.pose.p, 0.4)) || (carro && cerca(carro.pose.p, 0.75))) libre = false; const tapan = this.vagones.filter((o) => o !== w && cerca(o.p, 0.75, 0.62, 1)); w.abre = Math.max(0, (w.abre || 0) - PASO); w.volvio = Math.max(0, (w.volvio || 0) - PASO)
     if (tapan.length && !w.abre) {
       libre = false; const f = tapan.find((o) => o.anda && o.tapan?.includes(w) && o.dir?.dot(w.dir) < -0.5); if (f && (!w.volvio === !f.volvio ? this.vagones.indexOf(f) < this.vagones.indexOf(w) : !w.volvio)) { this.vuelta(w); w.volvio = 4; w.tapan = null; w.v = 0; return } // de frente: una da la vuelta. Si acaba de hacerlo, le toca a la otra
       if (w.traba > 0.5 && this.primera(w)) w.abre = 1.5

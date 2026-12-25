@@ -153,7 +153,7 @@ export class Terreno {
   tocar(n) {
     const q = this.zonaTocada, i = n % NX, j = ((n / NX) | 0) % NY, k = (n / NXY) | 0, x0 = Math.max(0, (i - 1) >> 4), x1 = Math.min(CX - 1, (i + 1) >> 4), y0 = Math.max(0, (j - 1) >> 4), y1 = Math.min(CY - 1, (j + 1) >> 4), z0 = Math.max(0, (k - 1) >> 4), z1 = Math.min(CZ - 1, (k + 1) >> 4)
     if (q) { if (i < q[0]) q[0] = i; if (i > q[1]) q[1] = i; if (k < q[2]) q[2] = k; if (k > q[3]) q[3] = k } else this.zonaTocada = [i, i, k, k]
-    this.tocados.add((i >> 4) + CX * ((j >> 4) + CY * (k >> 4)))
+    const c = (i >> 4) + CX * ((j >> 4) + CY * (k >> 4)); this.tocados.add(c); this.avisa?.add(c) // avisa: los que faltan mandar, jugando con otros
     for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.sucios.add(x + CX * (y + CY * z))
   }
   /** El rectángulo (x0, x1, z0, z1) que cambió desde la última vez que se preguntó, o null */

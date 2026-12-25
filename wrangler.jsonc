@@ -1,8 +1,17 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "downwego",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-18",
   "send_metrics": false,
-  // Por ahora solo archivos. Cuentas, ranking y salas se suman acá con "main" y sus bindings.
-  "assets": { "directory": "./dist" }
+  // El juego son archivos; el Worker atiende solo /api, que presenta a los jugadores de una sala
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "Sala" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }],
+  // Por conexión y por minuto
+  "ratelimits": [
+    { "name": "FRENO_CREAR", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
+    { "name": "FRENO_ENTRAR", "namespace_id": "4102", "simple": { "limit": 40, "period": 60 } }
+  ]
+  // Secretos opcionales, para el servidor TURN de respaldo: TURN_KEY_ID y TURN_KEY_API_TOKEN (ver README)
 }

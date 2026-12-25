@@ -2,6 +2,7 @@
 import { PALAS, PICOS, HERRAMIENTAS, capacidad } from './datos.js'
 import { Ventana, dibujoDe } from './inventario.js'
 import { Red } from './red.js'
+import { abrirSala } from './juntos/puerta.js'
 import { LOGROS, cuentas } from './logros.js'
 import { imagen } from './iconos.js'
 import { PERSONAJES } from './aspecto.js'
@@ -10,14 +11,14 @@ import { OPCIONES, CALIDADES, calidadDe, nombreTecla, cambiarTecla, sirve } from
 import { MINERALES, OBRA, MINA, TIERRA, RECETAS } from './datos.js'
 import { ZONAS } from './zonas.js'
 import { FRENADA, ANDA, nombreDe, lugarDe } from './estado.js'
-const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa', 'oficina', 'inventario', 'filtro'], SOBRE = ['opciones', 'controles', 'borrar', 'copias']
+const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa', 'oficina', 'inventario', 'filtro'], SOBRE = ['opciones', 'controles', 'borrar', 'copias', 'sala']
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
 export class Interfaz {
   constructor(j) {
     this.j = j; this.cache = {}; this.grupo = 'Juego'; const al = (q, f) => { $(q).onclick = f }
     al('#seguir', () => j.jugar()); al('#nueva', () => (j.sigue ? this.sobre('borrar') : this.vestidor(true))); al('#no', () => this.sobre(null)); al('#si', () => j.nueva()); al('#ir-vestidor', () => this.vestidor(false))
     al('#listo', () => (this.entrando ? j.jugar() : this.salirVest())); al('#cerca', () => this.acercar(!this.deCerca)); al('#volver', () => j.jugar()); al('#al-menu', () => j.alMenu()); al('#cerrar', () => j.cerrarBanco()); al('#mapa-cerrar', () => j.cerrarBanco()); al('#ir-galpon', () => { const no = j.volver(); if (no) return this.txt('#guardado', no); j.jugar() }); al('#traer', () => { j.traerCarro(); this.rescate(); this.txt('#guardado', 'El carro está en el galpón') }); al('#dev-cerrar', () => j.cerrarBanco()); al('#ofi-cerrar', () => j.cerrarBanco()); al('#fil-cerrar', () => j.cerrarBanco()); for (const b of $('#ofi-solapas').children) b.onclick = () => this.solapaOfi(b.dataset.s); al('#ir-copias', () => { this.copias($('#copias-lista'), false); this.sobre('copias') }); this.red = new Red(j); this.inv = new Ventana(j); for (const e of document.querySelectorAll('.solo-dev')) e.hidden = !j.dev; al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
-    for (const b of document.querySelectorAll('[data-ver]')) b.onclick = () => { this.ajustes(); this.sobre(b.dataset.ver) }; for (const b of document.querySelectorAll('[data-cerrar]')) b.onclick = () => this.sobre(null)
+    for (const b of document.querySelectorAll('[data-sala]')) b.onclick = () => abrirSala(j); for (const b of document.querySelectorAll('[data-ver]')) b.onclick = () => { this.ajustes(); this.sobre(b.dataset.ver) }; for (const b of document.querySelectorAll('[data-cerrar]')) b.onclick = () => this.sobre(null)
     document.addEventListener('keydown', () => { this.conTeclas = true }, true); document.addEventListener('pointerdown', () => { this.conTeclas = false }, true)
     document.addEventListener('click', (e) => { if (e.target.closest?.('button')) j.son.boton() }); this.armarVestidor(); this.cola = []; $('#aviso').addEventListener('animationend', () => { this.dice = null; this.seguir() }); this.armarTeclas()
   }
@@ -53,7 +54,7 @@ export class Interfaz {
   /** Qué separa una cinta por el costado */
   filtro() {
     const j = this.j, o = j.filtra, c = $('#fil-lista'), S = new Set(o.filtro || []), visto = (t) => S.has(t) || [1, ...TIERRA.de].includes(t) || j.cu.sacos[t] > 0, L = Object.keys(MINERALES).map(Number).filter((t) => visto(t) || Object.values(RECETAS).some((R) => Object.entries(R).some(([a, b]) => b === t && (visto(+a) || Object.values(RECETAS).some((Q) => Object.entries(Q).some(([x, y]) => y === +a && visto(+x)))))))
-    const poner = (N) => { const A = L.filter((t) => N.has(t)); o.filtro = A.length ? A : null; j.sis(o).unir(o.tipo === 'cintamina' ? o : undefined); j.sucio = true; this.filtro() }, tipo = { lingote: (t) => MINERALES[t].forma === 'lingote', prensada: (t) => MINERALES[t].forma === 'prensada', joya: (t) => MINERALES[t].forma === 'joya', metal: (t) => t in RECETAS.horno, gema: (t) => t in RECETAS.prensa, comun: (t) => t === 1 || TIERRA.de.includes(t) }
+    const poner = (N) => { const A = L.filter((t) => N.has(t)); j.filtrar(o, A.length ? A : null); this.filtro() }, tipo = { lingote: (t) => MINERALES[t].forma === 'lingote', prensada: (t) => MINERALES[t].forma === 'prensada', joya: (t) => MINERALES[t].forma === 'joya', metal: (t) => t in RECETAS.horno, gema: (t) => t in RECETAS.prensa, comun: (t) => t === 1 || TIERRA.de.includes(t) }
     c.innerHTML = ''; for (const t of L) { const b = crear('button', 'mineral'), g = crear('i', 'gema'); g.style.background = MINERALES[t].color; b.append(g, crear('span', '', MINERALES[t].nombre)); b.setAttribute('aria-pressed', S.has(t)); b.onclick = () => { S.has(t) ? S.delete(t) : S.add(t); poner(S); $('#fil-lista').children[L.indexOf(t)]?.focus() }; c.append(b) }
     const g = $('#fil-grupos'); g.innerHTML = ''; for (const [n, f] of [['Nada', () => false], ['Tierra, piedra y carbón', tipo.comun], ['Metales', tipo.metal], ['Piedras preciosas', tipo.gema], ['Lingotes', tipo.lingote], ['Prensadas', tipo.prensada], ['Joyas', tipo.joya]]) { const A = L.filter(f); if (n !== 'Nada' && !A.length) continue; const b = crear('button', '', n); b.setAttribute('aria-pressed', A.length === S.size && A.every((t) => S.has(t))); b.onclick = () => poner(new Set(A)); g.append(b) }
     this.txt('#fil-dice', !o.filtro ? 'Marcá lo que tiene que salir por el costado. Lo demás sigue derecho.' : o.lados?.length ? `Lo marcado sale por el costado hacia ${[...new Set(o.lados.map(([n]) => ({ cinta: 'la cinta', cintamina: 'la cinta', riel: 'los rieles' }[n.tipo] || nombreDe(n).toLowerCase())))].join(' y ')}. Lo demás sigue derecho.` : 'Al costado de esta cinta no hay nada que reciba: poné otra cinta, un almacén o una máquina. Mientras tanto, todo sigue derecho.')

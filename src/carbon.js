@@ -42,9 +42,10 @@ export class Carbon {
     const L = this.lista.filter((p) => TIERRA.de.includes(p.tipo) && p.cuerpo && p.pose.p.y < -0.5); if (L.length >= TIERRA.sueltos) this.quitar(L.find((p) => p.pose.p.distanceTo(pos) > 6) || L[0])
     const r = () => Math.random() - 0.5; return this.crear(Math.round(kg * 10) / 10, { x: pos.x + hacia.x * 0.2, y: pos.y + hacia.y * 0.2, z: pos.z + hacia.z * 0.2 }, { x: hacia.x * 1.4 + r(), y: hacia.y + 1.2, z: hacia.z * 1.4 + r() }, null, tipo)
   }
-  crear(kg, pos, vel, rot, tipo = 1) {
+  /** forma: cuál de sus piedras es; si no se dice, al azar */
+  crear(kg, pos, vel, rot, tipo = 1, forma) {
     if (this.lista.length >= MAX) return null
-    const p = { kg, tipo, forma: Math.floor(Math.random() * formasDe(tipo)), esc: Math.cbrt(kg / 3), quieto: 0, carro: null }
+    const p = { kg, tipo, forma: forma ?? Math.floor(Math.random() * formasDe(tipo)), esc: Math.cbrt(kg / 3), quieto: 0, carro: null }
     this.soltarCuerpo(p, pos, rot || new T.Quaternion().random(), vel); p.pose = new Pose(p.cuerpo.translation(), p.cuerpo.rotation()); this.lista.push(p); return p
   }
   soltarCuerpo(p, pos, rot, vel) {
