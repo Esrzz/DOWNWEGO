@@ -24,10 +24,12 @@ Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los 
 | Clic derecho | Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, elegir qué minerales salen por el costado; en una vagoneta o un elevador de carga, cuándo sale |
 | 1 a 6 o rueda | Lo que haya en ese lugar de la barra |
 | Tab | Inventario: qué herramienta va en cada número, cuáles se guardan y qué hay en la mochila |
-| E | Agarrar mineral, tirar del carro, cargar, vender, comprar. Mandar una vagoneta o un elevador de carga, mover un desvío, agarrar un taladro y dejarlo |
-| Q (mantener) | Vaciar la mochila adelante |
-| R | Sacar mineral de un almacén, una máquina, una cinta, una vagoneta, un taladro o un elevador de carga |
-| Espacio, mirando una vagoneta | Subirse. Arriba: E arranca y frena, R cambia el rumbo, Espacio baja |
+| E | Usar lo que se mira: agarrar mineral, elevador, atar o soltar el carro, subirse a una vagoneta y bajarse, llamar un elevador de carga, desvíos, taladros, comprar |
+| Q (mantener) | Dejar lo que se lleva en lo que se mira (carro, almacén, máquina, vagoneta, ventanilla) o en el piso |
+| R | Sacar, y llevar encima, mineral de un almacén, una máquina, una cinta, una vagoneta, un taladro o un elevador de carga |
+| T (mantener) | Con el carro atado, cargarlo con lo guardado en lo que se mira o, si no hay, con lo que se lleva |
+| X | Mandar ya una vagoneta o un elevador de carga |
+| W y S, arriba de una vagoneta | Ir hacia donde se mira; frenar o ir para atrás |
 | B | Armar. En el galpón: cintas, almacenes, ventanillas, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos. Clic coloca, clic derecho saca (apretado, varios), E mueve una máquina con lo que tiene. Con un riel, R y Q suben y bajan la vía; donde no llega al piso, la sostiene un andamio |
 | G | Clavar o sacar una antorcha de pared |
 | F | Tomar o clavar la antorcha |

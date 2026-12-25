@@ -10,7 +10,7 @@
   <div id="mira"></div><div id="avance"></div><div id="aire" hidden><i></i></div><div id="brujula" aria-hidden="true"></div><div id="consejo" role="status"></div>
   <div id="arriba"><div id="dinero">$ 0</div><div class="dato" id="h-mochila" hidden>Mochila<b id="mochila"></b><div class="barra"><i id="mochila-barra"></i></div></div><div class="dato" id="h-carro" hidden>Carro<b id="carga"></b></div><div class="dato" id="h-hondo" hidden>Profundidad<b id="hondo"></b></div><div id="sumas"></div></div>
   <div id="aviso" role="status"></div><div id="guardo">Guardado</div><div id="indicar"></div>
-  <div id="herr"><div class="h" id="h-ant"><kbd data-t="KeyF"></kbd><span></span></div><div class="h" id="h-par" hidden><kbd data-t="KeyG"></kbd><span></span></div><div class="h" id="h-q" hidden><kbd data-t="KeyQ"></kbd><span>Vaciar la mochila</span></div><div class="h" id="h-b" hidden><kbd data-t="KeyB"></kbd><span>Armar</span></div><div class="h"><kbd data-t="Tab"></kbd><span>Inventario</span></div></div>
+  <div id="herr"><div class="h" id="h-ant"><kbd data-t="KeyF"></kbd><span></span></div><div class="h" id="h-par" hidden><kbd data-t="KeyG"></kbd><span></span></div><div class="h" id="h-q" hidden><kbd data-t="KeyQ"></kbd><span>Dejar lo que llevás</span></div><div class="h" id="h-b" hidden><kbd data-t="KeyB"></kbd><span>Armar</span></div><div class="h"><kbd data-t="Tab"></kbd><span>Inventario</span></div></div>
   <div id="barra"><p><b id="en-mano"></b><small id="en-modo"></small></p><div id="lugares"></div></div>
   <div id="obra" hidden><div></div><p></p></div>
 </div>
@@ -53,12 +53,15 @@
   <dt><kbd>Clic der.</kbd></dt><dd>Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, separar minerales; en una vagoneta o un elevador de carga, cuándo sale</dd>
   <dt><kbd>1</kbd>a<kbd>6</kbd></dt><dd>Lo que haya en ese lugar de la barra. También con la rueda</dd>
   <dt><button class="tec" data-tecla="Tab"></button></dt><dd>Inventario: elegir qué herramienta va en cada número, guardarlas y ver la mochila</dd>
-  <dt><button class="tec" data-tecla="KeyE"></button></dt><dd>Agarrar mineral, usar el elevador, tirar del carro, cargar, vender y mejorar. Mandar una vagoneta o un elevador de carga. Agarrar un taladro y dejarlo en otro lado. Armando, mover cualquier máquina</dd>
-  <dt><button class="tec" data-tecla="KeyQ"></button></dt><dd>Vaciar la mochila adelante</dd>
+  <dt><button class="tec" data-tecla="KeyE"></button></dt><dd>Usar lo que mirás: agarrar mineral, elevador, atar o soltar el carro, subirse a una vagoneta y bajarse, llamar un elevador de carga, desvíos, taladros y mejoras. Armando, mover cualquier máquina</dd>
+  <dt><button class="tec" data-tecla="KeyQ"></button></dt><dd>Dejar lo que llevás: en el carro, un almacén, una máquina, una vagoneta o la venta, según lo que mires. Si no, al piso. Mantenela para dejar todo</dd>
+  <dt><button class="tec" data-tecla="KeyR"></button></dt><dd>Sacar mineral de donde sea y llevarlo encima. Armando, girar la pieza</dd>
+  <dt><button class="tec" data-tecla="KeyT"></button></dt><dd>Con el carro atado, cargarlo con lo que hay guardado en lo que mirás o, si no hay nada, con lo que llevás</dd>
+  <dt><button class="tec" data-tecla="KeyX"></button></dt><dd>Mandar ya una vagoneta o un elevador de carga, sin esperar a que se llene</dd>
+  <dt><kbd data-t="KeyW"></kbd><kbd data-t="KeyS"></kbd></dt><dd>Arriba de una vagoneta: ir hacia donde mirás, y frenar o ir para atrás</dd>
   <dt><button class="tec" data-tecla="KeyF"></button></dt><dd>Tomar la antorcha o clavarla</dd>
   <dt><button class="tec" data-tecla="KeyG"></button></dt><dd>Clavar o sacar una antorcha de pared</dd>
   <dt><button class="tec" data-tecla="KeyB"></button></dt><dd>Armar. En el galpón: cintas, almacenes, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos</dd>
-  <dt><button class="tec" data-tecla="KeyR"></button></dt><dd>Sacar mineral de donde sea: almacén, máquina, cinta, vagoneta, taladro o elevador de carga. Armando, girar la pieza</dd>
   <dt><kbd>Esc</kbd></dt><dd>Cerrar la ventana abierta. Si no hay ninguna, pausa</dd>
   <dt><kbd>F11</kbd><kbd>F3</kbd></dt><dd>Pantalla completa y ver los FPS</dd>
   <dt class="solo-dev"><kbd>F2</kbd></dt><dd class="solo-dev">Menú de desarrollador</dd></dl><div class="pie"><button class="sec" id="teclas-fabrica" hidden>Teclas de fábrica</button><button data-cerrar>Listo</button></div></div></div>
