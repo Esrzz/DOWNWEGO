@@ -11,12 +11,13 @@ import { TECLAS } from '../opciones.js'
 import { revisar } from '../aspecto.js'
 import { Senal, Lazo, crearSala, PORQUE, PASAJERO, TOPE } from './sala.js'
 import { Pluma, Lector, Hora, Freno, apretar, comprimir, num, ent, punto, nombreOk } from './paquetes.js'
+import { LARGO, TRAZABLES, rumboA } from '../trazado.js'
 import { M, F, EN_MANO, ACCIONES, empacar, desempacar } from './protocolo.js'
 import { ponerPose, leerPose, poseDe } from './pose.js'
 import { Compa, latir } from './gente.js'
 import { marcas } from './puerta.js'
 /** Lo que es de cada jugador y no de la partida */
-const PROPIO = ['jug', 'cam', 'manos', 'inv', 'mochila', 'llevo', 'mira', 'armando', 'parte', 'rumbo', 'alza', 'trazo', 'desde', 'cuenta', 'mueve', 'borra', 'apuntada', 'agarro', 'antesParte', 'recta', 'salteo', 'solo', 'falta', 'puede', 'dondeV', 'dondeT', 'largoT', 'viaja', 'rumboW', 'plano', 'ultPlano', 'cava', 'modos', 'gacho', 'apreta', 'apreta2', 'avisoMochila', 'avisoRoca', 'tLleno', 'tTope', 'tPiedra', 'verModo', 'repetir', 'ui', 'ant', 'antN', 'op', 'enBanco', 'jugando', 'sinCaptura', 'tecla']
+const PROPIO = ['jug', 'cam', 'manos', 'inv', 'mochila', 'llevo', 'mira', 'armando', 'parte', 'rumbo', 'guion', 'tramo', 'trazo', 'cuenta', 'mueve', 'borra', 'saca', 'salidas', 'tE', 'apuntada', 'agarro', 'antesParte', 'falta', 'puede', 'dondeV', 'dondeC', 'dondeT', 'largoT', 'viaja', 'rumboW', 'plano', 'ultPlano', 'cava', 'modos', 'gacho', 'apreta', 'apreta2', 'avisoMochila', 'avisoRoca', 'tLleno', 'tTope', 'tPiedra', 'verModo', 'repetir', 'ui', 'ant', 'antN', 'op', 'enBanco', 'jugando', 'sinCaptura', 'tecla']
 /** Ruidos de una acción que también oyen los que están cerca, y los que son solo para quien la hizo */
 const RUIDOS = ['pala', 'tierra', 'pica', 'carbon', 'quiebre', 'roca', 'madera', 'pison', 'rasca', 'martillo', 'desarma', 'clavar', 'antorcha', 'agarrar', 'guarda', 'piedra', 'sogaToma', 'sogaSuelta', 'palanca', 'prende'], SUYOS = ['compra', 'no', 'boton', 'llena', 'hallazgo', 'tope', 'sogaCorta'], OYE = 18, VE = 26, GUARDADOS = 12
 const r3 = (n) => Math.round(n * 1000) / 1000, v3 = (p) => [r3(p.x), r3(p.y), r3(p.z)], q4 = (q) => [r3(q.x), r3(q.y), r3(q.z), r3(q.w)], corto = (a) => a.map((v) => (typeof v === 'number' ? r3(v) : v && typeof v === 'object' ? { x: r3(v.x), y: r3(v.y), z: r3(v.z) } : v)), nada = () => {}
@@ -101,8 +102,8 @@ export class Anfitrion {
   // ---------- Lo que piden ----------
   /** Corre algo con lo de un invitado puesto en lugar de lo propio */
   como(g, f) {
-    const J = this.J, A = {}, O = J.obra, M_ = J.tendido, so = O.salvo, sm = M_.salvo, antes = this.actor; for (const k of PROPIO) { A[k] = J[k]; J[k] = g.s[k] } O.salvo = M_.salvo = J.mueve || null; O.previa = M_.previa = J.guardar = J.abrirBanco = nada; if (J.carro) J.carro.yo = g.jug; this.actor = g
-    try { return f(J) } finally { for (const k of PROPIO) { g.s[k] = J[k]; J[k] = A[k] } O.salvo = so; M_.salvo = sm; delete O.previa; delete M_.previa; delete J.guardar; delete J.abrirBanco; if (J.carro) J.carro.yo = J.jug; this.actor = antes; this.prisa = true }
+    const J = this.J, A = {}, O = J.obra, M_ = J.tendido, so = O.salvo, sm = M_.salvo, antes = this.actor; for (const k of PROPIO) { A[k] = J[k]; J[k] = g.s[k] } O.salvo = M_.salvo = J.mueve || null; O.previa = M_.previa = M_.senalar = J.guardar = J.abrirBanco = nada; if (J.carro) J.carro.yo = g.jug; this.actor = g
+    try { return f(J) } finally { for (const k of PROPIO) { g.s[k] = J[k]; J[k] = A[k] } O.salvo = so; M_.salvo = sm; delete O.previa; delete M_.previa; delete M_.senalar; delete J.guardar; delete J.abrirBanco; if (J.carro) J.carro.yo = J.jug; this.actor = antes; this.prisa = true }
   }
   /** Igual, pero parado donde dijo estar al pedirlo */
   desde(g, m, f) {
@@ -139,7 +140,7 @@ export class Anfitrion {
       case 'golpe': { const t = EN_MANO[ent(m.h, 1, 3, 0)]; if (!t || !J.tiene(t)) return; const d = herramienta(J.e, t); g.golpes.por = 1.6 / d.tiempo; if (!g.golpes.pasa()) return; return this.desde(g, m, (J) => { J.manos.tipo = t; J.manos.d = d; J.modos.rellenar = ent(m.r, 0, 2, 0); if (m.n) J.plano = null; J.pegar() }) }
       case 'armar': return this.armar(g, m)
       case 'armarFin': return this.como(g, (J) => { if (ent(m.x, 0, 1e9) === g.gesto) J.soltarArmar(m.v === 2 ? 2 : 0) })
-      case 'alza': g.s.alza = Math.round(num(m.v, -6, 6) * 10) / 10; return
+      case 'trazar': return this.trazar(g, m)
       case 'filtrar': { const o = this.cosa(g, m.i, ['obra', 'mina'], 6), L = Array.isArray(m.v) ? [...new Set(m.v.filter((t) => Number.isInteger(t) && Object.hasOwn(MINERALES, t)))] : []; if (o && ['cinta', 'cintamina'].includes(o.tipo)) J.filtrar(o, L.length ? L : null); this.prisa = true; return }
       case 'comprar': return this.comprar(g, String(m.v))
       case 'mio': { if (m.inv && typeof m.inv === 'object') { const v = new Inventario({ barra: [].concat(m.inv.barra), bolso: [].concat(m.inv.bolso), sel: ent(m.inv.sel, 0, 5, 0) }); v.ordenar((t) => J.tiene(t)); g.s.inv = v } const p = punto(m.ant?.p), n = punto(m.ant?.n), a = g.antorcha; if (p && n) { a.enMano = !!m.ant.e; a.p.copy(p); a.n.copy(n.lengthSq() > 0.1 ? n : n.set(0, 1, 0)); g.compa.antorcha(a.enMano, a.p, a.n); this.lista() } return }
@@ -152,7 +153,16 @@ export class Anfitrion {
     const T_ = m.t === 'mina' ? MINA : m.t === 'galpon' ? OBRA : null, tipo = String(m.k); if (!T_ || !Object.hasOwn(T_, tipo)) return; const q = this.cosas.get(m.w), mueve = m.w && q && ['obra', 'mina', 'vagon'].includes(q.k) && !q.o.fuera && q.o.tipo === tipo ? q.o : null; if (m.w && !mueve) return this.di(g, { k: 'dejo' })
     this.desde(g, m, (J) => {
       if (J.viaja || (m.t === 'galpon' ? !enGalpon(J.jug.pose.p) : !J.enMina) || (!mueve && J.sinAbrir(tipo) && m.v !== 2)) { if (!mueve && J.sinAbrir(tipo)) J.ui.aviso(J.sinAbrir(tipo), true); return }
-      g.gesto = ent(m.x, 0, 1e9); J.mira = this.mira(g, m.m); J.armando = m.t; J.parte = J.antesParte = tipo; J.rumbo = (((ent(m.r, -1e6, 1e6, 0) % 4) + 4) % 4); J.alza = Math.round(num(m.z, -6, 6) * 10) / 10; J.trazo = J.borra = J.cuenta = null; J.agarro = false; J.mueve = J.obra.salvo = J.tendido.salvo = mueve; if (m.v === 2 && mueve) return; J.clicArmar(m.v === 2 ? 2 : 0); if (mueve && !J.mueve) this.di(g, { k: 'dejo' }); J.mueve = null
+      g.gesto = ent(m.x, 0, 1e9); J.mira = this.mira(g, m.m); J.armando = m.t; J.parte = J.antesParte = tipo; J.rumbo = (((ent(m.r, -1e6, 1e6, 0) % 4) + 4) % 4); J.trazo = J.borra = J.cuenta = null; J.agarro = false; J.mueve = J.obra.salvo = J.tendido.salvo = mueve; if (m.v === 2 && mueve) return; if (m.v !== 2 && !mueve && TRAZABLES.includes(tipo)) return; J.clicArmar(m.v === 2 ? 2 : 0); if (mueve && !J.mueve) this.di(g, { k: 'dejo' }); J.mueve = null
+    })
+  }
+  /** Un tramo entero de rieles o de cinta. Del recorrido se mira que sea posible (largo, celdas pegadas, a mano); plata, lugar y alturas los revisa `construir`, igual que para el anfitrión. */
+  trazar(g, m) {
+    const tipo = String(m.k), c = m.c, mina = m.t === 'mina', T_ = mina ? MINA : m.t === 'galpon' ? OBRA : null, lado = mina ? 0.8 : 0.5; if (!T_ || !TRAZABLES.includes(tipo) || !Object.hasOwn(T_, tipo) || !Array.isArray(c) || !c.length || c.length > LARGO) return
+    if (!c.every((q, n) => Array.isArray(q) && q.length === 2 && q.every((v) => Number.isInteger(v) && Math.abs(v) < 200) && (!n || rumboA(c[n - 1], q) >= 0))) return; const y = num(m.y, -80, 6, null), un = (v, a) => Math.round(num(v, a, 6) * 10) / 10; if (y === null) return
+    this.desde(g, m, (J) => {
+      const p = J.jug.pies, no = J.sinAbrir(tipo); if (J.viaja || (mina ? !J.enMina : !enGalpon(J.jug.pose.p)) || !c.some(([i, k]) => Math.hypot((i + 0.5) * lado - p.x, (k + 0.5) * lado - p.z) < 7) || Math.abs(y - p.y) > 14) return; if (no) return J.ui.aviso(no, true)
+      J.armando = m.t; J.parte = J.antesParte = tipo; J.mueve = J.trazo = J.borra = J.saca = null; J.construir({ tipo, celdas: c, y, sube0: un(m.s, 0), sube: un(m.u, -6), r: ((ent(m.r, -1e6, 1e6, 0) % 4) + 4) % 4 })
     })
   }
   /** Comprar es de a uno: el segundo ya encuentra la plata gastada */
@@ -168,7 +178,7 @@ export class Anfitrion {
     const J = this.J; if (J.carro) J.carro.yo = J.jug; const todos = [...J.llevo]; this.tick++
     for (const g of this.gente.values()) {
       if (!g.listo) continue; const s = g.s, j = g.jug; g.compa.paso(g.hora.paso(PASO * 1000), () => s.viaja); j.vagon = s.viaja; if (s.viaja) this.como(g, (J) => J.llevar())
-      if (s.llevo.length || s.trazo || s.borra) { g.compa.mirar(j.pose.p, j.giro, j.cabeceo, j.baja); if (s.llevo.length) this.como(g, (J) => J.llevarPiezas()); if ((s.trazo || s.borra) && this.tick % 3 === 0) this.como(g, (J) => J.pasoArmar()); todos.push(...g.s.llevo) }
+      if (s.llevo.length || s.trazo || s.borra || s.saca) { g.compa.mirar(j.pose.p, j.giro, j.cabeceo, j.baja); if (s.llevo.length) this.como(g, (J) => J.llevarPiezas()); if ((s.trazo || s.borra || s.saca) && this.tick % 3 === 0) this.como(g, (J) => J.pasoArmar()); todos.push(...g.s.llevo) }
       const c = J.cu, y = -j.pies.y; if (y > (c.hondo || 0) && y < 90) c.hondo = y; if (J.carro?.quien === j) c.tirado = (c.tirado || 0) + j.rapidez * PASO
     }
     this.llevados = todos
@@ -209,7 +219,7 @@ export class Anfitrion {
   }
   /** Lo que solo le importa a él: mochila, manos, lo que está trazando */
   suyo(g) {
-    const s = g.s, d = { k: 'yo', x: g.gesto, m: s.mochila.map((u) => [u.kg, u.t]), l: s.llevo.map((p) => p.nid || 0), v: s.viaja?.nid || 0, t: s.trazo?.nid || (s.trazo && s.trazo.i !== undefined ? [s.trazo.i, s.trazo.k] : 0), d: s.desde?.nid || 0, c: s.cuenta || null, b: s.borra || null, f: s.falta === undefined ? 0 : r3(s.falta) }, j = JSON.stringify(d)
+    const s = g.s, d = { k: 'yo', x: g.gesto, m: s.mochila.map((u) => [u.kg, u.t]), l: s.llevo.map((p) => p.nid || 0), v: s.viaja?.nid || 0, t: s.trazo?.nid || (s.trazo && s.trazo.i !== undefined ? [s.trazo.i, s.trazo.k] : 0), c: s.cuenta || null, b: s.borra || null, f: s.falta === undefined ? 0 : r3(s.falta) }, j = JSON.stringify(d)
     if (j !== g.antes) { g.antes = j; this.di(g, d) } if (g.irA) { this.di(g, { k: 'mover', p: g.irA, v: !!g.volvio }); g.irA = null; g.volvio = false }
   }
   terreno() {

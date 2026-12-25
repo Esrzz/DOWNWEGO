@@ -11,6 +11,7 @@ import { leerAspecto, leerOpciones } from '../opciones.js'
 import { revisar } from '../aspecto.js'
 import { Senal, Lazo, PORQUE, PASAJERO, TOPE } from './sala.js'
 import { Pluma, Lector, Hora, Rastro, soltar, abrir, limpio, nombreOk } from './paquetes.js'
+import { TRAZABLES } from '../trazado.js'
 import { M, EN_MANO, ACCIONES, empacar, desempacar } from './protocolo.js'
 import { ponerPose, leerPose, poseDe } from './pose.js'
 import { Compa, latir } from './gente.js'
@@ -71,8 +72,10 @@ export class Invitado {
     J.filtrar = (o, L) => { this.di({ a: 'filtrar', i: o.nid, v: L || [] }); P.filtrar.call(J, o, L) }
     J.pegar = () => { const n = J.plano !== this.plano; this.plano = J.plano; this.di({ a: 'golpe', h: EN_MANO.indexOf(J.manos.tipo), r: J.modos.rellenar, n: n ? 1 : 0, ...this.donde() }); return 0.03 }
     // Armar: se ve acá y se pone allá
-    J.colocar = J.colocarMina = (nuevo) => { if (nuevo) this.clic(0) }; J.clicArmar = (b) => { if (b === 0) this.clic(0); else if (b === 2) J.mueve ? J.dejarMover() : this.clic(2) }; J.soltarArmar = (b) => { if (this.apretado === b) { this.di({ a: 'armarFin', x: this.gesto, v: b }); this.apretado = null } P.soltarArmar.call(J, b) }
-    J.armar = (si) => { if (this.apretado !== null) J.soltarArmar(this.apretado); return P.armar.call(J, si) }; J.alzar = (d) => { P.alzar.call(J, d); if (this.apretado !== null) this.di({ a: 'alza', v: J.alza }) }; J.seguirSacando = nada; J.sacarMina = (o) => { if (o) this.quitar(o) }; J.sacarParte = (o) => { if (o) this.quitar(o) }; J.limpiarMina = () => Mi.unir()
+    J.colocar = J.colocarMina = (nuevo) => { if (nuevo) this.clic(0) }; J.clicArmar = (b) => { if (J.guion) P.clicArmar.call(J, b); else if (b === 0) { if (J.armando && !J.mueve && TRAZABLES.includes(J.parte)) (J.armando === 'mina' ? P.colocarMina : P.colocar).call(J, true); else this.clic(0) } else if (b === 2) { if (J.mueve) return J.dejarMover(); J.saca = null; J.mantener(); this.clic(2) } }
+    J.construir = (t) => { const f = (v) => Math.round(v * 1000) / 1000; this.di({ a: 'trazar', t: J.armando, k: t.tipo, c: t.celdas, y: f(t.y), s: t.sube0, u: t.sube, r: J.rumbo, ...this.donde() }) } // el recorrido entero, de una vez: allá se revisa de nuevo
+    J.terminarSacar = nada; const salida = J.cambiarSalida; J.cambiarSalida = (o, n) => { o.sale = n; salida(o, n) }; J.soltarArmar = (b) => { if (this.apretado === b) { this.di({ a: 'armarFin', x: this.gesto, v: b }); this.apretado = null } P.soltarArmar.call(J, b) }
+    J.armar = (si) => { if (this.apretado !== null) J.soltarArmar(this.apretado); return P.armar.call(J, si) }; J.seguirSacando = nada; J.sacarMina = (o) => { if (o) this.quitar(o) }; J.sacarParte = (o) => { if (o) this.quitar(o) }; J.limpiarMina = () => Mi.unir()
     // Lo que decide el anfitrión
     J.guardar = async () => true; J.nueva = J.copiar = J.traerCopia = async () => false; J.mirarLogros = nada; J.cuidarAntorcha = () => J.caerAntorcha(); J.vestir = (A) => { P.vestir.call(J, A); this.di({ a: 'aspecto', v: A }) }
     J.llevar = () => { if (Mi.vagones.includes(J.viaja)) P.llevar.call(J); else J.viaja = null }; const cc = J.cambiarCarro; J.cambiarCarro = (n) => { cc.call(J, n); this.carro(); for (const p of C.lista) if (p.cuerpo && !p.rastro) this.quieta(p) }
@@ -90,7 +93,7 @@ export class Invitado {
   donde() { const J = this.J, j = J.jug, p = j.pose.p, e = !J.viaja && J.elev.lleva(p); return { p: [p.x, e ? p.y - J.elev.y : p.y, p.z], g: j.giro, c: j.cabeceo, b: j.baja, q: j.agachado ? 1 : 0, e: e ? 1 : 0 } }
   mira() { const m = this.J.mira; return m ? { t: m.tipo, i: (m.p || m.q || m.o)?.nid, d: m.dentro ? 1 : 0, n: m.piso } : undefined }
   pedir(a, v) { const A = ACCIONES[a].map((t, i) => (t === 'o' ? v[i]?.nid || 0 : t === 'si' ? !!v[i] : Number(v[i]) || 0)); this.di({ a, v: A, m: this.mira(), d: this.J.elev.destino, ...this.donde() }) }
-  clic(b) { const J = this.J; if (!J.armando) return; this.apretado = b; J.trazo = J.borra = J.cuenta = null; this.di({ a: 'armar', t: J.armando, k: J.parte, r: J.rumbo, z: J.alza, w: J.mueve?.nid || 0, v: b, x: ++this.gesto, m: this.mira(), ...this.donde() }) }
+  clic(b) { const J = this.J; if (!J.armando) return; this.apretado = b; J.trazo = J.borra = J.cuenta = null; this.di({ a: 'armar', t: J.armando, k: J.parte, r: J.rumbo, w: J.mueve?.nid || 0, v: b, x: ++this.gesto, m: this.mira(), ...this.donde() }) }
 
   // ---------- Lo que llega ----------
   oye(b) {
@@ -164,7 +167,7 @@ export class Invitado {
     const J = this.J; J.mochila = m.m.map(([kg, t]) => ({ kg, t })); if (J.enBanco && J.ui.actual === 'inventario' && !J.ui.inv.lleva) J.ui.inv.pintar()
     const L = m.l.map((id) => this.cosa(id, 'pieza')).filter((p) => p?.cuerpo); for (const p of J.llevo) if (!L.includes(p) && !p.fuera && p.cuerpo) { p.cuerpo.setBodyType(KIN, true); p.rastro = new Rastro(); p.dorm = false } for (const p of L) if (!J.llevo.includes(p)) { p.cuerpo.setBodyType(R.RigidBodyType.Dynamic, true); p.cuerpo.setAngularDamping(8); p.dorm = false } J.llevo = L
     const w = m.v ? this.cosa(m.v, 'vagon') : null; if (w !== J.viaja) { if (w) { if (J.armando) J.armar(false); J.rumboW = undefined; J.sugerido.viaje = true } J.viaja = w }
-    if (m.x !== this.gesto || this.apretado === null) return; const z = Array.isArray(m.t) ? { i: m.t[0], k: m.t[1] } : m.t ? this.cosa(m.t, 'mina', 'foco') : null; J.desde = m.d ? this.cosa(m.d, 'mina', 'foco') : null; J.trazo = z && (J.parte !== 'riel' || J.desde) ? z : null; J.cuenta = m.c && m.c.tipo ? m.c : null; J.borra = m.b || null; J.falta = m.f
+    if (m.x !== this.gesto || this.apretado === null) return; const z = Array.isArray(m.t) ? { i: m.t[0], k: m.t[1] } : m.t ? this.cosa(m.t, 'mina', 'foco') : null; J.trazo = z; J.cuenta = m.c && m.c.tipo ? m.c : null; J.borra = m.b || null; J.falta = m.f
   }
   cuentas({ cu, caja, reloj }) { const J = this.J, A = J.cu.logros; J.cu = { sacos: {}, ...cu, logros: cu.logros || {} }; for (const l of LOGROS) if (J.cu.logros[l.k] && !A[l.k]) { J.son.hallazgo(); J.ui.aviso(`Logro: ${l.nombre}`) } J.caja.L = caja.map((q) => ({ m: +q.m, v: +q.v })); this.desfase = reloj - J.reloj; J.verTrofeos() }
   /** Qué hay adentro de cada cosa. Lo que ya se movía acá se corrige de a poco; lo que cambió de lugar, vuela hasta el nuevo. */

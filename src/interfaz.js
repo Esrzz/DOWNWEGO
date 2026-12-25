@@ -15,6 +15,8 @@ import { FRENADA, ANDA, nombreDe, lugarDe } from './estado.js'
 const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa', 'oficina', 'inventario', 'filtro'], SOBRE = ['opciones', 'controles', 'borrar', 'copias', 'sala']
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
+/** Cómo se muestra un cartel: ver `indicar` */
+export const CHICA = 1, DATO = 2, ELIGE = 3
 export class Interfaz {
   constructor(j) {
     this.j = j; this.cache = {}; this.grupo = 'Juego'; const al = (q, f) => { $(q).onclick = f }
@@ -124,7 +126,11 @@ export class Interfaz {
     this.txt('#h-ant span', ant.enMano ? 'Clavar la antorcha' : `Antorcha clavada a ${Math.max(1, Math.round(ant.pos.distanceTo(jug.pose.p)))} m`); this.clase('#h-ant', 'activa', ant.enMano); this.ver('#h-q', mochila.length > 0 || !!this.j.enMano); const nA = e.antorchas - this.j.pared.lista.length; this.ver('#h-par', e.antorchas > 0); this.txt('#h-par span', nA > 0 ? `Antorcha de pared (${nA})` : 'Antorchas de pared: todas clavadas')
   }
   consejo(t) { this.txt('#consejo', t) }
-  indicar(lineas) { const h = lineas.map(([t, q]) => `<div><kbd>${/^[A-Z]$/.test(t) ? nombreTecla(this.j.op, 'Key' + t) : limpio(t)}</kbd>${limpio(q)}</div>`).join(''); if (this.cache.ind !== h) { this.cache.ind = h; $('#indicar').innerHTML = h } }
+  /** lineas: [tecla, texto, clase]. Sin clase, un renglón grande. CHICA: junto a otras, en uno chico. DATO: cómo está lo que se mira, arriba. ELIGE: el texto es una lista de opciones y sigue cuál está puesta. La tecla 'i' es un dato suelto. */
+  indicar(lineas) {
+    const tecla = (t) => `<kbd>${/^[A-Z]$/.test(t) ? limpio(nombreTecla(this.j.op, 'Key' + t)) : limpio(t)}</kbd>`, de = (c) => lineas.filter((q) => (q[2] || 0) === c), grandes = de(0).filter((q) => q[0] !== 'i'), datos = de(0).filter((q) => q[0] === 'i')
+    const h = de(DATO).map(([t, q]) => `<p class="como"><b>${limpio(t)}</b>${limpio(q)}</p>`).join('') + grandes.map(([t, q]) => `<div${t === '!' ? ' class="ojo"' : ''}>${tecla(t)}${limpio(q)}</div>`).join('') + de(ELIGE).map(([t, L, , n]) => `<p class="elige">${tecla(t)}Sale ${L.map((q, i) => `<span${i === n ? ' class="esta"' : ''}>${limpio(q)}</span>`).join('')}</p>`).join('') + (de(CHICA).length ? `<p>${de(CHICA).map(([t, q]) => `<span>${tecla(t)}${limpio(q)}</span>`).join('')}</p>` : '') + datos.map(([, q]) => `<p>${limpio(q)}</p>`).join(''); if (this.cache.ind !== h) { this.cache.ind = h; $('#indicar').innerHTML = h }
+  }
 /** Mensaje en pantalla. Se muestran de a uno; ya: responde a algo que se acaba de hacer y pasa adelante. */
   aviso(t, ya = false) {
     if (this.dice?.t === t && !ya) return; if (!ya) { if (this.dice) { if (this.cola.length < 4 && !this.cola.includes(t)) this.cola.push(t); return } } else if (this.dice && !this.dice.ya && performance.now() - this.dice.en < 1800) this.cola.unshift(this.dice.t)
@@ -133,6 +139,8 @@ export class Interfaz {
   seguir() { if (this.cola.length) this.aviso(this.cola.shift()) }
   /** Cuánto falta para partir la veta (0 a 1) */
   avance(k) { const a = $('#avance'); a.style.setProperty('--k', k >= 0.999 ? 1 : k); a.classList.remove('va'); void a.offsetWidth; a.classList.add('va') }
+  /** Cuánto falta para sacar algo con el clic derecho apretado (0 a 1). null: nada */
+  sacando(k) { const v = k === null ? null : k.toFixed(2); if ((this.cache.saca ?? null) === v) return; this.cache.saca = v; const a = $('#avance'); a.classList.toggle('fijo', v !== null); if (v !== null) { a.classList.remove('va'); a.style.setProperty('--k', v) } }
   guardo(si) { if (!si) return this.j.guardado.db && this.aviso('No se pudo guardar la partida. Se vuelve a intentar en unos segundos.'); const a = $('#guardo'); a.classList.remove('sale'); void a.offsetWidth; a.classList.add('sale') }
   /** Total de la venta en curso; se va cuando deja de sumar */
   ganancia(total) { const a = $('#sumas'); a.textContent = '+ $ ' + Math.round(total); a.classList.remove('suma'); clearTimeout(this.tSuma); this.tSuma = setTimeout(() => a.classList.add('suma'), 900) }

@@ -6,6 +6,7 @@ import { OBRA, CELDA as C, MINERALES, VENTAS, ALMACENES, CINTAS, MAQUINAS, RECET
 import { MAT, hecho, geometria } from './modelos.js'
 import { Carpintero, limites } from './galpon.js'
 import { hash3 } from './ruido.js'
+import { Fantasma } from './trazado.js'
 import { formasDe } from './carbon.js'
 import { modeloHorno, modeloPrensa, modeloPulidora, modeloBrasa, modeloCabezal, modeloRueda, SITIO } from './maquinas.js'
 import { andar, crearJaula, crearPolea, alturas, ABAJO, ARRIBA, SUBE, BAJA, ESCALA } from './montacargas.js'
@@ -191,6 +192,10 @@ export class Obra {
     }
     for (const k in n) { m[k].count = n[k]; m[k].visible = n[k] > 0; m[k].instanceMatrix.needsUpdate = n[k] > 0 }
   }
+  /** Pone de una vez un tramo de cinta ya revisado (`revisarGalpon` en `trazado.js`). Devuelve la última. */
+  ponerTramo(tipo, L, r, precio) { let a = null; L.forEach((q, n) => { const d = n ? q.d : L[1]?.d ?? r, p = q.en || this.poner(tipo, q.i, q.k, d, precio); if (a && !(L[n - 1].ya && q.ya && p.r === (d + 2) % 4 && p.va === a)) this.girar(a, d) /* recorrer una cinta a contramano no la da vuelta */; a = p }); return a }
+  /** Muestra un tramo antes de construirlo (null: nada) */
+  verTramo(tipo, R, r) { if (R) this.previo ||= new Fantasma(this.escena, { recta: this.mod.recta.geometry, izq: this.mod.izq.geometry, der: this.mod.der.geometry }, C, { flecha: this.flecha.geometry, dy: 0.32 }); this.previo?.ver(R, r) }
   /** Muestra dónde quedaría una pieza. null: nada */
   previa(tipo, i, k, r, bien) {
     this.fan.visible = !!tipo; if (!tipo) return; const [w, h] = medidas(tipo, r); this.fan.position.set((i + w / 2) * C, 0.004, (k + h / 2) * C); this.fan.rotation.y = -r * Math.PI / 2; for (const t in this.fanM) this.fanM[t].visible = t === tipo
