@@ -21,13 +21,13 @@ export class Interfaz {
 
   // ---------- Pantallas ----------
   /** null: jugando */
-  pantalla(n) { for (const p of PANT) this.ver('#' + p, p === n); this.sobre(null); this.actual = n; this.ver('#hud', !n || n === 'banco' || n === 'dev' || n === 'mapa'); this.ver('#pista', n === 'vestidor'); this.j.vest.mirar(n === 'vestidor' ? SECCIONES[this.solapa].vista : 'menu'); if (n === 'menu') this.portada(); if (n === 'pausa') this.rescate(); if (n === 'mapa') this.j.mapa.abrir(); this.ver('#brujula', this.j.op.brujula); if (this.conTeclas && n && n !== 'banco' && n !== 'dev') $('#' + n + ' button:not([hidden])')?.focus({ preventScroll: true }) }
+  pantalla(n) { for (const p of PANT) this.ver('#' + p, p === n); this.sobre(null); this.actual = n; this.ver('#hud', !n || n === 'dev' || n === 'mapa'); this.ver('#pista', n === 'vestidor'); this.j.vest.mirar(n === 'vestidor' ? SECCIONES[this.solapa].vista : 'menu'); if (n === 'menu') this.portada(); if (n === 'pausa') this.rescate(); if (n === 'mapa') this.j.mapa.abrir(); this.ver('#brujula', this.j.op.brujula); if (this.conTeclas && n && n !== 'banco' && n !== 'dev') $('#' + n + ' button:not([hidden])')?.focus({ preventScroll: true }) }
   sobre(n) { const antes = this.encima; this.soltarTecla?.(); if (n && !antes) this.foco = document.activeElement; for (const p of SOBRE) this.ver('#' + p, p === n); this.encima = n; if (n) $('#' + n + (n === 'borrar' ? ' #no' : ' [data-cerrar]'))?.focus(); else if (antes) this.foco?.focus?.() }
   /** Escape: cierra lo de arriba. Devuelve si había algo para cerrar. */
   atras() { if (this.encima) return this.sobre(null), true; if (this.actual === 'vestidor') return this.pantalla('menu'), true; return false }
   /** Botones de la pausa para salir de un apuro: solo cuando sirven */
   rescate() { const j = this.j; this.ver('#ir-galpon', j.puedeVolver); this.ver('#traer', j.puedeTraer) }
-  portada() { const { sigue, e } = this.j; this.ver('#seguir', sigue); this.txt('#resumen', `${plata(e.dinero)} · ${PICOS[e.pico].nombre}`); $('#nueva').className = sigue ? 'sec' : '' }
+  portada() { const { sigue, e } = this.j; this.ver('#seguir', sigue); this.txt('#resumen', `${plata(e.dinero)} · ${(e.pico ? PICOS[e.pico] : PALAS[e.pala]).nombre}`); $('#nueva').className = sigue ? 'sec' : '' }
 
   // ---------- Vestidor ----------
   armarVestidor() {
@@ -75,11 +75,11 @@ export class Interfaz {
     this.ver('#h-mochila', cap > 0); if (cap) { this.txt('#mochila', kg(mochilaKg) + ' / ' + cap + (this.vale.mochila ? ' · ' + plata(this.vale.mochila) : '')); const p = Math.min(1, mochilaKg / cap).toFixed(3); if (this.cache.barra !== p) { this.cache.barra = p; $('#mochila-barra').style.transform = `scaleX(${p})` } }
     this.ver('#h-carro', carro); if (carro) { const d = carro.pose.p.distanceTo(jug.pose.p); this.txt('#carga', kg(carro.kg) + (this.vale.carro ? ' · ' + plata(this.vale.carro) : '') + (d > 6 ? ` · a ${Math.round(d)} m` : '')) }
     const y = -jug.pies.y; this.ver('#h-hondo', y > 1.5); if (y > 1.5) this.txt('#hondo', Math.round(y) + ' m')
-    for (const [i, t] of ['pala', 'pico', 'pison', 'rastra'].entries()) { this.ver('#t' + (i + 1), i < 2 || e[t] > 0); const si = manos.tipo === t; this.clase('#t' + (i + 1), 'activa', si); this.txt(`#t${i + 1} small`, (si && this.j.modo?.[0]) || '') }
-    this.txt('#t1 span', PALAS[e.pala].nombre); this.txt('#t2 span', PICOS[e.pico].nombre); this.txt('#t3 span', PISONES[e.pison].nombre); this.txt('#t4 span', RASTRAS[e.rastra].nombre); this.txt('#h-ant span', ant.enMano ? 'Clavar la antorcha' : `Antorcha clavada a ${Math.max(1, Math.round(ant.pos.distanceTo(jug.pose.p)))} m`); this.clase('#h-ant', 'activa', ant.enMano); this.ver('#h-q', mochila.length > 0)
+    for (const [i, t] of ['pala', 'pico', 'pison', 'rastra'].entries()) { this.ver('#t' + (i + 1), !i || e[t] > 0); const si = manos.tipo === t; this.clase('#t' + (i + 1), 'activa', si); this.txt(`#t${i + 1} small`, (si && this.j.modo?.[0]) || '') }
+    this.txt('#t1 span', PALAS[e.pala].nombre); this.txt('#t2 span', PICOS[e.pico].nombre); this.txt('#t3 span', PISONES[e.pison].nombre); this.txt('#t4 span', RASTRAS[e.rastra].nombre); this.txt('#h-ant span', ant.enMano ? 'Clavar la antorcha' : `Antorcha clavada a ${Math.max(1, Math.round(ant.pos.distanceTo(jug.pose.p)))} m`); this.clase('#h-ant', 'activa', ant.enMano); this.ver('#h-q', mochila.length > 0); const nA = e.antorchas - this.j.pared.lista.length; this.ver('#h-par', e.antorchas > 0); this.txt('#h-par span', nA > 0 ? `Antorcha de pared (${nA})` : 'Antorchas de pared: todas clavadas')
   }
   consejo(t) { this.txt('#consejo', t) }
-  indicar(lineas) { const h = lineas.map(([t, q]) => `<div><kbd>${/^[ERQFB]$/.test(t) ? nombreTecla(this.j.op, 'Key' + t) : t}</kbd>${q}</div>`).join(''); if (this.cache.ind !== h) { this.cache.ind = h; $('#indicar').innerHTML = h } }
+  indicar(lineas) { const h = lineas.map(([t, q]) => `<div><kbd>${/^[ERQFBG]$/.test(t) ? nombreTecla(this.j.op, 'Key' + t) : t}</kbd>${q}</div>`).join(''); if (this.cache.ind !== h) { this.cache.ind = h; $('#indicar').innerHTML = h } }
 /** Mensaje en pantalla. Se muestran de a uno; ya: responde a algo que se acaba de hacer y pasa adelante. */
   aviso(t, ya = false) {
     if (this.dice?.t === t && !ya) return; if (!ya) { if (this.dice) { if (this.cola.length < 4 && !this.cola.includes(t)) this.cola.push(t); return } } else if (this.dice && !this.dice.ya && performance.now() - this.dice.en < 1800) this.cola.unshift(this.dice.t)
@@ -92,10 +92,10 @@ export class Interfaz {
   /** Total de la venta en curso; se va cuando deja de sumar */
   ganancia(total) { const a = $('#sumas'); a.textContent = '+ $ ' + Math.round(total); a.classList.remove('suma'); clearTimeout(this.tSuma); this.tSuma = setTimeout(() => a.classList.add('suma'), 900) }
   /** Barra de lo que se puede armar */
-  obra(d) { this.ver('#obra', d); this.ver('#herr', !d); if (d) d.precios.forEach((p, i) => { this.txt(`#o${i} i`, p ? '$ ' + p : 'gratis'); this.clase('#o' + i, 'activa', i === d.parte) }); this.ver('#h-b', this.j.enCasa) }
+  obra(d) { this.ver('#obra', d); this.ver('#herr', !d); if (d) d.precios.forEach((p, i) => { this.txt(`#o${i} i`, p === null ? 'sin abrir' : p ? '$ ' + p : 'gratis'); this.clase('#o' + i, 'activa', i === d.parte) }); this.ver('#h-b', this.j.enCasa && (this.j.e.cinta || this.j.e.almacen || this.j.e.venta || this.j.e.regalo)) }
   fps(t) { this.ver('#fps', t); if (t) this.txt('#fps', t) }
 
-  banco() { this.red.pintar() }
+  banco() { requestAnimationFrame(() => this.red.abrir()) }
   mapa() {}
   /** Entró plata con el banco abierto */
   cobro() { if (this.actual === 'banco') this.red.pintar(); else this.txt('#dev-dinero', plata(this.j.e.dinero)) }

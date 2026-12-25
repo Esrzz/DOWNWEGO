@@ -35,3 +35,13 @@ export class Antorcha {
     this.luz.position.x += Math.sin(t * 8.1) * 0.01; this.luz.position.y += Math.sin(t * 9.7) * 0.012
   }
 }
+
+/** Las que quedan clavadas para siempre en la mina: alumbran menos y no hacen sombra */
+export class Paredes {
+  constructor(escena, terreno) { this.escena = escena; this.terreno = terreno; this.lista = []; this.luces = []; this.t = 0 }
+  /** Cuántas luces hay preparadas: cambia solo al comprar, porque obliga a rehacer los materiales */
+  cupo(n) { while (this.luces.length < n) { const l = new T.PointLight('#ffb27a', 0, 9, 1.7); this.escena.add(l); this.luces.push(l) } while (this.luces.length > n) { this.escena.remove(this.luces.pop()); if (this.lista.length > n) this.sacar(this.lista.at(-1)) } }
+  poner(p, n) { const m = modelo('antorcha', { sombra: false }), f = crearLlama(), u = Antorcha.prototype.inclinar.call(this, p, n), q = { p: p.clone(), n: [n.x, n.y, n.z], m, f, boca: new T.Vector3() }; m.position.copy(p); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), u); q.boca.copy(p).addScaledVector(u, 0.52); this.escena.add(m, f.g); this.lista.push(q); return q }
+  sacar(q) { this.lista.splice(this.lista.indexOf(q), 1); this.escena.remove(q.m, q.f.g); q.m.traverse((x) => x.geometry?.dispose()); q.f.g.traverse((x) => x.geometry?.dispose()) }
+  actualizar(dt, fuerza) { this.t += dt; this.luces.forEach((l, i) => { const q = this.lista[i]; l.intensity = q ? 4.6 * fuerza * q.f.brillo(this.t + i * 7) : 0; if (q) { l.position.copy(q.boca); l.position.y += 0.1; q.f.mover(this.t + i * 7, q.boca) } }) }
+}

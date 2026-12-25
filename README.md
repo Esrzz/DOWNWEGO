@@ -26,7 +26,8 @@ Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los 
 | E | Agarrar mineral, tirar del carro, vender, comprar |
 | Q (mantener) | Vaciar la mochila adelante |
 | R | Sacar mineral de un almacén |
-| B | En el galpón, armar cintas, almacenes y ventanillas |
+| B | En el galpón, armar cintas, almacenes y ventanillas de venta |
+| G | Clavar o sacar una antorcha de pared |
 | F | Tomar o clavar la antorcha |
 | C (mantener) | Agacharse para pasar por túneles bajos |
 | M | Mapa de lo cavado |
@@ -45,8 +46,10 @@ Antes de entrar se puede personalizar al minero: contextura, cara, pelo, ropa y 
 
 Más abajo hay cobre, hierro, oro y amatista. La rastra empareja el piso y arma rampas para que ruede el carro.
 
-El banco es una red de mejoras: cada nodo tiene niveles y se abre al tener un vecino. El carro también sube de nivel y conserva la carga.
+Se empieza con una pala y una antorcha. Cada cinco paladas sale un montón de tierra, que se vende a $ 1; con $ 5 se compra el pico. A la mina se baja en un elevador rústico, que se mejora en motor, tamaño y pisos.
 
-En el galpón se arma el circuito: lo que se guarda en un almacén sale por las cintas que nacen en él, y cada ventanilla vende un mineral por segundo. Una cinta también puede llevar a otro almacén o cerrarse sobre sí misma.
+El banco abre el árbol de mejoras, con tres líneas: Personal, Superficie y Mina. Cada nodo tiene niveles y abre los que siguen. Se arrastra para recorrerlo y se acerca con la rueda.
+
+En el galpón se arma el circuito: lo que se guarda en un almacén sale por las cintas que nacen en él, y cada ventanilla de venta despacha de a un mineral. Los almacenes, las cintas y las ventanillas extra se abren en el árbol. Una cinta también puede llevar a otro almacén o cerrarse sobre sí misma.
 
 Se juega en pantalla completa para que Ctrl+W y otros atajos no cierren el juego (Chrome o Edge). En ventana, el navegador pide confirmar antes de cerrar.

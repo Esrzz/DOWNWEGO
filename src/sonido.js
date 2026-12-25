@@ -27,7 +27,7 @@ export class Sonido {
     const g = crudo(4.5); for (let n = 0; n < 620; n++) { const p = Math.random() * g.length | 0, l = F * az(0.002, 0.013), a = Math.random() ** 2.6 * 0.9 + 0.05, f = az(600, 3800) / F * 6.283, z = Math.random() * 6; for (let i = 0; i < l * 4 && p + i < g.length; i++) g[p + i] += Math.exp(-i / l) * a * (Math.sin(i * f + z) * 0.55 + (Math.random() * 2 - 1) * 0.45) } this.gravilla = buf(cerrar(g, F * 0.3 | 0))
     const lazo = (de, tipo, f, q, a, vel = 1) => { const s = c.createBufferSource(), h = c.createBiquadFilter(), n = c.createGain(), p = c.createStereoPanner(); s.buffer = de; s.loop = true; s.playbackRate.value = vel; h.type = tipo; h.frequency.value = f; h.Q.value = q; n.gain.value = 0; s.connect(h).connect(p).connect(n).connect(a); s.start(0, Math.random() * 2); return { s, b: h, g: n, p } }
     this.L = {
-      rueda: lazo(this.grave, 'lowpass', 210, 0.5, this.efe), piso: lazo(this.gravilla, 'lowpass', 1500, 0.4, this.efe, 0.7), cinta: lazo(this.gravilla, 'bandpass', 620, 0.8, this.efe, 0.55), fuego: lazo(this.grave, 'bandpass', 380, 0.6, this.efe, 1.6),
+      arrastre: lazo(this.r, 'bandpass', 260, 0.8, this.efe), torno: lazo(this.grave, 'lowpass', 190, 0.7, this.efe, 0.9), cinta: lazo(this.gravilla, 'bandpass', 620, 0.8, this.efe, 0.55), fuego: lazo(this.grave, 'bandpass', 380, 0.6, this.efe, 1.6),
       viento: lazo(this.grave, 'bandpass', 330, 0.7, this.amb, 1.4), mina: lazo(this.grave, 'lowpass', 92, 0.8, this.amb, 0.6), tiraje: lazo(this.r, 'bandpass', 480, 3, this.amb, 0.5)
     }
   }
@@ -111,9 +111,9 @@ export class Sonido {
 
   // ---------- Lo continuo ----------
   /** oido: posición y vector derecha. carro: { v, p, nivel, madera, kg, tension, liviano } o null. fuego: { k, p }. cinta: { k, p, fase } o null. hondo: 0 (galpón) a 1 (6 m) */
-  cuadro(dt, { oido, carro, fuego, cinta, hondo }) {
+  cuadro(dt, { oido, carro, fuego, cinta, hondo, elev }) {
     this.oido = oido; if (!this.c) return; this.reloj += dt; const t = this.c.currentTime, L = this.L, pon = (a, v, s = 0.08) => Number.isFinite(v) && a.setTargetAtTime(v, t, s), lejos = (p, a) => { const d = Math.hypot(p.x - oido.x, p.y - oido.y, p.z - oido.z); return lim(1 - d / a) }
-    this.arrastre(dt, carro, pon, carro ? lejos(carro.p, 14) : 0)
+    this.arrastre(carro, pon, carro ? lejos(carro.p, 14) : 0); this.elevador(elev, pon, lejos(elev.p, 16))
     pon(L.fuego.g.gain, fuego.k * 0.075); pon(L.fuego.p.pan, this.lado(fuego.p) * 0.8); if (Math.random() < dt * 6 * fuego.k) { const v = Math.random() ** 2 * 0.13 * fuego.k; this.aca(fuego.p, () => { this.ruido(az(1800, 5200), az(0.006, 0.02), v, { tipo: 'bandpass', q: 1.6 }); if (v > 0.07) this.tono(az(240, 420), 0.02, v * 0.6) }) }
     pon(L.cinta.g.gain, cinta ? cinta.k * 0.2 : 0, 0.15); if (cinta) { pon(L.cinta.p.pan, this.lado(cinta.p)); const n = Math.floor(cinta.fase * 4); if (n !== this.nCinta) { this.nCinta = n; this.aca(cinta.p, () => this.tabla(n % 2 ? 236 : 208, 0.05 * cinta.k)) } }
     // Ambiente: viento contra las tablas arriba; abajo, un fondo grave, aire que se cuela, gotas y derrumbes lejanos
@@ -124,15 +124,14 @@ export class Sonido {
     if (hondo > 0.3 && Math.random() < dt * 0.13) { const f = az(850, 1700), p = rincon(az(2, 7)); this.aca(p, () => { this.tono(f, 0.07, 0.11 * v, { hasta: f * 1.8 }); if (Math.random() < 0.4) this.tono(f * 1.1, 0.06, 0.06 * v, { hasta: f * 1.9, en: az(0.12, 0.3) }) }) }
     if (hondo > 0.5 && Math.random() < dt * 0.022) this.aca(rincon(8), () => { this.ruido(150, 2.2, 0.8 * v, { hasta: 55, ataque: 0.6, de: this.grave }); this.granos(1.6, 0.35 * v, { en: 0.4, f: 1100 }) }, 20)
   }
-  /** El carro: un rodar grave que no cambia de tono, más golpes y rechinidos según los metros que avanza */
-  arrastre(dt, c, pon, cerca) {
-    const L = this.L, v = c ? c.v : 0, k = lim((v - 0.12) / 2.2) * cerca, peso = c ? lim(c.kg / 90) : 0, onda = 0.72 + 0.28 * Math.sin(this.reloj * 7.3) * Math.sin(this.reloj * 3.1 + 1)
-    pon(L.rueda.g.gain, c ? k * onda * (c.nivel ? 0.2 : 0.12) * (0.7 + peso * 0.5) : 0, 0.07); pon(L.piso.g.gain, c ? k * (c.madera ? 0.09 : c.nivel ? 0.22 : 0.42) * onda : 0, 0.07); if (!c || k <= 0.01) return
-    const lado = this.lado(c.p); pon(L.rueda.p.pan, lado); pon(L.piso.p.pan, lado); pon(L.piso.b.frequency, c.madera ? 700 : 1500, 0.2); this.metros = (this.metros || 0) + v * dt
-    if (this.metros > (this.proximo || 0)) { // una tabla floja, una piedra bajo la rueda
-      this.proximo = this.metros + az(0.22, 0.75); const f = az(0.35, 1) * (0.35 + k * 0.65); this.aca(c.p, () => { c.nivel === 2 ? this.metal(az(330, 420), 0.022 * f, 0.13) : 0; this.tabla(az(82, 112), 0.2 * f); if (!c.madera) this.ruido(480, 0.05, 0.1 * f, { hasta: 160 }); if (c.kg > 4 && Math.random() < 0.3 + peso * 0.5) this.piedra(0.3 * f, az(0.01, 0.06)) })
-    }
-    if (c.nivel && this.metros > (this.eje || 0)) { this.eje = this.metros + az(1.6, 4.5); const q = lim(c.liviano); if (Math.random() < q) this.aca(c.p, () => this.cruje(az(620, 780), 0.16, 0.05 * q)) }
-    if (c.tension > 0.45 && Math.random() < dt * 0.9 * c.tension) this.cruje(az(430, 560), az(0.12, 0.25), 0.04 * c.tension)
+  /** El carro raspa contra el piso: más fuerte y apenas más agudo cuanto más rápido va */
+  arrastre(c, pon, cerca) { const L = this.L.arrastre, v = c ? c.v * (c.tirando ? 1 : 0.6) : 0; pon(L.g.gain, Math.min(0.11, v * 0.055) * cerca, 0.05); if (!c) return; pon(L.b.frequency, (c.nivel ? 160 : 330) + v * 60, 0.05); pon(L.p.pan, this.lado(c.p)) }
+  /** El elevador: el torno zumba, el trinquete golpea y la soga se queja. e: { v, p, m: metros, motor } */
+  elevador(e, pon, cerca) {
+    const L = this.L.torno; pon(L.g.gain, e.v > 0.02 ? Math.min(0.2, 0.09 + e.v * 0.03) * cerca : 0, 0.12); pon(L.p.pan, this.lado(e.p)); pon(L.b.frequency, 150 + e.motor * 45, 0.2); const n = Math.floor(e.m / 0.34); if (n === this.nTorno) return; this.nTorno = n; if (e.v < 0.02) return
+    this.aca(e.p, () => { e.motor ? this.metal(az(300, 330), 0.018, 0.08) : this.tabla(n % 2 ? 176 : 158, 0.13); if (Math.random() < 0.12) this.cruje(az(300, 420), 0.3, 0.04) })
   }
+  campana(p) { this.aca(p, () => { this.metal(1480, 0.07, 0.9); this.metal(1480, 0.04, 0.7, 0.16) }, 20) }
+  /** La plataforma arranca o se apoya */
+  tope(p, k = 1) { this.aca(p, () => { this.tabla(92, 0.5 * k); this.ruido(260, 0.16, 0.3 * k, { hasta: 80 }); this.metal(410, 0.025 * k, 0.25, 0.03) }) }
 }

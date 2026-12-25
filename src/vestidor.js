@@ -7,13 +7,15 @@ import { lim } from './ruido.js'
 const VISTAS = { menu: [[-0.38, 1.18, 2.55], [-0.62, 1.12, 0]], cuerpo: [[-0.3, 1.1, 3.0], [-0.52, 0.9, 0]], torso: [[-0.12, 1.42, 1.62], [-0.27, 1.33, 0]], cara: [[-0.02, 1.62, 0.98], [-0.16, 1.61, 0]] }
 const LUGAR = new T.Vector3(0.15, 0, -1.3)
 export class Vestidor {
-  constructor(malla) {
+  constructor(malla, mas = []) {
     const e = this.escena = new T.Scene(); e.background = new T.Color('#020202'); e.fog = new T.FogExp2('#060403', 0.05); e.add(new T.HemisphereLight('#7f92b8', '#54402f', 0.75)); this.cam = new T.PerspectiveCamera(38, 1, 0.05, 30)
-    const g = this.galpon = new T.Mesh(malla.geometry, malla.material); g.receiveShadow = g.castShadow = true; e.add(g); this.soporte = new T.Group(); this.soporte.position.copy(LUGAR); e.add(this.soporte)
+    const g = this.galpon = new T.Mesh(malla.geometry, malla.material); g.receiveShadow = g.castShadow = true; e.add(g); this.torre = new T.Group(); e.add(this.torre); this.elevador(mas); this.soporte = new T.Group(); this.soporte.position.copy(LUGAR); e.add(this.soporte)
     this.luz = new T.PointLight('#ffc18c', 6, 12, 1.5); this.luz.castShadow = true; this.luz.shadow.mapSize.set(1024, 1024); this.luz.shadow.bias = -0.003; this.luz.shadow.normalBias = 0.02; this.luz.shadow.radius = 3; this.luz.shadow.camera.near = 0.05; this.luz.shadow.camera.far = 9; e.add(this.luz)
     this.cla = new T.PointLight('#ffe6cf', 2.1, 6, 1.4); this.cla.position.set(-0.9, 1.9, 0.9); e.add(this.cla); this.contra = new T.PointLight('#8fb0e0', 2.2, 5, 1.4); this.contra.position.set(1.0, 2.0, -2.2); e.add(this.contra) // luz de frente y contraluz fría
     this.ant = modelo('antorcha'); this.fuego = crearLlama(); e.add(this.fuego.g); this.t = 0; this.giro = this.giroA = 0.12; this.vista = 'menu'; this.alza = 1; this.p = new T.Vector3(...VISTAS.menu[0]); this.m = new T.Vector3(...VISTAS.menu[1]); this.boca = new T.Vector3(); this.lejos = new T.Vector3(0.75, 1.95, 1.0).add(LUGAR)
   }
+  /** Copias del elevador, que se rehace al mejorarlo */
+  elevador(mallas) { this.torre.clear(); for (const m of mallas) { const q = new T.Mesh(m.geometry, m.material); q.position.copy(m.position); q.castShadow = q.receiveShadow = true; this.torre.add(q) } }
   vestir(A) { this.min?.quitar(); const m = this.min = crearMinero(A); this.soporte.add(m.grupo); m.huesos.manoI.add(this.ant); this.ant.position.copy(m.agarre.p); this.ant.quaternion.copy(m.agarre.q); this.ant.translateY(-0.12); this.pose() }
   girar(d) { this.giro += d }
   mirar(v) { this.vista = v; if (v !== 'cuerpo') this.giro = Math.round((this.giro - 0.12) / 6.2832) * 6.2832 + 0.12 }

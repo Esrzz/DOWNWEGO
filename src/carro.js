@@ -18,11 +18,11 @@ export class Carro {
     const b = c.base, r = Math.min(0.055, b / 2.2); pieza(R.ColliderDesc.roundCuboid(w + g - r, b / 2 - r, l + g - r, r), 0, b / 2, 0, c.roce, R.CoefficientCombineRule.Min)
     for (const s of [-1, 1]) { pieza(R.ColliderDesc.cuboid(g / 2, h / 2, l + g), s * (w + g / 2), b + h / 2, 0, 0.15, R.CoefficientCombineRule.Min); pieza(R.ColliderDesc.cuboid(w, h / 2, g / 2), 0, b + h / 2, s * (l + g / 2), 0.15, R.CoefficientCombineRule.Min) }
     this.obj = modelo(c.modelo); escena.add(this.obj); this.pose = new Pose(this.cuerpo.translation(), this.cuerpo.rotation()); this.verP = this.pose.p.clone(); this.verQ = this.pose.q.clone()
-    this.gancho = new T.Vector3(0, b + 0.04, l + g + 0.04); this.ata = this.gancho.clone(); this.giro = 0; this.liviano = 1
+    this.gancho = new T.Vector3(0, b + 0.04, l + g + 0.04); this.ata = this.gancho.clone(); this.giro = 0; this.liviano = 1; this.alivio = 1; this.agarre = 1; this.suelo = 1; this.guiado = false; this.sube = 0
     this.soga = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ color: '#8d744d', roughness: 1, flatShading: true })); this.soga.frustumCulled = false; this.soga.castShadow = true; this.soga.visible = false; escena.add(this.soga); this.armarSoga()
   }
   get kg() { let s = 0; for (const p of this.carga) s += p.kg; return s }
-  get lentitud() { return 1 - lim(this.d.freno * this.liviano * (0.45 + this.kg / 110), 0, 0.62) }
+  get lentitud() { return 1 - lim(this.d.freno * this.liviano * this.suelo * (0.45 + this.kg * this.alivio / 110), 0, 0.62) }
   quitar() { this.f.mundo.removeRigidBody(this.cuerpo); this.escena.remove(this.obj, this.soga); this.soga.geometry.dispose() }
   mundo(v, out = new T.Vector3()) { return out.copy(v).applyQuaternion(this.pose.q).add(this.pose.p) }
   local(p, out = new T.Vector3()) { return out.copy(p).sub(this.pose.p).applyQuaternion(Carro.q.copy(this.pose.q).invert()) }
@@ -44,9 +44,9 @@ export class Carro {
   frenar(j) { const m = this.mano(j), a = this.mundo(this.gancho), d = m.sub(a); d.y = 0; const L = d.length(); if (L < this.tiro + 0.35) return; d.divideScalar(L); const v = j.vel.x * d.x + j.vel.z * d.z; if (v > 0) { const k = lim((L - this.tiro - 0.35) / 0.7); j.vel.x -= d.x * v * k; j.vel.z -= d.z * v * k } }
   paso(j) {
     const M = this.d.masa + this.kg, arriba = new T.Vector3(0, 1, 0).applyQuaternion(this.pose.q)
-    if (!this.cuerpo.isSleeping()) { const e = arriba.cross(new T.Vector3(0, 1, 0)), k = M * 7 * PASO * this.d.largo; this.cuerpo.applyTorqueImpulse({ x: e.x * k, y: 0, z: e.z * k }, false) }
+    if (!this.cuerpo.isSleeping()) { const e = arriba.cross(new T.Vector3(0, 1, 0)), k = M * 7 * PASO * this.d.largo * this.agarre; this.cuerpo.applyTorqueImpulse({ x: e.x * k, y: 0, z: e.z * k }, false) }
     if (!this.tirando) { if (!this.choca && this.distancia(j.pose.p.x, j.pose.p.y - 0.4, j.pose.p.z) > 0.34) this.chocar(true); return }
-    this.atar(j); const a = this.mundo(this.gancho), d = this.mano(j).sub(a), L = d.length(); if (L > 4.2) return this.soltar(), this.alCortar?.()
+    if (this.guiado) return; this.atar(j); const a = this.mundo(this.gancho), d = this.mano(j).sub(a), L = d.length(); if (L > 4.2) return this.soltar(), this.alCortar?.()
     this.tiro = Math.max(SOGA, this.tiro - 0.9 * PASO); const e = L - this.tiro; this.tension = lim(e / 0.6); d.divideScalar(L)
     const v = this.velEn(a), va = v.x * d.x + v.y * d.y + v.z * d.z, P = j.pose, vj = Math.max(0, ((P.p.x - P.p0.x) * d.x + (P.p.z - P.p0.z) * d.z) / PASO)
     if (e <= 0) {
@@ -59,10 +59,10 @@ export class Carro {
     // Trabado, cuenta la fuerza que hace el jugador aunque no avance
     const quiere = Math.max(vj, 0.7 * (j.vel.x * d.x + j.vel.z * d.z)), f = lim(62 * e + 15 * (quiere - va), 0, 25) * M * PASO; if (f > 0) this.cuerpo.applyImpulseAtPoint({ x: d.x * f, y: d.y * f, z: d.z * f }, a, true)
     // Si está trabado contra un escalón de tierra, la soga también lo levanta
-    if (e > 0.22 && va < 0.25) this.cuerpo.applyImpulseAtPoint({ x: 0, y: M * 10 * PASO, z: 0 }, a, true)
+    if (e > 0.22 && va < 0.25) this.cuerpo.applyImpulseAtPoint({ x: 0, y: M * 10 * PASO * this.agarre, z: 0 }, a, true)
   }
   tras(t, j) {
-    this.pose.leer(this.cuerpo); if (this.tirando) this.colgar(t, j); const p = this.pose.p, v = this.cuerpo.linvel(); const va = this.rapidez; this.rapidez = Math.hypot(v.x, v.y, v.z); if (va - this.rapidez > 0.7) this.alGolpe?.(lim((va - this.rapidez) / 3, 0.2, 1))
+    this.pose.leer(this.cuerpo); if (this.tirando) this.colgar(t, j); const p = this.pose.p, v = this.cuerpo.linvel(); const va = this.rapidez; this.rapidez = Math.hypot(v.x, v.y - this.sube, v.z); if (va - this.rapidez > 0.7) this.alGolpe?.(lim((va - this.rapidez) / 3, 0.2, 1))
     if (p.y < -0.9 && t.valor(p.x, p.y + this.d.base + 0.1, p.z) < -0.15) { const n = t.normal(p.x, p.y + 0.3, p.z); this.cuerpo.setTranslation({ x: p.x + n[0] * 0.06, y: p.y + 0.09, z: p.z + n[2] * 0.06 }, true); this.cuerpo.setLinvel({ x: 0, y: 0, z: 0 }, true) }
     const fr = Carro.v.set(0, 0, 1).applyQuaternion(this.pose.q); this.rodado += (v.x * fr.x + v.y * fr.y + v.z * fr.z) * PASO
     return new T.Vector3(0, 1, 0).applyQuaternion(this.pose.q).y < 0.25 && this.carga.size > 0 // volcó

@@ -38,6 +38,8 @@ export class Jugador {
     if (this.piso && this.vel.y < 0) this.vel.y = -0.6; else if (r.y < m.y * 0.2 && this.vel.y > 0) this.vel.y = 0
     if (this.piso && !antes && cae < -3.2) { this.golpeCam.x -= Math.min(0.09, -cae * 0.011); this.alCaer?.(Math.min(1, -cae / 9)) }
     const q = { x: p.x + r.x, y: p.y + r.y, z: p.z + r.z }
+    // Sobre el elevador, sube y baja con él. En marcha no se puede salir de la plataforma.
+    const el = this.elev; this.sube = 0; if (el?.lleva(p)) { this.sube = el.dy / PASO; q.y = Math.max(q.y + el.dy, el.y + el.dy + ALTO / 2 + 0.015); if (el.anda) { const P = el.P, m = RADIO + 0.03; q.x = lim(q.x, P.x0 + m, P.x1 - m); q.z = lim(q.z, P.z0 + m, P.z1 - m) } } else if (el) q.z += el.aparta(q)
     // Si quedó enterrado (relleno, piso raro), sale hacia el aire
     const cy = q.y - (this.agachado ? BAJO : 0); if (q.y < -0.9 && this.t.valor(q.x, cy, q.z) < -0.12) { const n = this.t.normal(q.x, cy, q.z); q.x += n[0] * 0.08; q.y += Math.max(0.05, n[1] * 0.08); q.z += n[2] * 0.08 }
     this.cuerpo.setNextKinematicTranslation(q)
@@ -45,7 +47,7 @@ export class Jugador {
   }
   tras() { this.pose.leer(this.cuerpo) }
   camara(a, dt) {
-    this.pose.en(a, this.ojo); this.ojoY = this.ojoY === undefined || Math.abs(this.ojoY - this.ojo.y) > 1 ? this.ojo.y : this.ojoY + (this.ojo.y - this.ojoY) * (1 - Math.exp(-dt * 22))
+    this.pose.en(a, this.ojo); this.ojoY = this.ojoY === undefined || Math.abs(this.ojoY - this.ojo.y) > 1 ? this.ojo.y : (this.ojoY += (this.sube || 0) * dt) + (this.ojo.y - this.ojoY) * (1 - Math.exp(-dt * 22))
     const f = (this.andado / 1.05) * Math.PI, b = this.balanceo * this.vaiven, g = this.vaiven; this.golpeCam.multiplyScalar(Math.exp(-dt * 11))
     this.baja += ((this.agachado ? BAJA : 0) - this.baja) * (1 - Math.exp(-dt * 13)); this.cam.position.set(this.ojo.x, this.ojoY - ALTO / 2 + OJOS - this.baja + Math.abs(Math.sin(f)) * 0.035 * b, this.ojo.z)
     this.cam.rotation.set(this.cabeceo + this.golpeCam.x * g, this.giro + this.golpeCam.y * g, Math.cos(f) * 0.0045 * b, 'YXZ')

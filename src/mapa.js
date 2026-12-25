@@ -15,7 +15,7 @@ export class Mapa {
   }
   marca(tira, html, k) { const e = document.createElement('span'); e.innerHTML = html; if (k) e.className = 'ic'; tira.append(e); return e }
   /** Dónde está cada cosa que vale la pena señalar; null si está al lado o la lleva encima */
-  lugares() { const { carro: c, ant, jug } = this.j, p = jug.pose.p; return { galpon: p.y > -1 ? null : { x: 1.5, y: 0, z: 1.2 }, carro: c && !c.tirando && c.pose.p.distanceTo(p) > 2.5 ? c.pose.p : null, antorcha: ant.enMano || ant.pos.distanceTo(p) < 2.5 ? null : ant.pos } }
+  lugares() { const { carro: c, ant, jug } = this.j, p = jug.pose.p; return { galpon: p.y > -1 ? null : { x: this.j.elev.cx, y: 0, z: 0 }, carro: c && !c.tirando && c.pose.p.distanceTo(p) > 2.5 ? c.pose.p : null, antorcha: ant.enMano || ant.pos.distanceTo(p) < 2.5 ? null : ant.pos } }
   /** Corre las marcas de la brújula según hacia dónde se mira */
   brujula() {
     const { jug } = this.j, p = jug.pose.p, L = this.lugares()
@@ -41,6 +41,7 @@ export class Mapa {
     x.imageSmoothingEnabled = true; x.drawImage(this.capa, X(OX - H / 2), Z(OZ - H / 2), NX * H * z, NZ * H * z)
     const m = j.galpon.medidas; x.strokeStyle = ICONOS.galpon[1]; x.lineWidth = 2; x.setLineDash([6, 5]); x.strokeRect(X(m.x0), Z(m.z0), (m.x1 - m.x0) * z, (m.z1 - m.z0) * z); x.setLineDash([])
     x.fillStyle = '#efe2c9'; for (const p of j.carbon.lista) if (p.cuerpo && p.pose.p.y < -0.3) { x.beginPath(); x.arc(X(p.pose.p.x), Z(p.pose.p.z), 2.2, 0, 7); x.fill() }
+    x.fillStyle = '#ff9d47'; for (const q of j.pared.lista) { x.beginPath(); x.arc(X(q.p.x), Z(q.p.z), 3.4, 0, 7); x.fill() }
     x.font = '600 13px Georgia, serif'; x.textAlign = 'center'; const et_ = [], pon = (k, p, et) => { const [d, col] = ICONOS[k], u = lim(X(p.x), 16, W - 16), w = lim(Z(p.z), 16, A - 34); x.save(); x.translate(u - 11, w - 11); x.scale(1.1, 1.1); const f = new Path2D(d); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.stroke(f); x.fillStyle = col; x.fill(f); x.restore(); let q = w + 24; while (et_.some((o) => Math.abs(o[0] - u) < 80 && Math.abs(o[1] - q) < 15)) q += 15; et_.push([u, q]); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.strokeText(et, u, q); x.fillStyle = col; x.fillText(et, u, q) }
     const hondo = (p) => (p.y > -0.4 ? '' : ` ${Math.round(-p.y)} m`); pon('galpon', { x: (m.x0 + m.x1) / 2, z: m.z1 - 0.9 }, 'Galpón'); if (!j.ant.enMano) pon('antorcha', j.ant.pos, 'Antorcha' + hondo(j.ant.pos)); if (j.carro) pon('carro', j.carro.pose.p, 'Carro' + hondo(j.carro.pose.p))
     const p = j.jug.pose.p; x.save(); x.translate(X(p.x), Z(p.z)); x.rotate(-j.jug.giro); x.beginPath(); x.moveTo(0, -12); x.lineTo(8, 9); x.lineTo(0, 5); x.lineTo(-8, 9); x.closePath(); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.stroke(); x.fillStyle = '#fff6df'; x.fill(); x.restore()
