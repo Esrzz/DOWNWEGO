@@ -92,7 +92,9 @@ export class Invitado {
   // ---------- Pedir ----------
   donde() { const J = this.J, j = J.jug, p = j.pose.p, e = !J.viaja && J.elev.lleva(p); return { p: [p.x, e ? p.y - J.elev.y : p.y, p.z], g: j.giro, c: j.cabeceo, b: j.baja, q: j.agachado ? 1 : 0, e: e ? 1 : 0 } }
   mira() { const m = this.J.mira; return m ? { t: m.tipo, i: (m.p || m.q || m.o)?.nid, d: m.dentro ? 1 : 0, n: m.piso } : undefined }
-  pedir(a, v) { const A = ACCIONES[a].map((t, i) => (t === 'o' ? v[i]?.nid || 0 : t === 'si' ? !!v[i] : Number(v[i]) || 0)); this.di({ a, v: A, m: this.mira(), d: this.J.elev.destino, ...this.donde() }) }
+  /** Lo que uno elige solo: el inventario y la antorcha. Va cuando cambia, y siempre antes de un pedido, así el anfitrión sabe qué hay en la mano. */
+  mio() { const J = this.J, A = J.ant, v = (p) => [p.x, p.y, p.z], m = { a: 'mio', inv: J.inv.datos(), ant: { e: A.enMano, p: v(A.pos), n: J.antN } }, s = JSON.stringify(m); if (s !== this.dicho) { this.dicho = s; this.di(m) } }
+  pedir(a, v) { this.mio(); const A = ACCIONES[a].map((t, i) => (t === 'o' ? v[i]?.nid || 0 : t === 'si' ? !!v[i] : Number(v[i]) || 0)); this.di({ a, v: A, m: this.mira(), d: this.J.elev.destino, ...this.donde() }) }
   clic(b) { const J = this.J; if (!J.armando) return; this.apretado = b; J.trazo = J.borra = J.cuenta = null; this.di({ a: 'armar', t: J.armando, k: J.parte, r: J.rumbo, w: J.mueve?.nid || 0, v: b, x: ++this.gesto, m: this.mira(), ...this.donde() }) }
 
   // ---------- Lo que llega ----------
@@ -109,6 +111,7 @@ export class Invitado {
       case 'dejo': if (J.mueve) J.dejarMover(); return
       case 'compro': J.sugerido.compra = true; J.son.compra(); J.alComprar(m.v); if (J.enBanco) J.ui.cobro(); return
       case 'cu': return this.cuentas(m)
+      case 'ping': this.ms = new Map(m.L); for (const q of this.jugadores) q.ms = this.ms.get(q.n); return
       case 'fx': for (const f of m.L) try { this.efecto(f) } catch (e) { console.warn('Efecto', f[0], e.message) } return
       case 'chau': return this.afuera('cerrada')
     }
@@ -159,8 +162,9 @@ export class Invitado {
     for (const [id, l, a, b, tarda] of c) { const p = this.cosa(id, 'pieza'); if (!p) continue; if (l >= 0) alCarro(p, l, b, tarda); else { if (p.carro) { C.sacarDelCarro(p); this.quieta(p) } p.dorm = false; const m = { t, p: V3(a), q: Q4(b), fin: l === -2 }; if (!p.rastro.pon(m)) p.rastro.L[p.rastro.L.length - 1] = m } }
   }
   gente(L) {
-    const J = this.J, hay = new Set(), antes = this.jugadores; this.jugadores = L.map(([n, nombre]) => ({ n, nombre: nombreOk(nombre) || 'Minero', yo: n === this.n, jefe: !n, via: n === 0 ? this.via : '' }))
+    const J = this.J, hay = new Set(), antes = this.jugadores; this.jugadores = L.map(([n, nombre]) => ({ n, nombre: nombreOk(nombre) || 'Minero', yo: n === this.n, jefe: !n, ms: this.ms?.get(n), via: n === 0 ? this.via : '' }))
     for (const [n, , aspecto, a] of L) { if (n === this.n || n >= TOPE) continue; hay.add(n); const no = this.jugadores.find((q) => q.n === n).nombre; let c = this.compas.get(n); if (c && c.nombre !== no) { c.quitar(); this.compas.delete(n); c = null } if (!c) { c = new Compa(J, n, no, revisar(aspecto)); this.compas.set(n, c); if (antes.length) J.ui.aviso(`${no} entró a la mina`) } if (c.aspecto !== revisar(aspecto)) c.vestir(revisar(aspecto)); c.antorcha(a[0], V3(a[1]), V3(a[2])) }
+    for (const q of this.jugadores) q.jug = q.yo ? J.jug : this.compas.get(q.n)?.jug
     for (const [n, c] of this.compas) if (!hay.has(n)) { J.ui.aviso(`${c.nombre} se fue`); c.quitar(); this.compas.delete(n) } J.gente = [J.jug, ...[...this.compas.values()].map((c) => c.jug)]; this.alCambiar?.()
   }
   yo(m) {
@@ -254,7 +258,7 @@ export class Invitado {
     for (const b of this.cola.splice(0)) try { this.oye(b) } catch (e) { console.warn('No se entendió un aviso del anfitrión', e) } this.lazo.alMensaje = this.alLlegar ||= (b) => this.cola.push(b)
     if (performance.now() - this.lazo.visto > 12000) return this.lazo.cortar(); for (const c of this.compas.values()) c.dibujar(a, dt)
     if ((this.tP += dt) >= 0.05) { this.tP %= 0.05; const w = new Pluma(64), t = performance.now(); w.u8(M.POSE); ponerPose(w, poseDe(J, !J.viaja && J.elev.lleva(J.jug.pose.p)), t); this.lazo.rapido(w.fin) }
-    if ((this.tM += dt) < 0.3) return; this.tM = 0; const A = J.ant, v = (p) => [p.x, p.y, p.z], m = { a: 'mio', inv: J.inv.datos(), ant: { e: A.enMano, p: v(A.pos), n: J.antN } }, s = JSON.stringify(m); if (s !== this.mio) { this.mio = s; this.di(m) } const k = JSON.stringify(J.op.teclas || {}); if (k !== this.teclas) { this.teclas = k; this.di({ a: 'teclas', v: J.op.teclas || {} }) }
+    if ((this.tM += dt) < 0.3) return; this.tM = 0; this.mio(); const k = JSON.stringify(J.op.teclas || {}); if (k !== this.teclas) { this.teclas = k; this.di({ a: 'teclas', v: J.op.teclas || {} }) }
   }
   get llevados() { return this.J.llevo } ajena() { return false } seLeEscapo() { return true } anotar() {}
 }

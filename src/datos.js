@@ -288,7 +288,9 @@ export const RAMAS = {
   mina: { nombre: 'Mina', x: 2.3, y: 1.05, nota: 'Carro, luces y transporte' }
 }
 /** Segundos que se puede correr sin la mejora de resistencia */
-export const AIRE = 6
+export const AIRE = 4
+/** Con la mejora, en su nivel n: el primero se nota mucho */
+const aire = (n) => n > 0 ? 6 + n * 3 : AIRE
 export const OFICINAS = [{ nombre: 'Sin oficina' }, { nombre: 'Escritorio propio', precio: 160, nota: 'Un cuarto para guardar copias de la partida, ver tus logros y las cuentas de la mina' }]
 const pc = (n) => Math.round(n * 100) + '%'
 export const RED = {
@@ -306,7 +308,7 @@ export const RED = {
   botas: { rama: 'personal', de: 'bolsillos', x: -5.35, y: -0.3, nombre: 'Botas', paso: 0.04, precios: [10, 25, 55, 110, 200], nota: 'Caminás y corrés más rápido', ver: (n) => `+${pc(n * 0.04)} de paso` },
   fuerza: { rama: 'personal', de: 'botas', x: -6.65, y: -0.2, nombre: 'Fuerza', paso: 0.12, precios: [15, 35, 75, 150, 280], nota: 'La carga del carro te frena menos', ver: (n) => `−${pc(n * 0.12)} de peso al tirar` },
   correr: { rama: 'personal', de: 'botas', x: -6.1, y: -1.35, nombre: 'Correr', paso: 0.07, precios: [12, 30, 65, 130, 240], nota: 'Corrés más rápido', ver: (n) => `+${pc(n * 0.07)} al correr` },
-  resistencia: { rama: 'personal', de: 'correr', x: -7.45, y: -1.25, nombre: 'Resistencia', paso: 3, precios: [10, 25, 55, 110, 200], nota: 'Aguantás más tiempo corriendo y recuperás el aire antes', ver: (n) => `${AIRE + n * 3} segundos corriendo` },
+  resistencia: { rama: 'personal', de: 'correr', x: -7.45, y: -1.25, nombre: 'Resistencia', paso: 3, precios: [10, 25, 55, 110, 200], nota: 'Aguantás más tiempo corriendo y recuperás el aire antes', ver: (n) => `${aire(n)} segundos corriendo` },
   casco: { rama: 'personal', de: 'pala', x: -3.2, y: 0.15, nombre: 'Casco con luz', L: CASCOS, piso: 0 },
   vista: { rama: 'personal', de: 'casco', x: -4.15, y: -0.75, nombre: 'Vista de minero', paso: 0.25, precios: [12, 30, 70, 150], nota: 'Tus ojos se acostumbran: ves más en lo oscuro', ver: (n) => `+${pc(n * 0.25)} de visión sin luz` },
   // Superficie
@@ -350,7 +352,7 @@ export const porVez = (e) => 1 + mas(e, 'manos')
 export const andar = (e) => 1 + mas(e, 'botas')
 /** Cuánto más rápido se corre, y por cuántos segundos */
 export const corrida = (e) => 1 + mas(e, 'correr')
-export const aguante = (e) => AIRE + mas(e, 'resistencia')
+export const aguante = (e) => aire(e.resistencia)
 export const alumbra = (e) => 1 + mas(e, 'luz')
 export const engrase = (e) => 1 - mas(e, 'ejes')
 /** Cuánto pesa la carga del carro para quien tira */

@@ -1,27 +1,39 @@
-// Inventario: qué herramienta va en cada número de la barra, cuáles quedan guardadas y qué hay en la mochila.
-import { HERRAMIENTAS, MINERALES, capacidad } from './datos.js'
-import { dibujo } from './iconos.js'
+// Inventario: qué hay en cada número de la barra y en la mochila. Las herramientas y los minerales van en cualquier lugar.
+import { HERRAMIENTAS, MINERALES, RECETAS, OBRA, capacidad } from './datos.js'
+import { dibujo, dibujoMineral } from './iconos.js'
 /** El dibujo de una herramienta en su nivel. La pala es la única que se tiene desde el nivel 0. */
-export const dibujoDe = (t, e) => dibujo(t, e[t] + (HERRAMIENTAS[t].L[0].metal ? 1 : 0))
-export const BARRA = 6, BOLSO = 12
+export const dibujoDe = (t, e) => (typeof t === 'number' ? dibujoMineral(t) : dibujo(t, e[t] + (HERRAMIENTAS[t].L[0].metal ? 1 : 0)))
+export const BARRA = 6, BOLSO = 18
+const TOPE = 60 // lugares de la mochila: crece de a una fila si se juntan muchos minerales distintos
 const $ = (q) => document.querySelector(q), num = (n, d = 1) => n.toLocaleString('es-AR', { maximumFractionDigits: d })
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
+const esMineral = (t) => typeof t === 'number', vale = (t) => (esMineral(t) ? Object.hasOwn(MINERALES, t) : typeof t === 'string' && Object.hasOwn(HERRAMIENTAS, t)), mayus = (t) => t[0].toUpperCase() + t.slice(1)
+/** Kilos, pedazos y precio de cada mineral que se lleva: Map(tipo → { kg, n, $ }) */
+export function pilas(mochila) { const P = new Map(); for (const u of mochila) { const p = P.get(u.t) || { kg: 0, n: 0, $: 0 }; p.kg += u.kg; p.n++; p.$ += u.kg * MINERALES[u.t].precio; P.set(u.t, p) } return P }
 
-/** Los lugares. Cada herramienta que se tiene está una sola vez, en la barra o guardada. */
+/** Los lugares. En cada uno va una herramienta (su nombre) o todo lo que se lleva de un mineral (su número): cada cosa está una sola vez. Los kilos están en `juego.mochila`. */
 export class Inventario {
   /** d: lo guardado en la partida. mano: herramienta en mano de las partidas de antes, sin inventario */
   constructor(d, mano) {
-    const L = (a, n) => Array.from({ length: n }, (_, i) => (a?.[i] in HERRAMIENTAS ? a[i] : null)); this.barra = L(d?.barra, BARRA); this.bolso = L(d?.bolso, BOLSO); this.sel = d ? Math.min(BARRA - 1, d.sel | 0) : Math.max(0, Object.keys(HERRAMIENTAS).indexOf(mano))
+    const L = (a, n) => Array.from({ length: n }, (_, i) => (vale(a?.[i]) ? a[i] : null)); this.barra = L(d?.barra, BARRA); this.bolso = L(d?.bolso, Math.min(TOPE, Math.max(BOLSO, Math.ceil((d?.bolso?.length || 0) / 6) * 6))); this.sel = d ? Math.min(BARRA - 1, Math.max(0, d.sel | 0)) : Math.max(0, Object.keys(HERRAMIENTAS).indexOf(mano)); this.casa = new Map()
   }
-  /** Lo que va en la mano, o null */
-  get tipo() { return this.barra[this.sel] }
-  /** Saca las que ya no se tienen y acomoda las nuevas en el primer número libre */
-  ordenar(tiene) {
-    const visto = new Set(); for (const Z of [this.barra, this.bolso]) Z.forEach((t, i) => { if (t && (!tiene(t) || visto.has(t))) Z[i] = null; else if (t) visto.add(t) })
-    Object.keys(HERRAMIENTAS).forEach((t, n) => { if (!tiene(t) || visto.has(t)) return; const i = this.barra[n] ? this.barra.indexOf(null) : n; if (i >= 0) this.barra[i] = t; else this.bolso[this.bolso.indexOf(null)] = t })
+  /** La herramienta que va en la mano, o null */
+  get tipo() { const t = this.barra[this.sel]; return esMineral(t) ? null : t }
+  /** El mineral que va en la mano, o null */
+  get mineral() { const t = this.barra[this.sel]; return esMineral(t) ? t : null }
+  /** Saca las herramientas que ya no se tienen y acomoda las nuevas en el primer número libre. Con `lleva` (los minerales de la mochila), también los minerales: uno que vuelve va al lugar que tenía. */
+  ordenar(tiene, lleva) {
+    const visto = new Set(); for (const z of ['barra', 'bolso']) this[z].forEach((t, i) => { if (t === null) return; if (visto.has(t) || (esMineral(t) ? lleva && !lleva.has(t) : !tiene(t))) { if (esMineral(t)) this.casa.set(t, [z, i]); this[z][i] = null } else visto.add(t) })
+    Object.keys(HERRAMIENTAS).forEach((t, n) => { if (!tiene(t) || visto.has(t)) return; const i = this.barra[n] !== null ? this.barra.indexOf(null) : n; if (i >= 0) this.barra[i] = t; else this.bolso[this.libre()] = t })
+    if (!lleva) return; for (const t of lleva) if (!visto.has(t)) { const [z, i] = this.casa.get(t) || []; if (z && this[z][i] === null) this[z][i] = t; else this.bolso[this.libre()] = t }
+    while (this.bolso.length > BOLSO && this.bolso.slice(-6).every((t) => t === null)) this.bolso.length -= 6
   }
+  /** El primer lugar vacío de la mochila; si no queda, le agrega una fila */
+  libre() { const i = this.bolso.indexOf(null); if (i >= 0) return i; this.bolso.push(...Array(6).fill(null)); return this.bolso.length - 6 }
   /** Cambia de lugar: si en el otro había algo, se intercambian */
   mover(a, i, b, k) { const A = this[a], B = this[b], t = A[i]; A[i] = B[k]; B[k] = t }
+  /** La mochila en orden: las herramientas y después los minerales, del que más vale al que menos */
+  prolijo(P) { const v = (t) => (esMineral(t) ? P.get(t)?.$ || 0 : 1e9), L = this.bolso.filter((t) => t !== null).sort((a, b) => v(b) - v(a)); this.bolso = this.bolso.map((_, i) => L[i] ?? null) }
   datos() { return { barra: [...this.barra], bolso: [...this.bolso], sel: this.sel } }
 }
 
@@ -34,37 +46,34 @@ export class Ventana {
       if (e.shiftKey) this.rapido(c); else this.tomar(c)
     })
     p.addEventListener('pointermove', (e) => { mueve(e); const c = celda(e); if (c !== this.sobre) { this.sobre = c; this.contar(c) } })
-    p.addEventListener('pointerup', (e) => { if (!this.lleva || Math.hypot(e.clientX - this.desde[0], e.clientY - this.desde[1]) < 12) return; const c = celda({ target: document.elementFromPoint(e.clientX, e.clientY) || p }); c ? this.dejar(c) : e.target.closest('.caja') && document.elementFromPoint(e.clientX, e.clientY)?.closest('.caja') ? this.soltar() : this.afuera() })
+    p.addEventListener('pointerup', (e) => { if (!this.lleva || Math.hypot(e.clientX - this.desde[0], e.clientY - this.desde[1]) < 12) return; const q = document.elementFromPoint(e.clientX, e.clientY), c = q?.closest('.celda'); c ? this.dejar(c) : q?.closest('.caja') ? this.soltar() : this.afuera() })
     p.addEventListener('click', (e) => { const c = celda(e); if (c && !e.detail) this.lleva ? this.dejar(c) : c.dataset.cosa && this.tomar(c) }) // con el teclado
-    p.addEventListener('focusin', (e) => { const c = celda(e); if (c) { this.sobre = c; this.contar(c) } }); $('#inv-cerrar').onclick = () => j.cerrarBanco()
+    p.addEventListener('focusin', (e) => { const c = celda(e); if (c) { this.sobre = c; this.contar(c) } }); $('#inv-cerrar').onclick = () => j.cerrarBanco(); $('#inv-orden').onclick = () => { this.lleva = null; this.fan.hidden = true; j.inv.prolijo(pilas(j.mochila)); this.cambio(); this.pintar() }
   }
   abrir() { this.soltar(); this.sobre = null; this.contar(null) }
-  tomar(c) { this.lleva = { z: c.dataset.z, i: +c.dataset.i, t: c.dataset.cosa }; const v = this.lleva; this.fan.innerHTML = ''; this.fan.append(...[...c.children].filter((q) => q.tagName !== 'KBD').map((q) => q.cloneNode(true))); this.fan.hidden = false; this.j.son.agarrar(); this.pintar(); this.contar(this.celda(v.z, v.i)) }
+  tomar(c) { const { z, i } = c.dataset; this.lleva = { z, i: +i, t: this.j.inv[z][i] }; this.fan.innerHTML = ''; this.fan.append(...[...c.children].filter((q) => q.tagName !== 'KBD').map((q) => q.cloneNode(true))); this.fan.hidden = false; this.j.son.agarrar(); this.pintar(); this.contar(this.celda(z, i)) }
   soltar() { this.lleva = null; this.fan.hidden = true; this.pintar() }
-  dejar(c) {
-    const v = this.lleva, { z, i } = c.dataset; if (v.z === 'mineral' || z === 'mineral') { if (v.z !== z) { this.j.son.no(); this.decir(v.z === 'mineral' ? 'El mineral va en la mochila. Arrastralo afuera de la ventana para tirarlo.' : 'Acá va solo mineral') } return this.soltar() }
-    if (v.z !== z || v.i !== +i) { this.j.inv.mover(v.z, v.i, z, +i); this.cambio() } this.soltar(); this.contar(this.celda(z, i))
-  }
+  /** Lo que se estaba moviendo sigue ahí: en una sala puede haber cambiado mientras tanto */
+  sigue(v) { return this.j.inv[v.z][v.i] === v.t }
+  dejar(c) { const v = this.lleva, { z, i } = c.dataset; if ((v.z !== z || v.i !== +i) && this.sigue(v)) { this.j.inv.mover(v.z, v.i, z, +i); this.cambio() } this.soltar(); this.contar(this.celda(z, i)) }
   /** Afuera de la ventana: el mineral se tira al piso; las herramientas no se pierden */
-  afuera() { const v = this.lleva; this.soltar(); if (v.z === 'mineral') { this.j.tirarPila(+v.t); this.pintar(); this.contar(null) } }
-  /** Mayúsculas y clic: de la barra a lo guardado, o al revés */
-  rapido(c) { const { z, i } = c.dataset; if (z === 'mineral') return; const I = this.j.inv, a = z === 'barra' ? 'bolso' : 'barra', k = I[a].indexOf(null); if (k < 0) return this.j.son.no(); I.mover(z, +i, a, k); this.cambio(); this.pintar() }
+  afuera() { const v = this.lleva; this.soltar(); if (!this.sigue(v)) return; if (!esMineral(v.t)) { this.j.son.no(); return this.decir('Las herramientas no se tiran', 'Guardala en la mochila si no la querés en la barra.') } this.j.tirarPila(v.t); this.pintar(); this.contar(null) }
+  /** Mayúsculas y clic: de la barra a la mochila, o al revés */
+  rapido(c) { const { z, i } = c.dataset, I = this.j.inv, a = z === 'barra' ? 'bolso' : 'barra', k = z === 'barra' ? I.libre() : I.barra.indexOf(null); if (k < 0) return this.j.son.no(); I.mover(z, +i, a, k); this.cambio(); this.pintar() }
   /** Tecla de número: lo que se lleva o se señala va a ese lugar de la barra */
-  numero(n) { const v = this.lleva || (this.sobre?.dataset.cosa && { z: this.sobre.dataset.z, i: +this.sobre.dataset.i }); if (!v || v.z === 'mineral' || n >= BARRA) return; this.j.inv.mover(v.z, v.i, 'barra', n); this.cambio(); this.soltar() }
+  numero(n) { const s = this.sobre?.dataset, v = this.lleva || (s?.cosa && { z: s.z, i: +s.i }); if (!v || n < 0 || n >= BARRA) return; this.j.inv.mover(v.z, v.i, 'barra', n); this.cambio(); this.soltar() }
   cambio() { this.j.tomar(); this.j.sucio = true; this.j.son.guarda(0.6) }
   celda(z, i) { return $(`#inventario .celda[data-z="${z}"][data-i="${i}"]`) }
-  decir(t) { $('#inv-dice').textContent = t }
+  decir(t, d = '') { $('#inv-dice').replaceChildren(crear('b', '', t), crear('span', '', d)) }
   contar(c) {
-    const t = c?.dataset.cosa; if (!t) return this.decir('Arrastrá una herramienta a otro lugar, o señalala y apretá un número. Un lugar vacío de la barra te deja con las manos libres.'); const j = this.j
-    if (c.dataset.z === 'mineral') { const n = j.mochila.filter((q) => q.t === +t), k = n.reduce((a, q) => a + q.kg, 0); return this.decir(`${MINERALES[t].nombre}: ${num(k)} kg, $ ${num(k * MINERALES[t].precio, 0)}. Arrastralo afuera de la ventana para tirarlo.`) }
-    const { L, dice } = HERRAMIENTAS[t]; this.decir(`${L[j.e[t]].nombre}. ${dice}`)
+    const j = this.j, t = c?.dataset.cosa && j.inv[c.dataset.z]?.[c.dataset.i]; if (t === null || t === undefined || t === '') return this.decir('Todo va en cualquier lugar', 'Arrastralo, o señalalo y apretá un número para ponerlo en la barra. El mineral que tengas en la mano es el único que se deja. Para tirarlo, arrastralo afuera.')
+    if (!esMineral(t)) { const { L, dice } = HERRAMIENTAS[t]; return this.decir(L[j.e[t]].nombre, dice) } const p = pilas(j.mochila).get(t), q = MINERALES[t], maq = Object.keys(RECETAS).find((k) => RECETAS[k][t]); if (!p) return this.decir(mayus(q.nombre))
+    this.decir(mayus(q.nombre), `${num(p.kg)} kg en ${p.n} ${p.n > 1 ? 'pedazos' : 'pedazo'}: $ ${num(p.$, 0)}, a $ ${num(q.precio)} el kilo.${maq ? ` ${OBRA[maq].nombre}: sale ${MINERALES[RECETAS[maq][t]].nombre}, que vale $ ${num(MINERALES[RECETAS[maq][t]].precio)} el kilo.` : ''}`)
   }
   pintar() {
-    const { inv, mochila, e } = this.j, v = this.lleva, foco = document.activeElement?.dataset, volver = foco?.z && [foco.z, foco.i]
-    const pon = (id, z, L, con) => { const d = $(id); d.innerHTML = ''; L.forEach((t, i) => { const c = crear('button', 'celda' + (v && v.z === z && v.i === i ? ' va' : '') + (z === 'barra' && i === inv.sel ? ' activa' : '')); c.dataset.z = z; c.dataset.i = i; if (z === 'barra') c.append(crear('kbd', '', i + 1)); if (t) { c.dataset.cosa = t; con(c, t) } else c.setAttribute('aria-label', 'Lugar vacío'); d.append(c) }) }
-    const herr = (c, t) => { const i = crear('img'); i.src = dibujoDe(t, e); i.alt = HERRAMIENTAS[t].L[e[t]].nombre; i.draggable = false; c.append(i) }
-    pon('#inv-barra', 'barra', inv.barra, herr); pon('#inv-bolso', 'bolso', inv.bolso, herr)
-    const pilas = new Map(); let kg = 0; for (const q of mochila) { pilas.set(q.t, (pilas.get(q.t) || 0) + q.kg); kg += q.kg } const cap = capacidad(e), M = [...pilas.keys()]; $('#inv-kg').textContent = cap ? `${num(kg)} de ${cap} kg` : 'todavía no tenés'; while (M.length < 6) M.push(null)
-    pon('#inv-mineral', 'mineral', M, (c, t) => { const g = crear('i', 'gema'); g.style.background = MINERALES[t].color; c.append(g, crear('span', '', num(pilas.get(t)) + ' kg')); c.setAttribute('aria-label', MINERALES[t].nombre) }); if (volver) this.celda(...volver)?.focus({ preventScroll: true })
+    const j = this.j; j.acomodar(true); const { inv, mochila, e } = j, v = this.lleva, foco = document.activeElement?.dataset, volver = foco?.z && [foco.z, foco.i], P = pilas(mochila)
+    const pon = (id, z) => { const d = $(id); d.innerHTML = ''; inv[z].forEach((t, i) => { const c = crear('button', 'celda' + (v && v.z === z && v.i === i ? ' va' : '') + (z === 'barra' && i === inv.sel ? ' activa' : '')); c.dataset.z = z; c.dataset.i = i; if (z === 'barra') c.append(crear('kbd', '', i + 1)); if (t !== null) { c.dataset.cosa = t; const g = crear('img'); g.src = dibujoDe(t, e); g.alt = esMineral(t) ? MINERALES[t].nombre : HERRAMIENTAS[t].L[e[t]].nombre; g.draggable = false; c.append(g); if (esMineral(t)) c.append(crear('span', '', num(P.get(t)?.kg || 0) + ' kg')) } else c.setAttribute('aria-label', 'Lugar vacío'); d.append(c) }) }
+    pon('#inv-bolso', 'bolso'); pon('#inv-barra', 'barra'); let kg = 0, $$ = 0; for (const p of P.values()) { kg += p.kg; $$ += p.$ } const cap = capacidad(e); $('#inv-kg').textContent = cap ? `${num(kg)} de ${cap} kg` : 'Sin mochila ni bolsillos: el mineral se lleva de a uno'; $('#inv-vale').textContent = $$ ? `$ ${num($$, 0)}` : ''; const b = $('#inv-peso'); b.style.transform = `scaleX(${cap ? Math.min(1, kg / cap) : 0})`; b.classList.toggle('lleno', cap > 0 && kg / cap > 0.95)
+    if (volver) this.celda(...volver)?.focus({ preventScroll: true })
   }
 }

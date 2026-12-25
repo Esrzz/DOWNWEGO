@@ -17,6 +17,9 @@ const FORMAS = {
 }
 const PULIDO = { lingote: [0.24, 0.85, 0.05], prensada: [0.3, 0.1, 0.05], joya: [0.05, 0.1, 0.3] }
 /** Cuántas formas distintas tiene un tipo */
+const GEO = {}
+/** Un pedazo suelto para mostrar, sin cuerpo: el que se lleva en la mano */
+export const piedra = (t, material) => { const m = new T.Mesh(GEO[t], material); m.scale.setScalar(0.85); return m }
 export const formasDe = (t) => (MINERALES[t].forma ? 1 : VAR)
 /** Piedra oscura con caras del mineral */
 function veteada(g, tipo, i) {
@@ -35,7 +38,7 @@ export class Carbon {
     }
     for (const t of Object.keys(MINERALES)) { const q = MINERALES[t].forma; if (!q) continue; const g = pintar(FORMAS[q](), new T.Color(MINERALES[t].color), PULIDO[q], +t); this.sumar(t, new T.InstancedMesh(g, MAT, DIB), escena); this.hechas[t] = new Float32Array(g.attributes.position.array) }
   }
-  sumar(t, m, escena) { m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; (this.mallas[t] ||= []).push(m); escena.add(m) }
+  sumar(t, m, escena) { GEO[t] ||= m.geometry; m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; (this.mallas[t] ||= []).push(m); escena.add(m) }
   desc(p) { const v = this.hechas[p.tipo] || this.formas[p.forma], s = p.esc; return R.ColliderDesc.convexHull(v.map((q) => q * s)).setMass(p.kg).setFriction(0.85).setRestitution(0.05) }
   /** Un montón de tierra o de piedra que sale de los golpes. Para que no se llene la mina, si hay demasiados sueltos se deshace el más viejo que quede lejos. */
   terron(kg, pos, hacia, tipo = 7) {
