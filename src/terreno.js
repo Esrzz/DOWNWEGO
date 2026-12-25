@@ -164,8 +164,8 @@ export class Terreno {
     let i = (x - OX) / H, j = (y - OY) / H, k = (z - OZ) / H
     if (i < 0 || j < 0 || k < 0 || i >= NX - 1 || j >= NY || k >= NZ - 1) return -TOPE
     const I = i | 0, J = Math.min(j | 0, NY - 2), K = k | 0; i -= I; j -= J; k -= K
-    const v = this.v, n = I + NX * J + NXY * K, l = (o) => { const a = v[o] + (v[o + 1] - v[o]) * i, b = v[o + NX] + (v[o + NX + 1] - v[o + NX]) * i; return a + (b - a) * j }
-    const a = l(n), b = l(n + NXY); return a + (b - a) * k
+    const v = this.v, n = I + NX * J + NXY * K, q = n + NXY, a0 = v[n] + (v[n + 1] - v[n]) * i, a1 = v[n + NX] + (v[n + NX + 1] - v[n + NX]) * i, b0 = v[q] + (v[q + 1] - v[q]) * i, b1 = v[q + NX] + (v[q + NX + 1] - v[q + NX]) * i
+    const a = a0 + (a1 - a0) * j, b = b0 + (b1 - b0) * j; return a + (b - a) * k
   }
   normal(x, y, z) { const e = 0.12, a = this.valor(x + e, y, z) - this.valor(x - e, y, z), b = this.valor(x, y + e, z) - this.valor(x, y - e, z), c = this.valor(x, y, z + e) - this.valor(x, y, z - e), l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l] }
   /** Material sólido más cercano a un punto */
@@ -300,7 +300,5 @@ export class Terreno {
   leerTrozo(c) { const q = new Uint8Array(TR ** 3 * 2); this.porTrozo(c, (n, a) => { q[a] = Math.round((this.v[n] / TOPE) * 127) + 128; q[a + TR ** 3] = this.m[n] }); return q }
   /** desde: filas de abajo que no se pisan (las partidas viejas tenían ahí el fondo de roca). viejo: donde había borde de roca y ahora la mina sigue, queda lo nuevo. */
   ponerTrozo(c, q, desde = 0, viejo = false) { this.porTrozo(c, (n, a) => { if (((a >> 4) & 15) < desde || (viejo && q[a + TR ** 3] === ROCA && this.m[n] !== ROCA)) return; this.v[n] = ((q[a] - 128) / 127) * TOPE; this.m[n] = q[a + TR ** 3] }) }
-  /** ¿Pasa la superficie por este trozo? Descarta rápido lo macizo, que es casi toda la mina. */
-  conAire(c) { const x = (c % CX) * TR, y = (((c / CX) | 0) % CY) * TR, z = ((c / (CX * CY)) | 0) * TR, v = this.v; for (let k = Math.max(0, z - 1); k <= Math.min(NZ - 1, z + TR); k++) for (let j = Math.max(0, y - 1); j <= Math.min(NY - 1, y + TR); j++) for (let n = Math.max(0, x - 1) + NX * j + NXY * k, e = Math.min(NX - 1, x + TR) + NX * j + NXY * k; n <= e; n++) if (v[n] >= 0) return true; return false }
   porTrozo(c, f) { const x = (c % CX) * TR, y = (((c / CX) | 0) % CY) * TR, z = ((c / (CX * CY)) | 0) * TR; let a = 0; for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let i = 0; i < TR; i++) f(x + i + NX * (y + j) + NXY * (z + k), a++) }
 }
