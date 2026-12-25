@@ -18,7 +18,7 @@ const op = (d) => (d + 2) % 4, facil = (t) => t * t * (3 - 2 * t)
 
 export class Tendido {
   constructor(f, escena, terreno, obra) {
-    Object.assign(this, { f, escena, t: terreno, obra }); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.bases = new Map(); this.flojos = new Set(); this.sectores = new Map(); this.sucios = new Set(); this.n = 0; this.fase = 0; this.luces = []; this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1 }; this.ojo = new T.Vector3()
+    Object.assign(this, { f, escena, t: terreno, obra }); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.bases = new Map(); this.flojos = new Set(); this.sectores = new Map(); this.sucios = new Set(); this.n = 0; this.fase = 0; this.hay = false; this.luces = Array.from({ length: LUCES }, () => { const l = new T.PointLight('#ffdfae', 0, 10, 1.5); l.foco = null; l.k = 0; escena.add(l); return l }); /* siempre todas: ver material.js */ this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1 }; this.ojo = new T.Vector3()
     const inst = (g, max, mat = MAT) => { const m = new T.InstancedMesh(g, mat, max); m.count = 0; m.visible = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; escena.add(m); return m }, geo = (c) => c.malla().geometry
     this.mod = { vagoneta: inst(geo(modeloVagoneta()), 80), broca: inst(geo(modeloBroca()), 80), varilla: inst(new Carpintero(5).tabla(0, 0, -0.5, 0.07, 0.07, 1, '#7d8086', { info: [0.35, 0.8, 0], torcido: 0 }).malla().geometry, 80), foco: inst(geo(modeloFoco()), 300), caja: inst(geo(modeloCaja()), 20), liston: inst(new Carpintero(9).tabla(0, 0, 0, 0.42, 0.018, 0.1, '#3a302a', { torcido: 0.3, info: [0.8, 0.1, 0] }).malla().geometry, 2400) }
     this.vidrio = new T.InstancedMesh(new T.IcosahedronGeometry(0.052, 1), new T.MeshBasicMaterial({ color: '#fff', fog: false }), 300); this.vidrio.count = 0; this.vidrio.frustumCulled = false; escena.add(this.vidrio)
@@ -34,7 +34,7 @@ export class Tendido {
   }
   mejorar(e) {
     const n = this.nivel; for (const k in n) n[k] = Math.max(1, e[k] || 0); this.pasa = CINTAS_MINA[n.cintamina].rapidez / C * PASO
-    const N = e.luzmina ? LUCES : 0; while (this.luces.length < N) { const l = new T.PointLight('#ffdfae', 0, 10, 1.5); l.foco = null; l.k = 0; this.escena.add(l); this.luces.push(l) } while (this.luces.length > N) this.escena.remove(this.luces.pop()); if (this.hay !== N) { this.hay = N; this.recablear() }
+    const hay = !!e.luzmina; if (this.hay !== hay) { this.hay = hay; this.recablear() }
     for (const l of this.luces) l.distance = FOCOS[n.luzmina].largo
   }
 
@@ -247,13 +247,13 @@ export class Tendido {
     for (const f of this.focos) { f.luz = false; if (f.de && !f.de.caja && !this.focos.includes(f.de)) f.de = null; if (f.de?.caja) f.de = this.cajas.find((c) => Math.abs(c.p.y - f.de.p.y) < 0.1) || null }
     let cambia = true; while (cambia) { cambia = false; for (const f of this.focos) if (!f.luz && f.de && (f.de.caja || f.de.luz)) f.luz = cambia = true; if (cambia) continue; for (const f of this.focos) if (!f.luz) { const q = this.enganche(f.p, f.o, f); if (q) { f.de = q; f.luz = cambia = true; break } } }
     for (const f of this.focos) if (!f.luz) f.de = null; this.cable.geometry.dispose(); this.cable.geometry = hilos(this.focos.filter((f) => f.de).map((f) => [f.de.caja ? f.de.p : V2.copy(f.de.p).lerp(f.de.o, 0.25).clone(), f.p.clone().lerp(f.o, 0.25)]))
-    const pon = (m, L, q) => { L.forEach((f, i) => m.setMatrixAt(i, M.compose(f.p, q(f), S.set(1, 1, 1)))); m.count = L.length; m.visible = L.length > 0; m.instanceMatrix.needsUpdate = true }; pon(this.mod.foco, this.focos, (f) => f.q); pon(this.mod.caja, this.luces.length ? this.cajas : [], () => Q.identity()); const c = new T.Color(); this.focos.forEach((f, i) => { this.vidrio.setMatrixAt(i, M.compose(V.set(...f.n).multiplyScalar(0.13).add(f.p), f.q, S.set(1, 1, 1))); this.vidrio.setColorAt(i, c.set(f.luz ? '#ffd9a0' : '#2a2420').multiplyScalar(f.luz ? 3.2 : 1)) }); this.vidrio.count = this.focos.length; this.vidrio.instanceMatrix.needsUpdate = true; if (this.vidrio.instanceColor) this.vidrio.instanceColor.needsUpdate = true
+    const pon = (m, L, q) => { L.forEach((f, i) => m.setMatrixAt(i, M.compose(f.p, q(f), S.set(1, 1, 1)))); m.count = L.length; m.visible = L.length > 0; m.instanceMatrix.needsUpdate = true }; pon(this.mod.foco, this.focos, (f) => f.q); pon(this.mod.caja, this.hay ? this.cajas : [], () => Q.identity()); const c = new T.Color(); this.focos.forEach((f, i) => { this.vidrio.setMatrixAt(i, M.compose(V.set(...f.n).multiplyScalar(0.13).add(f.p), f.q, S.set(1, 1, 1))); this.vidrio.setColorAt(i, c.set(f.luz ? '#ffd9a0' : '#2a2420').multiplyScalar(f.luz ? 3.2 : 1)) }); this.vidrio.count = this.focos.length; this.vidrio.instanceMatrix.needsUpdate = true; if (this.vidrio.instanceColor) this.vidrio.instanceColor.needsUpdate = true
   }
   /** Los focos que perdieron la pared donde estaban */
   sueltos() { return this.focos.filter((f) => this.t.valor(f.p.x - f.n[0] * 0.14, f.p.y - f.n[1] * 0.14, f.p.z - f.n[2] * 0.14) > 0.13) }
   /** Hay seis luces de verdad: van a los focos más cercanos y pasan de uno a otro sin saltos */
   alumbrar(dt, p) {
-    if (!this.luces.length) return; const L = this.focos.filter((f) => f.luz).map((f) => [f.p.distanceTo(p), f]).filter((q) => q[0] < 30).sort((a, b) => a[0] - b[0]).slice(0, this.luces.length).map((q) => q[1]), D = FOCOS[this.nivel.luzmina], faltan = L.filter((f) => !this.luces.some((l) => l.foco === f))
+    if (!this.hay) { for (const l of this.luces) l.intensity = 0; return } const L = this.focos.filter((f) => f.luz).map((f) => [f.p.distanceTo(p), f]).filter((q) => q[0] < 30).sort((a, b) => a[0] - b[0]).slice(0, this.luces.length).map((q) => q[1]), D = FOCOS[this.nivel.luzmina], faltan = L.filter((f) => !this.luces.some((l) => l.foco === f))
     for (const l of this.luces) { const si = l.foco && L.includes(l.foco); l.k = lim(l.k + (si ? dt * 4 : -dt * 6)); if (!si && l.k <= 0) { l.foco = faltan.shift() || null; if (l.foco) l.position.set(...l.foco.n).multiplyScalar(0.3).add(l.foco.p) } l.intensity = l.k * D.luz }
   }
 

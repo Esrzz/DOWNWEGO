@@ -30,10 +30,10 @@ export class Compa {
   constructor(juego, n, nombre, aspecto, alMover) {
     Object.assign(this, { J: juego, n, nombre }); const es = juego.escena; this.jug = lejano(alMover); this.rastro = new Rastro(); this.cam = new T.PerspectiveCamera(74, 1, 0.03, 60); this.marcas = 0; this.tipo = null
     this.sombra = new Sombra(es); this.sombra.mat = MAT; this.manos = new Manos(this.cam); this.cartel = cartel(nombre); es.add(this.cartel)
-    this.ant = { enMano: true, p: new T.Vector3(), boca: new T.Vector3(), q: new T.Quaternion() }; this.palo = modelo('antorcha', { sombra: false }); this.palo.matrixAutoUpdate = false; this.fuego = crearLlama(); this.luz = new T.PointLight('#ffc18c', 0, 15, 1.6); es.add(this.palo, this.fuego.g, this.luz); this.reloj = n * 3.7; this.vestir(aspecto)
+    this.ant = { enMano: true, p: new T.Vector3(), boca: new T.Vector3(), q: new T.Quaternion() }; this.palo = modelo('antorcha', { sombra: false }); this.palo.matrixAutoUpdate = false; this.fuego = crearLlama(); this.luz = juego.luzGente.pop(); es.add(this.palo, this.fuego.g); this.reloj = n * 3.7; this.vestir(aspecto)
   }
   vestir(id) { this.aspecto = id; cargarPersonaje(id).then(() => { if (!this.fuera && this.aspecto === id) this.sombra.vestir(id) }).catch(() => {}) }
-  quitar() { this.fuera = true; const es = this.J.escena; if (this.gema) es.remove(this.gema); this.sombra.min?.quitar(); es.remove(this.sombra.g, this.sombra.util, this.palo, this.fuego.g, this.luz, this.cartel); this.cartel.material.map.dispose(); this.cartel.material.dispose(); this.fuego.g.traverse((x) => x.geometry?.dispose()) }
+  quitar() { this.fuera = true; const es = this.J.escena; if (this.gema) es.remove(this.gema); this.sombra.min?.quitar(); es.remove(this.sombra.g, this.sombra.util, this.palo, this.fuego.g, this.cartel); this.luz.intensity = 0; this.J.luzGente.push(this.luz); this.cartel.material.map.dispose(); this.cartel.material.dispose(); this.fuego.g.traverse((x) => x.geometry?.dispose()) }
   /** Dónde quedó clavada su antorcha, o que la lleva en la mano */
   antorcha(en, p, n) { const a = this.ant; a.enMano = en; if (en) return; a.p.copy(p); a.q.setFromUnitVectors(V.set(0, 1, 0), Antorcha.prototype.inclinar.call({ terreno: this.J.terreno }, a.p, n)) }
   /** Un paso de física: lo lleva a donde estaba a la hora t */

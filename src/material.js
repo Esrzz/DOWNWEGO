@@ -1,5 +1,15 @@
 // Un solo material pintado para todo: color por cara, grano hecho a mano y grietas donde se golpea.
 import * as T from 'three'
+/* La cantidad de luces de la escena no cambia nunca: está escrita en cada programa, y al cambiar three los compila todos de nuevo (2 s congelado). Se prenden y apagan con la intensidad.
+   Para que las apagadas y las lejanas no cuesten, acá se saltean antes de calcularlas. Con tantas luces compilar tarda más: por eso `preparar` (luces.js) lo manda a hacer apenas arranca, a la par de lo demás. */
+const TRAE = 'getPointLightInfo( pointLight, geometryPosition, directLight );', DA = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'
+T.ShaderChunk.lights_fragment_begin = [[/i < NUM_POINT_LIGHTS; i \+\+/, 'i < NUM_POINT_LIGHT_SHADOWS; i ++'], ['getSpotLightInfo( spotLight, geometryPosition, directLight );', 'if ( spotLight.color != vec3( 0. ) ) {\ngetSpotLightInfo( spotLight, geometryPosition, directLight );'], [/(getSpotLightInfo[\s\S]*?)(RE_Direct\([^;]*;)/, '$1if ( directLight.visible ) $2 }'], [/(#pragma unroll_loop_end)(\s+#endif\s+#if \( NUM_SPOT_LIGHTS)/, `$1
+	for ( int i = NUM_POINT_LIGHT_SHADOWS; i < NUM_POINT_LIGHTS; i ++ ) {
+		pointLight = pointLights[ i ]; vec3 lejos = pointLight.position - geometryPosition;
+		if ( pointLight.color == vec3( 0. ) || dot( lejos, lejos ) >= pointLight.distance * pointLight.distance ) continue;
+		${TRAE} ${DA}
+	}
+$2`]].reduce((t, [a, b]) => { if (typeof a === 'string' ? !t.includes(a) : !a.test(t)) throw new Error('three cambió el código de las luces: revisar material.js'); return t.replace(a, b) }, T.ShaderChunk.lights_fragment_begin)
 export const GRIETAS = { value: Array.from({ length: 6 }, () => new T.Vector4()) }
 const RUIDO = `
 varying vec3 vInfo; varying vec3 vLoc;
