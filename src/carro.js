@@ -3,7 +3,7 @@ import * as T from 'three'
 import { R, G, GR, grupos, PASO, Pose } from './fisica.js'
 import { CARROS } from './datos.js'
 import { modelo } from './modelos.js'
-import { lim } from './ruido.js'
+import { hash3, lim } from './ruido.js'
 /** Distancia a la que la soga tira, largo dibujado y puntos (m) */
 const SOGA = 1.05, LARGO = 1.42, N = 15, g = 0.035
 
@@ -13,27 +13,32 @@ export class Carro {
     const q = giro?.w !== undefined ? giro : new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), giro || 0)
     this.cuerpo = f.mundo.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y, pos.z).setRotation(q).setLinearDamping(0.35).setAngularDamping(3.5).setCcdEnabled(true))
     const v = (2 * (c.ancho + c.largo) * c.alto + c.ancho * c.largo) * g, dens = c.masa / v / 1.6, w = c.ancho / 2, l = c.largo / 2, h = c.alto
-    const pieza = (d, x, y, z, roce = 0.7, regla) => { d.setTranslation(x, y, z).setDensity(dens).setFriction(roce).setCollisionGroups(GR.carro); if (regla) d.setFrictionCombineRule(regla); const q = f.mundo.createCollider(d, this.cuerpo); this.cajas.push(q); return q }
+    const pieza = (d, x, y, z, roce = 0.7, regla) => { d.setTranslation(x, y, z).setDensity(dens).setFriction(roce).setCollisionGroups(GR.carro).setSolverGroups(grupos(0xffff, 0xffff & ~G.JUGADOR)); if (regla) d.setFrictionCombineRule(regla); const q = f.mundo.createCollider(d, this.cuerpo); this.cajas.push(q); return q }
     // La panza es redondeada para que no se trabe en las irregularidades. Resbala según el roce del carro.
     const b = c.base, r = Math.min(0.055, b / 2.2); pieza(R.ColliderDesc.roundCuboid(w + g - r, b / 2 - r, l + g - r, r), 0, b / 2, 0, c.roce, R.CoefficientCombineRule.Min)
     for (const s of [-1, 1]) { pieza(R.ColliderDesc.cuboid(g / 2, h / 2, l + g), s * (w + g / 2), b + h / 2, 0, 0.15, R.CoefficientCombineRule.Min); pieza(R.ColliderDesc.cuboid(w, h / 2, g / 2), 0, b + h / 2, s * (l + g / 2), 0.15, R.CoefficientCombineRule.Min) }
     this.obj = modelo(c.modelo); escena.add(this.obj); this.pose = new Pose(this.cuerpo.translation(), this.cuerpo.rotation()); this.verP = this.pose.p.clone(); this.verQ = this.pose.q.clone()
-    this.gancho = new T.Vector3(0, b + 0.04, l + g + 0.04); this.ata = this.gancho.clone(); this.giro = 0; this.liviano = 1; this.alivio = 1; this.agarre = 1; this.suelo = 1; this.guiado = false; this.sube = 0
+    this.gancho = new T.Vector3(0, b + 0.04, l + g + 0.04); this.ata = this.gancho.clone(); this.giro = 0; this.liviano = 1; this.alivio = 1; this.agarre = 1; this.suelo = 1; this.guiado = false; this.sube = 0; this.cupo = c.cupo
+    // Lugares para los minerales, piso por piso. Lo que pasa del borde se va juntando hacia el medio.
+    const nx = Math.floor(c.ancho / 0.185), nz = Math.floor(c.largo / 0.185); this.lugares = []; for (let k = 0; k < 9; k++) { const L = [], y = b + 0.09 + k * 0.145, m = 1 - 0.16 * Math.max(0, (y - b - h) / 0.145 + 0.4); if (m < 0.3) break; for (let i = 0; i < nx * nz; i++) { const u = (i % nx + 0.5) / nx - 0.5 + (hash3(i, k, 3) - 0.5) * 0.05, v = ((i / nx | 0) + 0.5) / nz - 0.5 + (hash3(i, k, 7) - 0.5) * 0.05; L.push({ p: new T.Vector3(u * c.ancho * m * 0.94, y + (hash3(i, k, 5) - 0.5) * 0.03, v * c.largo * m * 0.96), o: hash3(i, k, 11) }) } this.lugares.push(...L.sort((p, q) => p.o - q.o).map((q) => q.p)) }
     this.soga = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ color: '#8d744d', roughness: 1, flatShading: true })); this.soga.frustumCulled = false; this.soga.castShadow = true; this.soga.visible = false; escena.add(this.soga); this.armarSoga()
   }
   get kg() { let s = 0; for (const p of this.carga) s += p.kg; return s }
+  get lleno() { return this.carga.size >= this.cupo }
+  /** El primer lugar vacío para un mineral */
+  libre() { const u = new Set(); for (const p of this.carga) u.add(p.lugar); let i = 0; while (u.has(i)) i++; return Math.min(i, this.lugares.length - 1) }
   get lentitud() { return 1 - lim(this.d.freno * this.liviano * this.suelo * (0.45 + this.kg * this.alivio / 110), 0, 0.62) }
   quitar() { this.f.mundo.removeRigidBody(this.cuerpo); this.escena.remove(this.obj, this.soga); this.soga.geometry.dispose() }
   mundo(v, out = new T.Vector3()) { return out.copy(v).applyQuaternion(this.pose.q).add(this.pose.p) }
   local(p, out = new T.Vector3()) { return out.copy(p).sub(this.pose.p).applyQuaternion(Carro.q.copy(this.pose.q).invert()) }
-  adentro(p) { const q = this.local(p, Carro.v), d = this.d; return Math.abs(q.x) < d.ancho / 2 && Math.abs(q.z) < d.largo / 2 && q.y > d.base && q.y < d.base + d.alto + 0.1 }
+  adentro(p) { const q = this.local(p, Carro.v), d = this.d; return Math.abs(q.x) < d.ancho / 2 && Math.abs(q.z) < d.largo / 2 && q.y > d.base && q.y < d.base + d.alto + 0.45 }
   distancia(x, y, z) { const q = this.local({ x, y, z }, Carro.v), d = this.d, a = Math.abs(q.x) - d.ancho / 2 - g, b = Math.abs(q.y - (d.base + d.alto) / 2) - (d.base + d.alto) / 2, c = Math.abs(q.z) - d.largo / 2 - g; return Math.hypot(Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)) + Math.min(0, Math.max(a, b, c)) }
   velEn(p) { const v = this.cuerpo.linvel(), w = this.cuerpo.angvel(), x = p.x - this.pose.p.x, y = p.y - this.pose.p.y, z = p.z - this.pose.p.z; return { x: v.x + w.y * z - w.z * y, y: v.y + w.z * x - w.x * z, z: v.z + w.x * y - w.y * x } }
   agarrar(j) {
     if (new T.Vector3(0, 1, 0).applyQuaternion(this.pose.q).y < 0.5) { const e = new T.Euler().setFromQuaternion(this.pose.q, 'YXZ'); this.cuerpo.setRotation(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), e.y), true); this.cuerpo.setTranslation({ x: this.pose.p.x, y: this.pose.p.y + 0.3, z: this.pose.p.z }, true); this.cuerpo.setAngvel({ x: 0, y: 0, z: 0 }, true) }
     this.tirando = true; this.puntos = null; this.giro = j.giro; this.pose.leer(this.cuerpo); this.atar(j); this.tiro = Math.max(SOGA, this.mano(j).distanceTo(this.mundo(this.gancho))); /* de lejos, la soga se va recogiendo */ this.chocar(false); this.cuerpo.wakeUp()
   }
-  /** Mientras se tira, el jugador puede pasar por encima del carro: en un túnel angosto quedaría encerrado */
+  /** Al jugador lo frena, pero él no lo empuja (setSolverGroups). Mientras se tira, el jugador puede pasar por encima del carro: en un túnel angosto quedaría encerrado */
   chocar(si) { if (this.choca === si) return; this.choca = si; for (const c of this.cajas) c.setCollisionGroups(si ? GR.carro : GR.carroSuelto) }
   /** La soga se ata a la punta que quede más cerca del jugador, así nunca hay que dar vuelta el carro */
   atar(j) { const z = this.local(j.pose.p, Carro.v).z, m = this.d.largo / 2 + 0.25; if (Math.abs(z) > m) this.gancho.z = Math.sign(z) * (this.d.largo / 2 + g + 0.04) }
@@ -43,9 +48,9 @@ export class Carro {
   /** La soga tensa no deja alejarse al jugador */
   frenar(j) { const m = this.mano(j), a = this.mundo(this.gancho), d = m.sub(a); d.y = 0; const L = d.length(); if (L < this.tiro + 0.35) return; d.divideScalar(L); const v = j.vel.x * d.x + j.vel.z * d.z; if (v > 0) { const k = lim((L - this.tiro - 0.35) / 0.7); j.vel.x -= d.x * v * k; j.vel.z -= d.z * v * k } }
   paso(j) {
-    const M = this.d.masa + this.kg, arriba = new T.Vector3(0, 1, 0).applyQuaternion(this.pose.q)
-    if (!this.cuerpo.isSleeping()) { const e = arriba.cross(new T.Vector3(0, 1, 0)), k = M * 7 * PASO * this.d.largo * this.agarre; this.cuerpo.applyTorqueImpulse({ x: e.x * k, y: 0, z: e.z * k }, false) }
-    if (!this.tirando) { if (!this.choca && this.distancia(j.pose.p.x, j.pose.p.y - 0.4, j.pose.p.z) > 0.34) this.chocar(true); return }
+    const M = this.d.masa + this.kg, arriba = new T.Vector3(0, 1, 0).applyQuaternion(this.pose.q), recto = lim((arriba.y - 0.62) / 0.25) // 1: apoyado; 0: por volcar
+    if (!this.cuerpo.isSleeping()) { const e = arriba.cross(new T.Vector3(0, 1, 0)), k = M * 7 * PASO * this.d.largo * this.agarre * (this.tirando ? 1 + 2.5 * (1 - recto) : 1); this.cuerpo.applyTorqueImpulse({ x: e.x * k, y: 0, z: e.z * k }, false) }
+    if (!this.tirando) { if (this.choca && this.distancia(j.pose.p.x, j.pose.p.y - 0.4, j.pose.p.z) < 0.12) this.chocar(false) /* se le vino encima: que no lo encierre */; if (!this.choca && this.distancia(j.pose.p.x, j.pose.p.y - 0.4, j.pose.p.z) > 0.34) this.chocar(true); return }
     if (this.guiado) return; this.atar(j); const a = this.mundo(this.gancho), d = this.mano(j).sub(a), L = d.length(); if (L > 4.2) return this.soltar(), this.alCortar?.()
     this.tiro = Math.max(SOGA, this.tiro - 0.9 * PASO); const e = L - this.tiro; this.tension = lim(e / 0.6); d.divideScalar(L)
     const v = this.velEn(a), va = v.x * d.x + v.y * d.y + v.z * d.z, P = j.pose, vj = Math.max(0, ((P.p.x - P.p0.x) * d.x + (P.p.z - P.p0.z) * d.z) / PASO)
@@ -57,9 +62,9 @@ export class Carro {
       this.cuerpo.applyImpulse({ x: -hx * f - w.x * k, y: 0, z: -hz * f - w.z * k }, true); return
     }
     // Trabado, cuenta la fuerza que hace el jugador aunque no avance
-    const quiere = Math.max(vj, 0.7 * (j.vel.x * d.x + j.vel.z * d.z)), f = lim(62 * e + 15 * (quiere - va), 0, 25) * M * PASO; if (f > 0) this.cuerpo.applyImpulseAtPoint({ x: d.x * f, y: d.y * f, z: d.z * f }, a, true)
-    // Si está trabado contra un escalón de tierra, la soga también lo levanta
-    if (e > 0.22 && va < 0.25) this.cuerpo.applyImpulseAtPoint({ x: 0, y: M * 10 * PASO * this.agarre, z: 0 }, a, true)
+    const quiere = Math.max(vj, 0.7 * (j.vel.x * d.x + j.vel.z * d.z)), f = lim(62 * e + 15 * (quiere - va), 0, 25) * M * PASO; if (f > 0) this.cuerpo.applyImpulseAtPoint({ x: d.x * f, y: d.y * f * recto, z: d.z * f }, a, true)
+    // Si está trabado contra un escalón de tierra, la soga también lo levanta, mientras no lo ponga de punta
+    if (e > 0.22 && va < 0.25) this.cuerpo.applyImpulseAtPoint({ x: 0, y: M * 10 * PASO * this.agarre * recto, z: 0 }, a, true)
   }
   tras(t, j) {
     this.pose.leer(this.cuerpo); if (this.tirando) this.colgar(t, j); const p = this.pose.p, v = this.cuerpo.linvel(); const va = this.rapidez; this.rapidez = Math.hypot(v.x, v.y - this.sube, v.z); if (va - this.rapidez > 0.7) this.alGolpe?.(lim((va - this.rapidez) / 3, 0.2, 1))

@@ -46,31 +46,32 @@ export class Carbon {
     return n
   }
   despertar(x, y, z, r) { for (const p of this.lista) if (p.cuerpo) { const q = p.pose.p; if (Math.hypot(q.x - x, q.y - y, q.z - z) < r) p.cuerpo.wakeUp() } }
-  /** Pega al carro lo que quedó quieto adentro: así viaja estable y pesa */
-  meter(p, carro) {
-    const q = carro.cuerpo.rotation(), t = carro.cuerpo.translation(), inv = new T.Quaternion().copy(q).invert()
-    p.local = new T.Vector3().copy(p.cuerpo.translation()).sub(t).applyQuaternion(inv); p.localQ = inv.multiply(new T.Quaternion().copy(p.cuerpo.rotation()))
-    this.porCol.delete(p.col.handle); this.f.mundo.removeRigidBody(p.cuerpo); p.cuerpo = null; this.pegar(p, carro)
+  /** Lo acomoda en el primer lugar libre del carro, volando desde donde esté. Ahí viaja pegado y pesa. */
+  meter(p, carro, tarda = 0.3) {
+    if (p.cuerpo) { p.v0 = new T.Vector3().copy(p.cuerpo.translation()); p.q0 = new T.Quaternion().copy(p.cuerpo.rotation()); p.vuelo = p.tarda = tarda; this.porCol.delete(p.col.handle); this.f.mundo.removeRigidBody(p.cuerpo); p.cuerpo = null }
+    p.lugar = carro.libre(); p.local = carro.lugares[p.lugar].clone(); p.localQ = new T.Quaternion().random(); this.pegar(p, carro)
   }
   pegar(p, carro) { p.col = this.f.mundo.createCollider(this.desc(p).setTranslation(p.local.x, p.local.y, p.local.z).setRotation(p.localQ).setCollisionGroups(GR.carga), carro.cuerpo); p.carro = carro; this.porCol.set(p.col.handle, p); carro.carga.add(p); carro.cuerpo.wakeUp() }
-  sacarDelCarro(p) { const c = p.carro, v = c.cuerpo.linvel(), pos = p.col.translation(), rot = p.col.rotation(); this.porCol.delete(p.col.handle); this.f.mundo.removeCollider(p.col, true); c.carga.delete(p); p.carro = null; this.soltarCuerpo(p, pos, rot, v); p.pose = new Pose(pos, rot) }
+  sacarDelCarro(p) { const c = p.carro, v = c.cuerpo.linvel(), pos = p.col.translation(), rot = p.col.rotation(); this.porCol.delete(p.col.handle); this.f.mundo.removeCollider(p.col, true); c.carga.delete(p); p.carro = null; p.vuelo = 0; this.soltarCuerpo(p, pos, rot, v); p.pose = new Pose(pos, rot) }
   tras(carro, enMano) {
     this.n = (this.n || 0) + 1
     for (let i = this.lista.length - 1; i >= 0; i--) {
-      const p = this.lista[i]; if (!p.cuerpo) continue
+      const p = this.lista[i]; if (!p.cuerpo) { if (p.vuelo > 0 && (p.vuelo -= PASO) <= 0) this.alMeter?.(p); continue }
       const dormido = p.cuerpo.isSleeping(); if (dormido && p.dorm) continue; p.dorm = dormido
       p.pose.leer(p.cuerpo); const q = p.pose.p, w0 = p.cuerpo.linvel(), v0 = Math.hypot(w0.x, w0.y, w0.z); if (p.va - v0 > 1.1 && !enMano.includes(p)) this.alChocar?.(p, Math.min(1, (p.va - v0) / 5)); p.va = v0
-      if (carro && !enMano.includes(p) && carro.adentro(q)) { const v = p.cuerpo.linvel(), w = carro.velEn(q); if (Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z) < 0.35) p.quieto += PASO; else p.quieto = 0; if (p.quieto > 0.3) { this.meter(p, carro); this.alMeter?.(p); continue } }
+      if (carro && !enMano.includes(p) && carro.adentro(q)) { const v = p.cuerpo.linvel(), w = carro.velEn(q); if (Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z) < 0.35) p.quieto += PASO; else p.quieto = 0; if (p.quieto > 0.15) { if (!carro.lleno) { this.meter(p, carro, 0.16); continue } p.quieto = 0; this.rebalsa(p, carro) } }
       if ((this.n + i) % 6 === 0 && q.y < -0.35 && this.t.valor(q.x, q.y, q.z) < -0.09) { // quedó bajo tierra: vuelve al aire
         const s = { x: q.x, y: q.y, z: q.z }; for (let k = 0; k < 40 && this.t.valor(s.x, s.y, s.z) < 0.06; k++) { const n = this.t.normal(s.x, s.y, s.z), plano = Math.hypot(...n) < 0.5; s.x += n[0] * 0.08; s.y += plano ? 0.1 : n[1] * 0.08; s.z += n[2] * 0.08 }
         p.cuerpo.setTranslation(s, true); p.cuerpo.setLinvel({ x: 0, y: 0, z: 0 }, true)
       }
     }
   }
+  /** No entra más: lo que cayó encima se va para el costado */
+  rebalsa(p, carro) { const s = carro.local(p.pose.p).x < 0 ? -1 : 1, d = new T.Vector3(s, 0, 0).applyQuaternion(carro.pose.q); p.cuerpo.setLinvel({ x: d.x * 1.7, y: 2.3, z: d.z * 1.7 }, true); this.alRebalsar?.() }
   dibujar(a) {
     const n = Carbon.N ||= {}, P = Carbon.P ||= new T.Vector3(), Q = Carbon.Q ||= new T.Quaternion(), S = Carbon.S ||= new T.Vector3(), M = Carbon.M ||= new T.Matrix4()
     for (const t in this.mallas) (n[t] ||= [0, 0, 0, 0]).fill(0)
-    for (const p of this.lista) { if (p.carro) { P.copy(p.local).applyQuaternion(p.carro.verQ).add(p.carro.verP); Q.copy(p.carro.verQ).multiply(p.localQ) } else if (p.dorm) { P.copy(p.pose.p); Q.copy(p.pose.q) } else p.pose.en(a, P, Q); this.mallas[p.tipo][p.forma].setMatrixAt(n[p.tipo][p.forma]++, M.compose(P, Q, S.setScalar(p.esc))) }
+    for (const p of this.lista) { if (p.carro) { P.copy(p.local).applyQuaternion(p.carro.verQ).add(p.carro.verP); Q.copy(p.carro.verQ).multiply(p.localQ); if (p.vuelo > 0) { const k = Math.min(1, 1 - (p.vuelo - a * PASO) / p.tarda), s = k * k * (3 - 2 * k), y = P.y; P.lerpVectors(p.v0, P, s); P.y = p.v0.y + (y - p.v0.y) * s + Math.sin(k * Math.PI) * (0.12 + p.tarda * 0.7); Q.slerpQuaternions(p.q0, Q, s) } } else if (p.dorm) { P.copy(p.pose.p); Q.copy(p.pose.q) } else p.pose.en(a, P, Q); this.mallas[p.tipo][p.forma].setMatrixAt(n[p.tipo][p.forma]++, M.compose(P, Q, S.setScalar(p.esc))) }
     this.demas?.((t, f, m) => { if (n[t][f] < DIB) this.mallas[t][f].setMatrixAt(n[t][f]++, m) }) // lo que está en almacenes y cintas
     for (const t in this.mallas) this.mallas[t].forEach((m, i) => { const q = n[t][i]; m.visible = q > 0; m.count = q; if (!q) return; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, q * 16); m.instanceMatrix.needsUpdate = true })
   }

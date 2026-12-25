@@ -19,6 +19,7 @@ export const OPCIONES = [
   { g: 'Juego', k: 'consejos', et: 'Consejos al empezar', def: true },
   { g: 'Juego', k: 'hud', et: 'Tamaño de los textos en juego', min: 0.8, max: 1.5, paso: 0.05, def: 1, ver: pct },
   { g: 'Sonido', k: 'vol', et: 'Volumen general', min: 0, max: 1, paso: 0.05, def: 0.75, ver: pct },
+  { g: 'Sonido', k: 'volM', et: 'Música', nota: 'Baja sola al entrar en la mina', min: 0, max: 1, paso: 0.05, def: 0.7, ver: pct },
   { g: 'Sonido', k: 'volE', et: 'Efectos', nota: 'Golpes, pasos, carro y cintas', min: 0, max: 1, paso: 0.05, def: 1, ver: pct },
   { g: 'Sonido', k: 'volA', et: 'Ambiente', nota: 'Viento, goteras y el fondo de la mina', min: 0, max: 1, paso: 0.05, def: 1, ver: pct },
   { g: 'Video', k: 'completa', et: 'Pantalla completa', nota: 'Necesaria para que Ctrl+W y otros atajos no cierren el juego', def: true },

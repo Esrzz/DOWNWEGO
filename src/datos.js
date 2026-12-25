@@ -47,11 +47,11 @@ export const RASTRAS = [
 ]
 /** Subida o bajada de las rampas: metros de alto por metro de largo */
 export const PENDIENTE = 0.3
-// Son los niveles de un solo nodo: cada uno reemplaza al anterior. Medidas de la caja por dentro (m). base: altura del piso de la caja. roce: con el suelo.
+// Son los niveles de un solo nodo: cada uno reemplaza al anterior. Medidas de la caja por dentro (m). base: altura del piso de la caja. roce: con el suelo. cupo: minerales que entran, sin mejoras.
 export const CARROS = [
-  { modelo: 'trineo', nombre: 'Trineo de tablas', ancho: 0.6, alto: 0.26, largo: 0.82, base: 0.12, masa: 22, roce: 0.32, freno: 0.42, precio: 20, nota: 'Sin ruedas, se arrastra. Entran unos 90 kg' },
-  { modelo: 'carro', nombre: 'Carro de ruedas', ancho: 0.7, alto: 0.4, largo: 1.0, base: 0.22, masa: 32, roce: 0.07, freno: 0.26, precio: 110, nota: 'Rueda liviano. Entran unos 180 kg' },
-  { modelo: 'vagoneta', nombre: 'Vagoneta de hierro', ancho: 0.86, alto: 0.52, largo: 1.24, base: 0.26, masa: 55, roce: 0.04, freno: 0.16, precio: 380, nota: 'La más grande. Entran unos 300 kg' }
+  { modelo: 'trineo', nombre: 'Trineo de tablas', ancho: 0.6, alto: 0.26, largo: 0.82, base: 0.12, masa: 22, roce: 0.32, freno: 0.42, precio: 20, cupo: 15, nota: 'Sin ruedas, se arrastra. Entran 15 minerales' },
+  { modelo: 'carro', nombre: 'Carro de ruedas', ancho: 0.7, alto: 0.4, largo: 1.0, base: 0.22, masa: 32, roce: 0.07, freno: 0.26, precio: 110, cupo: 25, nota: 'Rueda liviano. Entran 25 minerales' },
+  { modelo: 'vagoneta', nombre: 'Vagoneta de hierro', ancho: 0.86, alto: 0.52, largo: 1.24, base: 0.26, masa: 55, roce: 0.04, freno: 0.16, precio: 380, cupo: 40, nota: 'La más grande. Entran 40 minerales' }
 ]
 // Galpón (m), por nivel. El primero viene de regalo. Solo crece hacia -x y +z: lo que ya está armado no se mueve.
 export const GALPONES = [
@@ -176,13 +176,14 @@ export const RED = {
   pozo: { rama: 'superficie', de: 'motor', req: 2, x: 2.7, y: 4.7, nombre: 'Más pisos', L: POZOS, piso: 1 },
   // Mina
   carro: { rama: 'mina', x: 3.5, y: 1.55, nombre: 'Carro', L: CARROS, piso: 0 },
+  carga: { rama: 'mina', de: 'carro', x: 4.85, y: 1.0, nombre: 'Barandas altas', paso: 3, precios: [15, 35, 70, 140, 260], nota: 'Entran más minerales en el carro, sea cual sea', ver: (n) => `+${n * 3} minerales` },
   ejes: { rama: 'mina', de: 'carro', x: 3.45, y: 2.85, nombre: 'Ejes engrasados', paso: 0.09, precios: [15, 35, 65, 120, 210], nota: 'El carro te frena menos', ver: (n) => `−${pc(n * 0.09)} de freno` },
   ruedas: { rama: 'mina', de: 'ejes', x: 3.65, y: 4.1, nombre: 'Ruedas anchas', paso: 0.15, precios: [20, 50, 110, 220], nota: 'Se traba menos en la tierra y cuesta más volcarlo', ver: (n) => `+${pc(n * 0.15)} de agarre` },
-  rieles: { rama: 'mina', de: 'carro', x: 4.8, y: 2.1, nombre: 'Rieles', pronto: true, nota: 'Vías en la mina para que el carro ruede sin esfuerzo' },
+  rieles: { rama: 'mina', de: 'carro', x: 4.8, y: 2.2, nombre: 'Rieles', pronto: true, nota: 'Vías en la mina para que el carro ruede sin esfuerzo' },
   vagonetas: { rama: 'mina', de: 'rieles', x: 6.1, y: 2.35, nombre: 'Vagonetas', pronto: true, nota: 'Llevan el mineral solas hasta el elevador' },
   taladro: { rama: 'mina', de: 'rieles', x: 5.4, y: 3.35, nombre: 'Taladro', pronto: true, nota: 'Maquinaria que pica la veta mientras hacés otra cosa' },
   luz: { rama: 'mina', x: 3.75, y: 0.3, nombre: 'Aceite de antorcha', paso: 0.09, precios: [8, 20, 45, 95, 180], nota: 'La antorcha alumbra más fuerte y más lejos', ver: (n) => `+${pc(n * 0.09)} de luz` },
-  antorchas: { rama: 'mina', de: 'luz', x: 5.05, y: 0.35, nombre: 'Antorchas de pared', paso: 1, precios: [20, 45, 90, 170], nota: 'Una antorcha más para dejar clavada en la mina', ver: (n) => (n === 1 ? '1 antorcha' : n + ' antorchas') }
+  antorchas: { rama: 'mina', de: 'luz', x: 5.05, y: -0.2, nombre: 'Antorchas de pared', paso: 1, precios: [20, 45, 90, 170], nota: 'Una antorcha más para dejar clavada en la mina', ver: (n) => (n === 1 ? '1 antorcha' : n + ' antorchas') }
 }
 /** Cuántos niveles se ven en total. El carro y las herramientas cuentan el que ya se tiene. */
 export const topeDe = (k) => { const q = RED[k]; return q.pronto ? 0 : q.precios ? q.precios.length : k === 'carro' ? CARROS.length : q.L.length - 1 + q.piso }
@@ -199,6 +200,8 @@ export const alumbra = (e) => 1 + mas(e, 'luz')
 export const engrase = (e) => 1 - mas(e, 'ejes')
 /** Cuánto pesa la carga del carro para quien tira */
 export const aliviado = (e) => 1 - mas(e, 'fuerza')
+/** Cuántos minerales entran en el carro */
+export const cupoCarro = (e) => (e.carro ? CARROS[e.carro - 1].cupo + mas(e, 'carga') : 0)
 export const agarre = (e) => 1 + mas(e, 'ruedas')
 export const vision = (e) => 1 + mas(e, 'vista')
 /** La herramienta con sus mejoras puestas */

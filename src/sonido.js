@@ -1,18 +1,29 @@
-// Todos los sonidos se sintetizan: no hay archivos de audio.
+// Los sonidos se sintetizan, salvo la música y el crepitar de la antorcha, que son archivos de public/audio.
 // Los golpes son capas de ruido filtrado, tonos cortos y granos; lo continuo (carro, fuego, cintas, ambiente) son lazos que siguen al juego en `cuadro`.
 import { lim } from './ruido.js'
+/** Las canciones se turnan. Volumen arriba y en la mina, donde pierde presencia. */
+const TEMAS = ['musica-1', 'musica-2'], ARRIBA = 0.42, ABAJO = 0.15, FUEGO = 0.3
 const az = (a, b) => a + Math.random() * (b - a)
 /** Deja un ruido sin corte al repetirse: mezcla la cola con el principio */
 const cerrar = (d, n) => { const L = d.length - n; for (let i = 0; i < n; i++) { const k = i / n; d[i] = d[i] * Math.sqrt(k) + d[L + i] * Math.sqrt(1 - k) } return d.slice(0, L) }
 
 export class Sonido {
-  nivel = 0.75; efectos = 1; ambiente = 1
+  nivel = 0.75; efectos = 1; ambiente = 1; musica = 0.7; hondo = 0
   oido = { x: 0, y: 0, z: 0, dx: 1, dz: 0 }; reloj = 0; ultimo = {}
   /** General, efectos y ambiente, de 0 a 1 */
-  volumen(v, e = 1, a = 1) { this.nivel = v; this.efectos = e; this.ambiente = a; if (this.c) { const t = this.c.currentTime; this.vol.gain.setTargetAtTime(v, t, 0.03); this.efe.gain.setTargetAtTime(e, t, 0.03); this.amb.gain.setTargetAtTime(a, t, 0.03) } }
+  volumen(v, e = 1, a = 1, m = this.musica) { this.nivel = v; this.efectos = e; this.ambiente = a; this.musica = m; if (this.c) { this.tema(this.hondo, 0.05); const t = this.c.currentTime; this.vol.gain.setTargetAtTime(v, t, 0.03); this.efe.gain.setTargetAtTime(e, t, 0.03); this.amb.gain.setTargetAtTime(a, t, 0.03) } }
   /** Corta los sonidos continuos (pausa) */
   callar() { if (this.c) for (const l of Object.values(this.L)) l.g.gain.setTargetAtTime(0, this.c.currentTime, 0.06) }
-  iniciar() { if (this.c) return this.c.resume(); this.montar(new (window.AudioContext || window.webkitAudioContext)()) }
+  iniciar() { if (this.c) return this.c.resume(); this.montar(new (window.AudioContext || window.webkitAudioContext)()); this.traer() }
+  /** Música, por partes a medida que suena, y el lazo de la antorcha. Si algo no baja, el juego sigue: la antorcha queda con el fuego sintetizado. */
+  traer() {
+    const c = this.c, a = this.disco = new Audio(); a.preload = 'auto'; this.mus = c.createGain(); this.mus.gain.value = 0; c.createMediaElementSource(a).connect(this.mus).connect(this.vol); this.pista = 0
+    const pone = () => { a.src = `./audio/${TEMAS[this.pista]}.mp3`; a.play().catch(() => {}) }; a.onended = () => { this.pista = (this.pista + 1) % TEMAS.length; pone() }; pone(); this.tema(this.hondo, 1)
+    document.addEventListener('visibilitychange', () => (document.hidden ? a.pause() : a.play().catch(() => {})))
+    fetch('./audio/antorcha.ogg').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => c.decodeAudioData(b)).then((b) => { const s = c.createBufferSource(), L = this.L.fuego; s.buffer = b; s.loop = true; L.s.stop(); L.b.disconnect(); s.connect(L.p); s.start(0, Math.random() * b.duration); L.s = s; this.brasa = true }).catch(() => {})
+  }
+  /** Volumen de la música de 0 (galpón) a 1 (abajo) */
+  tema(h, s = 0.9) { this.hondo = h; this.mus?.gain.setTargetAtTime((ARRIBA + (ABAJO - ARRIBA) * h) * this.musica, this.c.currentTime, s) }
   montar(c) {
     this.c = c; const nodo = (g, a) => { const n = c.createGain(); n.gain.value = g; n.connect(a); return n }
     this.vol = nodo(this.nivel, c.destination); const m = c.createDynamicsCompressor(); m.threshold.value = -11; m.knee.value = 9; m.ratio.value = 9; m.attack.value = 0.003; m.release.value = 0.16; const g0 = nodo(1.5, this.vol); m.connect(g0)
@@ -111,10 +122,10 @@ export class Sonido {
 
   // ---------- Lo continuo ----------
   /** oido: posición y vector derecha. carro: { v, p, nivel, madera, kg, tension, liviano } o null. fuego: { k, p }. cinta: { k, p, fase } o null. hondo: 0 (galpón) a 1 (6 m) */
-  cuadro(dt, { oido, carro, fuego, cinta, hondo, elev }) {
-    this.oido = oido; if (!this.c) return; this.reloj += dt; const t = this.c.currentTime, L = this.L, pon = (a, v, s = 0.08) => Number.isFinite(v) && a.setTargetAtTime(v, t, s), lejos = (p, a) => { const d = Math.hypot(p.x - oido.x, p.y - oido.y, p.z - oido.z); return lim(1 - d / a) }
+  cuadro(dt, { oido, carro, fuego, cinta, hondo, mina = hondo, elev }) {
+    this.oido = oido; if (!this.c) return; if (Math.abs(mina - this.hondo) > 0.01 || (mina !== this.hondo && mina % 1 === 0)) this.tema(mina); this.reloj += dt; const t = this.c.currentTime, L = this.L, pon = (a, v, s = 0.08) => Number.isFinite(v) && a.setTargetAtTime(v, t, s), lejos = (p, a) => { const d = Math.hypot(p.x - oido.x, p.y - oido.y, p.z - oido.z); return lim(1 - d / a) }
     this.arrastre(carro, pon, carro ? lejos(carro.p, 14) : 0); this.elevador(elev, pon, lejos(elev.p, 16))
-    pon(L.fuego.g.gain, fuego.k * 0.075); pon(L.fuego.p.pan, this.lado(fuego.p) * 0.8); if (Math.random() < dt * 6 * fuego.k) { const v = Math.random() ** 2 * 0.13 * fuego.k; this.aca(fuego.p, () => { this.ruido(az(1800, 5200), az(0.006, 0.02), v, { tipo: 'bandpass', q: 1.6 }); if (v > 0.07) this.tono(az(240, 420), 0.02, v * 0.6) }) }
+    pon(L.fuego.g.gain, this.brasa ? fuego.k ** 1.6 * FUEGO : fuego.k * 0.075); pon(L.fuego.p.pan, this.lado(fuego.p) * 0.8); if (!this.brasa && Math.random() < dt * 6 * fuego.k) { const v = Math.random() ** 2 * 0.13 * fuego.k; this.aca(fuego.p, () => { this.ruido(az(1800, 5200), az(0.006, 0.02), v, { tipo: 'bandpass', q: 1.6 }); if (v > 0.07) this.tono(az(240, 420), 0.02, v * 0.6) }) }
     pon(L.cinta.g.gain, cinta ? cinta.k * 0.2 : 0, 0.15); if (cinta) { pon(L.cinta.p.pan, this.lado(cinta.p)); const n = Math.floor(cinta.fase * 4); if (n !== this.nCinta) { this.nCinta = n; this.aca(cinta.p, () => this.tabla(n % 2 ? 236 : 208, 0.05 * cinta.k)) } }
     // Ambiente: viento contra las tablas arriba; abajo, un fondo grave, aire que se cuela, gotas y derrumbes lejanos
     const u = this.reloj, onda = 0.6 + 0.25 * Math.sin(u * 0.31) + 0.25 * Math.sin(u * 0.83 + 1.7), a = 1 - hondo

@@ -1,6 +1,6 @@
 // El minero: caminar, saltar y mirar. Choca con el terreno, las paredes y el carro.
 import * as T from 'three'
-import { R, GR, PASO, Pose } from './fisica.js'
+import { R, G, GR, grupos, PASO, Pose } from './fisica.js'
 import { lim } from './ruido.js'
 export const RADIO = 0.28, MEDIO = 0.5, OJOS = 1.46, ALTO = (RADIO + MEDIO) * 2
 /** Agachado: media altura del cuerpo y cuánto baja la vista (m). Los pies quedan donde estaban. */
@@ -11,8 +11,8 @@ export class Jugador {
     this.vaiven = 1; this.andar = 1; this.agachado = false; this.baja = 0
     this.f = f; this.t = terreno; this.cam = camara; this.giro = 0; this.cabeceo = -0.05; this.vel = new T.Vector3(); this.piso = false; this.andado = 0; this.balanceo = 0; this.rapidez = 0; this.golpeCam = new T.Vector2()
     this.cuerpo = f.mundo.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(pos[0], pos[1] + ALTO / 2, pos[2]))
-    this.col = f.mundo.createCollider(R.ColliderDesc.capsule(MEDIO, RADIO).setCollisionGroups(GR.jugador).setFriction(0), this.cuerpo)
-    const c = this.ctl = f.mundo.createCharacterController(0.02); c.enableAutostep(0.32, 0.12, true); c.enableSnapToGround(0.28); c.setMaxSlopeClimbAngle(0.95); c.setMinSlopeSlideAngle(1.05); c.setApplyImpulsesToDynamicBodies(true); c.setCharacterMass(60)
+    this.col = f.mundo.createCollider(R.ColliderDesc.capsule(MEDIO, RADIO).setCollisionGroups(GR.jugador).setSolverGroups(grupos(G.JUGADOR, 0xffff)).setFriction(0), this.cuerpo)
+    const c = this.ctl = f.mundo.createCharacterController(0.02); c.enableAutostep(0.32, 0.12, false); c.enableSnapToGround(0.28); c.setMaxSlopeClimbAngle(0.95); c.setMinSlopeSlideAngle(1.05); c.setApplyImpulsesToDynamicBodies(false) // el carro es pesado: chocarlo no lo mueve, solo la soga
     this.pose = new Pose(this.cuerpo.translation()); this.ojo = new T.Vector3()
   }
   /** ¿Entra parado? Mira el cuerpo entero contra la mina y las cosas */

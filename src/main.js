@@ -18,7 +18,7 @@ import { Obra, valorDe } from './obra.js'
 import { Interfaz } from './interfaz.js'
 import { Guardado } from './guardado.js'
 import { crearPost } from './post.js'
-import { MINERALES, CARROS, OBRA, VENTAS, PALAS, TIERRA, CASCOS, porVez, LUGAR_CARRO, PENDIENTE, RED, topeDe, nivelDe, precioDe, abierto, capacidad, andar, alumbra, engrase, aliviado, agarre, vision, herramienta } from './datos.js'
+import { MINERALES, CARROS, OBRA, VENTAS, PALAS, TIERRA, CASCOS, porVez, LUGAR_CARRO, PENDIENTE, RED, topeDe, nivelDe, precioDe, abierto, capacidad, andar, alumbra, engrase, aliviado, agarre, cupoCarro, vision, herramienta } from './datos.js'
 import { lim, suave } from './ruido.js'
 import { Vestidor } from './vestidor.js'
 import { Sombra } from './sombra.js'
@@ -54,13 +54,13 @@ class Juego {
     if (s?.ant) { this.ant.enMano = s.ant.enMano; this.ant.clavar(new T.Vector3(...s.ant.p), new T.Vector3(...s.ant.n)); this.ant.enMano = s.ant.enMano; this.antN = s.ant.n } else { this.antN = [0, 0, 1]; this.ant.clavar(new T.Vector3(0.45, 1.25, -2.92), new T.Vector3(0, 0, 1)) }
     if (s && !s.obra) this.correrAntorcha({ x0: -2.4, x1: 2.4, z0: -2.7, z1: 3.1 }) // el galpón de antes era más chico
     if (s?.carro) this.ponerCarro(s.carro.nivel, new T.Vector3(...s.carro.p), new T.Quaternion(...s.carro.q))
-    this.mochila = (s?.mochila || []).map((q) => (typeof q === 'number' ? { kg: q, t: 1 } : q)); for (const p of s?.piezas || []) { const q = this.carbon.crear(p.kg, new T.Vector3(...p.p), null, new T.Quaternion(...p.q), p.t || 1); if (p.l && this.carro) { q.local = new T.Vector3(...p.p); q.localQ = new T.Quaternion(...p.q); this.carbon.porCol.delete(q.col.handle); f.mundo.removeRigidBody(q.cuerpo); q.cuerpo = null; this.carbon.pegar(q, this.carro) } }
+    this.mochila = (s?.mochila || []).map((q) => (typeof q === 'number' ? { kg: q, t: 1 } : q)); for (const p of s?.piezas || []) { const q = this.carbon.crear(p.kg, new T.Vector3(...p.p), null, new T.Quaternion(...p.q), p.t || 1); if (p.l && this.carro) { this.carbon.meter(q, this.carro); q.vuelo = 0 } }
     this.obra = new Obra(f, es); this.obra.mejorar(this.e); this.efectos(); this.obra.alCaer = (p) => this.son.aca(p, () => this.son.guarda(0.8)); if (s?.obra) this.obra.cargar(s.obra); else this.obra.poner('ventanilla', -3, -6, 0); const el = this.elev; el.alSalir = () => this.son.tope(this.lugarElev(), 0.6); el.alLlegar = () => { this.son.tope(this.lugarElev()); this.sucio = true } // la primera viene con el galpón
     this.carbon.demas = (pon) => this.obra.dibujar(this.acum / PASO, this.dt, pon); this.rumbo = 0; this.parte = 0
     this.golpes = []; this.ent = { x: 0, z: 0 }; this.tecla = new Set(); this.jugando = false; this.acum = 0; this.reloj = 0; this.mdx = this.mdy = 0; this.sigue = !!s; this.dt = 0; this.sugerido = { ...s?.sugerido }
     this.vLleva = new T.Vector3(); this.qLleva = new T.Quaternion(); this.vLocal = new T.Vector3(); this.modos = { cavar: 0, nivelar: 0, ...s?.modos }; this.guia = this.crearGuia(); es.add(this.guia)
     const son = this.son; this.jug.alPisar = (k) => son.paso(k, this.suelo()); this.jug.alCaer = (k) => son.aterriza(k, this.suelo()); this.jug.alSaltar = () => son.salto()
-    this.carbon.alMeter = (p) => son.caida(p.pose.p, 0.35, true); this.carbon.alChocar = (p, k) => son.caida(p.pose.p, k, p.pose.p.y > -0.3)
+    this.carbon.alMeter = (p) => son.caida(this.carro.pose.p, 0.45, true); this.carbon.alRebalsar = () => this.avisoLleno(); this.carbon.alChocar = (p, k) => son.caida(p.pose.p, k, p.pose.p.y > -0.3)
     this.post = crearPost(r, es, this.cam); this.escala = 1; addEventListener('resize', () => this.medir())
     this.vest = new Vestidor(this.galpon.malla, this.elev.vista())
     // Silueta del jugador: no se ve, pero hace sombra cuando la antorcha queda clavada
@@ -74,7 +74,7 @@ class Juego {
   vestirManos() { if (!this.manosViejas) return; this.manosViejas = false; const A = this.aspecto; this.manos.vestir(A); this.ant.brazo.vestir(A); this.sombra.vestir(A) }
   /** Aplica las opciones */
   aplicar() {
-    const o = this.op, u = this.post.final.uniforms; guardarOpciones(o); this.cam.fov = o.fov; this.son.volumen(o.vol, o.volE, o.volA); document.documentElement.style.setProperty('--hud', o.hud); this.jug.vaiven = o.vaiven ? 1 : 0; this.escala = 1; this.verFps = o.fps
+    const o = this.op, u = this.post.final.uniforms; guardarOpciones(o); this.cam.fov = o.fov; this.son.volumen(o.vol, o.volE, o.volA, o.volM); document.documentElement.style.setProperty('--hud', o.hud); this.jug.vaiven = o.vaiven ? 1 : 0; this.escala = 1; this.verFps = o.fps
     u.exp.value = 1.25 * o.brillo; u.con.value = o.contraste; u.sat.value = o.color; u.gra.value = +o.grano; u.vin.value = +o.vineta
     this.post.muestras({ no: 0, x2: 2, x4: 4 }[o.suavizado]); this.post.brillo.enabled = o.resplandor !== 'no'; this.post.brillo.strength = o.resplandor === 'suave' ? 0.2 : 0.42; this.part.cantidad({ pocas: 0.45, normales: 1, muchas: 1.55 }[o.particulas])
     const s = { no: 0, bajas: 512, medias: 1024, altas: 2048 }[o.sombras]; for (const l of [this.ant.luz, this.vest.luz]) { l.castShadow = s > 0; if (s && l.shadow.mapSize.x !== s) { l.shadow.mapSize.set(s, s); l.shadow.map?.dispose(); l.shadow.map = null } }
@@ -86,7 +86,7 @@ class Juego {
   ponerCarro(n, p, q) { this.carro = new Carro(this.f, this.escena, n, p || new T.Vector3(...LUGAR_CARRO), q || 0.35); this.carro.chocar(false); this.e.carro = n + 1; this.ajustarCarro(); this.carro.alCortar = () => { this.son.sogaCorta(); this.ui.aviso('Se te escapó la soga', true) }; this.carro.alGolpe = (k) => this.son.carroGolpe(this.carro.pose.p, k, this.carro.nivel === 2) }
   get enCasa() { return enGalpon(this.jug.pose.p) }
   get enMano() { return this.llevo[0] || null }
-  ajustarCarro() { const c = this.carro, e = this.e; if (c) { c.liviano = engrase(e); c.alivio = aliviado(e); c.agarre = agarre(e) } }
+  ajustarCarro() { const c = this.carro, e = this.e; if (c) { c.liviano = engrase(e); c.alivio = aliviado(e); c.agarre = agarre(e); c.cupo = cupoCarro(e) } }
   hacerGalpon() { const e = this.e; this.galpon = crearGalpon(this.f, e.galpon, e.plataforma, e.suelo, e.luces); return this.galpon }
   lugarElev() { const e = this.elev; return { x: e.cx, y: e.y + 0.4, z: 0 } }
   /** ¿Se tiene la herramienta? La pala siempre */
@@ -98,7 +98,8 @@ class Juego {
 
   // ---------- Entrada ----------
   controles() {
-    const d = document, el = this.r.domElement; this.atajos(); for (const n of ['keydown', 'keyup']) d.addEventListener(n, (e) => { if (e.code === 'Escape') this.esc = n === 'keydown' ? performance.now() : 0 }, true)
+    const d = document, el = this.r.domElement; this.atajos(); for (const n of ['pointerdown', 'keydown']) d.addEventListener(n, () => this.son.iniciar(), { once: true, capture: true }) // la música de la portada: el navegador pide un toque antes
+    for (const n of ['keydown', 'keyup']) d.addEventListener(n, (e) => { if (e.code === 'Escape') this.esc = n === 'keydown' ? performance.now() : 0 }, true)
     d.addEventListener('pointerlockchange', () => { this.ui.ver('#captura', false); if (d.pointerLockElement !== el && this.jugando && !this.enBanco) { if ((performance.now() - (this.tCompleta || -9e9) < 1500 && this.op.completa) || this.recien()) this.capturar(); else this.pausar() } else if (d.pointerLockElement === el && (!this.jugando || this.enBanco)) d.exitPointerLock() })
     d.addEventListener('mousemove', (e) => { if (!this.activo()) return; if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; const k = 0.0021 * this.op.sens; this.jug.mirar(e.movementX * k, e.movementY * k * (this.op.invertir ? -1 : 1)); this.mdx += e.movementX * k; this.mdy += e.movementY * k })
     d.addEventListener('mousedown', (e) => { if (!this.activo()) { if (this.jugando && !this.enBanco) this.capturar(); return } if (this.armando) { if (e.button === 0) this.colocar(true); if (e.button === 2) this.sacarParte(); return } if (e.button === 0) { this.apreta = true; this.plano = null } if (e.button === 2) { this.apreta2 = true; if (!this.enMano) this.cambiarModo() } if (e.button === 0 && this.enMano) { this.tirar(4.5); this.apreta = false } })
@@ -131,7 +132,7 @@ class Juego {
   recien() { return performance.now() - (this.tCierre ?? -9e9) < 500 }
   jugar() { this.son.iniciar(); this.jugando = true; this.pantalla = 'juego'; this.sigue = true; this.ui.pantalla(null); document.activeElement?.blur?.(); this.capturar(); if (this.op.completa && !this.sinCaptura) this.completa(true) /* primero el mouse: la pantalla completa gasta el permiso del clic */; this.vestirManos() }
   pausar() { if (!this.jugando) return; this.jugando = false; document.exitPointerLock?.(); this.son.panel(false); this.pantalla = 'pausa'; this.tPausa = performance.now(); this.tecla.clear(); this.apreta = this.apreta2 = false; this.ui.ver('#captura', false); this.ui.pantalla('pausa'); this.son.callar(); this.ui.txt('#guardado', 'Guardando…'); this.guardar().then((si) => this.ui.txt('#guardado', si ? 'Partida guardada' : 'No se pudo guardar la partida')) }
-  alMenu() { this.pantalla = 'menu'; this.ui.pantalla('menu') }
+  alMenu() { this.pantalla = 'menu'; this.son.tema(0); this.ui.pantalla('menu') }
   pulsar(c) {
     if (c === 'KeyM') return this.abrirBanco('mapa'); if (c === 'KeyC') this.gacho = !this.gacho
     if (c === 'KeyB') return this.armar(!this.armando)
@@ -170,6 +171,7 @@ class Juego {
   }
   usar() {
     const m = this.mira, o = m?.tipo === 'obra' && m.o; if (o && this.fuente(o)) return this.depositar(o); if (m?.tipo === 'elevador') return this.viajar(m)
+    if (m?.tipo === 'carro' && (this.enMano || (this.mochila.length && !this.carro.lleno && !this.carro.tirando))) return this.cargar()
     if (this.enMano && m?.tipo !== 'banco') return this.tirar(0)
     if (this.carro?.tirando && m?.tipo !== 'banco') { this.carro.soltar(); return this.son.sogaSuelta() }
     if (!m) return
@@ -183,16 +185,24 @@ class Juego {
     if (g) return this.son.agarrar(); cap ? this.son.llena() : this.son.agarrar()
     for (const q of L) { this.llevo.push(q); q.cuerpo.wakeUp(); q.cuerpo.setAngularDamping(8) } if (cap && !this.avisoMochila) { this.avisoMochila = true; this.ui.aviso('No entra más. Vaciala en el carro o en un almacén.') }
   }
-  /** Velocidad para que algo caiga adentro del carro */
-  alCarro(o) { const d = this.carro.d, r = () => (Math.random() - 0.5) * 0.5, q = this.carro.mundo(new T.Vector3(r() * d.ancho, d.base + d.alto * 0.7, r() * d.largo)), t = 0.42; return { x: (q.x - o.x) / t, y: (q.y - o.y) / t + 4.9 * t, z: (q.z - o.z) / t } }
+  /** Acomoda en el carro lo que se lleva en la mano o, si no hay, en la mochila */
+  cargar() {
+    const c = this.carro; if (c.lleno) { this.son.no(); return this.avisoLleno() } let g = 0
+    for (let n = porVez(this.e); n > 0 && !c.lleno; n--) {
+      let p; if (this.llevo.length) { p = this.llevo.pop(); if (p.fuera || !p.cuerpo) continue } else if (this.mochila.length) { const u = this.mochila.at(-1), [a, b] = PUÑADO[n - 1]; p = this.carbon.crear(u.kg, this.cam.localToWorld(new T.Vector3(0.1 + a, -0.4 + b, -0.5)), null, null, u.t); if (!p) break; this.mochila.pop() } else break
+      this.carbon.meter(p, c, 0.28 + g++ * 0.05)
+    }
+    if (g) { this.son.agarrar(); this.sucio = true }
+  }
+  avisoLleno() { if (this.reloj - (this.tLleno ?? -9) < 4) return; this.tLleno = this.reloj; this.ui.aviso(`El carro está lleno: entran ${this.carro.cupo} minerales`, true) }
   tirar(v) {
-    const L = this.llevo, { d } = this.ojo(), w = this.jug.vel, k = v ? 1 : 0.3, alCarro = !v && this.mira?.tipo === 'carro'; this.llevo = []
-    for (const p of L) { if (p.fuera || !p.cuerpo) continue; p.cuerpo.setAngularDamping(1.6); if (alCarro) { p.cuerpo.setLinvel(this.alCarro(p.cuerpo.translation()), true); continue } p.cuerpo.setLinvel({ x: d.x * v + w.x * k, y: d.y * v + (v ? 0.6 : 0), z: d.z * v + w.z * k }, true) }
+    const L = this.llevo, { d } = this.ojo(), w = this.jug.vel, k = v ? 1 : 0.3; this.llevo = []
+    for (const p of L) { if (p.fuera || !p.cuerpo) continue; p.cuerpo.setAngularDamping(1.6); p.cuerpo.setLinvel({ x: d.x * v + w.x * k, y: d.y * v + (v ? 0.6 : 0), z: d.z * v + w.z * k }, true) }
   }
   vaciar(dt) {
-    this.pausaQ = (this.pausaQ || 0) - dt; if (!this.tecla.has('KeyQ') || !this.mochila.length || this.pausaQ > 0) return; this.pausaQ = 0.11
-    const { o, d } = this.ojo(), dentro = this.mira?.tipo === 'carro', r = this.f.rayo(o, d, 1.2, G.FIJO | G.CARRO), L = dentro ? 0.35 : Math.max(0.35, (r ? r.d : 1.1) - 0.2), w = this.jug.vel, c = this.cam.matrixWorld.elements
-    for (let i = 0, n = porVez(this.e); i < n && this.mochila.length; i++) { const [a, b, e] = PUÑADO[i], p = { x: o.x + d.x * (L + e * 0.5) + c[0] * a + c[4] * b, y: o.y + d.y * (L + e * 0.5) + c[1] * a + c[5] * b, z: o.z + d.z * (L + e * 0.5) + c[2] * a + c[6] * b }, u = this.mochila.at(-1); if (!this.carbon.crear(u.kg, p, dentro ? this.alCarro(p) : { x: d.x * 0.8 + w.x, y: d.y * 0.8, z: d.z * 0.8 + w.z }, null, u.t)) break; this.mochila.pop(); if (!i) this.son.piedra(0.5) }
+    this.pausaQ = (this.pausaQ || 0) - dt; if (!this.tecla.has('KeyQ') || !this.mochila.length || this.pausaQ > 0) return; this.pausaQ = 0.11; if (this.mira?.tipo === 'carro') { if (this.carro.lleno) this.avisoLleno(); else if (!this.enMano) this.cargar(); return }
+    const { o, d } = this.ojo(), r = this.f.rayo(o, d, 1.2, G.FIJO | G.CARRO), L = Math.max(0.35, (r ? r.d : 1.1) - 0.2), w = this.jug.vel, c = this.cam.matrixWorld.elements
+    for (let i = 0, n = porVez(this.e); i < n && this.mochila.length; i++) { const [a, b, e] = PUÑADO[i], p = { x: o.x + d.x * (L + e * 0.5) + c[0] * a + c[4] * b, y: o.y + d.y * (L + e * 0.5) + c[1] * a + c[5] * b, z: o.z + d.z * (L + e * 0.5) + c[2] * a + c[6] * b }, u = this.mochila.at(-1); if (!this.carbon.crear(u.kg, p, { x: d.x * 0.8 + w.x, y: d.y * 0.8, z: d.z * 0.8 + w.z }, null, u.t)) break; this.mochila.pop(); if (!i) this.son.piedra(0.5) }
   }
   usarAntorcha() {
     const a = this.ant; if (!a.enMano) { const L = a.pos.distanceTo(this.jug.pose.p); if (this.mira?.tipo === 'antorcha' || L < 1.6) { a.enMano = true; this.son.antorcha(); this.sugerido.antorcha = true } else { this.son.no(); this.ui.aviso(L < 4 ? 'Acercate a la antorcha para tomarla' : `La antorcha está a ${Math.round(L)} m. Acercate para tomarla`, true) } return }
@@ -431,12 +441,11 @@ class Juego {
   }
   /** Cambia el carro por el del nivel n (0: ninguno). La carga pasa al nuevo; si no hay, queda en el piso. */
   cambiarCarro(n) {
-    const c = this.carro, L = c ? [...c.carga] : []; let p, q, y = 0; if (c) { p = c.pose.p.clone(); q = c.pose.q.clone(); c.soltar(); y = c.d.base }
+    const c = this.carro, L = c ? [...c.carga] : []; let p, q; if (c) { p = c.pose.p.clone(); q = c.pose.q.clone(); c.soltar() }
     if (!n) { for (const u of L) this.carbon.sacarDelCarro(u); c?.quitar(); this.carro = null; this.e.carro = 0; return }
     if (!c) for (const u of this.carbon.lista) if (u.cuerpo && Math.hypot(u.pose.p.x - LUGAR_CARRO[0], u.pose.p.z - LUGAR_CARRO[2]) < 1 && u.pose.p.y > -0.2) u.cuerpo.setTranslation({ x: u.pose.p.x, y: 1, z: u.pose.p.z }, true)
     for (const u of L) this.carbon.porCol.delete(u.col.handle)
-    c?.quitar(); if (p) p.y += 0.06; this.ponerCarro(n - 1, p, q); const d = this.carro.d, a = c && [d.ancho / c.d.ancho, d.largo / c.d.largo]
-    for (const u of L) { u.local.y += d.base - y; if (a[0] < 1) { u.local.x *= a[0]; u.local.z *= a[1] } this.carbon.pegar(u, this.carro) }
+    c?.quitar(); if (p) p.y += 0.06; this.ponerCarro(n - 1, p, q); for (const u of L) this.carbon.meter(u, this.carro)
   }
 
   /** Menú de desarrollador: pedazos de un mineral delante del jugador */
@@ -462,6 +471,7 @@ class Juego {
     const act = this.activo(); this.mira = act ? this.mirarA() : null; if (act) this.pasoArmar()
     if (act && !this.armando) { if ((this.apreta || (this.apreta2 && this.manos.tipo === 'pison')) && !this.enMano) this.golpear(!this.apreta); this.vaciar(dt)
       if (this.tecla.has('KeyE') && capacidad(this.e) && this.mira?.tipo === 'pieza' && (this.repetir -= dt) < 0 && this.mochilaKg + this.mira.p.kg <= capacidad(this.e)) { this.repetir = 0.13; this.juntar(this.mira.p) }
+      if (this.tecla.has('KeyE') && this.mira?.tipo === 'carro' && this.mochila.length && !this.carro.lleno && !this.carro.tirando && !this.enMano && (this.repetir -= dt) < 0) { this.repetir = 0.13; this.cargar() }
       const o = this.mira?.tipo === 'obra' && this.mira.o; if (o && this.tecla.has('KeyE') && this.fuente(o) && (this.repetir -= dt) < 0) { this.repetir = 0.13; if (this.obra.cabe(o)) this.depositar(o) } if (o?.tipo === 'almacen' && this.tecla.has('KeyR') && o.L.length && (this.repetir -= dt) < 0 && (this.mochilaKg + 0.8 < capacidad(this.e))) { this.repetir = 0.13; this.retirar(o) } }
     this.manos.actualizar(dt, !!this.enMano || !!this.armando, this.mdx, this.mdy, j.balanceo, j.andado, !this.ant.enMano); this.mdx = this.mdy = 0;
     if (this.verModo > 0) this.verModo -= dt; this.verGuia(); const lleva = this.enMano?.pose.en(a, this.vLleva, this.qLleva) || (this.enMano && this.vLleva); this.manos.llevar(lleva ? this.cam.worldToLocal(this.vLocal.copy(lleva)) : null, !this.ant.enMano, 0.075 + 0.075 * (this.enMano?.esc || 0) + (this.llevo.length > 1 ? 0.17 : 0), dt)
@@ -471,12 +481,14 @@ class Juego {
     if (this.jugando) { this.ui.hud(); if (this.op.brujula) this.mapa.brujula(); this.indicaciones(); this.consejos(dt) }
     if ((this.tGuardar = (this.tGuardar || 0) + dt) > 20) { this.tGuardar = 0; if (this.jugando) { const cambio = this.sucio; this.sucio = false; this.guardar().then((si) => { if (cambio || !si) this.ui.guardo(si) }) } }
   }
+  /** La llama que más se oye: la antorcha o una de pared */
+  fuegoCerca(o, dist, p) { let d = dist, q = this.ant.enMano ? p : this.ant.boca; for (const u of this.pared.lista) { const L = u.boca.distanceTo(p); if (L < d) { d = L; q = u.boca } } o.k = lim(1.3 - d / 6); o.p = q; return o }
   /** Lo que se escucha alrededor */
   oir(c, dist) {
     const o = this.oye ||= { oido: {}, carro: {}, fuego: {}, cinta: {} }, m = this.cam.matrixWorld.elements, p = this.cam.position, casa = p.y > -1; Object.assign(o.oido, { x: p.x, y: p.y, z: p.z, dx: m[0], dz: m[2] }); let cinta = null, d = 9
     if (casa) for (const q of this.obra.cintas || []) { const x = (q.i + 0.5) * 0.5, z = (q.k + 0.5) * 0.5, L = Math.hypot(x - p.x, z - p.z, 1.2); if (L < d) { d = L; cinta = o.cinta; cinta.p = { x, y: 0.3, z } } } if (cinta) { cinta.k = lim(1 - d / 9); cinta.fase = this.obra.fase }
     const u = c && this.jugando && Object.assign(o.carro, { v: c.rapidez, p: c.pose.p, nivel: c.nivel, tirando: c.tirando }), e = this.elev, w = o.elev ||= {}; Object.assign(w, { v: this.jugando ? e.v : 0, m: e.metros, motor: e.motor, p: { x: e.cx, y: Math.max(e.y, Math.min(p.y, 2.4)), z: 0 } })
-    return { oido: o.oido, carro: u || null, fuego: Object.assign(o.fuego, { k: lim(1.3 - dist / 6), p: this.ant.enMano ? p : this.ant.boca }), cinta, elev: w, hondo: suave(0, 6, -p.y) }
+    return { oido: o.oido, carro: u || null, fuego: this.fuegoCerca(o.fuego, dist, p), cinta, elev: w, hondo: suave(0, 6, -p.y), mina: suave(0.2, 2, -p.y) }
   }
   /** Una línea por vez, hasta la primera compra */
   consejos(dt) {
@@ -491,10 +503,10 @@ class Juego {
       const f = this.fuente(o), q = OBRA[o.tipo]; if (f) L.push(['E', { cinta: 'Poner en la cinta', almacen: 'Guardar', ventanilla: 'Poner a la venta' }[o.tipo] + (f === 'carro' ? ' lo del carro' : '')]); if (o.tipo === 'almacen' && o.L.length) L.push(['R', 'Sacar']); if (o.tipo !== 'cinta') L.push([`${o.L.length} / ${this.obra.tope(o)}`, q.nombre + (o.tipo === 'ventanilla' ? `: vende ${(1 / VENTAS[this.e.venta].cada).toLocaleString('es-AR', { maximumFractionDigits: 1 })} por segundo` : '')]); if (f === 'mano') L.push(['Clic', 'Tirar']); if (c?.tirando && !f) L.push(['E', 'Soltar la soga']); return this.ui.indicar(L)
     }
     if (m?.tipo === 'elevador') { const e = this.elev, n = e.destino; L.push(['E', m.dentro ? (n ? `${e.L[n] < e.y ? 'Bajar' : 'Subir'} ${e.nombre(n)}` : 'Subir al galpón') : 'Llamar el elevador']); if (m.dentro && e.L.length > 2) L.push(['Rueda', 'Elegir otro piso']); if (this.enMano) L.push(['Clic', 'Tirar']); return this.ui.indicar(L) }
-    if (this.enMano) L.push(['E', m?.tipo === 'carro' ? 'Echar al carro' : 'Soltar'], ['Clic', 'Tirar'])
+    if (this.enMano) L.push(['E', m?.tipo === 'carro' ? (c.lleno ? 'El carro está lleno' : 'Acomodar en el carro') : 'Soltar'], ['Clic', 'Tirar'])
     if (c?.tirando && m?.tipo !== 'banco') L.push(['E', 'Soltar la soga'])
     else if (m?.tipo === 'pieza') L.push(['E', `${this.mochilaKg + m.p.kg <= capacidad(this.e) ? 'Guardar' : 'Agarrar'} ${MINERALES[m.p.tipo].nombre} (${m.p.kg.toLocaleString('es-AR')} kg, $ ${Math.max(1, Math.round(m.p.kg * MINERALES[m.p.tipo].precio))})`])
-    else if (m?.tipo === 'carro' && !this.enMano) { L.push(['E', 'Tirar del carro']); if (this.mochila.length) L.push(['Q', 'Vaciar la mochila en el carro']) }
+    else if (m?.tipo === 'carro' && !this.enMano) L.push(['E', this.mochila.length && !c.lleno ? 'Acomodar en el carro' : 'Tirar del carro'], [`${c.carga.size} / ${c.cupo}`, c.lleno ? 'Carro lleno' : 'Minerales'])
     else if (m?.tipo === 'antorcha') L.push(['F', 'Tomar la antorcha']); else if (m?.tipo === 'pared') L.push(['G', 'Sacar la antorcha de pared'])
     if (m?.tipo === 'banco') L.push(['E', 'Mejoras'])
     const cl = this.claseModo; if (!m && !this.enMano && !c?.tirando && cl && this.jug.pies.y < -0.5 && (this.verModo > 0 || !this.sugerido['modo' + cl])) L.push(['Clic', (cl === 'cavar' ? 'Cavar ' : 'Nivelar: ') + this.modo[0]], ['Clic der.', 'Cambiar de modo'])

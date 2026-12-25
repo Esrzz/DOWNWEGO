@@ -48,6 +48,8 @@ Más abajo hay cobre, hierro, oro y amatista. La rastra empareja el piso y arma 
 
 Se empieza con una pala y una antorcha. Cada cinco paladas sale un montón de tierra, que se vende a $ 1; con $ 5 se compra el pico. A la mina se baja en un elevador rústico, que se mejora en motor, tamaño y pisos.
 
+En el carro entra una cantidad fija de minerales: 15 en el primero, más con cada carro y con las barandas del árbol. La E los acomoda sola. Chocarlo no lo mueve: solo se lleva con la soga.
+
 El banco abre el árbol de mejoras, con tres líneas: Personal, Superficie y Mina. Cada nodo tiene niveles y abre los que siguen. Se arrastra para recorrerlo y se acerca con la rueda.
 
 En el galpón se arma el circuito: lo que se guarda en un almacén sale por las cintas que nacen en él, y cada ventanilla de venta despacha de a un mineral. Los almacenes, las cintas y las ventanillas extra se abren en el árbol. Una cinta también puede llevar a otro almacén o cerrarse sobre sí misma.
