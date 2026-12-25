@@ -24,9 +24,9 @@ export class Brazo {
 const sal = (t) => 1 - (1 - t) ** 3, ent = (t) => t * t * t, IMPACTO = 0.46
 export class Manos {
   constructor(camara) { this.g = new T.Group(); camara.add(this.g); this.brazo = new Brazo(camara, 1, v(0.5, -0.75, 0.15)); this.izq = new Brazo(camara, -1, v(-0.46, -0.8, 0.12)); this.dos = 0; this.carga = [1, -1].map((s) => ({ b: new Brazo(camara, s, v(0.44 * s, -0.78, 0.12), 'suelta'), g: new T.Group(), k: 0 })); for (const c of this.carga) camara.add(c.g); this.tipo = null; this.t = 1; this.saca = 1; this.p = v(0, 0, 0); this.q = new T.Quaternion(); this.mec = new T.Vector2() }
-  /** d: datos de la herramienta con sus mejoras */
+  /** tipo: null, manos vacías. d: datos de la herramienta con sus mejoras */
   poner(tipo, d) {
-    this.tipo = tipo; this.d = d; if (this.obj) this.g.remove(this.obj); this.t = 1; this.saca = 0
+    this.tipo = tipo; this.d = d; if (this.obj) this.g.remove(this.obj); this.t = 1; this.saca = 0; if (!tipo) { this.obj = null; return }
     this.g.add(this.obj = modelo(tipo, { metal: this.d.metal, material: MAT_MANO, sombra: false }))
   }
   vestir(A) { this.brazo.vestir(A); this.izq.vestir(A); for (const c of this.carga) c.b.vestir(A) }
@@ -37,7 +37,7 @@ export class Manos {
   get ocupada() { return this.t < 1 }
   golpear(alPegar) { if (this.ocupada || this.saca < 0.7) return false; this.t = 0; this.pego = false; this.alPegar = alPegar; this.freno = 0; return true }
   actualizar(dt, escondida, dx, dy, balanceo, andado, dos) {
-    this.saca += ((escondida ? 0 : 1) - this.saca) * (1 - Math.exp(-dt * 11)); this.g.visible = this.saca > 0.03 && !!this.tipo; if (!this.tipo) return
+    this.saca += ((escondida ? 0 : 1) - this.saca) * (1 - Math.exp(-dt * 11)); this.g.visible = this.saca > 0.03 && !!this.tipo; if (!this.tipo) { this.brazo.seguir(this.g, 0, false); this.izq.seguir(this.g, 0, false); return }
     if (this.t < 1) {
       if (this.freno > 0) this.freno -= dt; else this.t = Math.min(1, this.t + dt / this.d.tiempo)
       if (!this.pego && this.t >= IMPACTO) { this.pego = true; this.t = IMPACTO; const duro = this.alPegar(); this.freno = duro || 0 }

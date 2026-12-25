@@ -45,6 +45,8 @@ export class Jugador {
     this.cuerpo.setNextKinematicTranslation(q)
     const d = Math.hypot(r.x, r.z); this.rapidez = d / PASO; if (this.piso) { this.andado += d; this.balanceo += (Math.min(1, this.rapidez / 3) - this.balanceo) * 0.12; const n = Math.floor(this.andado / 1.05); if (n !== this.nPaso) { this.nPaso = n; if (d > 0.01) this.alPisar?.(0.6 + this.rapidez * 0.1) } } else this.balanceo *= 0.9
   }
+  /** Sentado en una vagoneta: lo lleva ella */
+  sentado(p) { this.agachar(true); this.vel.set(0, 0, 0); this.rapidez = 0; this.balanceo *= 0.9; this.piso = true; this.sube = 0; this.cuerpo.setNextKinematicTranslation(p) }
   tras() { this.pose.leer(this.cuerpo) }
   camara(a, dt) {
     this.pose.en(a, this.ojo); this.ojoY = this.ojoY === undefined || Math.abs(this.ojoY - this.ojo.y) > 1 ? this.ojo.y : (this.ojoY += (this.sube || 0) * dt) + (this.ojo.y - this.ojoY) * (1 - Math.exp(-dt * 22))

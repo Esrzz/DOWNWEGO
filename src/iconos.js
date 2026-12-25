@@ -76,4 +76,6 @@ const FONDO = { personal: ['#4d5f34', '#1c2614'], superficie: ['#6a5024', '#2a1d
 const memo = {}
 /** Dirección de la imagen de un ícono, con el fondo de su rama */
 export const imagen = (k, rama = 'superficie') => (memo[k + rama] ||= 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88"><defs>${DEFS}<linearGradient id="aro" x2=".5" y2="1"><stop stop-color="#ffe6a0"/><stop offset=".45" stop-color="#b9802f"/><stop offset="1" stop-color="#6b4214"/></linearGradient><radialGradient id="fondo" cy=".38"><stop stop-color="${FONDO[rama][0]}"/><stop offset="1" stop-color="${FONDO[rama][1]}"/></radialGradient></defs><circle cx="44" cy="44" r="43" fill="#120b07"/><circle cx="44" cy="44" r="40.500" fill="url(#aro)"/><circle cx="44" cy="44" r="36.500" fill="url(#fondo)" stroke="#120b07" stroke-width="1.600"/><g transform="translate(12.300 12.300) scale(.99)">${DIB[k] || ''}</g></svg>`))
+/** Solo el dibujo, sin medalla: para la barra y el inventario */
+export const dibujo = (k) => (memo['_' + k] ||= 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs>${DEFS}</defs>${DIB[k] || ''}</svg>`))
 export const HAY = Object.keys(DIB)

@@ -6,13 +6,20 @@ const H = [0.45, 0.8, 0], BRONCE = [0.3, 0.8, 0.03], V = new T.Vector3()
 const sigue = (a, b) => { const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l = Math.hypot(x, y, z), g = Math.atan2(-x, -z), i = Math.asin(y / l), e = new T.Euler().setFromQuaternion(new T.Quaternion().setFromEuler(new T.Euler(i, g, 0, 'YXZ'))); return { l, rot: [e.x, e.y, e.z], g, nx: Math.cos(g), nz: -Math.sin(g) } }
 /** El recorrido corrido o metros hacia un costado: así las curvas no quedan cortadas */
 const costado = (P, o) => { const N = P.length - 1, D = []; for (let i = 0; i < N; i++) { const x = P[i + 1].x - P[i].x, z = P[i + 1].z - P[i].z, l = Math.hypot(x, z) || 1; D.push([x / l, z / l]) } const punta = (a, b) => { const d = 2 * (a[0] * b[0] + a[1] * b[1]); return [a[0] * d - b[0], a[1] * d - b[1]] }; return P.map((p, i) => { let [x, z] = i === 0 ? punta(D[0], D[1] || D[0]) : i === N ? punta(D[N - 1], D[N - 2] || D[N - 1]) : [D[i - 1][0] + D[i][0], D[i - 1][1] + D[i][1]]; const l = Math.hypot(x, z) || 1; return new T.Vector3(p.x - z / l * o, p.y, p.z + x / l * o) }) }
-/** Riel sobre un recorrido de puntos. punta: 1 si termina en el final, -1 si termina al principio, 0 las dos, 2 ninguna */
-export function tramoRiel(c, P, y, punta = 2) {
+/** Riel sobre un recorrido de puntos. como: '' normal, 'cruza' sin durmientes, 'fuera' el camino de un desvío que no está puesto. punta: 1 si termina en el final, -1 si termina al principio, 0 las dos, 2 ninguna */
+export function tramoRiel(c, P, y, punta = 2, como = '') {
+  const fuera = como === 'fuera', baja = fuera ? 0.02 : 0
   const R = c.R, N = P.length - 1, D = ['#4b3423', '#5a3f29', '#3f2b1c'], lados = [costado(P, -0.2), costado(P, 0.2)]
-  for (let i = 0; i < N; i++) { const a = P[i], b = P[i + 1], s = sigue(a, b), m = V.addVectors(a, b).multiplyScalar(0.5); for (const K of lados) { const s = sigue(K[i], K[i + 1]), l = s.l + 0.012; m.addVectors(K[i], K[i + 1]).multiplyScalar(0.5); c.tabla(m.x, m.y + 0.085, m.z, 0.032, 0.05, l, '#8b8f95', { rot: s.rot, info: [0.3, 0.85, 0], torcido: 0.1 }); c.tabla(m.x, m.y + 0.056, m.z, 0.075, 0.016, l, '#5c5550', { rot: s.rot, info: H, torcido: 0.1 }) }
-    const n = N > 2 ? 1 : 2; for (let q = 0; q < n; q++) { const u = (q + 0.5) / n, e = V.lerpVectors(a, b, u); c.tabla(e.x, e.y + 0.022, e.z, 0.56 + R() * 0.06, 0.055, 0.105, D[(R() * 3) | 0], { rot: [s.rot[0], s.rot[1] + (R() - 0.5) * 0.08, s.rot[2]], torcido: 1.6 }) } }
+  for (let i = 0; i < N; i++) { const a = P[i], b = P[i + 1], s = sigue(a, b), m = V.addVectors(a, b).multiplyScalar(0.5); for (const K of lados) { const s = sigue(K[i], K[i + 1]), l = s.l + 0.012; m.addVectors(K[i], K[i + 1]).multiplyScalar(0.5); c.tabla(m.x, m.y + 0.085 - baja, m.z, 0.032, 0.05, l, fuera ? '#4d4039' : '#8b8f95', { rot: s.rot, info: fuera ? [0.8, 0.4, 0] : [0.3, 0.85, 0], torcido: 0.1 }); if (!fuera) c.tabla(m.x, m.y + 0.056, m.z, 0.075, 0.016, l, '#5c5550', { rot: s.rot, info: H, torcido: 0.1 }) }
+    const n = como ? 0 : N > 2 ? 1 : 2; for (let q = 0; q < n; q++) { const u = (q + 0.5) / n, e = V.lerpVectors(a, b, u); c.tabla(e.x, e.y + 0.022, e.z, 0.56 + R() * 0.06, 0.055, 0.105, D[(R() * 3) | 0], { rot: [s.rot[0], s.rot[1] + (R() - 0.5) * 0.08, s.rot[2]], torcido: 1.6 }) } }
   // Tope con parachoques en cada punta
   for (const [e, a, b] of [[1, P[N - 1], P[N]], [-1, P[1], P[0]]]) if (punta === e || punta === 0) { const s = sigue(a, b), x = b.x - s.nz * 0, z = b.z; for (const k of [-1, 1]) c.tabla(x + s.nx * k * 0.2, b.y + 0.2, z + s.nz * k * 0.2, 0.08, 0.4, 0.08, '#4b3423'); c.tabla(x, b.y + 0.36, z, 0.56, 0.11, 0.09, '#8a3a26', { rot: [0, s.g, 0] }) }
+}
+/** Palanca de un desvío, en el lado sin vía. La flecha roja marca hacia dónde se dobla; verde, si se sigue derecho. */
+export function palanca(c, p, lado, [a, b]) {
+  const D = [[0, -1], [1, 0], [0, 1], [-1, 0]], [dx, dz] = D[lado], x = p.x + dx * 0.36, z = p.z + dz * 0.36, recto = b === (a + 2) % 4, [fx, fz] = D[b], g = Math.atan2(-fx, -fz), col = recto ? '#6fae4e' : '#c0452f', o = { info: [0.5, 0.1, 0.7], torcido: 0.1 }
+  c.tabla(x, p.y + 0.05, z, 0.16, 0.1, 0.16, '#3a3634', { info: H }); c.tabla(x, p.y + 0.36, z, 0.035, 0.6, 0.035, '#5c5550', { info: H }); c.tabla(x + fx * 0.02, p.y + 0.68, z + fz * 0.02, 0.05, 0.05, 0.3, col, { ...o, rot: [0, g, 0] })
+  for (const s of [-1, 1]) c.tabla(x + fx * 0.13 + fz * s * 0.045, p.y + 0.68, z + fz * 0.13 - fx * s * 0.045, 0.045, 0.05, 0.15, col, { ...o, rot: [0, g + s * 0.75, 0] })
 }
 export function tramoCinta(c, P, y) {
   const N = P.length - 1, M = ['#6b645e', '#77706a'], lados = [costado(P, -0.25), costado(P, 0.25)]

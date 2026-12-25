@@ -3,6 +3,7 @@
 // golpes: daño que aguanta una veta. arriba y abajo: entre qué alturas aparece (m). vetas: cuántas. grosor (m). largo: manchones por veta.
 export const MINERALES = {
   7: { nombre: 'tierra', precio: 0.5, color: '#7a5233' }, // sale con cualquier herramienta: ver TIERRA
+  37: { nombre: 'piedra', precio: 0.6, color: '#8b837a' }, // lo mismo, de donde ya no hay tierra
   1: { nombre: 'carbón', precio: 1, dureza: 10, color: '#23242b' },
   3: { nombre: 'cobre', precio: 2, dureza: 10, color: '#b8693a', arriba: -5, abajo: -26, vetas: 150, grosor: 0.36, largo: 4 },
   4: { nombre: 'hierro', precio: 3, dureza: 14, color: '#8a4a38', arriba: -12, abajo: -37, vetas: 150, grosor: 0.38, largo: 4 },
@@ -51,23 +52,23 @@ export const RECETAS = { horno: { 3: 11, 4: 12, 5: 13, 22: 28, 23: 29, 24: 30 },
 /** Lugares de una máquina: lo que espera y lo que ya está hecho */
 export const ENTRA = 4, SALE = 16
 
-/** Cada cuántas paladas sale un montón de tierra, y cuánto pesa con la pala del principio: 2 kg, $ 1. Con paladas más grandes pesa más. */
-export const TIERRA = { cada: 5, kg: 2, radio: 0.37, max: 8, sueltos: 70 }
+/** Cada cuántos golpes sale un montón de tierra o de piedra (`de`: sus números), y cuánto pesa con la pala del principio: 2 kg, $ 1. Con golpes más grandes pesa más. */
+export const TIERRA = { cada: 5, kg: 2, radio: 0.37, max: 8, sueltos: 70, de: [7, 37] }
 
 // radio: tamaño de la palada (m). tiempo: segundos por golpe.
 export const PALAS = [
   { nombre: 'Pala gastada', radio: 0.37, tiempo: 0.72, metal: '#6d5a4c' },
-  { nombre: 'Pala de hierro', radio: 0.45, tiempo: 0.64, precio: 25, metal: '#7d8086', nota: 'Paladas más grandes y rápidas' },
-  { nombre: 'Pala de acero', radio: 0.54, tiempo: 0.56, precio: 110, metal: '#a3adb8', nota: 'Abre un túnel en pocos golpes' },
-  { nombre: 'Pala de minero', radio: 0.64, tiempo: 0.48, precio: 340, metal: '#c9a45c', nota: 'La hoja más ancha que hay' }
+  { nombre: 'Pala de hierro', radio: 0.45, tiempo: 0.64, precio: 10, metal: '#7d8086', nota: 'Paladas más grandes. Solo sirve en la tierra de arriba' },
+  { nombre: 'Pala de acero', radio: 0.54, tiempo: 0.56, precio: 30, metal: '#a3adb8', nota: 'Abre un túnel en pocos golpes, donde haya tierra' },
+  { nombre: 'Pala de minero', radio: 0.64, tiempo: 0.48, precio: 80, metal: '#c9a45c', nota: 'La hoja más ancha que hay' }
 ]
-// golpe: daño al carbón. muesca: cuánto lo hunde cada golpe (m). quiebre: radio del pedazo que se parte.
+// radio: cuánta piedra saca por golpe (m). golpe: daño a las vetas. muesca: cuánto lo hunde cada golpe (m). quiebre: radio del pedazo que se parte.
 export const PICOS = [
   { nombre: 'Sin pico' },
-  { nombre: 'Pico oxidado', golpe: 1, muesca: 0.022, quiebre: 0.31, radio: 0.23, tiempo: 0.8, precio: 5, metal: '#75503c', nota: 'Parte las vetas de carbón, que la pala no puede' },
-  { nombre: 'Pico de hierro', golpe: 1.8, muesca: 0.032, quiebre: 0.34, radio: 0.26, tiempo: 0.7, precio: 45, metal: '#7d8086', nota: 'Seis golpes para partir una veta, en vez de diez' },
-  { nombre: 'Pico de acero', golpe: 3.1, muesca: 0.045, quiebre: 0.39, radio: 0.3, tiempo: 0.6, precio: 170, metal: '#a3adb8', nota: 'Cuatro golpes para partir una veta' },
-  { nombre: 'Pico templado', golpe: 5, muesca: 0.06, quiebre: 0.46, radio: 0.34, tiempo: 0.52, precio: 500, metal: '#c9a45c', nota: 'Dos golpes y saca más carbón' }
+  { nombre: 'Pico oxidado', golpe: 1, muesca: 0.022, quiebre: 0.31, radio: 0.34, tiempo: 0.8, precio: 5, metal: '#75503c', nota: 'Saca la piedra y las vetas, que la pala no puede' },
+  { nombre: 'Pico de hierro', golpe: 1.8, muesca: 0.032, quiebre: 0.34, radio: 0.4, tiempo: 0.7, precio: 45, metal: '#7d8086', nota: 'Saca más piedra, y parte una veta en seis golpes' },
+  { nombre: 'Pico de acero', golpe: 3.1, muesca: 0.045, quiebre: 0.39, radio: 0.46, tiempo: 0.6, precio: 170, metal: '#a3adb8', nota: 'Saca más piedra, y parte una veta en cuatro golpes' },
+  { nombre: 'Pico templado', golpe: 5, muesca: 0.06, quiebre: 0.46, radio: 0.52, tiempo: 0.52, precio: 500, metal: '#c9a45c', nota: 'Una veta en dos golpes, y pedazos de piedra enormes' }
 ]
 export const MOCHILAS = [
   { nombre: 'Sin mochila', kg: 0 },
@@ -86,6 +87,13 @@ export const RASTRAS = [
   { nombre: 'Rastra de nivelar', radio: 0.75, tiempo: 0.62, precio: 45, metal: '#6b6560', nota: 'Deja el piso parejo y hace rampas para el carro' },
   { nombre: 'Rastra ancha', radio: 1.15, tiempo: 0.52, precio: 200, metal: '#a3adb8', nota: 'Un camino completo en una sola pasada' }
 ]
+/** Lo que se puede llevar en la mano, en el orden de los números de la barra */
+export const HERRAMIENTAS = {
+  pala: { L: PALAS, dice: 'Cava la tierra de arriba. No puede con la piedra ni con las vetas.' },
+  pico: { L: PICOS, dice: 'Saca piedra, tierra y vetas.' },
+  pison: { L: PISONES, dice: 'Rellena, y con clic derecho alisa.' },
+  rastra: { L: RASTRAS, dice: 'Deja el piso parejo y arma rampas.' }
+}
 /** Subida o bajada de las rampas: metros de alto por metro de largo */
 export const PENDIENTE = 0.3
 // Son los niveles de un solo nodo: cada uno reemplaza al anterior. Medidas de la caja por dentro (m). base: altura del piso de la caja. roce: con el suelo. cupo: minerales que entran, sin mejoras.
@@ -178,6 +186,8 @@ export const PULIDORAS = [
 export const MAQUINAS = { horno: HORNOS, prensa: PRENSAS, pulidora: PULIDORAS }
 /** Elevador de carga: una jaula con un cajón. v (m/s). cupo: el del primer almacén. */
 export const MONTA = { v: 1.6, cupo: 80, max: 5 }
+/** Lo que se puede poner de a muchos arrastrando: uno y varios */
+export const VARIOS = { cinta: ['cinta', 'cintas'], cintamina: ['cinta', 'cintas'], riel: ['riel', 'rieles'], foco: ['foco', 'focos'] }
 // Lo que se arma adentro de la mina, en tramos de 0,8 m. Al sacarlo se devuelve lo pagado.
 export const TRAMO = 0.8
 export const MINA = {
@@ -204,17 +214,21 @@ export const CINTAS_MINA = [
 /** cada: segundos por golpe. largo: hasta dónde llega (m). fuerza: cuánto hunde la veta. cupo: minerales en la tolva */
 export const TALADROS = [
   { nombre: 'Sin taladro' },
-  { nombre: 'Taladro a vapor', cada: 1.1, largo: 6, fuerza: 1.4, cupo: 12, precio: 260, nota: 'Lo apuntás hacia un lado y cava solo un túnel de 6 m, guardando el mineral que encuentra' },
+  { nombre: 'Taladro a vapor', cada: 1.1, largo: 6, fuerza: 1.4, cupo: 12, precio: 260, nota: 'Lo apuntás hacia un lado y cava solo un túnel de 6 m, por el que se pasa caminando. Guarda el mineral que encuentra' },
   { nombre: 'Taladro diésel', cada: 0.75, largo: 10, fuerza: 2.4, cupo: 20, precio: 680, nota: 'Llega a 10 m y cava más rápido' },
   { nombre: 'Taladro de diamante', cada: 0.5, largo: 16, fuerza: 4, cupo: 32, precio: 1600, nota: 'Llega a 16 m y parte cualquier veta en un momento' }
 ]
+/** Cuándo salen una vagoneta y un elevador de carga. parte: del cupo. seg: segundos desde que juntan el primero; llenos salen igual. */
+export const SALIDAS = [{ dice: 'cuando se llena', parte: 1 }, { dice: 'a la mitad', parte: 0.5 }, { dice: 'cada 30 segundos', seg: 30 }, { dice: 'cada 2 minutos', seg: 120 }]
+export const toca = (o, cupo, dt) => { const s = SALIDAS[o.sale || 0], n = o.L.length; o.junta = n ? (o.junta || 0) + dt : 0; return n >= Math.ceil(cupo * (s.parte || 1)) || (n > 0 && o.junta >= (s.seg || Infinity)) }
 /** Largo máximo del cable entre dos focos (m) */
 export const CABLE = 8
+// cada: separación al ponerlos en fila
 export const FOCOS = [
   { nombre: 'Sin luz eléctrica' },
-  { nombre: 'Focos de mina', luz: 5, largo: 9, precio: 45, nota: 'Ya podés poner focos en paredes y techos, cableados de uno a otro desde la caja del elevador' },
-  { nombre: 'Focos grandes', luz: 8, largo: 12, precio: 130, nota: 'Alumbran más fuerte y más lejos' },
-  { nombre: 'Reflectores', luz: 12, largo: 16, precio: 340, nota: 'Una galería entera con pocos focos' }
+  { nombre: 'Focos de mina', luz: 5, largo: 9, cada: 5, precio: 45, nota: 'Ya podés poner focos en paredes y techos, cableados de uno a otro desde la caja del elevador' },
+  { nombre: 'Focos grandes', luz: 8, largo: 12, cada: 6.2, precio: 130, nota: 'Alumbran más fuerte y más lejos' },
+  { nombre: 'Reflectores', luz: 12, largo: 16, cada: 7.4, precio: 340, nota: 'Una galería entera con pocos focos' }
 ]
 export const LUCES = [
   { nombre: 'Sin lámparas' },
@@ -269,8 +283,8 @@ export const RED = {
   pico: { rama: 'personal', de: 'pala', x: -4.75, y: 2.05, nombre: 'Pico', L: PICOS, piso: 0 },
   muneca: { rama: 'personal', de: 'pico', x: -6.1, y: 2.3, nombre: 'Muñeca suelta', paso: 0.06, precios: [12, 28, 60, 120, 230], nota: 'Golpes de pico más seguidos', ver: (n) => `+${pc(n * 0.06)} de velocidad` },
   punta: { rama: 'personal', de: 'pico', x: -5.5, y: 3.35, nombre: 'Punta afilada', paso: 0.12, precios: [15, 35, 75, 150, 280], nota: 'El pico pega más fuerte', ver: (n) => `+${pc(n * 0.12)} de fuerza` },
-  hoja: { rama: 'personal', de: 'pala', x: -3.55, y: 2.85, nombre: 'Hoja ancha', paso: 0.05, precios: [8, 20, 45, 95, 190], nota: 'Cada palada saca más tierra', ver: (n) => `+${pc(n * 0.05)} de tamaño` },
-  brazo: { rama: 'personal', de: 'hoja', x: -2.75, y: 3.95, nombre: 'Brazo firme', paso: 0.06, precios: [8, 18, 40, 85, 170], nota: 'Paladas más seguidas', ver: (n) => `+${pc(n * 0.06)} de velocidad` },
+  hoja: { rama: 'personal', de: 'pala', x: -3.55, y: 2.85, nombre: 'Golpe ancho', paso: 0.05, precios: [8, 20, 45, 95, 190], nota: 'Cada golpe de pico o de pala saca más', ver: (n) => `+${pc(n * 0.05)} de tamaño` },
+  brazo: { rama: 'personal', de: 'hoja', x: -2.75, y: 3.95, nombre: 'Brazo firme', paso: 0.06, precios: [8, 18, 40, 85, 170], nota: 'Golpes de pico y de pala más seguidos', ver: (n) => `+${pc(n * 0.06)} de velocidad` },
   rastra: { rama: 'personal', de: 'hoja', x: -4.15, y: 4.05, nombre: 'Rastra', L: RASTRAS, piso: 0 },
   pison: { rama: 'personal', de: 'rastra', x: -4.15, y: 5.3, nombre: 'Pisón', L: PISONES, piso: 0 },
   bolsillos: { rama: 'personal', de: 'pala', x: -4.55, y: 0.75, nombre: 'Bolsillos', paso: 4, precios: [3, 10, 25, 60, 130], nota: 'Kilos extra, incluso sin mochila', ver: (n) => `+${n * 4} kg` },
@@ -334,8 +348,8 @@ export const agarre = (e) => 1 + mas(e, 'ruedas')
 export const vision = (e) => 1 + mas(e, 'vista')
 /** La herramienta con sus mejoras puestas */
 export function herramienta(e, t) {
-  const d = { ...{ pala: PALAS, pico: PICOS, pison: PISONES, rastra: RASTRAS }[t][e[t]] }
-  if (t === 'pala') { d.radio *= 1 + mas(e, 'hoja'); d.tiempo /= 1 + mas(e, 'brazo') }
-  if (t === 'pico') { d.golpe *= 1 + mas(e, 'punta'); d.tiempo /= 1 + mas(e, 'muneca') }
+  const d = { ...HERRAMIENTAS[t].L[e[t]] }
+  if (t === 'pala' || t === 'pico') { d.radio *= 1 + mas(e, 'hoja'); d.tiempo /= 1 + mas(e, 'brazo') + (t === 'pico' ? mas(e, 'muneca') : 0) }
+  if (t === 'pico') d.golpe *= 1 + mas(e, 'punta')
   return d
 }

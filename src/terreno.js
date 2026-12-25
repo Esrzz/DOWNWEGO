@@ -2,7 +2,7 @@
    Cavar, partir carbón, rellenar y alisar son cambios chicos en esos valores: por eso no se ven bloques. */
 import { ruido, azar, lim, suave } from './ruido.js'
 import { MINERALES, NUEVAS, POZOS, pozoDe } from './datos.js'
-import { zonaEn } from './zonas.js'
+import { zonaEn, esPiedra } from './zonas.js'
 
 export const H = 0.2, TR = 16
 export const NX = 320, NY = 384, NZ = 320
@@ -21,7 +21,8 @@ const TOPE = 0.4, NXY = NX * NY, VISTO = new Uint8Array(29 ** 3), PILA = new Int
 const volumen = (v) => lim(0.5 - v / H) * H * H * H
 
 /** Lo que ocupa el elevador ahora: rectángulo y alturas de los pisos. Ahí no se puede rellenar. */
-let OCUPA = null // lo que se armó en la mina: ver tendido.js
+let OCUPA = null, BASE = null // lo que se armó en la mina, y las alturas de las piezas de una columna: ver tendido.js
+const CAPA = 0.5 // grosor de la capa que queda siempre debajo de una pieza (m)
 let POZO = pozoDe(0), PISOS = [POZOS[0].y], CARGAS = [] // elevadores de carga: { x, z, f: altura del piso }
 /** Qué tan adentro del aire queda un punto del pozo o de sus galerías (m) */
 const hueco = (x, y, z, P, L) => {
@@ -85,6 +86,11 @@ export class Terreno {
     for (let k = k0; k <= k1; k++) for (let j = j0; j < NY; j++) for (let i = i0; i <= i1; i++) { const x = OX + i * H, y = OY + j * H, z = OZ + k * H, a = hueco(x, y, z, P, L), d = lim(a + ruido(x * 1.9, y * 1.9, z * 1.9) * (z > P.z0 - 0.9 ? 0.02 : 0.1), -TOPE, TOPE), n = i + NX * j + NXY * k; if (d > v[n] && (d > 0 || v[n] > -TOPE)) { v[n] = d; this.tocar(n) } }
   }
   set ocupa(f) { OCUPA = f }
+  set base(f) { BASE = f }
+  /** ¿Es la capa que sostiene una pieza? */
+  sosten(x, y, z) { const L = BASE?.(x, z); return !!L && L.some((p) => y < p.y + 0.02 && y > p.y - CAPA) }
+  /** Lo que un golpe no puede sacar: esa capa y, con la pala (`blanda`), la piedra. `topo` avisa que fue por la piedra. */
+  firme(n, x, y, z) { if (this.blanda && this.m[n] === TIERRA && esPiedra(x, y, z)) return (this.topo = true); return this.sosten(x, y, z) }
   /** ¿Hay una veta o roca donde se quiere asentar una pieza? */
   trabaAsiento(x, y, z) { let si = false; this.zona(x, y + 0.45, z, 0.5, (n, X, Y, Z) => { if (!si && this.v[n] < -0.03 && Y > y + 0.06 && Y < y + 0.85 && Math.max(Math.abs(X - x), Math.abs(Z - z)) < 0.36 && this.m[n] !== TIERRA) si = true }); return si }
   /** Deja un piso plano a la altura y, con lugar libre arriba, para armar una pieza */
@@ -163,7 +169,7 @@ export class Terreno {
       let e = (r - q * (1 + ruido(X * 3.7, Y * 3.7, Z * 3.7) * 0.1)) / g; if (piso) e = Math.min(e, Y - piso(X, Z)); if (e <= -TOPE) return
       const max = esMineral(m[n]) ? mineral * lim(e / r * 2.4) : tierra
       if (max <= 0) return
-      const a = v[n], b = Math.min(TOPE, Math.max(a, Math.min(e, a + max))); if (b === a) return
+      const a = v[n], b = Math.min(TOPE, Math.max(a, Math.min(e, a + max))); if (b === a || (a < 0 && this.firme(n, X, Y, Z))) return
       v[n] = b; this.tocar(n); this.quitado += volumen(a) - volumen(b); if (esMineral(m[n])) s[m[n]] = (s[m[n]] || 0) + volumen(a) - volumen(b)
     })
     this.quitarSueltos(x, y, z, r, s); return s
@@ -173,7 +179,7 @@ export class Terreno {
     const { v, m } = this, L = []; this.zona(x, y, z, r, (n, X, Y, Z, i, j, k) => {
       if (m[n] !== TIERRA || i < 2 || j < 2 || k < 2 || i > NX - 3 || j > NY - 3 || k > NZ - 3) return; const e = 1 - Math.hypot(X - x, Y - y, Z - z) / r; if (e <= 0) return
       let s = 0; for (const o of [1, NX, NXY]) s += v[n + o] + v[n - o] + 0.6 * (v[n + 2 * o] + v[n - 2 * o]); s /= 9.6
-      let b = v[n] + (s - v[n]) * 0.75 * suave(0, 0.45, e); if (piso) b = Math.min(b, Y - piso(X, Z)); if (b > v[n] + 0.002) L.push(n, b)
+      let b = v[n] + (s - v[n]) * 0.75 * suave(0, 0.45, e); if (piso) b = Math.min(b, Y - piso(X, Z)); if (b > v[n] + 0.002 && !this.firme(n, X, Y, Z)) L.push(n, b)
     })
     for (let i = 0; i < L.length; i += 2) { v[L[i]] = Math.min(TOPE, L[i + 1]); this.tocar(L[i]) }
   }
@@ -181,15 +187,28 @@ export class Terreno {
   despejar(p, dx, dz, largo, piso, ancho = 0.42, alto = 1.8) {
     const { v, m } = this, R = Math.max(largo, alto) * 0.5 + 0.7; this.zona(p.x + dx * largo / 2, p.y + alto / 2, p.z + dz * largo / 2, R, (n, X, Y, Z) => {
       if (v[n] >= 0.12 || v[n] < -0.36 || m[n] !== TIERRA) return; const x = X - p.x, z = Z - p.z, a = x * dx + z * dz; if (a < -0.3 || a > largo) return
-      const h = Y - piso(X, Z); if (v[n] < (h < 0.5 ? -0.36 : -0.17)) return; const b = Math.min(ancho - Math.abs(x * dz - z * dx), alto - h, h, TOPE); if (b > v[n]) { v[n] = b; this.tocar(n) }
+      const h = Y - piso(X, Z); if (v[n] < (h < 0.5 ? -0.36 : -0.17)) return; const b = Math.min(ancho - Math.abs(x * dz - z * dx), alto - h, h, TOPE); if (b > v[n] && !this.firme(n, X, Y, Z)) { v[n] = b; this.tocar(n) }
     })
+  }
+  /** Abre un tramo de túnel de 1,2 m de ancho y 1,95 de alto, con el techo curvo: se pasa caminando. (x, y, z): de dónde sale, al nivel del piso. (dx, dz): rumbo. a0 y a1: desde y hasta dónde. boca: hasta ahí es más ancho. mineral: cuánto se hunde una veta.
+      Devuelve { s: lo sacado de cada mineral, queda: muestras sin terminar, roca }. */
+  tunel(x, y, z, dx, dz, a0, a1, boca, mineral) {
+    const { v, m } = this, s = {}, r = { s, queda: 0, roca: false }, c = (a0 + a1) / 2; this.zona(x + dx * c, y + 0.95, z + dz * c, 1.5, (n, X, Y, Z) => {
+      const a = (X - x) * dx + (Z - z) * dz, l = Math.abs((X - x) * dz - (Z - z) * dx), h = Y - y; if (a < a0 - 0.2 || a > a1 + 0.3) return; const W = a < boca ? 1.05 : 0.62
+      const e = Math.min(h > 1.25 ? W - Math.hypot(l, (h - 1.25) * W / 0.72) : W - l, h * 0.95, a1 - a, TOPE) + (h > 0.3 ? ruido(X * 2.3, Y * 2.3, Z * 2.3) * 0.05 : 0), antes = v[n]
+      if (m[n] === ROCA) { if (antes < 0 && e > 0.05 && l < 0.4 && h > 0.2) r.roca = true; return } const b = Math.min(TOPE, Math.max(antes, Math.min(e, antes + (esMineral(m[n]) ? mineral : 9))))
+      if (b !== antes) { if (antes < 0 && this.sosten(X, Y, Z)) return; v[n] = b; this.tocar(n); if (esMineral(m[n])) s[m[n]] = (s[m[n]] || 0) + volumen(antes) - volumen(b) } if (e > 0.02 && b < 0) r.queda++
+    })
+    this.quitarSueltos(x + dx * a1, y + 1, z + dz * a1, 1, s); return r
   }
   /** Los pedacitos que quedaron flotando se desprenden: lo sólido que no llega al borde de la zona */
   quitarSueltos(x, y, z, r, s = {}) {
     const { v, m } = this, L = Math.ceil(r / H) + 4, i0 = Math.max(0, Math.round((x - OX) / H) - L), j0 = Math.max(0, Math.round((y - OY) / H) - L), k0 = Math.max(0, Math.round((z - OZ) / H) - L)
     const w = Math.min(NX, i0 + 2 * L + 1) - i0, h = Math.min(NY, j0 + 2 * L + 1) - j0, p = Math.min(NZ, k0 + 2 * L + 1) - k0, wh = w * h, n = wh * p; if (w < 3 || h < 3 || p < 3 || n > VISTO.length) return s
+    const col = BASE && []; let hay = false; if (col) for (let k = 0; k < p; k++) for (let i = 0; i < w; i++) hay = !!(col[i + w * k] = BASE(OX + (i0 + i) * H, OZ + (k0 + k) * H)) || hay
+    const queda = (i, j, k) => { const L = col[i + w * k], y = OY + (j0 + j) * H; return L && L.some((a) => y < a.y + 0.02 && y > a.y - CAPA) } // la capa que sostiene una pieza no se cae
     let c = 0, solidos = 0, q = 0 // VISTO: 0 aire o ya visto, 1 sólido sin visitar
-    for (let k = 0; k < p; k++) for (let j = 0; j < h; j++) { let g = i0 + NX * (j0 + j) + NXY * (k0 + k); const b = !k || !j || k === p - 1 || j === h - 1; for (let i = 0; i < w; i++, g++, q++) { if (v[g] >= 0) { VISTO[q] = 0; continue } if (b || !i || i === w - 1) { VISTO[q] = 0; PILA[c++] = q } else { VISTO[q] = 1; solidos++ } } }
+    for (let k = 0; k < p; k++) for (let j = 0; j < h; j++) { let g = i0 + NX * (j0 + j) + NXY * (k0 + k); const b = !k || !j || k === p - 1 || j === h - 1; for (let i = 0; i < w; i++, g++, q++) { if (v[g] >= 0) { VISTO[q] = 0; continue } if (b || !i || i === w - 1 || (hay && queda(i, j, k))) { VISTO[q] = 0; PILA[c++] = q } else { VISTO[q] = 1; solidos++ } } }
     while (c && solidos) { const a = PILA[--c]; for (let e = 0; e < 6; e++) { const b = a + (e === 0 ? 1 : e === 1 ? -1 : e === 2 ? w : e === 3 ? -w : e === 4 ? wh : -wh); if (b >= 0 && b < n && VISTO[b]) { VISTO[b] = 0; solidos--; PILA[c++] = b } } }
     if (!solidos) return s
     for (q = 0; q < n; q++) if (VISTO[q]) { const g = i0 + (q % w) + NX * (j0 + (((q / w) | 0) % h)) + NXY * (k0 + ((q / wh) | 0)); if (m[g] === ROCA) continue; if (esMineral(m[g])) s[m[g]] = (s[m[g]] || 0) + volumen(v[g]); v[g] = 0.15; this.tocar(g) }
@@ -216,21 +235,22 @@ export class Terreno {
       const e = 1 - Math.hypot(X - x, Y - y, Z - z) / r; if (e <= 0) return
       let s = 0; for (const o of [1, NX, NXY]) s += v[n + o] + v[n - o] + 0.6 * (v[n + 2 * o] + v[n - 2 * o]); s /= 9.6
       let b = v[n] + (s - v[n]) * fuerza * suave(0, 0.5, e)
-      if (b > v[n] && esMineral(m[n])) return
+      if (b > v[n] && (esMineral(m[n]) || this.firme(n, X, Y, Z))) return
       if (b < v[n] && libre(X, Y, Z) < 0.12) return
       nuevos.push(n, b)
     })
     for (let i = 0; i < nuevos.length; i += 2) { const n = nuevos[i]; if (v[n] >= 0 && nuevos[i + 1] < 0) m[n] = TIERRA; v[n] = nuevos[i + 1]; this.tocar(n) }
   }
   /** Lleva el piso a un plano. alto(x, z): altura buscada. Trabaja por columnas: rebaja lomas y tapa pozos de hasta 1 m, sin tocar paredes ni vetas.
-      Devuelve { cambio: m³ movidos, veta: si una veta quedó asomando }. */
+      En la piedra solo lima resaltos de hasta 30 cm.
+      Devuelve { cambio: m³ movidos, veta: si una veta quedó asomando, dura: si había piedra para rebajar }. */
   nivelar(x, z, r, alto, libre) {
-    const { v, m } = this, res = { cambio: 0, veta: false }, a = (p, o, n) => [Math.max(4, Math.ceil((p - r - o) / H)), Math.min(n - 5, Math.floor((p + r - o) / H))], [i0, i1] = a(x, OX, NX), [k0, k1] = a(z, OZ, NZ)
+    const { v, m } = this, res = { cambio: 0, veta: false, dura: false }, a = (p, o, n) => [Math.max(4, Math.ceil((p - r - o) / H)), Math.min(n - 5, Math.floor((p + r - o) / H))], [i0, i1] = a(x, OX, NX), [k0, k1] = a(z, OZ, NZ)
     for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
       const X = OX + i * H, Z = OZ + k * H, d = Math.hypot(X - x, Z - z); if (d > r) continue; const h = alto(X, Z), b = i + NXY * k; if (h === null || enPozo(X, h + 0.1, Z)) continue
       let j = Math.min(NY - 5, Math.round((h + 1 - OY) / H)); if (j < 6 || v[b + NX * j] < 0) continue // arriba hay pared: no se socava
       const jm = Math.max(4, j - 10); while (j > jm && v[b + NX * j] >= 0) j--; const n = b + NX * j; if (v[n] >= 0) continue // pozo hondo: no se tapa en el aire
-      const piso = OY + (j + v[n] / (v[n] - v[n + NX])) * H, q = suave(r, r * 0.8, d), hn = piso + (h - piso) * q; if (Math.abs(hn - piso) < 0.004) continue
+      const piso = OY + (j + v[n] / (v[n] - v[n + NX])) * H, q = suave(r, r * 0.8, d), hn = piso + (h - piso) * q; if (Math.abs(hn - piso) < 0.004 || (hn < piso && this.sosten(X, piso - 0.08, Z))) continue; if (piso - h > 0.3 && esPiedra(X, piso, Z)) { res.dura = true; continue }
       const lo = Math.max(4, Math.floor((Math.min(hn, piso) - OY) / H) - 1), hi = Math.min(NY - 5, Math.ceil((Math.max(hn, piso) - OY) / H) + 1); let tope = hn
       if (hn < piso) for (let e = hi; e >= lo; e--) { const c = b + NX * e; if (v[c] < 0 && (esMineral(m[c]) || m[c] === ROCA) && OY + e * H > hn) { tope = OY + e * H + H; if (esMineral(m[c])) res.veta = true; break } }
       for (let e = lo; e <= hi; e++) { const c = b + NX * e, Y = OY + e * H, w = lim(Y - Math.max(hn, Math.min(piso, tope)), -TOPE, TOPE), antes = v[c]; if (m[c] === ROCA && antes < 0) continue; if (Math.abs(w - antes) < 0.003 || (w < 0 && antes >= 0 && libre(X, Y, Z) < 0)) continue; if (antes >= 0 && w < 0) m[c] = TIERRA; v[c] = w; res.cambio += Math.abs(volumen(w) - volumen(antes)); this.tocar(c) }

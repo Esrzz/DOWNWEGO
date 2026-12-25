@@ -21,12 +21,14 @@ Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los 
 | --- | --- |
 | W A S D, Shift, Espacio | Caminar, correr, saltar |
 | Clic (mantener) | Golpear con la herramienta. Con carbón en la mano, tirarlo |
-| Clic derecho | Cambiar el modo de la pala, el pico y la rastra: a nivel, rampa que baja, rampa que sube o libre. Con el pisón, alisar |
-| 1 2 3 4 o rueda | Pala, pico, pisón, rastra |
-| E | Agarrar mineral, tirar del carro, vender, comprar |
+| Clic derecho | Cambiar el modo de la pala, el pico y la rastra: a nivel, rampa que baja, rampa que sube o libre. Con el pisón, alisar. En una cinta, elegir qué minerales salen por el costado; en una vagoneta o un elevador de carga, cuándo sale |
+| 1 a 6 o rueda | Lo que haya en ese lugar de la barra |
+| Tab | Inventario: qué herramienta va en cada número, cuáles se guardan y qué hay en la mochila |
+| E | Agarrar mineral, tirar del carro, cargar, vender, comprar. Mandar una vagoneta o un elevador de carga, mover un desvío |
 | Q (mantener) | Vaciar la mochila adelante |
-| R | Sacar mineral de un almacén, una máquina, una vagoneta o un taladro. En un elevador de carga, mandarlo arriba |
-| B | Armar. En el galpón: cintas, almacenes, ventanillas, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos |
+| R | Sacar mineral de un almacén, una máquina, una cinta, una vagoneta, un taladro o un elevador de carga |
+| Espacio, mirando una vagoneta | Subirse. Arriba: E arranca y frena, R cambia el rumbo, Espacio baja |
+| B | Armar. En el galpón: cintas, almacenes, ventanillas, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos. Clic coloca, clic derecho saca (apretado, varios), E mueve una máquina con lo que tiene |
 | G | Clavar o sacar una antorcha de pared |
 | F | Tomar o clavar la antorcha |
 | C (mantener) | Agacharse para pasar por túneles bajos |
@@ -44,7 +46,7 @@ En la pausa se puede volver al galpón o traer el carro. En los dos casos el min
 
 Antes de entrar se puede personalizar al minero: contextura, cara, pelo, ropa y accesorios. La partida se guarda sola en el navegador; el aspecto y las opciones se conservan aunque se empiece de cero.
 
-La mina mide 64 × 64 m y baja 76 m. Tiene siete zonas, cada una con sus colores y sus minerales: a los costados arcilla roja, arenisca y raíces; más abajo pizarra, cristal azul y roca de fuego. La rastra empareja el piso y arma rampas para que ruede el carro.
+La mina mide 64 × 64 m y baja 76 m. La tierra es solo lo de arriba, cerca del elevador: ahí sirve la pala. Todo lo demás es piedra y se saca con pico o taladro. Tiene ocho zonas, cada una con sus colores y sus minerales: a los costados roca roja, arenisca y roca con musgo; más abajo pizarra, cristal azul y roca de fuego. La rastra empareja el piso y arma rampas para que ruede el carro.
 
 Se empieza con una pala y una antorcha. Cada cinco paladas sale un montón de tierra, que se vende a $ 1; con $ 5 se compra el pico. A la mina se baja en un elevador rústico, que se mejora en motor, tamaño y pisos.
 
@@ -56,7 +58,9 @@ En el galpón se arma el circuito: lo que se guarda en un almacén sale por las 
 
 El horno hace lingotes. Las gemas pasan por la prensa y después por la pulidora, y salen como joyas. Las cintas les llevan y les sacan solas.
 
-En la mina las vías llevan vagonetas que descargan en los elevadores de carga, los taladros cavan hacia donde se los apunta y los focos se cablean de uno a otro desde la caja del elevador. Un elevador de carga sube solo cuando se llena y baja cuando se vacía. Se pueden tener hasta cinco.
+En la mina las vías llevan vagonetas que descargan en los elevadores de carga, los taladros abren túneles por los que se pasa caminando y los focos se cablean de uno a otro desde la caja del elevador. Un elevador de carga sube solo cuando se llena y baja cuando se vacía. Se pueden tener hasta cinco. Tres vías que se juntan hacen un desvío; cuatro, un cruce. Debajo de cada pieza queda siempre una capa que no se puede cavar.
+
+Cada máquina tiene una luz: verde, anda; amarilla, espera; roja, está frenada. En la oficina del jefe, el tablero dice cuánto entra por minuto, qué está frenado y dónde.
 
 En la oficina del jefe se guardan copias de la partida y se ven los logros y los números.
 

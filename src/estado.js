@@ -1,0 +1,69 @@
+// Cómo está cada máquina: el color de su luz, lo que se lee al mirarla y las cuentas del tablero de la oficina.
+import * as T from 'three'
+import { OBRA, MINA, MINERALES } from './datos.js'
+import { esMaquina } from './obra.js'
+import { ABAJO, ARRIBA } from './montacargas.js'
+import { MAT } from './modelos.js'
+import { Carpintero } from './galpon.js'
+export const ANDA = 0, ESPERA = 1, FRENADA = 2
+const COLOR = ['#5fd64a', '#f2b632', '#ff4326'], TOPE = 300, V = new T.Vector3(), W = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), K = new T.Color()
+const nada = [ANDA, '']
+
+/** [luz, por qué]. Solo lo rojo necesita que uno haga algo. */
+export function estadoDe(o, O, Mi) {
+  if (o.tipo === 'almacen') return o.L.length < O.tope(o) ? nada : [FRENADA, 'lleno']
+  if (esMaquina(o)) return O.hechos(o) >= O.tope(o) ? [FRENADA, 'con la bandeja llena'] : o.anda ? nada : [ESPERA, 'sin trabajo']
+  if (o.tipo === 'montacargas') { o.saco ??= O.n; return o.est === ARRIBA && o.L.length && O.n - o.saco > 480 ? [FRENADA, 'arriba y nadie lo vacía'] : o.est === ABAJO && !o.L.length ? [ESPERA, 'esperando carga'] : nada }
+  if (o.tipo === 'taladro') return o.dice ? [FRENADA, { roca: 'dio con roca madre' }[o.dice] || o.dice.split(':')[0]] : nada
+  if (o.tipo === 'vagoneta') {
+    if (o.anda) return o.traba > 4 ? [FRENADA, 'algo le corta el paso'] : nada; if (o.paseo) return nada
+    if (o.modo === 'vaciar') return !o.riel.comp?.bajan ? [FRENADA, 'llena, y su vía no llega a un elevador de carga'] : o.riel.baja && o.t > 20 ? [FRENADA, 'espera lugar en el elevador de carga'] : nada
+    return o.L.length ? nada : [ESPERA, 'esperando carga']
+  }
+  if (o.tipo === 'cinta') return o.L[0]?.s >= 1 && !o.va ? [FRENADA, 'no lleva a ningún lado'] : nada
+  if (o.tipo === 'cintamina') return o.L[0]?.s >= 1 && !o.va && !o.baja ? [FRENADA, 'no lleva a ningún lado'] : nada
+  return nada
+}
+export const nombreDe = (o) => (OBRA[o.tipo] || MINA[o.tipo]).nombre
+
+/** Dónde queda, contado desde el elevador: «a 18 m de hondo, 12 m al norte del elevador» */
+export function lugarDe(o, O, E) {
+  if (o.tipo in OBRA && o.tipo !== 'montacargas') return 'en el galpón'; if (o.tipo === 'montacargas') return `en el galpón, va al piso de ${Math.round(-o.fondo)} m`
+  const p = o.p || o, x = p.x - E.cx, z = p.z - (E.P.z0 + E.P.z1) / 2, L = Math.hypot(x, z), d = ['norte', 'noreste', 'este', 'sudeste', 'sur', 'sudoeste', 'oeste', 'noroeste'][(Math.round(Math.atan2(x, -z) / (Math.PI / 4)) + 8) % 8]
+  return `a ${Math.round(-p.y)} m de hondo, ${L < 2 ? 'al lado' : `${Math.round(L)} m al ${d}`} del elevador`
+}
+
+/** Las luces de las máquinas y la marca de color de las cintas que separan */
+export class Luces {
+  constructor(escena, obra, mina) {
+    Object.assign(this, { O: obra, Mi: mina, t: 0, L: [] }); const inst = (g, m) => { const q = new T.InstancedMesh(g, m, TOPE); q.count = 0; q.frustumCulled = false; escena.add(q); return q }
+    this.palo = inst(new Carpintero(4).tabla(0, 0.06, 0, 0.028, 0.12, 0.028, '#3a3634', { info: [0.5, 0.75, 0], torcido: 0 }).tabla(0, 0.125, 0, 0.075, 0.02, 0.075, '#3a3634', { info: [0.5, 0.75, 0], torcido: 0 }).malla().geometry, MAT); this.foco = inst(new T.IcosahedronGeometry(0.042, 1).translate(0, 0.17, 0), new T.MeshBasicMaterial({ color: '#fff', fog: false })); this.marca = inst(new T.BoxGeometry(1, 0.05, 0.16), new T.MeshBasicMaterial({ color: '#fff' }))
+  }
+  de(o) { return estadoDe(o, this.O, this.Mi) }
+  /** Todo lo que tiene estado, con el suyo */
+  todas() { const L = []; for (const o of this.O.lista) if (o.tipo !== 'ventanilla') L.push([o, this.de(o)]); for (const o of this.Mi.lista) if (o.tipo !== 'riel') L.push([o, this.de(o)]); for (const o of this.Mi.vagones) L.push([o, this.de(o)]); return L }
+  cuadro(dt, reloj) {
+    if ((this.t -= dt) < 0) { this.t = 0.25; this.L = this.todas() } let n = 0, m = 0; const late = Math.sin(reloj * 7) > -0.2
+    const pon = (x, y, z, e) => { if (n >= TOPE) return; M.makeTranslation(x, y, z); this.palo.setMatrixAt(n, M); this.foco.setMatrixAt(n, M); K.set(COLOR[e]).multiplyScalar(e === FRENADA ? (late ? 3.4 : 0.25) : 1.7); this.foco.setColorAt(n++, K) }
+    for (const [o, [e]] of this.L) {
+      if (o.tipo === 'cinta' || o.tipo === 'cintamina') {
+        if (!o.filtro || m >= TOPE) continue; const a = o.tipo === 'cinta', c = a ? this.O.centro(o, V) : V.set(o.x, o.y, o.z), w = a ? 0.215 : 0.265, y = a ? 0.2 : 0.2; Q.setFromAxisAngle(EJE, -o.r * Math.PI / 2 + Math.PI / 2); K.set(MINERALES[o.filtro[0]].color).multiplyScalar(1.5)
+        for (const s of [-1, 1]) { W.set(s * w, y, 0).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(c); if (m < TOPE) { this.marca.setMatrixAt(m, M.compose(W, Q, S.set(0.2, 1, 0.12))); this.marca.setColorAt(m++, K) } } S.set(1, 1, 1); continue
+      }
+      if (o.tipo === 'almacen') { if (e === FRENADA) { const c = this.O.centro(o, V); pon(c.x + 0.44, 0.72 + this.O.altoDe(o), c.z + 0.44, e) } continue }
+      if (o.tipo === 'montacargas') { const c = this.O.centro(o, V), x = c.x, z = c.z; pon(x + 0.465, 2.35, z + 0.465, e); pon(x + 0.465, o.fondo + 2.02, z + 0.465, e); continue }
+      if (o.tipo === 'vagoneta') { W.set(0.2, 0.63, 0.33).applyQuaternion(o.q).add(o.ver || o.p); pon(W.x, W.y, W.z, e); continue }
+      if (o.tipo === 'taladro') { W.set(0.24, 0.84, 0.3).applyAxisAngle(EJE, -o.r * Math.PI / 2); pon(o.x + W.x, o.y + W.y, o.z + W.z, e); continue }
+      W.set(0.42, this.O.altoDe(o), 0.42).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(this.O.centro(o, V)); pon(W.x, W.y, W.z, e)
+    }
+    for (const [q, k] of [[this.palo, n], [this.foco, n], [this.marca, m]]) { q.count = k; q.visible = k > 0; if (k) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true } }
+  }
+}
+
+/** Lo que entra por minuto, de los últimos diez minutos de juego */
+export class Caja {
+  constructor() { this.L = [] }
+  suma(t, v) { const m = Math.floor(t / 10), u = this.L.at(-1); if (u?.m === m) u.v += v; else this.L.push({ m, v }); while (this.L.length > 61) this.L.shift() }
+  /** barras: lo ganado en cada uno de los últimos diez minutos, el más nuevo al final */
+  cuentas(t) { const m = Math.floor(t / 10), barras = Array(10).fill(0); for (const u of this.L) { const k = 9 - Math.floor((m - u.m) / 6); if (k >= 0 && k < 10) barras[k] += u.v } const min = Math.max(1, Math.min(10, t / 60)); return { barras, ultimo: barras[9], medio: barras.reduce((a, b) => a + b, 0) / min } }
+}

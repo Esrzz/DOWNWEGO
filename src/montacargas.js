@@ -2,7 +2,7 @@
 // Es una pieza del galpón (`obra.js`), pero atraviesa la mina hasta uno de los pisos. El jugador no viaja en él.
 import * as T from 'three'
 import { PASO } from './fisica.js'
-import { MONTA, POZOS } from './datos.js'
+import { MONTA, POZOS, toca } from './datos.js'
 import { Carpintero } from './galpon.js'
 const HIERRO = [0.5, 0.75, 0], ALTO = 2.3
 /** Estados: abajo juntando, subiendo, arriba entregando, bajando */
@@ -31,7 +31,7 @@ export function crearPolea() { const c = new Carpintero(77); for (let i = 0; i <
 
 /** Un paso de 1/60. Devuelve 'sale' o 'llega' cuando pasa algo que se oye. */
 export function andar(o) {
-  if (o.est === ABAJO) { if (o.L.length && (o.manda || o.L.length >= MONTA.cupo) && o.L.every((u) => u.v >= 1)) { o.est = SUBE; o.manda = false; return 'sale' } o.manda &&= o.L.length > 0; return '' }
+  if (o.est === ABAJO) { const va = toca(o, MONTA.cupo, PASO); if (o.L.length && (o.manda || va) && o.L.every((u) => u.v >= 1)) { o.est = SUBE; o.manda = false; return 'sale' } o.manda &&= o.L.length > 0; return '' }
   if (o.est === ARRIBA) { o.vacio = o.L.length ? 0 : (o.vacio || 0) + PASO; if (o.vacio > 1) { o.vacio = 0; o.est = BAJA; return 'sale' } return '' }
   const y1 = o.est === SUBE ? 0 : o.fondo, falta = Math.abs(y1 - o.y); o.vel = Math.min(MONTA.v - o.fondo / 30, (o.vel || 0) + 1.6 * PASO, Math.sqrt(3.2 * falta) + 0.04)
   o.y += Math.sign(y1 - o.y) * Math.min(falta, o.vel * PASO); if (Math.abs(y1 - o.y) > 1e-4) return ''; o.y = y1; o.vel = 0; o.est = o.est === SUBE ? ARRIBA : ABAJO; return 'llega'
