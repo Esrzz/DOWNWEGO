@@ -16,7 +16,7 @@ const POSES = {
 /** Una mano que agarra un mango y su antebrazo, que siempre viene desde el codo por más que gire la herramienta */
 export class Brazo {
   constructor(camara, lado, codo, pose = 'puño') { this.pose = pose; this.lado = lado; this.codo = codo; this.cam = camara; this.o = new T.Group(); camara.add(this.o); this.mano = new T.Group(); this.a = v(0, 0, 0); this.d = v(0, 0, 0); this.i = new T.Quaternion(); this.x = v(0, 0, 0); this.y = v(0, 0, 0); this.M = new T.Matrix4() }
-  vestir(A) { for (const g of [this.o, this.mano]) { for (const m of g.children) m.geometry.dispose(); g.clear() } this.o.add(mangaPropia(A, this.lado)); this.mano.add(manoPropia(A, this.lado, this.pose)) }
+  vestir(A) { this.o.clear(); this.mano.clear(); this.o.add(mangaPropia(A, this.lado)); this.mano.add(manoPropia(A, this.lado, this.pose)) }
   /** agarre: a qué altura del mango. La muñeca gira sobre el mango para mirar al codo. */
   seguir(grupo, agarre, ver = grupo.visible) {
     this.o.visible = this.mano.visible = ver; if (!ver) return; if (this.mano.parent !== grupo) grupo.add(this.mano); this.mano.position.set(0, agarre, 0); const codo = this.d.copy(this.codo); codo.y += grupo.position.y * 0.35

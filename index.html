@@ -32,12 +32,12 @@
   <h1>DOWNWEGO</h1>
   <nav>
     <button id="seguir" hidden><span>Seguir</span><small id="resumen"></small></button><button id="nueva">Nueva partida</button>
-    <button class="sec" id="ir-copias" hidden>Cargar una copia</button><button class="sec" id="ir-vestidor">Personalizar</button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button>
+    <button class="sec" id="ir-copias" hidden>Cargar una copia</button><button class="sec" id="ir-vestidor">Elegir personaje</button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button>
   </nav>
 </main>
-<section class="menu" id="vestidor" hidden aria-label="Personalizar">
-  <h2>Tu minero</h2><div id="solapas" role="tablist"></div><div id="campos"></div>
-  <div class="pie"><button class="sec" id="azar">Al azar</button><button id="listo">Entrar a la mina</button></div>
+<section class="menu" id="vestidor" hidden aria-label="Elegir personaje">
+  <h2 id="quien">¿Quién baja a la mina?</h2><div id="gente" role="radiogroup" aria-labelledby="quien"></div>
+  <div class="pie"><button id="listo">Entrar a la mina</button><button class="sec" id="cerca">Ver de cerca</button></div>
 </section>
 <p id="pista" hidden>Arrastrá para girarlo</p>
 

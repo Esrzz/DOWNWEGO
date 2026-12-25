@@ -54,4 +54,5 @@ export const sirve = (c) => !!c && !/^(Digit|F\d|Escape|Control|Alt|Meta|Context
 /** Cambia una tecla. Si otra acción la usaba, las intercambia. */
 export function cambiarTecla(op, k, c) { const t = { ...op.teclas }, antes = t[k] || k, otra = Object.keys(TECLAS).find((q) => q !== k && (t[q] || q) === c); t[k] = c; if (otra) t[otra] = antes; for (const q in t) if (t[q] === q) delete t[q]; op.teclas = t }
 export const guardarOpciones = (o) => poner('opciones', o)
+/** Qué personaje se eligió */
 export const leerAspecto = () => revisar(leer('aspecto')), guardarAspecto = (a) => poner('aspecto', a)

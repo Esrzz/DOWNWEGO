@@ -1,4 +1,4 @@
-// Escena del menú: el minero de pie en el galpón, con la antorcha en la mano. Acá también se lo personaliza.
+// Escena del menú: el minero de pie en el galpón, con la antorcha en la mano. Acá también se elige el personaje.
 import * as T from 'three'
 import { crearMinero } from './minero.js'
 import { modelo } from './modelos.js'

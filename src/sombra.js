@@ -9,7 +9,7 @@ const ESC = OJOS / 1.625, v = () => new T.Vector3(), A = v(), B = v(), C = v(), 
 
 export class Sombra {
   constructor(escena) { this.g = new T.Group(); this.g.scale.setScalar(ESC); this.util = new T.Group(); this.util.matrixAutoUpdate = false; escena.add(this.g, this.util); this.mat = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.mods = {}; this.x = v(); this.d = v(); this.i = v() }
-  vestir(aspecto) { this.min?.quitar(); const m = this.min = crearMinero({ ...aspecto, puño: 'dos' }); m.malla.material = this.mat; m.malla.receiveShadow = false; m.malla.frustumCulled = false; this.g.add(m.grupo) }
+  vestir(aspecto) { this.min?.quitar(); const m = this.min = crearMinero(aspecto, { dos: true }); m.malla.material = this.mat; m.malla.receiveShadow = false; m.malla.frustumCulled = false; this.g.add(m.grupo) }
   /** Lleva la mano de un brazo hasta un punto del mundo, doblando el codo hacia abajo y afuera */
   tender(l, s, p) {
     const h = this.min.huesos, b = h['brazo' + l], a = h['ante' + l], m = h['mano' + l], L1 = a.position.length(), L2 = m.position.length(), t = b.parent.worldToLocal(A.copy(p)).sub(b.position), d = lim(t.length(), 0.12, L1 + L2 - 0.004); t.normalize()
