@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "probar-worker": "vite build && wrangler dev --port 5183",
     "publicar": "vite build && wrangler deploy",
-    "modelos": "node herramientas/modelos.mjs"
+    "modelos": "node herramientas/modelos.mjs",
+    "exportar": "node herramientas/exportar.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

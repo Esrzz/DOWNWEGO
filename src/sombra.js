@@ -9,7 +9,7 @@ const ESC = OJOS / 1.625, v = () => new T.Vector3(), A = v(), B = v(), C = v(), 
 
 export class Sombra {
   constructor(escena) { this.g = new T.Group(); this.g.scale.setScalar(ESC); this.util = new T.Group(); this.util.matrixAutoUpdate = false; escena.add(this.g, this.util); this.mat = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.mods = {}; this.x = v(); this.d = v(); this.i = v() }
-  vestir(aspecto) { this.min?.quitar(); const m = this.min = crearMinero({ ...aspecto, puño: 'dos' }); m.malla.material = this.mat; m.malla.receiveShadow = false; m.malla.frustumCulled = false; this.g.add(m.grupo) }
+  vestir(aspecto) { this.min?.quitar(); const m = this.min = crearMinero(aspecto, { dos: true }); m.malla.material = this.mat; m.malla.receiveShadow = false; m.malla.frustumCulled = false; this.g.add(m.grupo) }
   /** Lleva la mano de un brazo hasta un punto del mundo, doblando el codo hacia abajo y afuera */
   tender(l, s, p) {
     const h = this.min.huesos, b = h['brazo' + l], a = h['ante' + l], m = h['mano' + l], L1 = a.position.length(), L2 = m.position.length(), t = b.parent.worldToLocal(A.copy(p)).sub(b.position), d = lim(t.length(), 0.12, L1 + L2 - 0.004); t.normalize()
@@ -24,7 +24,7 @@ export class Sombra {
     poseAndar(h, (j.andado / 1.05) * Math.PI, j.balanceo, 0); h.pecho.rotation.x += lim(-j.cabeceo, -0.3, 1.2) * 0.16; h.cabeza.rotation.x = -j.cabeceo * 0.6; this.g.updateMatrixWorld(true)
     const con = M.g.visible && M.obj; this.util.visible = !!con
     if (con) {
-      if (this.tipo !== M.tipo) { if (this.tipo) this.util.remove(this.mods[this.tipo]); this.tipo = M.tipo; this.util.add(this.mods[M.tipo] ||= modelo(M.tipo, { material: this.mat })) }
+      if (this.tipo !== M.archivo) { if (this.tipo) this.util.remove(this.mods[this.tipo]); this.tipo = M.archivo; this.util.add(this.mods[M.archivo] ||= modelo(M.archivo, { material: this.mat })) }
       M.g.updateWorldMatrix(true, false); const [a, b] = M.agarres; M.g.localToWorld(this.d.set(0, a, 0)); M.g.localToWorld(this.i.set(0, b, 0)); const corre = this.acercar(this.d, F).clone(); this.util.matrix.copy(M.g.matrixWorld); this.util.matrix.elements[12] += corre.x; this.util.matrix.elements[13] += corre.y; this.util.matrix.elements[14] += corre.z; this.util.updateMatrixWorld(true)
       this.tender('D', -1, this.d.add(corre)); this.tender('I', 1, this.i.add(corre))
     } else if (carga) { const lado = this.x.setFromMatrixColumn(cam.matrixWorld, 0); this.tender('D', -1, this.d.copy(carga).addScaledVector(lado, 0.15)); this.tender('I', 1, this.i.copy(carga).addScaledVector(lado, -0.15)) }

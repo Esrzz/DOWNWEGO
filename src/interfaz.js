@@ -1,10 +1,11 @@
 // Todo lo que no es 3D: portada, vestidor, pausa, opciones, banco y lo que se ve encima del juego.
 import { PALAS, PICOS, HERRAMIENTAS, capacidad } from './datos.js'
-import { Ventana } from './inventario.js'
+import { Ventana, dibujoDe } from './inventario.js'
 import { Red } from './red.js'
 import { LOGROS, cuentas } from './logros.js'
-import { imagen, dibujo } from './iconos.js'
-import { SECCIONES, alAzar } from './aspecto.js'
+import { imagen } from './iconos.js'
+import { PERSONAJES } from './aspecto.js'
+import { cargarPersonaje } from './minero.js'
 import { OPCIONES, CALIDADES, calidadDe, nombreTecla, cambiarTecla, sirve } from './opciones.js'
 import { MINERALES, OBRA, MINA, TIERRA, RECETAS } from './datos.js'
 import { ZONAS } from './zonas.js'
@@ -13,9 +14,9 @@ const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
 export class Interfaz {
   constructor(j) {
-    this.j = j; this.cache = {}; this.solapa = 0; this.grupo = 'Juego'; const al = (q, f) => { $(q).onclick = f }
+    this.j = j; this.cache = {}; this.grupo = 'Juego'; const al = (q, f) => { $(q).onclick = f }
     al('#seguir', () => j.jugar()); al('#nueva', () => (j.sigue ? this.sobre('borrar') : this.vestidor(true))); al('#no', () => this.sobre(null)); al('#si', () => j.nueva()); al('#ir-vestidor', () => this.vestidor(false))
-    al('#listo', () => (this.entrando ? j.jugar() : this.pantalla('menu'))); al('#azar', () => { j.vestir(alAzar()); this.campos() }); al('#volver', () => j.jugar()); al('#al-menu', () => j.alMenu()); al('#cerrar', () => j.cerrarBanco()); al('#mapa-cerrar', () => j.cerrarBanco()); al('#ir-galpon', () => { const no = j.volver(); if (no) return this.txt('#guardado', no); j.jugar() }); al('#traer', () => { j.traerCarro(); this.rescate(); this.txt('#guardado', 'El carro está en el galpón') }); al('#dev-cerrar', () => j.cerrarBanco()); al('#ofi-cerrar', () => j.cerrarBanco()); al('#fil-cerrar', () => j.cerrarBanco()); for (const b of $('#ofi-solapas').children) b.onclick = () => this.solapaOfi(b.dataset.s); al('#ir-copias', () => { this.copias($('#copias-lista'), false); this.sobre('copias') }); this.red = new Red(j); this.inv = new Ventana(j); for (const e of document.querySelectorAll('.solo-dev')) e.hidden = !j.dev; al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
+    al('#listo', () => (this.entrando ? j.jugar() : this.salirVest())); al('#cerca', () => this.acercar(!this.deCerca)); al('#volver', () => j.jugar()); al('#al-menu', () => j.alMenu()); al('#cerrar', () => j.cerrarBanco()); al('#mapa-cerrar', () => j.cerrarBanco()); al('#ir-galpon', () => { const no = j.volver(); if (no) return this.txt('#guardado', no); j.jugar() }); al('#traer', () => { j.traerCarro(); this.rescate(); this.txt('#guardado', 'El carro está en el galpón') }); al('#dev-cerrar', () => j.cerrarBanco()); al('#ofi-cerrar', () => j.cerrarBanco()); al('#fil-cerrar', () => j.cerrarBanco()); for (const b of $('#ofi-solapas').children) b.onclick = () => this.solapaOfi(b.dataset.s); al('#ir-copias', () => { this.copias($('#copias-lista'), false); this.sobre('copias') }); this.red = new Red(j); this.inv = new Ventana(j); for (const e of document.querySelectorAll('.solo-dev')) e.hidden = !j.dev; al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
     for (const b of document.querySelectorAll('[data-ver]')) b.onclick = () => { this.ajustes(); this.sobre(b.dataset.ver) }; for (const b of document.querySelectorAll('[data-cerrar]')) b.onclick = () => this.sobre(null)
     document.addEventListener('keydown', () => { this.conTeclas = true }, true); document.addEventListener('pointerdown', () => { this.conTeclas = false }, true)
     document.addEventListener('click', (e) => { if (e.target.closest?.('button')) j.son.boton() }); this.armarVestidor(); this.cola = []; $('#aviso').addEventListener('animationend', () => { this.dice = null; this.seguir() }); this.armarTeclas()
@@ -26,10 +27,10 @@ export class Interfaz {
 
   // ---------- Pantallas ----------
   /** null: jugando */
-  pantalla(n) { for (const p of PANT) this.ver('#' + p, p === n); this.sobre(null); this.actual = n; this.ver('#hud', !n || n === 'dev' || n === 'mapa'); this.ver('#pista', n === 'vestidor'); this.j.vest.mirar(n === 'vestidor' ? SECCIONES[this.solapa].vista : 'menu'); if (n === 'menu') this.portada(); if (n === 'pausa') this.rescate(); if (n === 'mapa') this.j.mapa.abrir(); this.ver('#brujula', this.j.op.brujula); if (this.conTeclas && n && n !== 'banco' && n !== 'dev') $('#' + n + ' button:not([hidden])')?.focus({ preventScroll: true }) }
+  pantalla(n) { for (const p of PANT) this.ver('#' + p, p === n); this.sobre(null); this.actual = n; this.ver('#hud', !n || n === 'dev' || n === 'mapa'); this.ver('#pista', n === 'vestidor'); this.j.vest.mirar(n === 'vestidor' ? 'cuerpo' : 'menu'); if (n === 'menu') this.portada(); if (n === 'pausa') this.rescate(); if (n === 'mapa') this.j.mapa.abrir(); this.ver('#brujula', this.j.op.brujula); if (this.conTeclas && n && n !== 'banco' && n !== 'dev') $('#' + n + ' button:not([hidden])')?.focus({ preventScroll: true }) }
   sobre(n) { const antes = this.encima; this.soltarTecla?.(); if (n && !antes) this.foco = document.activeElement; for (const p of SOBRE) this.ver('#' + p, p === n); this.encima = n; if (n) $('#' + n + (n === 'borrar' ? ' #no' : ' [data-cerrar]'))?.focus(); else if (antes) this.foco?.focus?.() }
   /** Escape: cierra lo de arriba. Devuelve si había algo para cerrar. */
-  atras() { if (this.encima) return this.sobre(null), true; if (this.actual === 'vestidor') return this.pantalla('menu'), true; return false }
+  atras() { if (this.encima) return this.sobre(null), true; if (this.actual === 'vestidor') return this.salirVest(), true; return false }
   /** Botones de la pausa para salir de un apuro: solo cuando sirven */
   rescate() { const j = this.j; this.ver('#ir-galpon', j.puedeVolver); this.ver('#traer', j.puedeTraer) }
   /** Las tres copias guardadas. guarda: si desde acá también se puede guardar. */
@@ -67,17 +68,19 @@ export class Interfaz {
 
   // ---------- Vestidor ----------
   armarVestidor() {
-    const s = $('#solapas'); SECCIONES.forEach((q, i) => { const b = crear('button', '', q.nombre); b.setAttribute('role', 'tab'); b.onclick = () => { this.solapa = i; this.campos(); this.j.vest.mirar(q.vista) }; s.append(b) })
+    const c0 = $('#gente'); PERSONAJES.forEach((p, i) => { const b = crear('button', 'persona'); b.dataset.id = p.id; b.setAttribute('role', 'radio'); b.append(crear('kbd', '', i + 1), crear('b', '', p.nombre), crear('small', '', `${p.oficio}, ${p.edad} años`), crear('span', '', p.dice)); b.onclick = () => this.elegir(i); c0.append(b) })
+    addEventListener('keydown', (e) => { // flechas o 1 a 4 para elegir; Enter en un personaje confirma
+      if (this.actual !== 'vestidor' || this.encima) return; const n = PERSONAJES.length, d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code], k = /^(Digit|Numpad)([1-9])$/.exec(e.code), i = PERSONAJES.findIndex((p) => p.id === this.quien); if (d) this.elegir((i + d + n) % n); else if (k && k[2] <= n) this.elegir(k[2] - 1); else if (e.code === 'Enter' && document.activeElement?.dataset.id === this.quien) $('#listo').click(); else return; e.preventDefault() })
     let x = null; const c = document.querySelector('canvas'); c.addEventListener('pointerdown', (e) => { if (this.j.pantalla === 'menu') { x = e.clientX; c.setPointerCapture(e.pointerId) } }); c.addEventListener('pointermove', (e) => { if (x === null) return; this.j.vest.girar((e.clientX - x) * 0.009); x = e.clientX }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { x = null })
   }
-  vestidor(entrando) { this.entrando = entrando; this.txt('#listo', entrando ? 'Entrar a la mina' : 'Listo'); this.campos(); this.pantalla('vestidor') }
-  campos() {
-    [...$('#solapas').children].forEach((b, i) => b.setAttribute('aria-selected', i === this.solapa)); const c = $('#campos'), A = this.j.aspecto; c.innerHTML = ''; let ant = ''
-    for (const q of SECCIONES[this.solapa].campos) {
-      if (q.si && !q.si(A)) { ant = q.et; continue } const d = crear('div', 'campo'), nom = q.et === 'Color' && ant ? `Color (${ant.toLowerCase()})` : q.et; d.append(crear('span', '', nom)); const o = crear('div', 'ops'); if (q.et !== 'Color') ant = q.et
-      ;(q.color || Object.keys(q.op)).forEach((v, i) => { const b = crear('button', q.color ? 'tono' : '', q.color ? undefined : q.op[v]); if (q.color) { b.style.background = v; b.setAttribute('aria-label', `${nom} ${i + 1}`) } b.setAttribute('aria-pressed', A[q.k] === v); b.onclick = () => { this.j.vestir({ ...this.j.aspecto, [q.k]: v }); this.campos(); [...$('#campos').querySelectorAll('button[aria-pressed=true]')].find((n) => n.closest('.campo')?.firstChild.textContent === nom)?.focus() }; o.append(b) }); d.append(o); c.append(d)
-    }
-  }
+  vestidor(entrando) { this.entrando = entrando; this.txt('#listo', entrando ? 'Entrar a la mina' : 'Listo'); this.quien = this.j.aspecto; this.marcar(); this.pantalla('vestidor'); this.acercar(false); $('#gente [aria-checked=true]').focus({ preventScroll: true }); for (const p of PERSONAJES) cargarPersonaje(p.id) }
+  salirVest() { this.pantalla('menu'); if (this.conTeclas) $('#ir-vestidor').focus({ preventScroll: true }) }
+  marcar() { for (const b of $('#gente').children) { const s = b.dataset.id === this.quien; b.setAttribute('aria-checked', s); b.tabIndex = s ? 0 : -1 } }
+  /** Marca al personaje y lo muestra apenas está cargado */
+  elegir(i) { const id = this.quien = PERSONAJES[i].id; this.marcar(); $('#gente [aria-checked=true]').focus({ preventScroll: true }); cargarPersonaje(id).then(() => { if (this.quien === id && this.j.aspecto !== id) this.j.vestir(id) }) }
+  acercar(s) { this.deCerca = s; this.txt('#cerca', s ? 'Ver de cuerpo entero' : 'Ver de cerca'); this.j.vest.mirar(s ? 'cara' : 'cuerpo') }
+
+
 
   // ---------- Opciones ----------
   ajustes() {
@@ -113,7 +116,7 @@ export class Interfaz {
     const y = -jug.pies.y; this.ver('#h-hondo', y > 1.5); if (y > 1.5) this.txt('#hondo', Math.round(y) + ' m · ' + ZONAS[this.j.zona].nombre)
     const ai = this.j.aire; this.ver('#aire', ai < 0.995); if (ai < 0.995) { const v = ai.toFixed(2); if (this.cache.aire !== v) { this.cache.aire = v; $('#aire i').style.transform = `scaleX(${v})` } this.clase('#aire', 'sin', this.j.agotado) }
     if (this.actual === 'oficina' && this.ofi === 'tablero' && !(Math.abs(reloj - (this.tTab || -9)) < 1)) { this.tTab = reloj; this.tablero() }
-    const { barra, sel } = this.j.inv, B = barra.join() + sel; if (this.cache.lugares !== B) { this.cache.lugares = B; $('#lugares').innerHTML = barra.map((t, i) => `<span class="celda${i === sel ? ' activa' : ''}"><kbd>${i + 1}</kbd>${t ? `<img src="${dibujo(t)}" alt="">` : ''}</span>`).join('') }
+    const { barra, sel } = this.j.inv, B = barra.map((t) => t && t + this.j.e[t]).join() + sel; if (this.cache.lugares !== B) { this.cache.lugares = B; $('#lugares').innerHTML = barra.map((t, i) => `<span class="celda${i === sel ? ' activa' : ''}"><kbd>${i + 1}</kbd>${t ? `<img src="${dibujoDe(t, this.j.e)}" alt="">` : ''}</span>`).join('') }
     this.txt('#en-mano', manos.tipo ? HERRAMIENTAS[manos.tipo].L[e[manos.tipo]].nombre : 'Manos libres'); this.txt('#en-modo', this.j.claseModo === 'rellenar' ? this.j.modo[0] : '')
     this.txt('#h-ant span', ant.enMano ? 'Clavar la antorcha' : `Antorcha clavada a ${Math.max(1, Math.round(ant.pos.distanceTo(jug.pose.p)))} m`); this.clase('#h-ant', 'activa', ant.enMano); this.ver('#h-q', mochila.length > 0); const nA = e.antorchas - this.j.pared.lista.length; this.ver('#h-par', e.antorchas > 0); this.txt('#h-par span', nA > 0 ? `Antorcha de pared (${nA})` : 'Antorchas de pared: todas clavadas')
   }

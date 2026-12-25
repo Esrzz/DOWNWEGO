@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { R, GR, PASO } from './fisica.js'
 import { OBRA, CELDA as C, MINERALES, VENTAS, ALMACENES, CINTAS, MAQUINAS, RECETAS, ENTRA, SALE, MONTA } from './datos.js'
-import { MAT } from './modelos.js'
+import { MAT, hecho, geometria } from './modelos.js'
 import { Carpintero, limites } from './galpon.js'
 import { hash3 } from './ruido.js'
 import { formasDe } from './carbon.js'
@@ -11,53 +11,16 @@ import { modeloHorno, modeloPrensa, modeloPulidora, modeloBrasa, modeloCabezal, 
 import { andar, crearJaula, crearPolea, fondoDe, ABAJO, ARRIBA, SUBE, BAJA, ESCALA } from './montacargas.js'
 /** Rumbos: 0 es -z y siguen en el sentido del reloj, vistos desde arriba */
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
-const MAX = 1200, GAP = 0.5, LISTONES = 4, ALTO = { cinta: 0.3, almacen: 0.74, ventanilla: 0.88, horno: 1.02, prensa: 0.56, pulidora: 0.56, montacargas: 2.3 }, VUELO = 0.3, HIERRO = [0.5, 0.75, 0]
+const MAX = 1200, GAP = 0.5, LISTONES = 4, ALTO = { cinta: 0.3, almacen: 0.74, ventanilla: 0.88, horno: 1.02, prensa: 0.56, pulidora: 0.56, montacargas: 2.3 }, VUELO = 0.3
 /** De acá puede sacar una cinta que nazca pegada */
 const DA = new Set(['almacen', 'montacargas', ...Object.keys(MAQUINAS)]), MODELO = { horno: modeloHorno, prensa: modeloPrensa, pulidora: modeloPulidora }
 export const esMaquina = (o) => o.tipo in MAQUINAS
 const medidas = (tipo, r) => { const { w, h } = OBRA[tipo]; return r % 2 ? [h, w] : [w, h] }
 
 // ---------- Modelos ----------
-function modeloCinta(vuelta) {
-  const c = new Carpintero(31 + vuelta), M = '#5a3f29', O = '#1d1613'
-  if (!vuelta) {
-    for (const s of [-1, 1]) { c.tabla(s * 0.225, 0.262, 0, 0.045, 0.1, 0.498, M); for (const z of [-0.17, 0.17]) c.tabla(s * 0.222, 0.105, z, 0.05, 0.21, 0.05, '#3d2a1c') ; for (const z of [-0.125, 0.125]) c.clavo(s * 0.249, 0.262, z) }
-    c.tabla(0, 0.243, 0, 0.41, 0.022, 0.498, O); c.tabla(0, 0.12, 0.17, 0.4, 0.04, 0.03, '#3d2a1c')
-  } else { // viene desde un costado (vuelta 1: desde -x) y sale hacia -z
-    const s = vuelta === 1 ? -1 : 1, N = 5
-    for (let i = 0; i < N; i++) { const f = (i + 0.5) / N * Math.PI / 2, pon = (q) => [s * 0.25 - s * Math.sin(f) * q, -0.25 + Math.cos(f) * q], g = -s * f, [x, z] = pon(0.474), [u, w] = pon(0.25); c.tabla(x, 0.262, z, 0.155, 0.1, 0.045, M, { rot: [0, g, 0], torcido: 0.4 }); c.tabla(u, 0.243, w, 0.13, 0.022, 0.41, O, { rot: [0, g, 0], torcido: 0.4 }) }
-    c.tabla(s * 0.228, 0.262, -0.228, 0.045, 0.1, 0.045, M); for (const [x, z] of [[-s * 0.2, 0.2], [s * 0.2, 0.2], [-s * 0.2, -0.2], [s * 0.21, -0.21]]) c.tabla(x * (Math.sign(x) === -s && z > 0 ? 0.55 : 1), 0.105, z * (Math.sign(x) === -s && z > 0 ? 0.55 : 1), 0.05, 0.21, 0.05, '#3d2a1c')
-  }
-  return c
-}
-/** alto: del cajón. Entran de a 16 por piso. */
+const modeloCinta = (vuelta) => hecho(['cinta', 'cinta-izquierda', 'cinta-derecha'][vuelta]), modeloAlmacen = (nivel) => hecho(`almacen-${Math.max(1, nivel)}`), modeloVentanilla = () => hecho('ventanilla')
+/** Alto del cajón. Entran de a 16 por piso. */
 const altoAlmacen = (nivel) => 0.74 + 0.137 * Math.max(0, (ALMACENES[Math.max(1, nivel)].cupo - 80) / 16)
-function modeloAlmacen(alto) {
-  const c = new Carpintero(52), T1 = ['#5a4029', '#4b3522', '#634730']
-  c.tabla(0, 0.05, 0, 0.96, 0.05, 0.96, '#33241a')
-  const N = Math.round((alto - 0.08) / 0.165), pz = (alto - 0.08) / N; for (let i = 0; i < N; i++) { const y = 0.13 + i * pz; for (const s of [-1, 1]) { c.tabla(0, y, s * 0.465, 0.95, pz - 0.015, 0.035, T1[(i + (s > 0)) % 3]); c.tabla(s * 0.465, y, 0, 0.035, pz - 0.015, 0.9, T1[(i + 1 + (s > 0)) % 3]) } }
-  for (const x of [-1, 1]) for (const z of [-1, 1]) { c.tabla(x * 0.452, alto / 2, z * 0.452, 0.085, alto, 0.085, '#38271a'); for (const y of [0.13, alto - 0.11]) { c.tabla(x * 0.4, y, z * 0.489, 0.2, 0.045, 0.012, '#3a3634', { info: HIERRO }); c.tabla(x * 0.489, y, z * 0.4, 0.012, 0.045, 0.2, '#3a3634', { info: HIERRO }) } }
-  for (const s of [-1, 1]) { c.tabla(0, alto - 0.005, s * 0.468, 0.98, 0.035, 0.07, '#6d5036'); c.tabla(s * 0.468, alto - 0.005, 0, 0.07, 0.035, 0.86, '#6d5036') }
-  return c
-}
-function modeloVentanilla() {
-  const c = new Carpintero(73), M = ['#5a4029', '#4b3522', '#553c28'], P = '#38271a'
-  for (let i = 0; i < 9; i++) c.tabla(-0.655 + i * 0.164, 0.41, 0.14, 0.158, 0.78, 0.035, M[i % 3])
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) c.tabla(s * 0.715, 0.12 + i * 0.19, -0.03, 0.035, 0.182, 0.36, M[(i + 1) % 3])
-  c.tabla(0, 0.15, 0.163, 1.44, 0.07, 0.02, P); c.tabla(0, 0.7, 0.163, 1.44, 0.07, 0.02, P)
-  for (const [z, d] of [[-0.09, 0.17], [0.085, 0.175], [0.2, 0.05]]) c.tabla(0, 0.845, z, 1.5, 0.055, d, z > 0.15 ? '#7a5836' : '#6d5036') // mostrador
-  // Casilla: marco, hueco oscuro, reja y alero
-  for (const s of [-1, 1]) c.tabla(s * 0.69, 1.08, -0.195, 0.1, 2.16, 0.09, P)
-  for (let i = 0; i < 3; i++) { c.tabla(0, 1.72 + i * 0.15, -0.2, 1.3, 0.142, 0.04, M[i]); c.tabla(0, 0.12 + i * 0.26, -0.225, 1.3, 0.25, 0.03, M[i]) }
-  c.tabla(0, 1.26, -0.236, 1.32, 0.84, 0.018, '#0b0807', { info: [1, 0, 0] }); c.tabla(0, 1.62, -0.165, 1.32, 0.07, 0.06, '#6d5036'); c.tabla(0, 2.14, -0.19, 1.5, 0.08, 0.11, P)
-  for (const x of [-0.53, -0.4, 0.4, 0.53]) c.tabla(x, 1.24, -0.17, 0.02, 0.74, 0.02, '#2f2c2a', { info: HIERRO })
-  for (const y of [1.05, 1.42]) for (const s of [-1, 1]) c.tabla(s * 0.465, y, -0.17, 0.32, 0.02, 0.02, '#2f2c2a', { info: HIERRO })
-  for (let i = 0; i < 8; i++) c.tabla(-0.66 + i * 0.189, 1.97, 0.0, 0.18, 0.025, 0.48, ['#4a2f22', '#5d3a28'][i % 2], { rot: [0.32, 0, 0] })
-  for (const s of [-1, 1]) c.tabla(s * 0.66, 1.8, 0.0, 0.035, 0.035, 0.5, P, { rot: [-0.55, 0, 0] })
-  c.tabla(0, 1.795, -0.17, 0.5, 0.2, 0.02, '#a08a62'); for (const [y, w] of [[1.83, 0.3], [1.765, 0.38]]) c.tabla(0.01, y, -0.158, w, 0.025, 0.006, '#2a1c12') // cartel
-  c.tabla(0.6, 0.885, 0.06, 0.2, 0.03, 0.16, '#3a3634', { info: HIERRO }); for (const [x, z] of [[0.56, 0.04], [0.63, 0.08], [0.6, 0.02]]) c.tabla(x, 0.905, z, 0.035, 0.014, 0.035, '#c9a045', { info: [0.3, 0.8, 0.05], torcido: 0.2 }) // platillo con monedas
-  return c
-}
 function flecha() { const s = new T.Shape([[-0.12, 0.1], [0, 0.2], [0.12, 0.1], [0.045, 0.1], [0.045, -0.16], [-0.045, -0.16], [-0.045, 0.1]].map((p) => new T.Vector2(...p))), g = new T.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g }
 
 const V = new T.Vector3(), W = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), LADO = new T.Vector3(1, 0, 0), GIRO = new T.Quaternion()
@@ -67,8 +30,8 @@ export class Obra {
   constructor(f, escena) {
     this.f = f; this.escena = escena; this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.fase = 0; this.n = 0; this.salen = []; this.nivel = { venta: 0, almacen: 1, cinta: 1, horno: 1, prensa: 1, pulidora: 1 }; this.alfa = 0; this.pasa = CINTAS[1].rapidez / C * PASO
     const inst = (c, max) => { const m = new T.InstancedMesh(c.malla().geometry, MAT, max); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; escena.add(m); return m }
-    this.mod = { recta: inst(modeloCinta(0), MAX), izq: inst(modeloCinta(1), MAX), der: inst(modeloCinta(2), MAX), almacen: inst(modeloAlmacen(ALTO.almacen), 120), ventanilla: inst(modeloVentanilla(), 60), horno: inst(modeloHorno(1), 60), prensa: inst(modeloPrensa(1), 60), pulidora: inst(modeloPulidora(1), 60), brasa: inst(modeloBrasa(), 60), cabezal: inst(modeloCabezal(), 60), rueda: inst(modeloRueda(), 60), liston: inst(new Carpintero(9).tabla(0, 0, 0, 0.375, 0.02, 0.092, '#6a4a30', { torcido: 0.3 }), MAX * LISTONES) }
-    this.jaula = { cajon: this.mod.almacen.geometry.clone(), polea: crearPolea(), soga: new T.CylinderGeometry(0.012, 0.012, 1, 5), matSoga: new T.MeshStandardMaterial({ color: '#8d744d', roughness: 1 }) }
+    this.mod = { recta: inst(modeloCinta(0), MAX), izq: inst(modeloCinta(1), MAX), der: inst(modeloCinta(2), MAX), almacen: inst(modeloAlmacen(1), 120), ventanilla: inst(modeloVentanilla(), 60), horno: inst(modeloHorno(1), 60), prensa: inst(modeloPrensa(1), 60), pulidora: inst(modeloPulidora(1), 60), brasa: inst(modeloBrasa(), 60), cabezal: inst(modeloCabezal(), 60), rueda: inst(modeloRueda(), 60), liston: inst(new Carpintero(9).tabla(0, 0, 0, 0.375, 0.02, 0.092, '#6a4a30', { torcido: 0.3 }), MAX * LISTONES) }
+    this.jaula = { cajon: geometria('montacargas-cajon'), polea: crearPolea(), soga: new T.CylinderGeometry(0.012, 0.012, 1, 5), matSoga: new T.MeshStandardMaterial({ color: '#8d744d', roughness: 1 }) }
     // Vista previa de lo que se va a colocar
     this.fan = new T.Group(); this.matFan = new T.MeshBasicMaterial({ color: '#8fd07a', transparent: true, opacity: 0.42, depthWrite: false, fog: false }); this.fanM = {}
     for (const [t, m] of [['cinta', this.mod.recta], ['almacen', this.mod.almacen], ['ventanilla', this.mod.ventanilla], ['horno', this.mod.horno], ['prensa', this.mod.prensa], ['pulidora', this.mod.pulidora], ['montacargas', { geometry: crearJaula(-0.3, 0) }]]) { const q = this.fanM[t] = new T.Mesh(m.geometry, this.matFan); this.fan.add(q) }
@@ -78,7 +41,7 @@ export class Obra {
   /** Lleva las mejoras a lo armado: ritmo de venta, cupo y alto de los almacenes, rapidez de las cintas */
   mejorar(e) {
     const n = this.nivel = { venta: e.venta, almacen: Math.max(1, e.almacen), cinta: Math.max(1, e.cinta) }, antes = this.maq || {}; this.maq = {}; for (const t in MAQUINAS) { n[t] = Math.max(1, e[t]); this.maq[t] = n[t]; if (antes[t] !== n[t] && (antes[t] || n[t] > 1)) { this.mod[t].geometry.dispose(); this.fanM[t].geometry = this.mod[t].geometry = MODELO[t](n[t]).malla().geometry } } this.pasa = CINTAS[n.cinta].rapidez / C * PASO; const alto = altoAlmacen(n.almacen); if (Math.abs(alto - ALTO.almacen) < 0.001) return
-    ALTO.almacen = alto; const m = this.mod.almacen; m.geometry.dispose(); this.fanM.almacen.geometry = m.geometry = modeloAlmacen(alto).malla().geometry
+    ALTO.almacen = alto; const m = this.mod.almacen; m.geometry.dispose(); this.fanM.almacen.geometry = m.geometry = modeloAlmacen(n.almacen).malla().geometry
     for (const o of this.lista) if (o.tipo === 'almacen') { for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } o.cols = []; this.chocar(o) }
   }
 
