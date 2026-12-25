@@ -9,6 +9,14 @@ npm install
 npm run dev
 ```
 
+## Publicar
+
+Es un Worker de Cloudflare que sirve `dist` (`wrangler.jsonc`). `npm run probar-worker` lo abre en la compu, en `localhost:5183`; `npm run publicar` lo publica. La primera vez pide entrar a la cuenta de Cloudflare.
+
+Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los jugadores no las ven.
+
+## Controles
+
 | Tecla | Acción |
 | --- | --- |
 | W A S D, Shift, Espacio | Caminar, correr, saltar |

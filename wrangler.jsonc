@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "downwego",
+  "compatibility_date": "2026-12-18",
+  "send_metrics": false,
+  // Por ahora solo archivos. Cuentas, ranking y salas se suman acá con "main" y sus bindings.
+  "assets": { "directory": "./dist" }
+}
