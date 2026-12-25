@@ -2,17 +2,17 @@
 import * as T from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { hash3 } from './ruido.js'
-export const TELA = [0.94, 0, 0], CUERO = [0.62, 0, 0], PIEL = [0.66, 0, 0], METAL = [0.36, 0.8, 0], PELO = [0.7, 0, 0], VIDRIO = [0.12, 0, 0]
+export const TELA = [0.94, 0, 0], CUERO = [0.62, 0, 0], PIEL = [0.62, 0.05, 0], METAL = [0.36, 0.8, 0], PELO = [0.7, 0, 0], VIDRIO = [0.12, 0, 0]
 const V = (p) => new T.Vector3(...p), cat = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t)
 /** Valor suave a lo largo de una lista, t de 0 a 1 */
 export const curva = (L, t) => { const x = Math.min(Math.max(t, 0), 1) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)), f = x - i, q = (k) => L[Math.min(L.length - 1, Math.max(0, k))]; return Array.isArray(L[0]) ? L[0].map((_, e) => cat(q(i - 1)[e], q(i)[e], q(i + 1)[e], q(i + 2)[e], f)) : cat(q(i - 1), q(i), q(i + 1), q(i + 2), f) }
 
 export class Costura {
-  constructor(huesos) { this.h = huesos; this.p = []; this.c = []; this.f = []; this.i = []; this.w = []; this.n = 0; this.tinta = new Map() }
+  constructor(huesos) { this.h = huesos; this.p = []; this.c = []; this.f = []; this.i = []; this.w = []; this.n = 0; this.lisa = { p: [], n: [], c: [], f: [], i: [], w: [] }; this.tinta = new Map() }
   color(c) { if (typeof c !== 'string') return c; if (!this.tinta.has(c)) { const k = new T.Color(c); this.tinta.set(c, [k.r, k.g, k.b]) } return this.tinta.get(c) }
   tri(a, b, c, col, inf, w) {
     if (a.distanceToSquared(b) < 1e-11 || b.distanceToSquared(c) < 1e-11 || a.distanceToSquared(c) < 1e-11) return
-    const k = 0.95 + hash3(this.n++, 3, 7) * 0.1; col = this.color(col)
+    const k = inf === PIEL ? 1 : 0.95 + hash3(this.n++, 3, 7) * 0.1; col = this.color(col)
     for (const q of [a, b, c]) { this.p.push(q.x, q.y, q.z); this.c.push(col[0] * k, col[1] * k, col[2] * k); this.f.push(...inf); if (this.h) { const L = typeof w === 'function' ? w(q) : w, s = [0, 0, 0, 0], v = [1, 0, 0, 0]; L.forEach(([n, x], j) => { s[j] = this.h[n]; v[j] = x }); this.i.push(...s); this.w.push(...v) } }
   }
   cuadro(a, b, c, d, ...r) { a.distanceToSquared(c) <= b.distanceToSquared(d) ? (this.tri(a, b, c, ...r), this.tri(a, c, d, ...r)) : (this.tri(a, b, d, ...r), this.tri(b, c, d, ...r)) }
@@ -50,14 +50,26 @@ export class Costura {
     return this
   }
   bola([x, y, z], [a, b, c], { nu = 10, nv = 7, ...o }) { return this.pano((u, v) => new T.Vector3(x + Math.sin(u) * Math.cos(v) * a, y + Math.sin(v) * b, z + Math.cos(u) * Math.cos(v) * c), [-Math.PI, Math.PI, nu], [-Math.PI / 2, Math.PI / 2, nv], o) }
-  /** Corre todo lo cosido desde la marca n */
-  mover(desde, M) { const v = new T.Vector3(); for (let i = desde; i < this.p.length; i += 3) { v.fromArray(this.p, i).applyMatrix4(M); this.p[i] = v.x; this.p[i + 1] = v.y; this.p[i + 2] = v.z }
+  /** Suma algo tallado (ver tallado.js). lugar(x, y, z): dónde va cada punto. pinta(x, y, z, n): color. inf(x, y, z). */
+  tallada({ P, N, I }, { lugar, pinta, inf, w }) {
+    const L = this.lisa, n = P.length / 3, Q = [], C = [], F = []; for (let v = 0; v < n; v++) { const a = P[v * 3], b = P[v * 3 + 1], c = P[v * 3 + 2]; Q.push(lugar ? lugar(a, b, c) : [a, b, c]); C.push(pinta(a, b, c, N[v * 3], N[v * 3 + 1], N[v * 3 + 2])); F.push(typeof inf === 'function' ? inf(a, b, c) : inf) }
+    const s = [0, 0, 0, 0], x = [0, 0, 0, 0]; if (this.h) w.forEach(([h, k], j) => { s[j] = this.h[h]; x[j] = k })
+    for (const v of I) { L.p.push(...Q[v]); L.n.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); L.c.push(...C[v]); L.f.push(...F[v]); if (this.h) { L.i.push(...s); L.w.push(...x) } } return this
+  }
+  /** Dónde va la costura, para mover después solo lo que se sume */
+  marca() { return [this.p.length, this.lisa.p.length] }
+  /** Corre todo lo cosido desde una marca */
+  mover([desde, liso], M) { const L = this.lisa, q = new T.Vector3(), R3 = new T.Matrix3().setFromMatrix4(M); for (let i = liso; i < L.p.length; i += 3) { q.fromArray(L.p, i).applyMatrix4(M).toArray(L.p, i); q.fromArray(L.n, i).applyMatrix3(R3).normalize().toArray(L.n, i) }
+    if (M.determinant() < 0) for (let t = liso; t < L.p.length; t += 9) for (const k of ['p', 'n', 'c', 'f']) for (let e = 0; e < 3; e++) { const a = t + 3 + e, b = a + 3; [L[k][a], L[k][b]] = [L[k][b], L[k][a]] }
+     const v = new T.Vector3(); for (let i = desde; i < this.p.length; i += 3) { v.fromArray(this.p, i).applyMatrix4(M); this.p[i] = v.x; this.p[i + 1] = v.y; this.p[i + 2] = v.z }
     if (M.determinant() < 0) for (let t = desde / 9; t < this.p.length / 9; t++) for (const [L, k] of [[this.p, 3], [this.i, 4], [this.w, 4]]) if (L.length) for (let e = 0; e < k; e++) { const a = (t * 3 + 1) * k + e, b = a + k; [L[a], L[b]] = [L[b], L[a]] }
     return this }
   /** pliegue: ángulo (rad) desde el que un canto se ve filoso */
   geometria(pliegue = 0.62) {
     let g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('info', new T.Float32BufferAttribute(this.f, 3))
     if (this.h) { g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.i, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(this.w, 4)) }
-    return toCreasedNormals(g, pliegue)
+    g = toCreasedNormals(g, pliegue); const L = this.lisa; if (!L.p.length) return g
+    for (const [k, q, t] of [['position', 'p', 3], ['normal', 'n', 3], ['color', 'c', 3], ['info', 'f', 3], ...(this.h ? [['skinIndex', 'i', 4], ['skinWeight', 'w', 4]] : [])]) { const a = g.attributes[k].array, b = new a.constructor(a.length + L[q].length); b.set(a); b.set(L[q], a.length); g.setAttribute(k, new T.BufferAttribute(b, t)) }
+    return g
   }
 }

@@ -22,10 +22,10 @@ export function crearMaterial({ terreno = false, mano = false, luz = false } = {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO + (terreno ? GRIETA : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
         float gr=rr(vLoc*${terreno ? '9.' : '26.'})*.55+rr(vLoc*${terreno ? '31.' : 'vec3(90.,23.,90.)'})*.45;
-        diffuseColor.rgb*=mix(.68,1.32,gr);
+        float pl=step(.03,vInfo.y)*step(vInfo.y,.07); diffuseColor.rgb*=mix(mix(.68,1.32,gr),mix(.94,1.06,gr),pl); // la piel, casi sin grano
         ${terreno ? `for(int i=0;i<6;i++){ vec4 g=grietas[i]; if(g.w>0.){ float d=distance(vLoc,g.xyz); float R=.16+.3*g.w; if(d<R){ float e=borde(vLoc*8.5); float c=smoothstep(.05+.1*g.w,.0,e)*smoothstep(R,R*.45,d); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.31,.28),c*(.35+.6*g.w)); } } }` : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vInfo.x*mix(.85,1.12,gr),.05,1.);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vInfo.y;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vInfo.y*(1.-pl);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vInfo.z;')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif(vInfo.y>.11&&vInfo.y<.13) reflectedLight.directSpecular*=.3; // carbón: brillo contenido, que siga negro')
       .replace('#include <opaque_fragment>', ('float mx=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); ' + (mano ? 'outgoingLight=(outgoingLight+diffuseColor.rgb*.035)/(1.+mx*1.6);\n' : 'outgoingLight/=1.+mx*.75;\n')) + '#include <opaque_fragment>')

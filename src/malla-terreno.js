@@ -1,27 +1,37 @@
 // Convierte el campo del terreno en malla de caras planas (surface nets), de a trozos de 3,2 m.
 import * as T from 'three'
-import { H, TR, NX, NY, NZ, CX, CY, CZ, OX, OY, OZ, CARBON, ROCA } from './terreno.js'
+import { H, TR, NX, NY, NZ, CX, CY, CZ, OX, OY, OZ, CARBON, ROCA, esMineral } from './terreno.js'
 import { hash3, ruido, lim, mix } from './ruido.js'
 const NXY = NX * NY, L = TR + 1, ids = new Int32Array(L * L * L), N = [NX, NY, NZ], PASO = [1, NX, NXY], LP = [1, L, L * L]
 const ESQ = [0, 1, NX, NX + 1, NXY, NXY + 1, NXY + NX, NXY + NX + 1]
 const ARI = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7])
 const ESTRATOS = [[0.135, 0.088, 0.056], [0.108, 0.069, 0.047], [0.16, 0.112, 0.076], [0.088, 0.062, 0.049], [0.125, 0.077, 0.047], [0.082, 0.064, 0.056]]
 
+// A partir de los 16 m la tierra se vuelve pizarra: fría, oscura y algo violeta
+const HONDOS = [[0.078, 0.07, 0.074], [0.06, 0.056, 0.064], [0.092, 0.078, 0.078], [0.052, 0.052, 0.062], [0.082, 0.066, 0.068], [0.064, 0.063, 0.072]]
+/** Color, rugosidad, metal y brillo propio de una cara de mineral. h y q: azar de la cara. */
+const PINTA = {
+  3: (h, q) => (h > 0.7 ? [0.07, 0.24, 0.19, 0.6, 0.1, 0] : h > 0.22 ? [0.5 + q * 0.16, 0.2 + q * 0.07, 0.085, 0.34, 0.62, 0] : [0.11, 0.07, 0.05, 0.85, 0, 0]),
+  4: (h, q) => (h > 0.6 ? [0.3 + q * 0.1, 0.095, 0.05, 0.8, 0.08, 0] : h > 0.2 ? [0.19 + q * 0.07, 0.17 + q * 0.06, 0.175 + q * 0.06, 0.3, 0.7, 0] : [0.09, 0.05, 0.045, 0.85, 0, 0]),
+  5: (h, q) => (h > 0.42 ? [0.95, 0.56 + q * 0.12, 0.1, 0.25, 0.75, 0.05] : [0.3 + q * 0.1, 0.28 + q * 0.1, 0.25 + q * 0.08, 0.5, 0, 0]),
+  6: (h, q) => (h > 0.25 ? [0.3 + q * 0.2, 0.1 + q * 0.08, 0.55 + q * 0.25, 0.12, 0.1, 0.12] : [0.13, 0.1, 0.17, 0.55, 0, 0])
+}
+
 const S3 = [0, 0, 0]
 /** ¿Hay algún vértice en las celdas que rodean esta muestra? */
 const vecinos = (c) => { for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (ids[c + i + L * j + L * L * k] >= 0) return true; return false }
 export function mallar(t, c) {
-  const v = t.v, m = t.m, o = [(c % CX) * TR, (((c / CX) | 0) % CY) * TR, ((c / (CX * CY)) | 0) * TR], P = [], w = new Float32Array(8), carb = [], gra = []
-  ids.fill(-1)
+  const v = t.v, m = t.m, o = [(c % CX) * TR, (((c / CX) | 0) % CY) * TR, ((c / (CX * CY)) | 0) * TR], P = [], w = new Float32Array(8), carb = [], cual = [], gra = []
+  if (!t.conAire(c)) return null; ids.fill(-1)
   for (let k = -1; k < TR; k++) { const K = o[2] + k; if (K < 0 || K > NZ - 2) continue
     for (let j = -1; j < TR; j++) { const J = o[1] + j; if (J < 0 || J > NY - 2) continue
       for (let i = -1; i < TR; i++) { const I = o[0] + i; if (I < 0 || I > NX - 2) continue
-        const n = I + NX * J + NXY * K; let s = 0, cb = 0; for (let e = 0; e < 8; e++) { w[e] = v[n + ESQ[e]]; if (w[e] < 0) { s++; if (m[n + ESQ[e]] === CARBON) cb++ } }
+        const n = I + NX * J + NXY * K; let s = 0, cb = 0, id = 0; for (let e = 0; e < 8; e++) { w[e] = v[n + ESQ[e]]; if (w[e] < 0) { s++; const q = m[n + ESQ[e]]; if (esMineral(q)) { cb++; id = q } } }
         if (!s || s === 8) continue
         let x = 0, y = 0, z = 0, q = 0
         for (let e = 0; e < 24; e += 2) { const a = ARI[e], b = ARI[e + 1], A = w[a], B = w[b]; if (A < 0 === B < 0) continue; const f = A / (A - B), g = 1 - f; x += (a & 1) * g + (b & 1) * f; y += ((a >> 1) & 1) * g + ((b >> 1) & 1) * f; z += (a >> 2) * g + (b >> 2) * f; q++ }
         const gx = w[1] + w[3] + w[5] + w[7] - w[0] - w[2] - w[4] - w[6], gy = w[2] + w[3] + w[6] + w[7] - w[0] - w[1] - w[4] - w[5], gz = w[4] + w[5] + w[6] + w[7] - w[0] - w[1] - w[2] - w[3], gl = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; gra.push(gx / gl, gy / gl, gz / gl)
-        ids[i + 1 + L * (j + 1) + L * L * (k + 1)] = P.length / 3; carb.push(cb / s); P.push(OX + (I + x / q) * H, OY + (J + y / q) * H, OZ + (K + z / q) * H)
+        ids[i + 1 + L * (j + 1) + L * L * (k + 1)] = P.length / 3; carb.push(cb / s); cual.push(id); P.push(OX + (I + x / q) * H, OY + (J + y / q) * H, OZ + (K + z / q) * H)
       } } }
   if (!P.length) return null
   // Sombra de rincón: cuánto aire hay delante de cada vértice
@@ -46,12 +56,13 @@ export function mallar(t, c) {
   for (let f = 0; f < nt; f += 3) {
     const a = ind[f] * 3, b = ind[f + 1] * 3, d = ind[f + 2] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, wx = P[d] - ax, wy = P[d + 1] - ay, wz = P[d + 2] - az
     let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l
-    let mat = cara[(f / 3) * 2]; if (mat !== ROCA) mat = carb[ind[f]] + carb[ind[f + 1]] + carb[ind[f + 2]] > 1.5 ? CARBON : 0
-    const h = cara[(f / 3) * 2 + 1]; let r, g, z, rug = 0.95, met = 0
+    let mat = cara[(f / 3) * 2]; if (mat !== ROCA) mat = carb[ind[f]] + carb[ind[f + 1]] + carb[ind[f + 2]] > 1.5 ? cual[ind[f]] || cual[ind[f + 1]] || cual[ind[f + 2]] : 0
+    const h = cara[(f / 3) * 2 + 1]; let r, g, z, rug = 0.95, met = 0, bri = 0
     if (mat === CARBON) { const k = h > 0.8 ? 0.075 : 0.022 + h * 0.022; r = k; g = k * 1.02; z = k * 1.16; rug = 0.2 + h * 0.35; met = 0.12 }
+    else if (mat > ROCA) [r, g, z, rug, met, bri] = PINTA[mat](h, (h * 13.7) % 1)
     else if (mat === ROCA) { const k = 0.07 + h * 0.03; r = k; g = k * 1.02; z = k * 1.1; rug = 0.8 }
-    else { const e = (ay + ruido(ax * 0.35, 3, az * 0.35) * 0.9) * 1.25, q = Math.floor(e), s = ESTRATOS[((q % 6) + 6) % 6], s2 = ESTRATOS[(((q + 1) % 6) + 6) % 6], u = lim((e - q) * 3 - 2), k = (0.82 + h * 0.36) * (h > 0.965 ? 1.5 : 1); r = mix(s[0], s2[0], u) * k; g = mix(s[1], s2[1], u) * k; z = mix(s[2], s2[2], u) * k }
-    for (let e = 0; e < 3; e++) { const i = (f + e) * 3, q = ind[f + e], y = luz[q]; pos[i] = P[q * 3]; pos[i + 1] = P[q * 3 + 1]; pos[i + 2] = P[q * 3 + 2]; nor[i] = nx; nor[i + 1] = ny; nor[i + 2] = nz; col[i] = r * y; col[i + 1] = g * y; col[i + 2] = z * y; inf[i] = rug; inf[i + 1] = met }
+    else { const e = (ay + ruido(ax * 0.35, 3, az * 0.35) * 0.9) * 1.25, q = Math.floor(e), s = ESTRATOS[((q % 6) + 6) % 6], s2 = ESTRATOS[(((q + 1) % 6) + 6) % 6], u = lim((e - q) * 3 - 2), k = (0.82 + h * 0.36) * (h > 0.965 ? 1.5 : 1); const p = lim((-ay - 14.5) / 4 + ruido(ax * 0.3, ay * 0.3, az * 0.3) * 0.25), y = HONDOS[((q % 6) + 6) % 6]; r = mix(mix(s[0], s2[0], u), y[0], p) * k; g = mix(mix(s[1], s2[1], u), y[1], p) * k; z = mix(mix(s[2], s2[2], u), y[2], p) * k }
+    for (let e = 0; e < 3; e++) { const i = (f + e) * 3, q = ind[f + e], y = luz[q]; pos[i] = P[q * 3]; pos[i + 1] = P[q * 3 + 1]; pos[i + 2] = P[q * 3 + 2]; nor[i] = nx; nor[i + 1] = ny; nor[i + 2] = nz; col[i] = r * y; col[i + 1] = g * y; col[i + 2] = z * y; inf[i] = rug; inf[i + 1] = met; inf[i + 2] = bri }
   }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('info', new T.BufferAttribute(inf, 3)); geo.computeBoundingSphere()
   return { geo, vertices: new Float32Array(P), indices: new Uint32Array(ind) }

@@ -150,21 +150,30 @@
   },
   {
    "id": "p5",
-   "nombre": "metal centro",
-   "tipo": "caja",
+   "nombre": "metal cabeza",
+   "tipo": "malla",
    "params": {
-    "facetas": true,
-    "x": 0.068,
-    "y": 0.078,
-    "z": 0.12,
-    "redondeo": 0.012,
-    "seg": 2,
-    "ruido": 0.12,
-    "ruidoT": 7
+    "malla": {
+     "n": 96,
+     "min": [
+      -0.0430000014603138,
+      0.6973044872283936,
+      -0.4050000011920929
+     ],
+     "tam": [
+      0.0860000029206276,
+      0.14844000339508057,
+      0.7299999892711639
+     ],
+     "pos": "I266AwAAkXQAAAAAbosAAAAA3JG6AwAA3JH4EAAAbouyFAAAkXSyFAAAI274EAAATVnPIMgPO2e9GMgPxJi9GMgPsqbPIMgPsqaBPcgPxJiTRcgPO2eTRcgPTVmBPcgPfUGaVFcv/leRR1cvAaiRR1cvgr6aVFcvgr72glcvAaj/j1cv/lf/j1cvfUH2glcvmzJ0f+tVd04SbutViLESbutVZM10f+tVZM1DvetViLGlzutVd06lzutVmzJDvetVrClLj7lzwEjOerlzP7fOerlzU9ZLj7lzU9Yj2LlzP7eg7LlzwEig7LlzrCkj2Llz6As1iT9+szUibz9+TMoibz9+F/Q1iT9+F/Ts5T9+TMr//z9+szX//z9+6Avs5T9+6AtUhc6dszVAa86dTMpAa86dF/RUhc6dF/QK4s6dTMoe/M6dszUe/M6d6AsK4s6drCnTiFSowEhWdFSoP7dWdFSoU9bTiFSoU9as0VSoP7cp5lSowEgp5lSorCms0VSooS8leaHCkEyfaaHCb7OfaaHCXtAleaHCXtBVsKHCb7Pav6HCkEzav6HCoS9VsKHCuCNZYS3b8URqVy3bDrtqVy3bR9xZYS3bR9yrhC3bDruaji3b8USaji3buCOrhC3b6AtFQzfwszVgPTfwTMpgPTfwF/RFQzfwF/Q+WDfwTMokXjfwszUkXjfw6As+WDfwAABaKP//FC7eJf//69HeJf////9aKP////8uMf//69GqM///FC6qM///AAAuMf//",
+     "col": "////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////",
+     "idx": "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SwAAAEwAAABUAAAASwAAAFQAAABTAAAATAAAAE0AAABVAAAATAAAAFUAAABUAAAATQAAAE4AAABWAAAATQAAAFYAAABVAAAATgAAAE8AAABXAAAATgAAAFcAAABWAAAATwAAAEgAAABQAAAATwAAAFAAAABXAAAAUAAAAFEAAABZAAAAUAAAAFkAAABYAAAAUQAAAFIAAABaAAAAUQAAAFoAAABZAAAAUgAAAFMAAABbAAAAUgAAAFsAAABaAAAAUwAAAFQAAABcAAAAUwAAAFwAAABbAAAAVAAAAFUAAABdAAAAVAAAAF0AAABcAAAAVQAAAFYAAABeAAAAVQAAAF4AAABdAAAAVgAAAFcAAABfAAAAVgAAAF8AAABeAAAAVwAAAFAAAABYAAAAVwAAAFgAAABfAAAAAAAAAAIAAAABAAAAWAAAAFkAAABaAAAAAAAAAAMAAAACAAAAWAAAAFoAAABbAAAAAAAAAAQAAAADAAAAWAAAAFsAAABcAAAAAAAAAAUAAAAEAAAAWAAAAFwAAABdAAAAAAAAAAYAAAAFAAAAWAAAAF0AAABeAAAAAAAAAAcAAAAGAAAAWAAAAF4AAABfAAAA"
+    },
+    "sombreado": "facetado"
    },
    "pos": [
     0,
-    0.79,
+    0,
     0
    ],
    "rot": [
@@ -179,136 +188,68 @@
    ],
    "material": {
     "color": "#5b5652",
-    "rugosidad": 0.5,
-    "metal": 0.75,
+    "rugosidad": 0.42,
+    "metal": 0.8,
     "emision": 0
    }
   },
   {
    "id": "p6",
-   "nombre": "metal brazo",
-   "tipo": "cilindro",
-   "params": {
-    "facetas": true,
-    "r1": 0.024,
-    "r2": 0.037,
-    "y": 0.2,
-    "seg": 5,
-    "ruido": 0.12,
-    "ruidoT": 9
-   },
-   "pos": [
-    0,
-    0.783,
-    -0.14
-   ],
-   "rot": [
-    -1.6929693744344996,
-    0,
-    0
-   ],
-   "esc": [
-    1,
-    1,
-    1
-   ],
-   "material": {
-    "color": "#5b5652",
-    "rugosidad": 0.45,
-    "metal": 0.8,
-    "emision": 0
-   }
-  },
-  {
-   "id": "p7",
-   "nombre": "metal punta",
-   "tipo": "cono",
-   "params": {
-    "facetas": true,
-    "r": 0.026,
-    "y": 0.17,
-    "seg": 5,
-    "ruido": 0.1,
-    "ruidoT": 9
-   },
-   "pos": [
-    0,
-    0.747,
-    -0.315
-   ],
-   "rot": [
-    -1.8675022996339325,
-    0,
-    0
-   ],
-   "esc": [
-    1,
-    1,
-    1
-   ],
-   "material": {
-    "color": "#5b5652",
-    "rugosidad": 0.3,
-    "metal": 0.85,
-    "emision": 0
-   }
-  },
-  {
-   "id": "p8",
-   "nombre": "metal brazo atras",
-   "tipo": "cilindro",
-   "params": {
-    "facetas": true,
-    "r1": 0.022,
-    "r2": 0.036,
-    "y": 0.18,
-    "seg": 5,
-    "ruido": 0.12,
-    "ruidoT": 9
-   },
-   "pos": [
-    0,
-    0.784,
-    0.13
-   ],
-   "rot": [
-    1.6929693744344996,
-    0,
-    0
-   ],
-   "esc": [
-    1,
-    1,
-    1
-   ],
-   "material": {
-    "color": "#5b5652",
-    "rugosidad": 0.45,
-    "metal": 0.8,
-    "emision": 0
-   }
-  },
-  {
-   "id": "p9",
-   "nombre": "metal azada",
+   "nombre": "cuña",
    "tipo": "caja",
    "params": {
     "facetas": true,
-    "x": 0.07,
-    "y": 0.016,
-    "z": 0.12,
-    "redondeo": 0.0044800000000000005,
+    "x": 0.026,
+    "y": 0.02,
+    "z": 0.05,
+    "redondeo": 0.005600000000000001,
     "seg": 2,
     "ruido": 0.08,
     "ruidoT": 7
    },
    "pos": [
     0,
-    0.752,
-    0.265
+    0.852,
+    0
    ],
    "rot": [
-    0.29670597283903605,
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p7",
+   "nombre": "metal remache",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.088,
+    "y": 0.014,
+    "z": 0.014,
+    "redondeo": 0.003920000000000001,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.803,
+    0
+   ],
+   "rot": [
+    0,
     0,
     0
    ],
@@ -320,7 +261,7 @@
    "material": {
     "color": "#5b5652",
     "rugosidad": 0.35,
-    "metal": 0.85,
+    "metal": 0.9,
     "emision": 0
    }
   }

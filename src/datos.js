@@ -1,5 +1,13 @@
 // Números del juego: todo lo que se ajusta para equilibrar la progresión está acá.
-export const PRECIO_KG = 1
+// Lo que se saca con el pico. El número es el material en la mina: no cambiarlo, está en las partidas guardadas.
+// golpes: daño que aguanta una veta. arriba y abajo: entre qué alturas aparece (m). vetas: cuántas. grosor (m). largo: manchones por veta.
+export const MINERALES = {
+  1: { nombre: 'carbón', precio: 1, dureza: 10, color: '#23242b' },
+  3: { nombre: 'cobre', precio: 2, dureza: 10, color: '#b8693a', arriba: -5, abajo: -26, vetas: 150, grosor: 0.36, largo: 4 },
+  4: { nombre: 'hierro', precio: 3, dureza: 14, color: '#8a4a38', arriba: -12, abajo: -37, vetas: 150, grosor: 0.38, largo: 4 },
+  5: { nombre: 'oro', precio: 9, dureza: 12, color: '#e0a92e', arriba: -20, abajo: -37, vetas: 95, grosor: 0.23, largo: 4 },
+  6: { nombre: 'amatista', precio: 22, dureza: 18, color: '#8d55c9', arriba: -28, abajo: -37, vetas: 60, grosor: 0.21, largo: 2 }
+}
 
 // radio: tamaño de la palada (m). tiempo: segundos por golpe.
 export const PALAS = [
@@ -15,8 +23,6 @@ export const PICOS = [
   { nombre: 'Pico de acero', golpe: 3.1, muesca: 0.045, quiebre: 0.39, radio: 0.3, tiempo: 0.6, precio: 220, metal: '#a3adb8', nota: 'Cuatro golpes para partir una veta' },
   { nombre: 'Pico templado', golpe: 5, muesca: 0.06, quiebre: 0.46, radio: 0.34, tiempo: 0.52, precio: 600, metal: '#c9a45c', nota: 'Dos golpes y saca más carbón' }
 ]
-/** Daño que aguanta una veta antes de partirse */
-export const DUREZA_CARBON = 10
 export const MOCHILAS = [
   { nombre: 'Sin mochila', kg: 0 },
   { nombre: 'Morral', kg: 12, precio: 40, nota: 'Carga 12 kg' },
@@ -28,6 +34,14 @@ export const PISONES = [
   { nombre: 'Pisón de relleno', radio: 0.42, tiempo: 0.6, precio: 90, metal: '#6b6560', nota: 'Reconstruye el terreno y lo alisa' },
   { nombre: 'Pisón pesado', radio: 0.62, tiempo: 0.48, precio: 260, metal: '#a3adb8', nota: 'Rellena y alisa zonas más grandes' }
 ]
+// Empareja el piso para que ruede el carro. radio: medio ancho de cada pasada (m).
+export const RASTRAS = [
+  { nombre: 'Sin rastra' },
+  { nombre: 'Rastra de nivelar', radio: 0.75, tiempo: 0.62, precio: 60, metal: '#6b6560', nota: 'Deja el piso parejo y hace rampas para el carro' },
+  { nombre: 'Rastra ancha', radio: 1.15, tiempo: 0.52, precio: 240, metal: '#a3adb8', nota: 'Un camino completo en una sola pasada' }
+]
+/** Subida o bajada de las rampas: metros de alto por metro de largo */
+export const PENDIENTE = 0.3
 // Medidas de la caja por dentro (m). base: altura del piso de la caja. roce: con el suelo.
 export const CARROS = [
   { modelo: 'trineo', nombre: 'Trineo de tablas', ancho: 0.6, alto: 0.26, largo: 0.82, base: 0.12, masa: 22, roce: 0.32, freno: 0.42, precio: 35, venta: 25, nota: 'Sin ruedas, se arrastra. Entran unos 90 kg' },

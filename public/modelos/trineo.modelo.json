@@ -7,7 +7,7 @@
  "notas": "Generado por herramientas/modelos.mjs",
  "partes": [
   {
-   "id": "p27",
+   "id": "p40",
    "nombre": "piso 0",
    "tipo": "caja",
    "params": {
@@ -43,7 +43,7 @@
    }
   },
   {
-   "id": "p28",
+   "id": "p41",
    "nombre": "piso 1",
    "tipo": "caja",
    "params": {
@@ -79,7 +79,7 @@
    }
   },
   {
-   "id": "p29",
+   "id": "p42",
    "nombre": "piso 2",
    "tipo": "caja",
    "params": {
@@ -115,7 +115,7 @@
    }
   },
   {
-   "id": "p30",
+   "id": "p43",
    "nombre": "piso 3",
    "tipo": "caja",
    "params": {
@@ -151,7 +151,7 @@
    }
   },
   {
-   "id": "p31",
+   "id": "p44",
    "nombre": "lado 0-1",
    "tipo": "caja",
    "params": {
@@ -187,7 +187,7 @@
    }
   },
   {
-   "id": "p32",
+   "id": "p45",
    "nombre": "punta 0-1",
    "tipo": "caja",
    "params": {
@@ -223,7 +223,7 @@
    }
   },
   {
-   "id": "p33",
+   "id": "p46",
    "nombre": "lado 01",
    "tipo": "caja",
    "params": {
@@ -259,7 +259,7 @@
    }
   },
   {
-   "id": "p34",
+   "id": "p47",
    "nombre": "punta 01",
    "tipo": "caja",
    "params": {
@@ -295,7 +295,7 @@
    }
   },
   {
-   "id": "p35",
+   "id": "p48",
    "nombre": "lado 1-1",
    "tipo": "caja",
    "params": {
@@ -331,7 +331,7 @@
    }
   },
   {
-   "id": "p36",
+   "id": "p49",
    "nombre": "punta 1-1",
    "tipo": "caja",
    "params": {
@@ -367,7 +367,7 @@
    }
   },
   {
-   "id": "p37",
+   "id": "p50",
    "nombre": "lado 11",
    "tipo": "caja",
    "params": {
@@ -403,7 +403,7 @@
    }
   },
   {
-   "id": "p38",
+   "id": "p51",
    "nombre": "punta 11",
    "tipo": "caja",
    "params": {
@@ -439,7 +439,7 @@
    }
   },
   {
-   "id": "p39",
+   "id": "p52",
    "nombre": "parante -1-1",
    "tipo": "caja",
    "params": {
@@ -475,7 +475,7 @@
    }
   },
   {
-   "id": "p40",
+   "id": "p53",
    "nombre": "clavo",
    "tipo": "caja",
    "params": {
@@ -511,7 +511,7 @@
    }
   },
   {
-   "id": "p41",
+   "id": "p54",
    "nombre": "clavo 2",
    "tipo": "caja",
    "params": {
@@ -547,7 +547,7 @@
    }
   },
   {
-   "id": "p42",
+   "id": "p55",
    "nombre": "parante -11",
    "tipo": "caja",
    "params": {
@@ -583,7 +583,7 @@
    }
   },
   {
-   "id": "p43",
+   "id": "p56",
    "nombre": "clavo 3",
    "tipo": "caja",
    "params": {
@@ -619,7 +619,7 @@
    }
   },
   {
-   "id": "p44",
+   "id": "p57",
    "nombre": "clavo 4",
    "tipo": "caja",
    "params": {
@@ -655,7 +655,7 @@
    }
   },
   {
-   "id": "p45",
+   "id": "p58",
    "nombre": "parante 1-1",
    "tipo": "caja",
    "params": {
@@ -691,7 +691,7 @@
    }
   },
   {
-   "id": "p46",
+   "id": "p59",
    "nombre": "clavo 5",
    "tipo": "caja",
    "params": {
@@ -727,7 +727,7 @@
    }
   },
   {
-   "id": "p47",
+   "id": "p60",
    "nombre": "clavo 6",
    "tipo": "caja",
    "params": {
@@ -763,7 +763,7 @@
    }
   },
   {
-   "id": "p48",
+   "id": "p61",
    "nombre": "parante 11",
    "tipo": "caja",
    "params": {
@@ -799,7 +799,7 @@
    }
   },
   {
-   "id": "p49",
+   "id": "p62",
    "nombre": "clavo 7",
    "tipo": "caja",
    "params": {
@@ -835,7 +835,7 @@
    }
   },
   {
-   "id": "p50",
+   "id": "p63",
    "nombre": "clavo 8",
    "tipo": "caja",
    "params": {
@@ -871,7 +871,7 @@
    }
   },
   {
-   "id": "p51",
+   "id": "p64",
    "nombre": "patín",
    "tipo": "caja",
    "params": {
@@ -907,7 +907,7 @@
    }
   },
   {
-   "id": "p52",
+   "id": "p65",
    "nombre": "patín punta",
    "tipo": "caja",
    "params": {
@@ -943,7 +943,7 @@
    }
   },
   {
-   "id": "p53",
+   "id": "p66",
    "nombre": "patín chapa",
    "tipo": "caja",
    "params": {
@@ -979,7 +979,7 @@
    }
   },
   {
-   "id": "p54",
+   "id": "p67",
    "nombre": "patín 2",
    "tipo": "caja",
    "params": {
@@ -1015,7 +1015,7 @@
    }
   },
   {
-   "id": "p55",
+   "id": "p68",
    "nombre": "patín punta 2",
    "tipo": "caja",
    "params": {
@@ -1051,7 +1051,7 @@
    }
   },
   {
-   "id": "p56",
+   "id": "p69",
    "nombre": "patín chapa 2",
    "tipo": "caja",
    "params": {
@@ -1087,7 +1087,7 @@
    }
   },
   {
-   "id": "p57",
+   "id": "p70",
    "nombre": "argolla -1",
    "tipo": "caja",
    "params": {
@@ -1123,7 +1123,7 @@
    }
   },
   {
-   "id": "p58",
+   "id": "p71",
    "nombre": "argolla 1",
    "tipo": "caja",
    "params": {

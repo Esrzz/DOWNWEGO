@@ -7,7 +7,7 @@
  "notas": "Generado por herramientas/modelos.mjs",
  "partes": [
   {
-   "id": "p98",
+   "id": "p111",
    "nombre": "piso 0",
    "tipo": "caja",
    "params": {
@@ -43,7 +43,7 @@
    }
   },
   {
-   "id": "p99",
+   "id": "p112",
    "nombre": "piso 1",
    "tipo": "caja",
    "params": {
@@ -79,7 +79,7 @@
    }
   },
   {
-   "id": "p100",
+   "id": "p113",
    "nombre": "piso 2",
    "tipo": "caja",
    "params": {
@@ -115,7 +115,7 @@
    }
   },
   {
-   "id": "p101",
+   "id": "p114",
    "nombre": "piso 3",
    "tipo": "caja",
    "params": {
@@ -151,7 +151,7 @@
    }
   },
   {
-   "id": "p102",
+   "id": "p115",
    "nombre": "piso 4",
    "tipo": "caja",
    "params": {
@@ -187,7 +187,7 @@
    }
   },
   {
-   "id": "p103",
+   "id": "p116",
    "nombre": "lado 0-1",
    "tipo": "caja",
    "params": {
@@ -223,7 +223,7 @@
    }
   },
   {
-   "id": "p104",
+   "id": "p117",
    "nombre": "punta 0-1",
    "tipo": "caja",
    "params": {
@@ -259,7 +259,7 @@
    }
   },
   {
-   "id": "p105",
+   "id": "p118",
    "nombre": "lado 01",
    "tipo": "caja",
    "params": {
@@ -295,7 +295,7 @@
    }
   },
   {
-   "id": "p106",
+   "id": "p119",
    "nombre": "punta 01",
    "tipo": "caja",
    "params": {
@@ -331,7 +331,7 @@
    }
   },
   {
-   "id": "p107",
+   "id": "p120",
    "nombre": "lado 1-1",
    "tipo": "caja",
    "params": {
@@ -367,7 +367,7 @@
    }
   },
   {
-   "id": "p108",
+   "id": "p121",
    "nombre": "punta 1-1",
    "tipo": "caja",
    "params": {
@@ -403,7 +403,7 @@
    }
   },
   {
-   "id": "p109",
+   "id": "p122",
    "nombre": "lado 11",
    "tipo": "caja",
    "params": {
@@ -439,7 +439,7 @@
    }
   },
   {
-   "id": "p110",
+   "id": "p123",
    "nombre": "punta 11",
    "tipo": "caja",
    "params": {
@@ -475,7 +475,7 @@
    }
   },
   {
-   "id": "p111",
+   "id": "p124",
    "nombre": "lado 2-1",
    "tipo": "caja",
    "params": {
@@ -511,7 +511,7 @@
    }
   },
   {
-   "id": "p112",
+   "id": "p125",
    "nombre": "punta 2-1",
    "tipo": "caja",
    "params": {
@@ -547,7 +547,7 @@
    }
   },
   {
-   "id": "p113",
+   "id": "p126",
    "nombre": "lado 21",
    "tipo": "caja",
    "params": {
@@ -583,7 +583,7 @@
    }
   },
   {
-   "id": "p114",
+   "id": "p127",
    "nombre": "punta 21",
    "tipo": "caja",
    "params": {
@@ -619,7 +619,7 @@
    }
   },
   {
-   "id": "p115",
+   "id": "p128",
    "nombre": "parante -1-1",
    "tipo": "caja",
    "params": {
@@ -655,7 +655,7 @@
    }
   },
   {
-   "id": "p116",
+   "id": "p129",
    "nombre": "clavo",
    "tipo": "caja",
    "params": {
@@ -691,7 +691,7 @@
    }
   },
   {
-   "id": "p117",
+   "id": "p130",
    "nombre": "clavo 2",
    "tipo": "caja",
    "params": {
@@ -727,7 +727,7 @@
    }
   },
   {
-   "id": "p118",
+   "id": "p131",
    "nombre": "parante -11",
    "tipo": "caja",
    "params": {
@@ -763,7 +763,7 @@
    }
   },
   {
-   "id": "p119",
+   "id": "p132",
    "nombre": "clavo 3",
    "tipo": "caja",
    "params": {
@@ -799,7 +799,7 @@
    }
   },
   {
-   "id": "p120",
+   "id": "p133",
    "nombre": "clavo 4",
    "tipo": "caja",
    "params": {
@@ -835,7 +835,7 @@
    }
   },
   {
-   "id": "p121",
+   "id": "p134",
    "nombre": "parante 1-1",
    "tipo": "caja",
    "params": {
@@ -871,7 +871,7 @@
    }
   },
   {
-   "id": "p122",
+   "id": "p135",
    "nombre": "clavo 5",
    "tipo": "caja",
    "params": {
@@ -907,7 +907,7 @@
    }
   },
   {
-   "id": "p123",
+   "id": "p136",
    "nombre": "clavo 6",
    "tipo": "caja",
    "params": {
@@ -943,7 +943,7 @@
    }
   },
   {
-   "id": "p124",
+   "id": "p137",
    "nombre": "parante 11",
    "tipo": "caja",
    "params": {
@@ -979,7 +979,7 @@
    }
   },
   {
-   "id": "p125",
+   "id": "p138",
    "nombre": "clavo 7",
    "tipo": "caja",
    "params": {
@@ -1015,7 +1015,7 @@
    }
   },
   {
-   "id": "p126",
+   "id": "p139",
    "nombre": "clavo 8",
    "tipo": "caja",
    "params": {
@@ -1051,7 +1051,7 @@
    }
   },
   {
-   "id": "p127",
+   "id": "p140",
    "nombre": "eje",
    "tipo": "cilindro",
    "params": {
@@ -1086,7 +1086,7 @@
    }
   },
   {
-   "id": "p128",
+   "id": "p141",
    "nombre": "travesaño",
    "tipo": "caja",
    "params": {
@@ -1122,7 +1122,7 @@
    }
   },
   {
-   "id": "p129",
+   "id": "p142",
    "nombre": "rueda BD",
    "tipo": "cilindro",
    "params": {
@@ -1157,7 +1157,7 @@
    }
   },
   {
-   "id": "p130",
+   "id": "p143",
    "nombre": "rueda BI",
    "tipo": "cilindro",
    "params": {
@@ -1192,7 +1192,7 @@
    }
   },
   {
-   "id": "p131",
+   "id": "p144",
    "nombre": "eje 2",
    "tipo": "cilindro",
    "params": {
@@ -1227,7 +1227,7 @@
    }
   },
   {
-   "id": "p132",
+   "id": "p145",
    "nombre": "travesaño 2",
    "tipo": "caja",
    "params": {
@@ -1263,7 +1263,7 @@
    }
   },
   {
-   "id": "p133",
+   "id": "p146",
    "nombre": "rueda AD",
    "tipo": "cilindro",
    "params": {
@@ -1298,7 +1298,7 @@
    }
   },
   {
-   "id": "p134",
+   "id": "p147",
    "nombre": "rueda AI",
    "tipo": "cilindro",
    "params": {
@@ -1333,7 +1333,7 @@
    }
   },
   {
-   "id": "p135",
+   "id": "p148",
    "nombre": "argolla -1",
    "tipo": "caja",
    "params": {
@@ -1369,7 +1369,7 @@
    }
   },
   {
-   "id": "p136",
+   "id": "p149",
    "nombre": "argolla 1",
    "tipo": "caja",
    "params": {
@@ -1405,7 +1405,7 @@
    }
   },
   {
-   "id": "p137",
+   "id": "p150",
    "nombre": "borde",
    "tipo": "caja",
    "params": {
@@ -1441,7 +1441,7 @@
    }
   },
   {
-   "id": "p138",
+   "id": "p151",
    "nombre": "borde p",
    "tipo": "caja",
    "params": {
@@ -1477,7 +1477,7 @@
    }
   },
   {
-   "id": "p139",
+   "id": "p152",
    "nombre": "borde 2",
    "tipo": "caja",
    "params": {
@@ -1513,7 +1513,7 @@
    }
   },
   {
-   "id": "p140",
+   "id": "p153",
    "nombre": "borde p 2",
    "tipo": "caja",
    "params": {

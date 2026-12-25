@@ -24,6 +24,7 @@ export class Sonido {
   roca() { this.metal(1150, 0.09, 0.35); this.ruido(5000, 0.04, 0.3) }
   madera() { this.tono(210, 0.1, 0.5, { hasta: 120 }); this.ruido(900, 0.07, 0.3) }
   pison() { this.tono(85, 0.2, 0.8, { hasta: 38 }); this.ruido(420, 0.14, 0.5, { hasta: 110 }) }
+  rastra() { const k = 0.9 + Math.random() * 0.2; this.ruido(1100 * k, 0.34, 0.42, { hasta: 260, ataque: 0.05 }); this.tono(95 * k, 0.12, 0.35, { hasta: 55 }); for (let i = 0; i < 5; i++) this.ruido(600 + Math.random() * 900, 0.05, 0.09, { tipo: 'bandpass', en: 0.05 + i * 0.05 }) }
   paso(f, madera) { madera ? (this.tono(125 + Math.random() * 30, 0.07, 0.17 * f, { hasta: 75 }), this.ruido(600, 0.05, 0.08 * f)) : (this.ruido(520 + Math.random() * 260, 0.09, 0.13 * f, { hasta: 160 }), this.ruido(2400, 0.04, 0.02 * f, { en: 0.03 })) }
   piedra(f = 1) { this.ruido(1500 + Math.random() * 900, 0.05, 0.22 * f, { tipo: 'bandpass', q: 2.4 }); this.tono(230 + Math.random() * 80, 0.05, 0.16 * f, { hasta: 130 }) }
   agarrar() { this.ruido(1300, 0.06, 0.16, { tipo: 'bandpass' }); this.piedra(0.5) }

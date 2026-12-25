@@ -21,13 +21,19 @@ function hoja() {
   for (let j = 0; j < F.length - 1; j++) { const v = a * j, w = v + a - 1; q(v, v + a, k + v + a, k + v); q(w, k + w, k + w + a, w + a) } for (let i = 0; i < a - 1; i++) { const v = a * (F.length - 1) + i; q(i, k + i, k + i + 1, i + 1); q(v, v + 1, k + v + 1, k + v) }
   return guardarMalla({ P: new Float32Array(P), C: new Float32Array(P.length).fill(1), I: new Uint32Array(I) })
 }
+/** Cabeza del pico: una barra forjada y curva, con ojo para el mango, punta adelante (-z) y azada atrás */
+function pica() {
+  const F = [[-0.405, 0.006, 0.006], [-0.36, 0.013, 0.013], [-0.27, 0.021, 0.021], [-0.16, 0.026, 0.028], [-0.075, 0.029, 0.033], [-0.045, 0.039, 0.042], [0.045, 0.039, 0.042], [0.075, 0.029, 0.033], [0.15, 0.027, 0.025], [0.22, 0.031, 0.016], [0.28, 0.039, 0.0095], [0.325, 0.043, 0.004]], P = [], I = [], c = 0.36, n = 8
+  for (const [z, w, h] of F) { const y = 0.805 - 0.62 * z * z - (z > 0 ? 0.05 * z : 0); for (const [u, v] of [[-1, -1 + c], [-1 + c, -1], [1 - c, -1], [1, -1 + c], [1, 1 - c], [1 - c, 1], [-1 + c, 1], [-1, 1 - c]]) P.push(u * w, y + v * h, z) }
+  for (let j = 0; j < F.length - 1; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; I.push(a, b, b + n, a, b + n, a + n) }
+  for (let i = 1; i < n - 1; i++) { const k = (F.length - 1) * n; I.push(0, i + 1, i, k, k + i, k + i + 1) }
+  return guardarMalla({ P: new Float32Array(P), C: new Float32Array(P.length).fill(1), I: new Uint32Array(I) })
+}
 
 guardar('pico', 'Pico', 'Herramienta en mano. El mango sube por +y y la punta que golpea mira a -z.', [
   cil('mango', 0.02, 0.026, 0.86, [0, 0.4, 0], mat(MAD), null, 7), cil('mango pomo', 0.032, 0.027, 0.05, [0, -0.02, 0], mat(MAD2), null, 7),
   caja('atadura', [0.062, 0.05, 0.062], [0, 0.72, 0], mat(CUE), null, 0.1), caja('atadura 2', [0.056, 0.02, 0.056], [0, 0.675, 0], mat(SOGA), null, 0.1),
-  caja('metal centro', [0.068, 0.078, 0.12], [0, 0.79, 0], mat(HIE, 0.5, 0.75), null, 0.12),
-  cil('metal brazo', 0.024, 0.037, 0.2, [0, 0.783, -0.14], mat(HIE, 0.45, 0.8), [-97 * G, 0, 0], 5), parte('metal punta', 'cono', { r: 0.026, y: 0.17, seg: 5, ruido: 0.1, ruidoT: 9 }, [0, 0.747, -0.315], [-107 * G, 0, 0], mat(HIE, 0.3, 0.85)),
-  cil('metal brazo atras', 0.022, 0.036, 0.18, [0, 0.784, 0.13], mat(HIE, 0.45, 0.8), [97 * G, 0, 0], 5), caja('metal azada', [0.07, 0.016, 0.12], [0, 0.752, 0.265], mat(HIE, 0.35, 0.85), [17 * G, 0, 0], 0.08)
+  parte('metal cabeza', 'malla', { malla: pica(), sombreado: 'facetado', facetas: undefined }, [0, 0, 0], null, mat(HIE, 0.42, 0.8)), caja('cuña', [0.026, 0.02, 0.05], [0, 0.852, 0], mat(MAD3), null, 0.08), caja('metal remache', [0.088, 0.014, 0.014], [0, 0.803, 0], mat(HIE, 0.35, 0.9))
 ])
 guardar('pala', 'Pala', 'Herramienta en mano. El mango sube por +y y la hoja mira a -z.', [
   cil('mango', 0.019, 0.022, 0.82, [0, 0.38, 0], mat(MAD3), null, 7), cil('empuñadura', 0.019, 0.019, 0.15, [0, -0.05, 0], mat(MAD2), [0, 0, 90 * G], 7),
@@ -38,6 +44,11 @@ guardar('pala', 'Pala', 'Herramienta en mano. El mango sube por +y y la hoja mir
 guardar('pison', 'Pisón', 'Herramienta en mano para rellenar y alisar. La placa va arriba (+y).', [
   cil('mango', 0.024, 0.024, 0.82, [0, 0.38, 0], mat(MAD), null, 7), cil('empuñadura', 0.021, 0.021, 0.2, [0, 0.0, 0], mat(MAD2), [0, 0, 90 * G], 7),
   caja('bloque', [0.17, 0.15, 0.17], [0, 0.84, 0], mat(MAD2), null, 0.05), caja('bloque aro', [0.182, 0.03, 0.182], [0, 0.8, 0], mat(OSC, 0.6, 0.6)), caja('metal placa', [0.24, 0.034, 0.24], [0, 0.93, 0], mat(HIE, 0.45, 0.75), null, 0.03)
+])
+guardar('rastra', 'Rastra', 'Herramienta en mano para nivelar el piso. La tabla va arriba (+y) y el filo mira a -z.', [
+  cil('mango', 0.02, 0.023, 1.02, [0, 0.45, 0], mat(MAD3), null, 7), cil('mango pomo', 0.028, 0.024, 0.045, [0, -0.07, 0], mat(MAD2), null, 7), caja('agarre', [0.05, 0.13, 0.05], [0, 0.22, 0], mat(CUE), null, 0.06),
+  cil('metal cuello', 0.031, 0.025, 0.13, [0, 0.93, 0], mat(HIE, 0.5, 0.75), null, 7), caja('tabla', [0.56, 0.115, 0.032], [0, 1.0, -0.008], mat(MAD2), null, 0.03), caja('tabla vieja', [0.5, 0.022, 0.036], [0, 0.968, -0.008], mat(MAD3), null, 0.04),
+  caja('metal filo', [0.6, 0.05, 0.016], [0, 1.062, -0.014], mat(HIE, 0.35, 0.85), null, 0.03), ...[-1, 1].flatMap((s) => [caja('metal tirante', [0.018, 0.24, 0.014], [s * 0.095, 0.9, 0.016], mat(HIE, 0.5, 0.75), [0, 0, s * -42 * G], 0.03), caja('metal zuncho', [0.03, 0.13, 0.042], [s * 0.2, 1.0, -0.008], mat(OSC, 0.5, 0.8), null, 0.03), caja('clavo', [0.012, 0.012, 0.01], [s * 0.2, 0.98, 0.016], mat(HIE, 0.4, 0.9)), caja('clavo', [0.012, 0.012, 0.01], [s * 0.2, 1.03, 0.016], mat(HIE, 0.4, 0.9))])
 ])
 guardar('antorcha', 'Antorcha', 'Se lleva en la mano izquierda o se clava. La llama nace en y = 0.5.', [
   cil('palo', 0.027, 0.019, 0.46, [0, 0.21, 0], mat(MAD2), null, 6, 0.2), cil('trapo', 0.05, 0.034, 0.13, [0, 0.43, 0], mat('#3a2a1e'), [0, 0.4, 0], 7, 0.35), cil('trapo quemado', 0.036, 0.052, 0.05, [0, 0.505, 0], mat('#171210'), null, 6, 0.4),

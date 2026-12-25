@@ -1,25 +1,26 @@
 // Herramienta en mano y su golpe: preparar, pegar (acá pasa todo) y volver.
 import * as T from 'three'
 import { modelo, MAT_MANO } from './modelos.js'
-import { manoPropia, mangaPropia } from './minero.js'
+import { manoPropia, mangaPropia, munecaDe } from './minero.js'
 import { lim } from './ruido.js'
-import { PALAS, PICOS, PISONES } from './datos.js'
+import { PALAS, PICOS, PISONES, RASTRAS } from './datos.js'
 const v = (a, b, c) => new T.Vector3(a, b, c), pose = (p, r) => ({ p: v(...p), q: new T.Quaternion().setFromEuler(new T.Euler(...r, 'YXZ')) })
-export const LISTA = { pala: PALAS, pico: PICOS, pison: PISONES }
+export const LISTA = { pala: PALAS, pico: PICOS, pison: PISONES, rastra: RASTRAS }
 const POSES = {
   pico: { agarre: 0.14, otra: 0.42, quieto: pose([0.36, -0.5, -0.62], [-0.32, 0.18, -0.12]), arriba: pose([0.4, -0.3, -0.42], [0.75, 0.1, -0.22]), golpe: pose([0.2, -0.3, -0.72], [-1.32, 0.06, 0.1]) },
   pala: { agarre: 0.24, otra: 0.55, quieto: pose([0.5, -0.5, -0.42], [-0.92, 0.3, 0.06]), arriba: pose([0.42, -0.42, -0.12], [-1.2, 0.2, 0]), golpe: pose([0.2, -0.32, -0.78], [-1.5, 0.12, 0]), saca: pose([0.3, -0.36, -0.5], [-0.75, 0.3, 0.3]) },
-  pison: { agarre: 0.2, otra: 0.5, quieto: pose([0.36, -0.58, -0.6], [-0.5, 0.15, -0.1]), arriba: pose([0.34, -0.42, -0.25], [-1.1, 0.1, 0]), golpe: pose([0.16, -0.32, -0.74], [-1.52, 0.05, 0]) }
+  pison: { agarre: 0.2, otra: 0.5, quieto: pose([0.36, -0.58, -0.6], [-0.5, 0.15, -0.1]), arriba: pose([0.34, -0.42, -0.25], [-1.1, 0.1, 0]), golpe: pose([0.16, -0.32, -0.74], [-1.52, 0.05, 0]) },
+  rastra: { agarre: 0.22, otra: 0.6, quieto: pose([0.4, -0.5, -0.45], [-0.75, 0.22, 0.02]), arriba: pose([0.24, -0.34, -0.62], [-1.3, 0.12, 0]), golpe: pose([0.2, -0.44, -0.6], [-1.72, 0.1, 0]), saca: pose([0.26, -0.48, -0.2], [-1.62, 0.14, 0]) }
 }
 /** Una mano que agarra un mango y su antebrazo, que siempre viene desde el codo por más que gire la herramienta */
 export class Brazo {
-  constructor(camara, lado, codo) { this.lado = lado; this.codo = codo; this.cam = camara; this.o = new T.Group(); camara.add(this.o); this.mano = new T.Group(); this.a = v(0, 0, 0); this.d = v(0, 0, 0); this.i = new T.Quaternion() }
-  vestir(A) { for (const g of [this.o, this.mano]) { for (const m of g.children) m.geometry.dispose(); g.clear() } this.o.add(mangaPropia(A)); this.mano.add(manoPropia(A, this.lado)) }
+  constructor(camara, lado, codo) { this.lado = lado; this.codo = codo; this.cam = camara; this.o = new T.Group(); camara.add(this.o); this.mano = new T.Group(); this.a = v(0, 0, 0); this.d = v(0, 0, 0); this.i = new T.Quaternion(); this.x = v(0, 0, 0); this.y = v(0, 0, 0); this.M = new T.Matrix4() }
+  vestir(A) { for (const g of [this.o, this.mano]) { for (const m of g.children) m.geometry.dispose(); g.clear() } this.o.add(mangaPropia(A, this.lado)); this.mano.add(manoPropia(A, this.lado)) }
   /** agarre: a qué altura del mango. La muñeca gira sobre el mango para mirar al codo. */
   seguir(grupo, agarre, ver = grupo.visible) {
     this.o.visible = this.mano.visible = ver; if (!ver) return; if (this.mano.parent !== grupo) grupo.add(this.mano); this.mano.position.set(0, agarre, 0); const codo = this.d.copy(this.codo); codo.y += grupo.position.y * 0.35
-    const L = this.a.copy(codo).sub(grupo.position).applyQuaternion(this.i.copy(grupo.quaternion).invert()); this.mano.rotation.set(0, lim(Math.atan2(L.x, L.z), -1.15, 1.15), 0); this.mano.updateMatrix()
-    this.a.set(this.lado * 0.025, -0.001, 0.102).applyMatrix4(this.mano.matrix).applyQuaternion(grupo.quaternion).add(grupo.position); this.o.position.copy(this.a); this.o.quaternion.setFromUnitVectors(v(0, 0, 1), codo.sub(this.a).normalize())
+    const L = this.a.copy(codo).sub(grupo.position).applyQuaternion(this.i.copy(grupo.quaternion).invert()); this.mano.rotation.set(-lim(Math.atan2(L.y, Math.hypot(L.x, L.z)) * 0.75, -0.42, 0.42), lim(Math.atan2(L.x, L.z), -1.3, 1.3), 0, 'YXZ'); this.mano.updateMatrix() // la palma también se inclina sobre el mango
+    this.a.set(...munecaDe(this.lado)).applyMatrix4(this.mano.matrix).applyQuaternion(grupo.quaternion).add(grupo.position); this.o.position.copy(this.a); const z = codo.sub(this.a).normalize(), y = this.y.set(0, 1, 0).applyQuaternion(this.mano.quaternion).applyQuaternion(grupo.quaternion); y.addScaledVector(z, -y.dot(z)).normalize(); this.o.quaternion.setFromRotationMatrix(this.M.makeBasis(this.x.crossVectors(y, z), y, z)) // el antebrazo gira con la mano
   }
 }
 const sal = (t) => 1 - (1 - t) ** 3, ent = (t) => t * t * t, IMPACTO = 0.46

@@ -7,7 +7,7 @@
  "notas": "Generado por herramientas/modelos.mjs",
  "partes": [
   {
-   "id": "p10",
+   "id": "p8",
    "nombre": "mango",
    "tipo": "cilindro",
    "params": {
@@ -42,7 +42,7 @@
    }
   },
   {
-   "id": "p11",
+   "id": "p9",
    "nombre": "empuñadura",
    "tipo": "cilindro",
    "params": {
@@ -77,7 +77,7 @@
    }
   },
   {
-   "id": "p12",
+   "id": "p10",
    "nombre": "metal cuello",
    "tipo": "cilindro",
    "params": {
@@ -112,7 +112,7 @@
    }
   },
   {
-   "id": "p13",
+   "id": "p11",
    "nombre": "metal nervio",
    "tipo": "caja",
    "params": {
@@ -148,7 +148,7 @@
    }
   },
   {
-   "id": "p14",
+   "id": "p12",
    "nombre": "metal hoja",
    "tipo": "malla",
    "params": {
@@ -193,7 +193,7 @@
    }
   },
   {
-   "id": "p15",
+   "id": "p13",
    "nombre": "metal pie i",
    "tipo": "caja",
    "params": {
@@ -229,7 +229,7 @@
    }
   },
   {
-   "id": "p16",
+   "id": "p14",
    "nombre": "metal pie d",
    "tipo": "caja",
    "params": {

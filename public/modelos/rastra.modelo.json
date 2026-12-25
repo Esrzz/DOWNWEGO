@@ -1,0 +1,547 @@
+{
+ "formato": "taller3d",
+ "version": 1,
+ "nombre": "Rastra",
+ "uso": "Herramienta en mano para nivelar el piso. La tabla va arriba (+y) y el filo mira a -z.",
+ "colision": "",
+ "notas": "Generado por herramientas/modelos.mjs",
+ "partes": [
+  {
+   "id": "p20",
+   "nombre": "mango",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.02,
+    "r2": 0.023,
+    "y": 1.02,
+    "seg": 7,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.45,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p21",
+   "nombre": "mango pomo",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.028,
+    "r2": 0.024,
+    "y": 0.045,
+    "seg": 7,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    -0.07,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p22",
+   "nombre": "agarre",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.05,
+    "y": 0.13,
+    "z": 0.05,
+    "redondeo": 0.012,
+    "seg": 2,
+    "ruido": 0.06,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.22,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#6a4630",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p23",
+   "nombre": "metal cuello",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.031,
+    "r2": 0.025,
+    "y": 0.13,
+    "seg": 7,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.93,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.5,
+    "metal": 0.75,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p24",
+   "nombre": "tabla",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.56,
+    "y": 0.115,
+    "z": 0.032,
+    "redondeo": 0.008960000000000001,
+    "seg": 2,
+    "ruido": 0.03,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    1,
+    -0.008
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p25",
+   "nombre": "tabla vieja",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.5,
+    "y": 0.022,
+    "z": 0.036,
+    "redondeo": 0.0061600000000000005,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.968,
+    -0.008
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p26",
+   "nombre": "metal filo",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.6,
+    "y": 0.05,
+    "z": 0.016,
+    "redondeo": 0.0044800000000000005,
+    "seg": 2,
+    "ruido": 0.03,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    1.062,
+    -0.014
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.35,
+    "metal": 0.85,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p27",
+   "nombre": "metal tirante",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.018,
+    "y": 0.24,
+    "z": 0.014,
+    "redondeo": 0.003920000000000001,
+    "seg": 2,
+    "ruido": 0.03,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.095,
+    0.9,
+    0.016
+   ],
+   "rot": [
+    0,
+    0,
+    0.7330382858376184
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.5,
+    "metal": 0.75,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p28",
+   "nombre": "metal zuncho",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.03,
+    "y": 0.13,
+    "z": 0.042,
+    "redondeo": 0.008400000000000001,
+    "seg": 2,
+    "ruido": 0.03,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.2,
+    1,
+    -0.008
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#2c2826",
+    "rugosidad": 0.5,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p29",
+   "nombre": "clavo",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.012,
+    "z": 0.01,
+    "redondeo": 0.0028000000000000004,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.2,
+    0.98,
+    0.016
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p30",
+   "nombre": "clavo 2",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.012,
+    "z": 0.01,
+    "redondeo": 0.0028000000000000004,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.2,
+    1.03,
+    0.016
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p31",
+   "nombre": "metal tirante 2",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.018,
+    "y": 0.24,
+    "z": 0.014,
+    "redondeo": 0.003920000000000001,
+    "seg": 2,
+    "ruido": 0.03,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.095,
+    0.9,
+    0.016
+   ],
+   "rot": [
+    0,
+    0,
+    -0.7330382858376184
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.5,
+    "metal": 0.75,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p32",
+   "nombre": "metal zuncho 2",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.03,
+    "y": 0.13,
+    "z": 0.042,
+    "redondeo": 0.008400000000000001,
+    "seg": 2,
+    "ruido": 0.03,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.2,
+    1,
+    -0.008
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#2c2826",
+    "rugosidad": 0.5,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p33",
+   "nombre": "clavo 3",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.012,
+    "z": 0.01,
+    "redondeo": 0.0028000000000000004,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.2,
+    0.98,
+    0.016
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p34",
+   "nombre": "clavo 4",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.012,
+    "z": 0.01,
+    "redondeo": 0.0028000000000000004,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.2,
+    1.03,
+    0.016
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  }
+ ]
+}

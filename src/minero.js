@@ -3,53 +3,80 @@ import * as T from 'three'
 import { el, cap, un, cut } from './nucleo/campo.js'
 import { MAT, MAT_MANO } from './modelos.js'
 import { ruido, mix, lim, suave } from './ruido.js'
+import { tallar, cortes } from './tallado.js'
 import { Costura, curva, TELA, CUERO, PIEL, METAL, PELO, VIDRIO } from './costura.js'
-const PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z), tono = (c, k) => { const q = new T.Color(c); return [q.r * k, q.g * k, q.b * k] }, mezcla = (a, b, t) => { const p = new T.Color(a), q = new T.Color(b); return p.lerp(q, t).toArray() }
+const PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z), tono = (c, k) => { const q = new T.Color(c); return [q.r * k, q.g * k, q.b * k] }, aLista = (c) => (Array.isArray(c) ? c : new T.Color(c).toArray()), mezcla = (a, b, t) => { const p = aLista(a), q = aLista(b); return p.map((v, i) => v + (q[i] - v) * t) }
 
 /* ---------- Manos ----------
    Cerrada sobre un mango vertical (+y) que pasa por el origen; el antebrazo sale hacia +z. Es la derecha: el dorso mira a +x. */
 const DEDOS = {
-  puño: [[0.03, -0.022], [-0.004, -0.04], [-0.034, -0.017], [-0.027, 0.014]],
-  suelta: [[0.03, -0.026], [0.022, -0.066], [0.007, -0.09], [-0.012, -0.104]]
+  puño: [[0.0305, -0.021], [-0.003, -0.0405], [-0.0345, -0.0185], [-0.029, 0.0125]],
+  suelta: [[0.0305, -0.025], [0.023, -0.064], [0.009, -0.088], [-0.009, -0.101]]
+}
+const PULGAR = { puño: [[0.0135, 0.027, 0.052], [-0.012, 0.0455, 0.031], [-0.0335, 0.0485, 0.005], [-0.031, 0.0465, -0.0185]], suelta: [[0.0135, 0.027, 0.052], [0.002, 0.0465, 0.026], [-0.005, 0.0535, -0.003], [-0.011, 0.0545, -0.025]] }
+/** La muñeca: acá se une con el antebrazo, que puede venir en otra dirección */
+const MUNECA = [0.0258, 0, 0.094], RD = [0.0102, 0.0106, 0.0101, 0.0088]
+const talladas = new Map()
+/** Tramos de cada dedo: [punta a, punta b, radio a, radio b, dedo, falange] */
+function huesosMano(pose) {
+  const S = DEDOS[pose], suelta = pose === 'suelta', L = []
+  for (let i = 0; i < 4; i++) { const y = 0.0325 - i * 0.0214, l = [0.95, 1.05, 1, 0.83][i], r = RD[i], ab = suelta ? (1.5 - i) * 0.0035 : 0, P = S.map(([x, z], k) => [k ? mix(S[0][0], x, l) : x - (i === 3 ? 0.002 : i === 1 ? -0.0012 : 0), y + ab * k, (k ? mix(S[0][1], z, l) : z) + (i === 3 ? 0.004 : 0)]); for (let k = 0; k < 3; k++) L.push([P[k], P[k + 1], r * [1.06, 0.97, 0.9][k], r * [0.99, 0.92, 0.8][k], i, k]) }
+  const Q = PULGAR[pose]; for (let k = 0; k < 3; k++) L.push([Q[k], Q[k + 1], [0.0148, 0.0118, 0.0112][k], [0.0118, 0.0108, 0.0088][k], 4, k]); return L
+}
+/** Mano entera de una pieza. Con guante, la tela engorda y termina en un borde a mitad de falange (mitones). */
+function tallaMano(pose, guantes) {
+  const clave = pose + guantes; if (talladas.has(clave)) return talladas.get(clave)
+  const H = huesosMano(pose), gr = guantes === 'nada' ? 0 : 0.0017, corta = guantes === 'mitones', ca = (x, y, z, [a, b, r0, r1]) => cap(x, y, z, ...a, r0, ...b, r1)
+  const enDedo = (x, y, z, [a, b]) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; return ((x - a[0]) * u[0] + (y - a[1]) * u[1] + (z - a[2]) * u[2]) / (u[0] ** 2 + u[1] ** 2 + u[2] ** 2) }
+  /** Cuánto cubre el guante: 1 tapado, 0 dedo al aire */
+  const tapa = (x, y, z) => { if (!gr) return 0; if (!corta) return 1; let m = 9, q = null; for (const h of H) { const d = ca(x, y, z, h); if (d < m) { m = d; q = h } } const [, , , , i, k] = q, lim_ = i === 4 ? 1 : 0; if (k < lim_) return 1; if (k > lim_) return 0; return suave(0.6, 0.5, enDedo(x, y, z, q)) }
+  const f = (x, y, z) => {
+    let palma = cap(x, y, z, 0.0256, 0.0095, 0.066, 0.0172, 0.0258, 0.0092, 0.096, 0.0163); palma = un(palma, cap(x, y, z, 0.0256, -0.0095, 0.066, 0.017, 0.0258, -0.0092, 0.096, 0.0163), 0.01)
+    for (let i = 0; i < 4; i++) { const a = H[i * 3][0]; palma = un(palma, cap(x, y, z, a[0] + 0.0004, a[1], a[2] + 0.002, 0.0112, 0.0262, a[1] * 0.42, 0.07, 0.0128), 0.007) } // metacarpos
+    palma = un(palma, cap(x, y, z, 0.0195, 0.0145, 0.064, 0.0142, 0.0085, 0.0305, 0.043, 0.0128), 0.012); palma = un(palma, cap(x, y, z, 0.0205, -0.0175, 0.06, 0.0142, 0.0205, -0.0285, 0.02, 0.0122), 0.01)
+    let d = palma; for (let i = 0; i < 5; i++) { let e = 9; for (let k = 0; k < 3; k++) { const q = H[i * 3 + k]; e = k ? un(e, ca(x, y, z, q), 0.0022) : ca(x, y, z, q) } const a = H[i * 3][0]; if (i < 4) e = un(e, el(x, y, z, a[0] + 0.0032, a[1], a[2] + 0.001, 0.0095, 0.0086, 0.0105), 0.005); const cerca = Math.hypot(x - a[0], y - a[1], z - a[2]); d = un(d, e, i === 4 ? 0.009 : mix(0.0062, 0.0011, suave(0.012, 0.024, cerca))) }
+    return gr && d < 0.012 ? d - gr * tapa(x, y, z) : d
+  }
+  const c = 0.0033, m = tallar(f, cortes(-0.054, [0.056, c]), cortes(-0.052, [0.072, c]), cortes(pose === 'puño' ? -0.06 : -0.122, [0.03, c], [0.118, 0.0055]))
+  // Qué es cada punto: guante o piel, uña, yema, nudillo y pliegue entre dedos
+  m.d = new Float32Array(m.P.length / 3 * 5); const U = H.filter((h) => h[5] === 2)
+  for (let v = 0; v < m.P.length / 3; v++) {
+    const x = m.P[v * 3], y = m.P[v * 3 + 1], z = m.P[v * 3 + 2], n = [m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]]; let una = 0, yema = 0, nud = 0, borde = 0
+    for (const h of U) { const t = enDedo(x, y, z, h), d = ca(x, y, z, h); if (d > 0.004) continue; const u = new T.Vector3(...h[1]).sub(V(...h[0])).normalize(), lad = h[4] === 4 ? V(0.05, 1, 0).normalize() : V(0, 1, 0), dor = h[4] === 4 ? lad : u.clone().cross(lad).normalize(), s = n[0] * dor.x + n[1] * dor.y + n[2] * dor.z; yema = Math.max(yema, suave(0.45, 1, t)); una = Math.max(una, suave(0.66, 0.8, s) * suave(0.42, 0.52, t) * suave(1.28, 1.16, t)) }
+    for (const h of H) if (h[5] < 2 || h[4] === 4) nud = Math.max(nud, Math.exp(-(((x - h[0][0]) ** 2 + (y - h[0][1]) ** 2 + (z - h[0][2]) ** 2) / 0.00016)))
+    const T_ = tapa(x, y, z); if (corta) borde = 4 * T_ * (1 - T_); m.d.set([T_, una * (1 - T_), yema * (1 - T_), nud, borde], v * 5)
+  }
+  talladas.set(clave, m); return m
 }
 export function coserMano(c, A, lado, { pose = 'puño', w, M } = {}) {
-  const ini = c.p.length, piel = A.piel, con = A.guantes !== 'nada', cuero = A.cGuantes, gr = con ? 0.0016 : 0, S = DEDOS[pose], base = con ? cuero : piel, inf = con ? CUERO : PIEL, costura = con ? tono(cuero, 0.62) : tono(piel, 0.8), yema = mezcla(piel, '#b5503f', 0.18)
-  // Palma: angosta en la muñeca, ancha en los nudillos, con la base del pulgar marcada
-  c.tubo([[0.026, -0.001, 0.105], [0.029, 0, 0.078], [0.034, 0.001, 0.045], [0.036, 0.001, 0.012], [0.031, 0.002, -0.018]], [0.027 + gr, 0.031 + gr, 0.04 + gr, 0.0435 + gr, 0.042 + gr], [0.021 + gr, 0.0195 + gr, 0.018 + gr, 0.0155 + gr, 0.0125 + gr], { n: 12, pasos: 8, frente: [1, 0, 0], col: base, inf, w, cuadrado: 2.7, punta: [0, 0.5] })
-  c.tubo([[0.026, 0.012, 0.074], [0.017, 0.026, 0.054], [0.004, 0.036, 0.04]], [0.016, 0.0175, 0.0135], [0.015, 0.016, 0.0125], { n: 8, pasos: 4, col: base, inf, w })
-  // Dedos: tres falanges con nudillos
-  for (let i = 0; i < 4; i++) {
-    const y = 0.0335 - i * 0.0222, L = [0.95, 1.05, 1, 0.84][i], r = [0.0106, 0.0111, 0.0106, 0.0093][i] + gr, abre = pose === 'suelta' ? (1.5 - i) * 0.004 : 0, P = S.map(([x, z], k) => (k ? [mix(S[0][0], x, L), y + abre * k - (pose === 'puño' ? k * 0.0008 : 0), mix(S[0][1], z, L)] : [x, y, z])), corta = A.guantes === 'mitones'
-    const med = (a, b) => a.map((q, e) => (q + b[e]) / 2), E = [P[0], med(P[0], P[1]), P[1], med(P[1], P[2]), P[2], med(P[2], P[3]), P[3]], R = [1.05, 0.96, 1, 0.9, 0.93, 0.86, 0.74], tramo = (t0, t1, m, k, col, i2, pu) => { const T_ = Array.from({ length: m + 1 }, (_, q) => t0 + (t1 - t0) * q / m); c.tubo(T_.map((t) => curva(E, t)), T_.map((t) => curva(R, t) * r * k * 1.03), T_.map((t) => curva(R, t) * r * k * 0.98), { n: 10, frente: [0, 1, 0], col, inf: i2, w, punta: pu }) }, fina = (r - gr) / r
-    if (!con) tramo(0, 1, 13, 1, (t) => (t > 0.8 ? yema : piel), PIEL, [0.5, 1.2]); else if (corta) { tramo(0.27, 1, 10, fina, (t) => (t > 0.75 ? yema : piel), PIEL, [0, 1.2]); tramo(0, 0.4, 5, 1.03, cuero, CUERO, [0.5, 0]); tramo(0.36, 0.415, 1, 1.12, costura, CUERO, [0, 0]) } else tramo(0, 1, 13, 1, (t) => (t > 0.3 && t < 0.37 ? costura : cuero), CUERO, [0.5, 1.2])
-    c.bola([S[0][0] + 0.0045, y, S[0][1] + 0.003], [0.0105 + gr, 0.0098 + gr, 0.0115 + gr], { nu: 8, nv: 5, col: con ? tono(cuero, 1.12) : mezcla(piel, '#a8503c', 0.1), inf, w })
-  }
-  // Pulgar por encima del índice
-  const Q = pose === 'puño' ? [[0.012, 0.028, 0.05], [-0.013, 0.046, 0.031], [-0.034, 0.05, 0.006], [-0.03, 0.0485, -0.021]] : [[0.012, 0.028, 0.05], [0.0, 0.047, 0.026], [-0.007, 0.055, -0.004], [-0.013, 0.056, -0.028]]
-  for (let k = 0; k < 3; k++) { const des = !con || (A.guantes === 'mitones' && k > 1), R = [0.0142, 0.0122, 0.0112][k] + (des ? 0 : gr), a = Q[k], b = Q[k + 1]; c.tubo([a, a.map((q, e) => (q + b[e]) / 2), b], [R, R * 0.93, R * (k === 2 ? 0.86 : 0.97)], [R * 0.95, R * 0.88, R * (k === 2 ? 0.74 : 0.92)], { n: 8, pasos: 3, frente: [0, 1, 0], col: des ? (k === 2 ? yema : piel) : cuero, inf: des ? PIEL : CUERO, w, punta: [0.6, k === 2 ? 1 : 0.6] })
-    if (des && k === 2) c.bola([mix(a[0], b[0], 0.86), b[1] + R * 0.72, mix(a[2], b[2], 0.86)], [0.0062, 0.0022, 0.0085], { nu: 8, nv: 4, col: mezcla(piel, '#ffe9dc', 0.45), inf: [0.35, 0, 0], w }) }
-  if (con) { // puño del guante, costuras y tira
-    c.tubo([[0.029, 0, 0.074], [0.026, -0.001, 0.1], [0.025, -0.001, 0.128]], [0.034, 0.034, 0.041], [0.0245, 0.0265, 0.034], { n: 12, pasos: 3, frente: [1, 0, 0], col: cuero, inf, w, punta: [0, 0] })
-    c.tubo([[0.025, -0.001, 0.123], [0.025, -0.001, 0.131]], 0.0425, 0.0355, { n: 12, frente: [1, 0, 0], col: costura, inf, w, punta: [0, 0] }); c.tubo([[0.027, -0.001, 0.087], [0.0265, -0.001, 0.097]], 0.0355, 0.0275, { n: 12, frente: [1, 0, 0], col: costura, inf, w, punta: [0, 0] })
-    c.bola([0.055, 0.004, 0.092], [0.004, 0.0065, 0.0065], { nu: 6, nv: 4, col: '#8d8478', inf: METAL, w })
-    for (let i = 0; i < 3; i++) { const y = 0.0225 - i * 0.0222; c.tubo([[0.0525, y, 0.036], [0.0525, y, 0.012], [0.046, y, -0.012]], 0.0012, 0.0012, { n: 4, pasos: 3, frente: [0, 1, 0], col: costura, inf, w }) }
-  } else c.tubo([[0.028, 0, 0.074], [0.024, -0.001, 0.15]], [0.031, 0.0325], [0.0205, 0.0275], { n: 12, pasos: 3, frente: [1, 0, 0], col: piel, inf: PIEL, w, punta: [0, 0], cuadrado: 2.3 })
+  const ini = c.marca(), con = A.guantes !== 'nada', m = tallaMano(pose, A.guantes), hx = (q) => { const k = new T.Color(q); return [k.r, k.g, k.b] }, piel = hx(A.piel), cu = hx(A.cGuantes), rojo = mezcla(A.piel, '#a8402c', 0.3), una = mezcla(A.piel, '#ffe6da', 0.35), M3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; let v = 0, u = 0
+  c.tallada(m, { w, pinta: () => { const [g, q, y, n, b] = m.d.subarray(v * 5, v++ * 5 + 5); let p = M3(piel, rojo, y * 0.55 + n * 0.4); p = M3(p, una, q); const k = (1 + n * 0.22) * (1 - b * 0.45); return M3(p, [cu[0] * k, cu[1] * k, cu[2] * k], suave(0.3, 0.7, g)) }, inf: () => { const [g, q] = m.d.subarray(u * 5, u++ * 5 + 5); return g > 0.5 ? CUERO : q > 0.5 ? [0.34, 0.05, 0] : PIEL } })
+  if (con) { const costura = tono(A.cGuantes, 0.6); for (let i = 0; i < 3; i++) { const y = 0.0215 - i * 0.0214; c.tubo([[0.0452, y * 0.7, 0.047], [0.0455, y * 0.9, 0.022], [0.0445, y, 0.0], [0.0415, y, -0.012]], 0.0011, 0.0011, { n: 4, pasos: 5, frente: [0, 1, 0], col: costura, inf: CUERO, w }) } }
   const E = new T.Matrix4().makeScale(lado, 1, 1); c.mover(ini, M ? M.clone().multiply(E) : E); return c
+}
+/** De la muñeca (origen) hacia +z: piel o puño del guante. Arranca redondo, así dobla sin abrirse. */
+function coserAntebrazo(c, A, { w, M, largo = 0.075 } = {}) {
+  const ini = c.marca(), con = A.guantes !== 'nada', g = con ? 0.0018 : 0, col = con ? A.cGuantes : A.piel, inf = con ? CUERO : PIEL
+  c.tubo([[0, 0, -0.014], [0, 0, 0.0], [0, 0, 0.022], [0, 0, largo]], [0.0235 + g, 0.0262 + g, 0.0272 + g, 0.034 + g], [0.0155 + g, 0.0172 + g, 0.0188 + g, 0.029 + g], { n: 20, pasos: 9, frente: [1, 0, 0], col, inf, w, punta: [1, 0] })
+  if (con) { const t = tono(A.cGuantes, 0.62); c.tubo([[0, 0, 0.006], [0, 0, 0.0165]], 0.0296, 0.0207, { n: 20, frente: [1, 0, 0], col: t, inf, w, punta: [0.12, 0.12] }); c.bola([0.0212, 0.004, 0.0112], [0.0028, 0.0052, 0.0044], { nu: 8, nv: 5, col: '#8d8478', inf: METAL, w }) }
+  if (M) c.mover(ini, M); return c
 }
 const telaManga = (A) => (A.abrigo === 'campera' ? A.cAbrigo : A.cCamisa)
 /** Mano y manga en primera persona. lado: 1 derecha, -1 izquierda. */
 export function manoPropia(A, lado) { const c = new Costura(); coserMano(c, A, lado); const m = new T.Mesh(c.geometria(0.85), MAT_MANO); m.receiveShadow = false; return m }
-export function mangaPropia(A) { // sale de la muñeca (origen) hacia +z
-  const c = new Costura(), t = telaManga(A), P = [[0, 0, 0.02], [0, 0, 0.1], [0, 0.002, 0.22], [0, 0, 0.38], [0, -0.004, 0.8]]
-  c.tubo(P, [0.045, 0.047, 0.053, 0.06, 0.07], [0.043, 0.045, 0.051, 0.058, 0.068], { n: 14, pasos: 20, frente: [0, 1, 0], col: t, inf: TELA, punta: [0, 0], bulto: (g, q) => 1 + 0.05 * Math.sin(q * 34 + Math.sin(g + 1) * 2.4) * suave(0.02, 0.2, q) + 0.05 * ruido(Math.cos(g) * 2, Math.sin(g) * 2, q * 9) })
-  c.tubo([[0, 0, 0.012], [0, 0, 0.062]], [0.049, 0.05], [0.047, 0.048], { n: 14, pasos: 2, frente: [0, 1, 0], col: tono(t, 0.78), inf: TELA, punta: [0, 0] }); c.tubo([[0, 0, 0.06], [0, 0, 0.066]], 0.0515, 0.0495, { n: 14, frente: [0, 1, 0], col: tono(t, 0.55), inf: TELA, punta: [0, 0] })
-  c.bola([0, 0.047, 0.036], [0.0075, 0.004, 0.0075], { nu: 8, nv: 4, col: '#8d8070', inf: METAL }); c.tubo([[0, 0, 0.03], [0, 0, 0.013]], [0.04, 0.04], [0.038, 0.038], { n: 10, frente: [0, 1, 0], col: tono(t, 0.2), inf: TELA, punta: [0, 0] })
+/** Punto de la mano donde nace la manga */
+export const munecaDe = (lado) => [MUNECA[0] * lado, MUNECA[1], MUNECA[2]]
+export function mangaPropia(A, lado) { // sale de la muñeca (origen) hacia +z; el ancho de la muñeca va en y
+  const c = new Costura(), t = telaManga(A), P = [[0, 0, 0.036], [0, 0, 0.11], [0, 0.002, 0.23], [0, 0, 0.38], [0, -0.004, 0.8]]; coserAntebrazo(c, A, { M: lado < 0 ? new T.Matrix4().makeScale(-1, 1, 1) : null })
+  c.tubo(P, [0.039, 0.043, 0.051, 0.058, 0.07], [0.034, 0.039, 0.048, 0.056, 0.068], { n: 20, pasos: 26, frente: [1, 0, 0], col: t, inf: TELA, punta: [0, 0], bulto: (g, q) => 1 + 0.05 * Math.sin(q * 34 + Math.sin(g + 1) * 2.4) * suave(0.02, 0.2, q) + 0.05 * ruido(Math.cos(g) * 2, Math.sin(g) * 2, q * 9) })
+  c.tubo([[0, 0, 0.026], [0, 0, 0.033], [0, 0, 0.072]], [0.0395, 0.0415, 0.044], [0.0335, 0.0355, 0.0385], { n: 20, pasos: 3, frente: [1, 0, 0], col: tono(t, 0.8), inf: TELA, punta: [0, 0] }); c.tubo([[0, 0, 0.069], [0, 0, 0.0745]], 0.0452, 0.0398, { n: 20, frente: [1, 0, 0], col: tono(t, 0.55), inf: TELA, punta: [0, 0] })
+  c.bola([0.0372 * lado, 0.006, 0.05], [0.004, 0.0068, 0.0068], { nu: 9, nv: 5, col: '#8d8070', inf: METAL }); c.pano((g, v, o) => { const r = mix(0.0395, 0.028, v); return V(Math.cos(g) * r * 0.86, Math.sin(g) * r, 0.0262 + v * 0.016 + o) }, [PI, -PI, 20], [0, 1, 1], { col: tono(t, 0.3), w: null })
   return new T.Mesh(c.geometria(0.8), MAT_MANO)
 }
 
 /* ---------- Cuerpo ---------- */
 const CUERPOS = { medio: { h: 1, p: 1, c: 1, q: 1, m: 1 }, menudo: { h: 0.91, p: 0.92, c: 0.88, q: 0.94, m: 0.88 }, fornido: { h: 1.12, p: 1.1, c: 1.04, q: 1.02, m: 1.14 }, curvo: { h: 0.93, p: 1.06, c: 0.9, q: 1.1, m: 0.95 }, robusto: { h: 1.06, p: 1.14, c: 1.27, q: 1.12, m: 1.12 } }
-const CARAS = { angulosa: { an: 1, man: 1.06, men: 1.12, pom: 1, lar: 1, lab: 0.9, sur: 0.3 }, redonda: { an: 1.07, man: 1.12, men: 0.92, pom: 1.1, lar: 0.95, lab: 1.1, sur: 0 }, fina: { an: 0.93, man: 0.82, men: 0.85, pom: 1.12, lar: 1.02, lab: 1.22, sur: 0 }, curtida: { an: 1, man: 1.02, men: 1.05, pom: 0.9, lar: 1.03, lab: 0.75, sur: 1 } }
+const CARAS = { angulosa: { an: 1, man: 1.06, men: 1.12, pom: 1, lar: 1, lab: 0.9, sur: 0 }, redonda: { an: 1.07, man: 1.12, men: 0.92, pom: 1.1, lar: 0.95, lab: 1.1, sur: 0 }, fina: { an: 0.93, man: 0.82, men: 0.85, pom: 1.12, lar: 1.02, lab: 1.22, sur: 0 }, curtida: { an: 1, man: 1.02, men: 1.05, pom: 0.9, lar: 1.03, lab: 0.75, sur: 1 } }
 const NARICES = { media: [1, 1], chica: [0.82, 0.88], ancha: [1, 1.38], larga: [1.25, 1.05] }
 const ANG = 0.3, DIR = [Math.sin(ANG), -Math.cos(ANG)], CAB = [0, 1.628, 0.006], ESC_CAB = 1.05
 
@@ -119,12 +146,12 @@ export function crearMinero(A) {
   for (const [l, s] of [['I', 1], ['D', -1]]) {
     const L = (t, d = 0) => [s * (hom[0] + DIR[0] * t), hom[1] + DIR[1] * t, mix(hom[2], 0, t / 0.53) + d], hB = 'brazo' + l, hA = 'ante' + l, hM = 'mano' + l
     const w = (t) => { const k = suave(0.42, 0.66, t), p = 0.35 * suave(0.2, 0, t); return [[hB, (1 - k) * (1 - p)], [hA, k], ['pecho', (1 - k) * p]] }, g = B.m * (campera ? 1.08 : 1)
-    c.tubo([L(-0.022), L(0.05), L(0.16), L(0.28, -0.004), L(0.4), L(0.515)], [0.04 * g, 0.056 * g, 0.054 * g, 0.049 * g, 0.047 * g, 0.042 * g], [0.05 * g, 0.066 * g, 0.06 * g, 0.053 * g, 0.049 * g, 0.043 * g], { n: 14, pasos: 24, col: manga, w, bulto: (a, t) => 1 + 0.045 * Math.sin(t * 50 + Math.sin(a) * 2.2) * Math.exp(-(((t - 0.55) / 0.13) ** 2)) + 0.04 * Math.sin(t * 60 + Math.cos(a) * 2) * suave(0.78, 0.95, t) + 0.045 * ruido(Math.cos(a) * 2 + s * 5, Math.sin(a) * 2, t * 9), punta: [1, 0] })
-    c.tubo([L(0.482), L(0.523)], 0.0475 * g, 0.0485 * g, { n: 14, col: tono(manga, 0.78), w: [[hA, 1]], punta: [0, 0] }); c.tubo([L(0.518), L(0.5)], 0.044 * g, 0.045 * g, { n: 12, col: tono(manga, 0.2), w: [[hA, 1]], punta: [0, 0] })
+    c.tubo([L(-0.022), L(0.05), L(0.16), L(0.28, -0.004), L(0.4), L(0.5)], [0.036 * g, 0.053 * g, 0.053 * g, 0.048 * g, 0.045 * g, 0.039 * g], [0.046 * g, 0.063 * g, 0.059 * g, 0.052 * g, 0.047 * g, 0.039 * g], { n: 18, pasos: 24, col: manga, w, bulto: (a, t) => 1 + 0.045 * Math.sin(t * 50 + Math.sin(a) * 2.2) * Math.exp(-(((t - 0.55) / 0.13) ** 2)) + 0.04 * Math.sin(t * 60 + Math.cos(a) * 2) * suave(0.78, 0.95, t) + 0.045 * ruido(Math.cos(a) * 2 + s * 5, Math.sin(a) * 2, t * 9), punta: [1, 0] })
+    c.tubo([L(0.468), L(0.503), L(0.51)], [0.0425 * g, 0.0405 * g, 0.038 * g], [0.0425 * g, 0.0405 * g, 0.038 * g], { n: 18, pasos: 3, col: tono(manga, 0.78), w: [[hA, 1]], punta: [0, 0.25] })
     if (campera) c.tubo([L(0.25, -0.0325), L(0.31, -0.0325)], [0.03, 0.03], [0.022, 0.022], { n: 8, pasos: 2, col: tono(A.cAbrigo, 0.7), w: [[hB, 0.5], [hA, 0.5]] }) // codera
     // La mano: del marco del puño (antebrazo +z, mango +y) al brazo caído
-    const y = V(0, 0, 1), z = V(-DIR[0] * s, -DIR[1], 0), x = y.clone().cross(z), M = new T.Matrix4().makeBasis(x, y, z), fin = V(...L(0.53)); M.setPosition(fin.clone().sub(V(0.026 * (s > 0 ? -1 : 1), 0, 0.105).applyMatrix4(M)))
-    coserMano(c, A, s > 0 ? -1 : 1, { pose: l === 'I' && A.puño !== false ? 'puño' : 'suelta', w: [[hM, 1]], M }); if (l === 'I') raiz.userData.agarre = { p: V(0, 0, 0).applyMatrix4(M).sub(V(...pos[hM])), q: new T.Quaternion().setFromRotationMatrix(M) }
+    const y = V(0, 0, 1), z = V(-DIR[0] * s, -DIR[1], 0), x = y.clone().cross(z), M = new T.Matrix4().makeBasis(x, y, z), fin = V(...L(0.53)); M.setPosition(fin.clone().sub(V(...munecaDe(s > 0 ? -1 : 1)).applyMatrix4(M)))
+    coserMano(c, A, s > 0 ? -1 : 1, { pose: l === 'I' && A.puño !== false ? 'puño' : 'suelta', w: [[hM, 1]], M }); const Mb = M.clone().setPosition(fin); if (s > 0) Mb.multiply(new T.Matrix4().makeScale(-1, 1, 1)); coserAntebrazo(c, A, { w: [[hA, 1]], M: Mb, largo: 0.06 }); if (l === 'I') raiz.userData.agarre = { p: V(0, 0, 0).applyMatrix4(M).sub(V(...pos[hM])), q: new T.Quaternion().setFromRotationMatrix(M) }
   }
 
   /* Piernas y botas */
@@ -156,46 +183,63 @@ export function poseAndar(h, fase, k, brazo) {
 }
 
 /* ---------- Cabeza ---------- */
+const cabezas = new Map()
 function cabeza(c, A, F, nLar, nAn, w) {
   const con = A.gorro !== 'nada', an = F.an, U = (x, y, z) => V(CAB[0] + x * ESC_CAB, CAB[1] + y * ESC_CAB, CAB[2] + z * ESC_CAB), arr = (x, y, z) => U(x, y, z).toArray(), piel = A.piel
+  const OJO = [0.0312, 0.0015, 0.0722], RO = 0.0131, zN = 0.0095 * nLar
+  // La abertura del ojo es una almendra (b: ángulo de costado, hacia afuera; da el ángulo de alto)
+  const parpado = (b, k, p) => 0.055 * b - 0.02 + k * Math.max(0, 1 - Math.abs(b / 1.02) ** p), pArr = (b) => parpado(b, 0.43, 2.3), pAba = (b) => parpado(b, -0.35, 2)
   const f = (x, y, z) => {
-    const a = Math.abs(x); let d = el(a, y, z, 0, 0.034, -0.014, 0.076 * mix(1, an, 0.5), 0.083, 0.094)
-    d = un(d, el(a, y, z, 0, -0.03, 0.022, 0.06 * an, 0.074 * F.lar, 0.067), 0.04); d = un(d, cap(a, y, z, 0.052 * F.man, -0.052, 0.012, 0.0155, 0.014, -0.098 * F.lar, 0.064, 0.0165), 0.042)
-    d = un(d, el(a, y, z, 0.008 * F.men, -0.1 * F.lar, 0.069, 0.0165 * F.men, 0.0165, 0.0165), 0.028); d = un(d, el(a, y, z, 0.043 * an, -0.02, 0.058, 0.0185, 0.0145 * F.pom, 0.018), 0.03)
-    d = un(d, cap(a, y, z, 0.004, 0.026, 0.082, 0.0095, 0.043, 0.023, 0.066, 0.0085), 0.022); d = cut(d, el(a, y, z, 0.0305, 0.002, 0.099, 0.0185, 0.0125, 0.021), 0.017)
-    d = un(d, cap(a, y, z, 0, 0.012, 0.0865, 0.0062, 0, -0.027, 0.0915 + 0.012 * nLar, 0.0092 * nAn), 0.013); d = un(d, el(a, y, z, 0.0105 * nAn, -0.033, 0.091 + 0.003 * nLar, 0.0078 * nAn, 0.0066, 0.0095), 0.008)
-    d = un(d, el(a, y, z, 0, -0.064, 0.078, 0.023, 0.016, 0.015), 0.022); if (F.sur) d = cut(d, cap(a, y, z, 0.019, -0.03, 0.094, 0.002, 0.031, -0.066, 0.078, 0.0015), 0.011 * F.sur + 0.001)
-    return cut(d, cap(a, y, z, 0, -0.0835, 0.0925, 0.003, 0.012, -0.084, 0.088, 0.002), 0.012)
+    const a = Math.hypot(x, 0.0028); let d = el(a, y, z, 0, 0.036, -0.014, 0.0745 * mix(1, an, 0.5), 0.082, 0.094)
+    d = un(d, el(a, y, z, 0, -0.028, 0.02, 0.0585 * an, 0.074 * F.lar, 0.0675), 0.04)
+    d = un(d, cap(a, y, z, 0.0445 * F.man, -0.05, 0.01, 0.0155, 0.0135, -0.097 * F.lar, 0.0615, 0.0158), 0.044) // mandíbula
+    d = un(d, el(a, y, z, 0.007 * F.men, -0.101 * F.lar, 0.0705, 0.0155 * F.men, 0.0135, 0.0142), 0.026)
+    d = un(d, el(a, y, z, 0.0435 * an, -0.0165, 0.0565, 0.018, 0.0135 * F.pom, 0.0175), 0.03); d = un(d, el(a, y, z, 0.034 * an, -0.047, 0.055, 0.019, 0.021, 0.0165), 0.03) // pómulo y mejilla
+    d = un(d, cap(a, y, z, 0.007, 0.0245, 0.0825, 0.0085, 0.043, 0.0225, 0.066, 0.0078), 0.022); d = cut(d, el(a, y, z, OJO[0], 0.0005, 0.1005, 0.0195, 0.0122, 0.0205), 0.015) // ceja y cuenca
+    d = un(d, cap(a, y, z, 0, 0.0145, 0.0848, 0.0056, 0, -0.0265, 0.0925 + zN, 0.0074 * mix(1, nAn, 0.6)), 0.0135); d = un(d, el(a, y, z, 0.0018, -0.0295, 0.0935 + zN, 0.0088 * nAn, 0.0078, 0.0085), 0.007) // tabique y punta
+    d = un(d, el(a, y, z, 0.0112 * nAn, -0.0335, 0.0895 + zN * 0.4, 0.0066 * nAn, 0.0058, 0.0088), 0.0065); d = cut(d, el(a, y, z, 0.0064 * nAn, -0.0405, 0.0935 + zN * 0.55, 0.0036 * nAn, 0.0038, 0.0062), 0.003)
+    d = un(d, el(a, y, z, 0, -0.063, 0.0765, 0.0255, 0.019, 0.0158), 0.022); if (F.sur) d = cut(d, cap(a, y, z, 0.0205, -0.035, 0.0965, 0.001, 0.031, -0.064, 0.083, 0.001), 0.014 * F.sur)
+    d = cut(d, cap(a, y, z, 0, -0.046, 0.0975, 0.0036, 0, -0.0545, 0.0975, 0.0034), 0.006) // surco sobre el labio
+    d = un(d, cap(a, y, z, 0.0035, -0.0612, 0.0915, 0.0035 * F.lab, 0.0165, -0.0651, 0.0848, 0.0018), 0.0055); d = un(d, cap(a, y, z, 0, -0.0716, 0.0905, 0.0046 * F.lab, 0.0135, -0.0692, 0.0855, 0.0022), 0.0055) // labios
+    d = cut(d, cap(a, y, z, 0, -0.0661, 0.0972, 0.0032, 0.0175, -0.0662, 0.0905, 0.0004), 0.0042); d = cut(d, cap(a, y, z, 0, -0.0835, 0.0925, 0.004, 0.011, -0.084, 0.0885, 0.002), 0.013)
+    if (z > 0.046 && Math.abs(y) < 0.03 && a < 0.062) { const p = a - OJO[0], q = y - OJO[1], h = z - OJO[2], l = Math.hypot(p, q, h); d = un(d, l - RO - 0.0016, 0.009); if (l < 0.026) { const b = Math.asin(lim(p / l, -1, 1)), e = Math.atan2(q, h); const m = 0.13 * Math.max(0, 1 - (b / 0.95) ** 2) - 0.012; d = cut(d, Math.max(e - pArr(b) - m, pAba(b) - m - e, Math.abs(b) - 1.0, (l - 0.0205) / RO) * RO, 0.0018) } } // párpados
+    return d
   }
-  const largoDe = (g, h) => { const x = Math.sin(g) * Math.cos(h), y = Math.sin(h), z = Math.cos(g) * Math.cos(h); let r = 0.17; for (let i = 0; i < 40; i++) { const d = f(x * r, y * r, z * r); if (d < 0.0002) break; r -= d * 0.85 } return [x * r, y * r, z * r, r] }, guardado = new Map(), en = (g, h) => { const k = g.toFixed(4) + h.toFixed(4); if (!guardado.has(k)) guardado.set(k, largoDe(g, h)); return guardado.get(k) }
+  const oreja = (x, y, z) => { // borde enrollado, cuenco y lóbulo
+    const a = Math.abs(x) + 0.0745 - 0.0745 * mix(1, an, 0.55); if (a < 0.058 || Math.abs(y) > 0.05) return 1
+    let d = cap(a, y, z, 0.0728, 0.012, -0.003, 0.0032, 0.0782, 0.0268, -0.0105, 0.0038); d = un(d, cap(a, y, z, 0.0782, 0.0268, -0.0105, 0.0038, 0.0845, 0.0195, -0.0225, 0.0036), 0.003); d = un(d, cap(a, y, z, 0.0845, 0.0195, -0.0225, 0.0036, 0.0828, -0.0035, -0.0215, 0.0034), 0.003); d = un(d, cap(a, y, z, 0.0828, -0.0035, -0.0215, 0.0034, 0.0762, -0.0225, -0.0085, 0.0052), 0.003)
+    d = un(d, el(a, y, z, 0.0765, 0.003, -0.0125, 0.0046, 0.0215, 0.0118), 0.004); d = un(d, cap(a, y, z, 0.0798, 0.0155, -0.0155, 0.002, 0.0785, -0.009, -0.0125, 0.0026), 0.004); return cut(d, el(a, y, z, 0.0805, -0.001, -0.0075, 0.0036, 0.0085, 0.0045), 0.003)
+  }
+  const largoDe = (g, h) => { const x = Math.sin(g) * Math.cos(h), y = Math.sin(h), z = Math.cos(g) * Math.cos(h); let r = 0.17; for (let i = 0; i < 40; i++) { const d = f(x * r, y * r, z * r); if (d < 0.0002) break; r -= d * 0.85 } return [x * r, y * r, z * r, r] }, clave = A.cara + A.nariz, previa = cabezas.get(clave) || { en: new Map() }, en = (g, h) => { const k = Math.round(g * 8000) * 65536 + Math.round(h * 8000); let q = previa.en.get(k); if (!q) previa.en.set(k, q = largoDe(g, h)); return q }; cabezas.set(clave, previa) // la forma no cambia con la ropa ni los colores: se talla una vez
+ 
   const lon = (u) => PI * (0.42 * u + 0.58 * u ** 3), lat = (v) => -0.2 + (v > 0 ? (PI / 2 + 0.2) * (0.5 * v + 0.5 * v * v) : (PI / 2 - 0.2) * (0.5 * v - 0.5 * v * v))
   const sup = (corre) => (u, v, o) => { const [x, y, z, r] = en(lon(u), lat(v)), e = o + (corre ? corre(x, y, z) : 0), k = (r + e) / r; return U(x * k, y * k, z * k) }, G = [[-1, 1, 52], [-1, 1, 42]], donde = (fn) => (u, v) => { const [x, y, z] = en(lon(u), lat(v)); return fn(x, y, z) }
   // Regiones de la barba y del pelo. Positivo: adentro.
-  const cejaY = 0.031, barbaEn = (x, y, z) => { const a = Math.abs(x), borde = mix(-0.045, -0.004, suave(0.028, 0.068, a)); return Math.min(borde - y, z + 0.012 + Math.max(0, -y - 0.05) * 0.2, (Math.hypot(a * 0.72, (y + 0.0655) * 1.5) - 0.0175) * 1.2) }
+  const barbaEn = (x, y, z) => { const a = Math.abs(x), borde = mix(-0.0485, 0.0, suave(0.026, 0.07, a) ** 1.25); return Math.min(borde - y, z + 0.012 + Math.max(0, -y - 0.05) * 0.2, (Math.hypot(a * 0.72, (y + 0.0662) * 1.55) - 0.0182) * 1.2) }
   const peloEn = (x, y, z) => { const a = Math.abs(x), at = Math.atan2(a, z), base = at < 0.75 ? 0.083 - 0.012 * suave(0.2, 0.7, at) : at < 1.25 ? mix(0.071, -0.012, suave(0.75, 1.25, at)) : at < 1.75 ? mix(-0.012, 0.022, suave(1.25, 1.75, at)) : mix(0.022, -0.075, suave(1.75, 2.1, at)); return y - base }
-  const rub = mezcla(piel, '#a8432f', 0.16), osc = tono(piel, 0.78), sombra = mezcla(piel, A.cPelo, 0.42), cuero = mezcla(piel, A.cPelo, 0.7)
-  c.pano(sup(), ...G, { w, inf: PIEL, col: donde((x, y, z) => {
-    const a = Math.abs(x); if (Math.hypot(a - 0.0305, (y - 0.002) * 1.3) < 0.0165 && z > 0.05) return osc
-    if (Math.hypot(a - 0.041, (y + 0.024) * 1.2) < 0.0165 && z > 0.04) return rub; if (a < 0.014 && y < -0.018 && y > -0.038 && z > 0.094) return rub; return piel }) })
-  const mancha = (reg, col, o) => c.recorte(sup(), ...G, donde(reg), { w, inf: PIEL, base: null, grosor: () => o, col: () => col })
-  if (A.barba === 'sombra') { mancha(barbaEn, sombra, 0.0004); mancha((x, y, z) => (z > 0.06 ? Math.min(y + 0.0605, -0.0445 - y, 0.027 - Math.abs(x)) : -1), sombra, 0.0005) }
-  if (A.pelo !== 'pelado') mancha((x, y, z) => peloEn(x, y, z) + 0.002, cuero, 0.0004)
-  // Orejas
-  for (const s of [-1, 1]) { const x = 0.0745 * mix(1, an, 0.6); c.tubo([[s * (x - 0.004), 0.018, -0.008], [s * (x + 0.007), 0.02, -0.016], [s * (x + 0.0085), 0.0, -0.016], [s * (x + 0.0035), -0.022, -0.007], [s * (x - 0.004), -0.026, 0.001]].map((q) => arr(...q)), [0.0065, 0.009, 0.0085, 0.0075, 0.005], [0.0085, 0.0145, 0.0135, 0.0085, 0.005], { n: 8, pasos: 8, col: mezcla(piel, '#a8432f', 0.12), inf: PIEL, w }); c.bola(arr(s * (x + 0.0125), 0.003, -0.012), [0.004, 0.0125, 0.0062], { nu: 6, nv: 5, col: tono(piel, 0.55), inf: PIEL, w }) }
+  const hx = (q) => new T.Color(q).toArray(), base = hx(piel), rub = mezcla(piel, '#b03a28', 0.3), osc = mezcla(tono(piel, 0.62), '#5a2a22', 0.2), labio = mezcla(piel, '#9c3a32', 0.42), pel = hx(A.cPelo), M3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)], man = (x, y, z, a, b, c, r) => Math.exp(-((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2) / (r * r))
+  // La cabeza, de una pieza: labios, rubor, cuencas, barba de días y cuero cabelludo son color por punto
+  const cc = 0.0029, X = cortes(-0.094, [-0.07, 0.0036], [-0.05, 0.0055], [-0.015, 0.002], [0.015, cc], [0.05, 0.002], [0.07, 0.0055], [0.094, 0.0036]), todo = (x, y, z) => { const o = oreja(x, y, z), d = f(x, y, z); return o < 0.03 ? un(d, o, 0.005) : d }, eje = previa.malla ||= tallar(todo, X, cortes(-0.128, [-0.092, 0.0045], [-0.012, cc], [0.0135, 0.0018], [0.034, cc], [0.128, 0.008]), cortes(-0.118, [0.0, 0.0068], [0.058, 0.006], [0.118, cc]))
+  c.tallada(eje, { w, lugar: arr, inf: (x, y, z) => { const a = Math.abs(x); return z > 0.07 && a < 0.021 && y < -0.057 && y > -0.077 ? [0.42, 0.05, 0] : PIEL }, pinta: (x, y, z) => {
+    const a = Math.abs(x), arriba = -0.0565 - 0.0062 * (a / 0.021) ** 1.6 - 0.0012 * Math.exp(-((a / 0.0035) ** 2)), abajo = -0.0772 + 0.0098 * (a / 0.021) ** 2; let p = M3(base, rub, 0.6 * man(a, y, z, 0.043, -0.024, 0.068, 0.02) + 0.6 * man(a, y, z, 0, -0.03, 0.105, 0.0125) + 0.5 * suave(0.074, 0.084, a))
+    p = M3(p, osc, 0.42 * man(a, y, z, OJO[0] + 0.001, 0.0005, 0.084, 0.0155) + 0.3 * man(a, y, z, 0.021, -0.006, 0.083, 0.009)); if (a < 0.013 * nAn && y < -0.036 && y > -0.046) p = M3(p, tono(piel, 0.2), 0.9 * man(a, y, z, 0.0064 * nAn, -0.039, 0.0935 + zN * 0.55, 0.0042))
+    if (z > 0.06) { p = M3(p, labio, suave(0, 0.0022, arriba - y) * suave(0, 0.0022, y - abajo) * suave(0.0222, 0.0185, a)); p = M3(p, tono(piel, 0.2), 0.6 * suave(0.0024, 0.0004, Math.abs(y + 0.0663)) * suave(0.021, 0.016, a)) }
+    if (A.barba !== 'nada') { const q = Math.max(suave(-0.003, 0.012, barbaEn(x, y, z)), z > 0.06 ? suave(0.029, 0.02, a) * suave(-0.0445, -0.0495, y) * suave(-0.063, -0.058, y) : 0); p = M3(p, pel, 0.42 * q) }
+    if (A.pelo !== 'pelado') p = M3(p, pel, 0.75 * suave(-0.004, 0.004, peloEn(x, y, z)) * suave(0.079, 0.074, a)); return p } })
   // Ojos con iris, pupila y párpados
   const frente = (x, y) => { let z = 0.14; for (let i = 0; i < 40; i++) { const d = f(x, y, z); if (d < 0.0002) break; z -= d * 0.8 } return z }
   for (const s of [-1, 1]) {
-    const o = [s * 0.0305, 0.001, 0.0705], R = 0.0135, B = (ang, giro, r) => { const e = Math.sin(ang) * r; return U(o[0] + Math.cos(giro) * e, o[1] + Math.sin(giro) * e, o[2] + Math.cos(ang) * r) }
-    c.pano((g, a, k) => B(PI / 2 - a, g, R + k), [0, 2 * PI, 14], [0, PI / 2, 9], { col: (g, a) => { const q = PI / 2 - a; return q < 0.22 ? '#0b0908' : q < 0.5 ? (q < 0.32 ? tono(A.ojos, 1.35) : A.ojos) : '#d8cfc2' }, inf: VIDRIO, w }); c.bola(U(o[0] + 0.0035, o[1] + 0.004, o[2] + 0.0128).toArray(), [0.0013, 0.0013, 0.0008], { nu: 5, nv: 3, col: '#ffffff', inf: [0.2, 0, 0.8], w })
-    const par = (a0, a1, col, gr) => c.pano((b, a, k) => { const r = R + 0.001 + k; return U(o[0] + Math.sin(b) * r, o[1] + Math.cos(b) * Math.sin(a) * r, o[2] + Math.cos(b) * Math.cos(a) * r) }, [-1.45, 1.45, 10], [a0, a1, 3], { grosor: gr, base: -0.001, col, inf: PIEL, w }); par(0.4, 1.35, mezcla(piel, '#7a4634', 0.18), 0.0016); par(-1.2, -0.42, mezcla(piel, '#7a4634', 0.12), 0.0012); par(0.37, 0.44, tono(A.cPelo, 0.5), 0.0021)
-    // Cejas
-    const ar = A.cejas === 'arqueadas' ? 0.0055 : 0.0015, gr = A.cejas === 'gruesas' ? 1.5 : A.cejas === 'arqueadas' ? 0.8 : 1.05, P = [[0.011, cejaY - 0.007], [0.023, cejaY - 0.003 + ar * 0.8], [0.036, cejaY - 0.001 + ar], [0.05, cejaY - 0.009]].map(([x, y]) => arr(s * x, y, frente(s * x, y) + 0.001)); c.tubo(P, [0.0036 * gr, 0.0042 * gr, 0.0036 * gr, 0.0014], [0.0034, 0.0036, 0.0032, 0.0014], { n: 6, pasos: 9, col: tono(A.cPelo, 0.8), inf: PELO, w })
+    const o = [s * OJO[0], OJO[1], OJO[2]], R = RO, B = (ang, giro, r) => { const e = Math.sin(ang) * r; return U(o[0] + Math.cos(giro) * e, o[1] + Math.sin(giro) * e, o[2] + Math.cos(ang) * r) }, iris = hx(A.ojos), IR = 0.47
+    c.pano((g, a, k) => B(PI / 2 - a, g, R + k), [0, 2 * PI, 24], [0, PI / 2, 24], { col: (g, a) => { const q = PI / 2 - a; if (q < 0.19) return '#070606'; if (q < IR) { const u = (q - 0.19) / (IR - 0.19), k = mix(1.75, 0.95, u) * (u > 0.8 ? 0.45 : 1) * (1 + 0.16 * Math.sin(g * 11)); return [iris[0] * k, iris[1] * k, iris[2] * k] } return mezcla('#cfc6ba', '#a87868', suave(0.75, 1.35, q)) }, inf: [0.6, 0, 0], w })
+    c.bola(U(o[0] + 0.0032, o[1] + 0.0038, o[2] + 0.0124).toArray(), [0.0012, 0.0012, 0.0008], { nu: 6, nv: 4, col: '#ffffff', inf: [0.2, 0, 0.9], w })
+    // Párpados: la abertura es una almendra, con el lagrimal más bajo que la punta de afuera
+    const arriba = (b) => pArr(b * s), abajo = (b) => pAba(b * s), pl = (b, a, k) => { const r = R + k; return U(o[0] + Math.sin(b) * r, o[1] + Math.cos(b) * Math.sin(a) * r, o[2] + Math.cos(b) * Math.cos(a) * r) }, cp = M3(base, osc, 0.3), fin = (b) => 1 - 0.8 * suave(0.7, 1.05, Math.abs(b))
+    c.pano((b, v, k) => pl(b, arriba(b) + 0.42 * v, k), [-1.12, 1.12, 20], [0, 1, 4], { grosor: (b, v) => (0.0022 - 0.0016 * v) * fin(b), base: 0.0002, col: cp, inf: PIEL, w }); c.pano((b, v, k) => pl(b, abajo(b) - 0.36 * (1 - v), k), [-1.12, 1.12, 20], [0, 1, 4], { grosor: (b, v) => (0.0005 + 0.0009 * v) * fin(b), base: 0.0002, col: cp, inf: PIEL, w })
+    c.tubo(Array.from({ length: 9 }, (_, i) => { const b = s * mix(-0.86, 1.0, i / 8); return pl(b, arriba(b) - 0.01, 0.002).toArray() }), [0.0003, 0.0007, 0.0008, 0.0007, 0.0003], [0.0004, 0.0008, 0.0009, 0.0008, 0.0004], { n: 5, pasos: 16, col: tono(A.cPelo, 0.3), inf: PELO, w })
+    // Cejas: anchas adentro, finas hacia la sien
+    const arq = A.cejas === 'arqueadas' ? 0.0042 : 0.0006, gr = A.cejas === 'gruesas' ? 1.45 : A.cejas === 'arqueadas' ? 0.75 : 1, linea = (t) => [mix(0.0115, 0.0505, t), 0.0208 + 0.0052 * Math.sin(Math.min(1, t * 1.25) * PI * 0.62) + arq * Math.sin(t * PI) - 0.0062 * t * t], pc = (x, y, k) => arr(s * x, y, frente(s * x, y) + k)
+    c.tubo(Array.from({ length: 9 }, (_, i) => { const [x, y] = linea(i / 8); return pc(x, y, 0.0006) }), [0.0021, 0.0032, 0.0035, 0.0034, 0.0031, 0.0027, 0.0021, 0.0014, 0.0005].map((q) => q * gr), [0.0012, 0.0019, 0.0021, 0.002, 0.0019, 0.0017, 0.0014, 0.001, 0.0005], { n: 10, pasos: 22, frente: [0, 0, 1], punta: [0.6, 0.5], col: (t, g) => tono(A.cPelo, 0.86 + 0.16 * Math.sin(t * 60 + g * 2)), inf: PELO, w })
   }
-  // Boca y fosas de la nariz
-  const lb = mezcla(piel, '#93382f', 0.42), bo = (L, r, h, col) => c.tubo(L.map(([x, y, k]) => arr(x, y, frente(x, y) + k)), r, h, { n: 6, pasos: 12, col, inf: [0.5, 0, 0], w }), e = F.lab
-  bo([[-0.0225, -0.0655, 0], [-0.01, -0.0615, 0.0008], [0, -0.0625, 0.0008], [0.01, -0.0615, 0.0008], [0.0225, -0.0655, 0]], [0.001, 0.0036 * e, 0.0036 * e, 0.0036 * e, 0.001], [0.001, 0.003, 0.0032, 0.003, 0.001], tono(lb.length ? piel : piel, 1) && lb.map((q) => q * 0.88))
-  bo([[-0.02, -0.0675, 0], [-0.009, -0.0715, 0.001], [0, -0.0725, 0.0014], [0.009, -0.0715, 0.001], [0.02, -0.0675, 0]], [0.001, 0.0042 * e, 0.0048 * e, 0.0042 * e, 0.001], [0.001, 0.0036, 0.0042, 0.0036, 0.001], lb); bo([[-0.0235, -0.0662, 0.0006], [0, -0.0672, 0.003], [0.0235, -0.0662, 0.0006]], [0.0007, 0.0011, 0.0007], [0.0012, 0.0012, 0.0012], tono(piel, 0.22))
-  for (const s of [-1, 1]) { const x = s * 0.0068 * nAn, z = 0.0935 + 0.006 * nLar; c.bola(arr(x, -0.0385, z), [0.0036 * nAn, 0.0022, 0.0048], { nu: 6, nv: 4, col: tono(piel, 0.25), inf: PIEL, w }) }
 
   /* Pelo y barba */
   const filo = (x, y, z, n, k) => 1 + k * Math.sin(Math.atan2(x, z + 0.02) * n + y * 40 + 1.5 * Math.sin(y * 60)), capa = (reg, gr, bajo) => c.recorte(sup(), ...G, donde((x, y, z) => (bajo ? Math.min(reg(x, y, z), bajo(x, z) - y) : reg(x, y, z))), { w, inf: PELO, base: -0.002, grosor: (u, v) => { const [x, y, z] = en(lon(u), lat(v)); return mix(0.25, 1, suave(0, 0.013, reg(x, y, z))) * gr(x, y, z) }, col: donde((x, y, z) => tono(A.cPelo, 0.82 + 0.36 * (0.5 + 0.5 * Math.sin(Math.atan2(x, z + 0.02) * 23 + y * 55)))) })
@@ -203,7 +247,11 @@ function cabeza(c, A, F, nLar, nAn, w) {
   const mecha = (P, r, k = 1) => c.tubo(P, [r * 0.55, r, r * 0.9, r * 0.22], [r * 0.4, r * 0.62, r * 0.56, r * 0.2], { n: 6, pasos: 7, frente: [P[1][0], 0, P[1][2] + 0.02], col: tono(A.cPelo, k), inf: PELO, w })
   if (pelo !== 'pelado') {
     const gr = { corto: 0.0085, costado: 0.011, melena: 0.013, rodete: 0.0075, rulos: 0.012 }[pelo]; capa(peloEn, (x, y, z) => gr * (0.55 + 0.6 * suave(-0.06, 0.08, y)) * filo(x, y, z, 21, 0.2), bajoGorro)
-    if (!con && (pelo === 'corto' || pelo === 'costado')) { const lado = pelo === 'costado'; for (let i = 0; i < 15; i++) { const q = i / 14, x0 = mix(-0.056, 0.056, q), alto = 0.108 - 14 * x0 * x0 * 0.7; const d = lado ? 0.026 : (i % 2 ? 0.008 : -0.006), z0 = 0.045 - Math.abs(x0) * 0.4; mecha([arr(x0 - d * 0.6, alto + 0.004, z0 - 0.045), arr(x0, alto + 0.017 + (lado ? 0.006 * (1 - q) : 0.003 * (i % 3)), z0), arr(x0 + d * 0.8, alto + 0.004, z0 + 0.034), arr(x0 + d * 1.5, alto - (lado ? 0.03 : 0.022) - (i % 3) * 0.004, z0 + (lado ? 0.036 : 0.05) - Math.abs(x0) * 0.15)], 0.0125, 0.85 + (i % 3) * 0.15) } }
+    if (!con && (pelo === 'corto' || pelo === 'costado')) { // mechones peinados: filas que se tapan unas a otras
+      const lado = pelo === 'costado', punto = (g, h, o) => { const x = Math.sin(g) * Math.cos(h), y = Math.sin(h), z = Math.cos(g) * Math.cos(h), R_ = en(g, h)[3] + o; return arr(x * R_, y * R_, z * R_) }
+      for (let fila = 0; fila < 4; fila++) for (let i = 0; i < 11; i++) { const q = (i + (fila % 2) * 0.5) / 10.5, g = mix(-1.05, 1.05, q), az = ((i * 7 + fila * 5) % 5) / 5, h1 = [1.02, 1.2, 1.36, 1.5][fila] - 0.1 * Math.abs(g), giro = lado ? 0.42 : 0.12 * Math.sin(i * 2.4), sube = lado ? 0.008 : 0.0105, k = 1 - 0.25 * Math.abs(g)
+        mecha([punto(g - giro * 0.9, h1 + 0.42, 0.007), punto(g - giro * 0.45, h1 + 0.2, 0.008 + sube * k), punto(g, h1, 0.007 + (sube + az * 0.004) * k), punto(g + giro * 0.5, h1 - 0.14 - az * 0.06, 0.006 + (fila ? 0.002 : 0.004 + az * 0.004))], 0.0125, 0.84 + az * 0.3) }
+    }
     if (pelo === 'melena') for (let fila = 0; fila < 2; fila++) for (let i = 0; i < 19; i++) { const g = mix(1.2, 2 * PI - 1.2, i / 18), s = Math.sin(g), z = Math.cos(g), r = 0.086 + fila * 0.006, o = (i * 7 % 5) * 0.004; mecha([arr(s * 0.07, 0.055, z * 0.08 - 0.014), arr(s * r, 0.0 - fila * 0.01, z * (r + 0.008) - 0.014), arr(s * (r + 0.004), -0.065 - o, z * (r + 0.004) - 0.016), arr(s * (r - 0.012 + o), -0.122 - o * 2 - fila * 0.012, z * (r - 0.004) - 0.018)], 0.0155, 0.82 + (i * 5 % 4) * 0.1) }
     if (pelo === 'rodete') { const o = [0, con ? -0.018 : 0.075, con ? -0.125 : -0.105]; c.bola(arr(...o), [0.036, 0.034, 0.033], { nu: 14, nv: 9, col: (u, v) => tono(A.cPelo, 0.84 + 0.3 * (0.5 + 0.5 * Math.sin(u * 5 + v * 7))), inf: PELO, w }); c.tubo([arr(o[0], o[1] + (con ? 0.002 : -0.008), o[2] + 0.034), arr(o[0], o[1], o[2] + 0.024)], 0.026, 0.026, { n: 10, col: '#6e2f28', w, frente: [0, 1, 0] }) }
     if (pelo === 'rulos') for (let i = 0; i < 120; i++) { const y = 1 - (i + 0.5) / 120 * 1.5, r = Math.sqrt(Math.max(0, 1 - y * y)), g = i * 2.39996, d = [Math.sin(g) * r, y, Math.cos(g) * r], P = [d[0] * 0.083, 0.036 + d[1] * 0.09, -0.014 + d[2] * 0.1]; if (peloEn(...P) < 0.004 || (con && P[1] > bajoGorro(P[0], P[2]) - 0.004)) continue; const q = 0.0125 + (i * 13 % 7) * 0.0009; c.bola(arr(...P), [q, q, q], { nu: 7, nv: 5, col: tono(A.cPelo, 0.8 + (i * 5 % 5) * 0.1), inf: PELO, w }) }
