@@ -812,7 +812,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   /** Con una vagoneta en la mano: qué tiene la vía apuntada, o qué le falta para andar sola */
   circuitoDe({ carga, baja }) {
     const n = { taladro: 'un taladro', cintamina: 'una cinta', montacargas: 'un elevador de carga' }, une = (L) => L.map((t) => n[t]).join(' y ')
-    return [carga.length ? ['i', `Carga: la llena ${une(carga)}`] : ['!', 'Carga: nada la llena. Poné un taladro o una cinta al lado de la vía, o cargala a mano'], baja.length ? ['i', `Descarga: en ${une(baja)}`] : ['!', 'Descarga: no tiene dónde. Llevá la vía hasta un elevador de carga o una cinta']]
+    return [carga.length ? ['i', `Carga: la llena ${une(carga)}`] : ['!', 'Carga: solo a mano. Falta un taladro o una cinta al lado de la vía'], baja.length ? ['i', `Descarga: en ${une(baja)}`] : ['!', 'Descarga: no tiene dónde. Falta llegar a un elevador de carga o a una cinta']]
   }
   /** Lo que hace cada tecla con la pieza elegida: solo las que sirven */
   ayudaArmar() {
@@ -832,7 +832,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
       }
       if (n) { L.push([n.saca ? '+ $ ' + n.plata : '$ ' + n.plata, `${n.n} ${VARIOS[n.tipo]?.[n.n > 1 ? 1 : 0] || (OBRA[n.tipo] || MINA[n.tipo]).nombre.toLowerCase()}${n.saca ? ' menos' : ''}`]); if (t === 'foco' && this.trazo) L.push(['Clic', this.falta > 0.05 ? `Seguí con el clic apretado: el próximo foco va en ${this.falta.toLocaleString('es-AR', { maximumFractionDigits: 1 })} m` : this.puede || 'Apuntá a la pared o al techo']); return this.ui.indicar(L) }
       if (this.puede && q && !this.mueve) L.push(['!', this.puede]); if (q && !this.mueve) L.push(['Clic der.', `${q.L.length && !VARIOS[q.tipo] ? `Mantener: sacar ${nombreEn(q)} y dejar ${q.L.length > 1 ? `sus ${q.L.length} minerales` : 'su mineral'} en el piso` : `Sacar ${(OBRA[q.tipo] || MINA[q.tipo]).nombre.toLowerCase()}`} (${q.pagado ? 'te devuelve $ ' + q.pagado : 'lo volvés a poner gratis'})`]), MUEVE.includes(q.tipo) && L.push(['E', 'Moverlo de lugar, gratis y con lo que tiene']); else if (this.puede) L.push(['!', this.puede]); else if (this.mueve) L.push(['E', `Dejar acá ${nombreEn(this.mueve)}`])
-      if (t === 'vagoneta' && this.dondeC && (!q || q.tipo === 'riel')) for (const l of this.circuitoDe(this.dondeC)) L.push(l)
+      if (t === 'vagoneta' && !this.puede && this.dondeC && (!q || q.tipo === 'riel')) for (const l of this.circuitoDe(this.dondeC)) L.push(l)
       if (t === 'foco' && !q && !this.puede && !this.trazo) L.push(['i', `El cable llega a ${CABLE} m, derecho. Los aros marcan de dónde puede salir`])
       if (t === 'montacargas' && !q && !this.mueve) L.push(['i', this.e.pozo ? `Para en los ${this.e.pozo + 1} pisos` : 'Baja a la mina. Si comprás más pisos, también para ahí']); if (t === 'riel' && !q && !this.puede && this.dondeV) L.push(['i', this.dondeV]); if (t === 'taladro' && !q && !this.puede && this.dondeT) L.push(['i', this.dondeT]); if (t === 'taladro' && !q && !this.puede) L.push(['i', `Túnel de ${this.largoT?.toLocaleString('es-AR', { maximumFractionDigits: 1 })} m${this.largoT < TALADROS[this.tendido.nivel.taladro].largo - 0.05 ? ': hay roca madre en el medio' : ''}`]); return this.ui.indicar(L)
     }
