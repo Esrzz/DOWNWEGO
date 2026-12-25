@@ -1,0 +1,62 @@
+// Pedazos de carbón: cuerpos sueltos que se tiran, se juntan y se apilan en el carro.
+import * as T from 'three'
+import { R, GR, PASO, Pose } from './fisica.js'
+import { MAT, pintar } from './modelos.js'
+import { azar } from './ruido.js'
+const VAR = 4, MAX = 500, VOL_KG = 0.021 / 3 // m³ de veta por kilo
+export const kgDe = (vol) => vol / VOL_KG
+
+export class Carbon {
+  constructor(f, terreno, escena) {
+    this.f = f; this.t = terreno; this.lista = []; this.resto = 0; this.formas = []; this.mallas = []; this.porCol = new Map()
+    const A = azar(3), c = new T.Color('#2b2d35')
+    for (let i = 0; i < VAR; i++) {
+      const g = new T.IcosahedronGeometry(0.1, 0), a = g.attributes.position, pts = new Map(); for (let j = 0; j < a.count; j++) { const k = [a.getX(j), a.getY(j), a.getZ(j)].map((q) => q.toFixed(3)).join(); if (!pts.has(k)) pts.set(k, [0.75 + A() * 0.5, 0.7 + A() * 0.45, 0.8 + A() * 0.45]); const q = pts.get(k); a.setXYZ(j, a.getX(j) * q[0], a.getY(j) * q[1], a.getZ(j) * q[2]) }
+      this.formas.push(new Float32Array(a.array)); const m = new T.InstancedMesh(pintar(g, c, [0.26, 0.12, 0], i + 1), MAT, MAX); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.mallas.push(m); escena.add(m)
+    }
+  }
+  desc(p) { const v = this.formas[p.forma], s = p.esc; return R.ColliderDesc.convexHull(v.map((q) => q * s)).setMass(p.kg).setFriction(0.85).setRestitution(0.05) }
+  crear(kg, pos, vel, rot) {
+    if (this.lista.length >= MAX) return null
+    const p = { kg, forma: Math.floor(Math.random() * VAR), esc: Math.cbrt(kg / 3), quieto: 0, carro: null }
+    this.soltarCuerpo(p, pos, rot || new T.Quaternion().random(), vel); p.pose = new Pose(p.cuerpo.translation(), p.cuerpo.rotation()); this.lista.push(p); return p
+  }
+  soltarCuerpo(p, pos, rot, vel) {
+    p.cuerpo = this.f.mundo.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(pos.x, pos.y, pos.z).setRotation(rot).setLinvel(vel?.x || 0, vel?.y || 0, vel?.z || 0).setLinearDamping(0.25).setAngularDamping(1.6).setCcdEnabled(true))
+    p.col = this.f.mundo.createCollider(this.desc(p).setCollisionGroups(GR.pieza), p.cuerpo); this.porCol.set(p.col.handle, p); p.quieto = 0
+  }
+  quitar(p) { this.porCol.delete(p.col.handle); p.cuerpo ? this.f.mundo.removeRigidBody(p.cuerpo) : this.f.mundo.removeCollider(p.col, true); if (p.carro) p.carro.carga.delete(p); this.lista.splice(this.lista.indexOf(p), 1); p.fuera = true }
+  /** Junta el carbón que se va sacando y lo suelta en pedazos de 2 a 4 kg */
+  sacar(vol, pos, hacia) {
+    this.resto += kgDe(vol); let n = 0
+    while (this.resto > 2) { const kg = Math.min(this.resto, 2 + Math.random() * 2); this.resto -= kg; const r = () => (Math.random() - 0.5); this.crear(Math.round(kg * 10) / 10, { x: pos.x + hacia.x * 0.16 + r() * 0.2, y: pos.y + hacia.y * 0.16 + r() * 0.2, z: pos.z + hacia.z * 0.16 + r() * 0.2 }, { x: hacia.x * 1.6 + r() * 1.4, y: hacia.y * 1.2 + 1 + Math.random(), z: hacia.z * 1.6 + r() * 1.4 }); n++ }
+    return n
+  }
+  despertar(x, y, z, r) { for (const p of this.lista) if (p.cuerpo) { const q = p.pose.p; if (Math.hypot(q.x - x, q.y - y, q.z - z) < r) p.cuerpo.wakeUp() } }
+  /** Pega al carro lo que quedó quieto adentro: así viaja estable y pesa */
+  meter(p, carro) {
+    const q = carro.cuerpo.rotation(), t = carro.cuerpo.translation(), inv = new T.Quaternion().copy(q).invert()
+    p.local = new T.Vector3().copy(p.cuerpo.translation()).sub(t).applyQuaternion(inv); p.localQ = inv.multiply(new T.Quaternion().copy(p.cuerpo.rotation()))
+    this.porCol.delete(p.col.handle); this.f.mundo.removeRigidBody(p.cuerpo); p.cuerpo = null; this.pegar(p, carro)
+  }
+  pegar(p, carro) { p.col = this.f.mundo.createCollider(this.desc(p).setTranslation(p.local.x, p.local.y, p.local.z).setRotation(p.localQ).setCollisionGroups(GR.carga), carro.cuerpo); p.carro = carro; this.porCol.set(p.col.handle, p); carro.carga.add(p); carro.cuerpo.wakeUp() }
+  sacarDelCarro(p) { const c = p.carro, v = c.cuerpo.linvel(), pos = p.col.translation(), rot = p.col.rotation(); this.porCol.delete(p.col.handle); this.f.mundo.removeCollider(p.col, true); c.carga.delete(p); p.carro = null; this.soltarCuerpo(p, pos, rot, v); p.pose = new Pose(pos, rot) }
+  tras(carro, enMano) {
+    this.n = (this.n || 0) + 1
+    for (let i = this.lista.length - 1; i >= 0; i--) {
+      const p = this.lista[i]; if (!p.cuerpo) continue
+      const dormido = p.cuerpo.isSleeping(); if (dormido && p.dorm) continue; p.dorm = dormido
+      p.pose.leer(p.cuerpo); const q = p.pose.p
+      if (carro && p !== enMano && carro.adentro(q)) { const v = p.cuerpo.linvel(), w = carro.velEn(q); if (Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z) < 0.35) p.quieto += PASO; else p.quieto = 0; if (p.quieto > 0.3) { this.meter(p, carro); this.alMeter?.(p); continue } }
+      if ((this.n + i) % 6 === 0 && q.y < -0.35 && this.t.valor(q.x, q.y, q.z) < -0.09) { // quedó bajo tierra: vuelve al aire
+        const s = { x: q.x, y: q.y, z: q.z }; for (let k = 0; k < 40 && this.t.valor(s.x, s.y, s.z) < 0.06; k++) { const n = this.t.normal(s.x, s.y, s.z), plano = Math.hypot(...n) < 0.5; s.x += n[0] * 0.08; s.y += plano ? 0.1 : n[1] * 0.08; s.z += n[2] * 0.08 }
+        p.cuerpo.setTranslation(s, true); p.cuerpo.setLinvel({ x: 0, y: 0, z: 0 }, true)
+      }
+    }
+  }
+  dibujar(a) {
+    const n = [0, 0, 0, 0], P = Carbon.P ||= new T.Vector3(), Q = Carbon.Q ||= new T.Quaternion(), S = Carbon.S ||= new T.Vector3(), M = Carbon.M ||= new T.Matrix4()
+    for (const p of this.lista) { if (p.carro) { P.copy(p.local).applyQuaternion(p.carro.verQ).add(p.carro.verP); Q.copy(p.carro.verQ).multiply(p.localQ) } else if (p.dorm) { P.copy(p.pose.p); Q.copy(p.pose.q) } else p.pose.en(a, P, Q); this.mallas[p.forma].setMatrixAt(n[p.forma]++, M.compose(P, Q, S.setScalar(p.esc))) }
+    this.mallas.forEach((m, i) => { m.count = n[i]; m.visible = n[i] > 0; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n[i] * 16); m.instanceMatrix.needsUpdate = true })
+  }
+}

@@ -1,0 +1,365 @@
+{
+ "formato": "taller3d",
+ "version": 1,
+ "nombre": "Pala",
+ "uso": "Herramienta en mano. El mango sube por +y y la hoja mira a -z.",
+ "colision": "",
+ "notas": "Generado por herramientas/modelos.mjs",
+ "partes": [
+  {
+   "id": "p10",
+   "nombre": "mango",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.019,
+    "r2": 0.022,
+    "y": 0.82,
+    "seg": 7,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.38,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p11",
+   "nombre": "empuñadura",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.019,
+    "r2": 0.019,
+    "y": 0.15,
+    "seg": 7,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    -0.05,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    1.5707963267948966
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p12",
+   "nombre": "metal cuello",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.03,
+    "r2": 0.024,
+    "y": 0.16,
+    "seg": 6,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.8,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.5,
+    "metal": 0.75,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p13",
+   "nombre": "metal nervio",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.03,
+    "y": 0.2,
+    "z": 0.018,
+    "redondeo": 0.00504,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.94,
+    -0.012
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.45,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p14",
+   "nombre": "metal hoja",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.13,
+    "y": 0.27,
+    "z": 0.012,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.03,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.985,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p15",
+   "nombre": "metal ala i",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.07,
+    "y": 0.25,
+    "z": 0.012,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.03,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.09,
+    0.975,
+    -0.014
+   ],
+   "rot": [
+    0,
+    0.4188790204786391,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p16",
+   "nombre": "metal ala d",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.07,
+    "y": 0.25,
+    "z": 0.012,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.03,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.09,
+    0.975,
+    -0.014
+   ],
+   "rot": [
+    0,
+    -0.4188790204786391,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p17",
+   "nombre": "metal punta",
+   "tipo": "cono",
+   "params": {
+    "facetas": true,
+    "r": 0.125,
+    "y": 0.13,
+    "seg": 4,
+    "ruido": 0.03,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    1.165,
+    -0.006
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    0.09
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.3,
+    "metal": 0.85,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p18",
+   "nombre": "metal pie i",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.07,
+    "y": 0.018,
+    "z": 0.034,
+    "redondeo": 0.00504,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.075,
+    0.845,
+    -0.006
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.5,
+    "metal": 0.7,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p19",
+   "nombre": "metal pie d",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.07,
+    "y": 0.018,
+    "z": 0.034,
+    "redondeo": 0.00504,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.075,
+    0.845,
+    -0.006
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.5,
+    "metal": 0.7,
+    "emision": 0
+   }
+  }
+ ]
+}

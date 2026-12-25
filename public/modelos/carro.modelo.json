@@ -1,0 +1,1408 @@
+{
+ "formato": "taller3d",
+ "version": 1,
+ "nombre": "Carro de ruedas",
+ "uso": "Carro del jugador. Se tira desde el frente (+z). El piso de la caja está en y = 0.22",
+ "colision": "",
+ "notas": "Generado por herramientas/modelos.mjs",
+ "partes": [
+  {
+   "id": "p71",
+   "nombre": "piso 0",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.14784,
+    "y": 0.035,
+    "z": 1.07,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.308,
+    0.2025,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p72",
+   "nombre": "piso 1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.14784,
+    "y": 0.035,
+    "z": 1.07,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.15400000000000003,
+    0.2025,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p73",
+   "nombre": "piso 2",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.14784,
+    "y": 0.035,
+    "z": 1.07,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.2025,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p74",
+   "nombre": "piso 3",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.14784,
+    "y": 0.035,
+    "z": 1.07,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.15400000000000003,
+    0.2025,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p75",
+   "nombre": "piso 4",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.14784,
+    "y": 0.035,
+    "z": 1.07,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.30799999999999994,
+    0.2025,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p76",
+   "nombre": "lado 0-1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.035,
+    "y": 0.12666666666666665,
+    "z": 1.1,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.3675,
+    0.2866666666666667,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0.005
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p77",
+   "nombre": "punta 0-1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.7,
+    "y": 0.12666666666666665,
+    "z": 0.035,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.2866666666666667,
+    -0.5175
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#6b4a2e",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p78",
+   "nombre": "lado 01",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.035,
+    "y": 0.12666666666666665,
+    "z": 1.1,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.3675,
+    0.2866666666666667,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -0.005
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p79",
+   "nombre": "punta 01",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.7,
+    "y": 0.12666666666666665,
+    "z": 0.035,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.2866666666666667,
+    0.5175
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#6b4a2e",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p80",
+   "nombre": "lado 1-1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.035,
+    "y": 0.12666666666666665,
+    "z": 1.07,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.3675,
+    0.42000000000000004,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -0.005
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#6b4a2e",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p81",
+   "nombre": "punta 1-1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.7,
+    "y": 0.12666666666666665,
+    "z": 0.035,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.42000000000000004,
+    -0.5175
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p82",
+   "nombre": "lado 11",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.035,
+    "y": 0.12666666666666665,
+    "z": 1.07,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.3675,
+    0.42000000000000004,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0.005
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#6b4a2e",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p83",
+   "nombre": "punta 11",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.7,
+    "y": 0.12666666666666665,
+    "z": 0.035,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.42000000000000004,
+    0.5175
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p84",
+   "nombre": "lado 2-1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.035,
+    "y": 0.12666666666666665,
+    "z": 1.1,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.3675,
+    0.5533333333333333,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -0.015
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p85",
+   "nombre": "punta 2-1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.7,
+    "y": 0.12666666666666665,
+    "z": 0.035,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.5533333333333333,
+    -0.5175
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#6b4a2e",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p86",
+   "nombre": "lado 21",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.035,
+    "y": 0.12666666666666665,
+    "z": 1.1,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.3675,
+    0.5533333333333333,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0.015
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p87",
+   "nombre": "punta 21",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.7,
+    "y": 0.12666666666666665,
+    "z": 0.035,
+    "redondeo": 0.009800000000000001,
+    "seg": 2,
+    "ruido": 0.04,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.5533333333333333,
+    0.5175
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#6b4a2e",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p88",
+   "nombre": "parante -1-1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.045,
+    "y": 0.45,
+    "z": 0.05,
+    "redondeo": 0.012,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.403,
+    0.42000000000000004,
+    -0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p89",
+   "nombre": "clavo",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.018,
+    "z": 0.018,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.43,
+    0.30000000000000004,
+    -0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p90",
+   "nombre": "clavo 2",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.018,
+    "z": 0.018,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.43,
+    0.54,
+    -0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p91",
+   "nombre": "parante -11",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.045,
+    "y": 0.45,
+    "z": 0.05,
+    "redondeo": 0.012,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.403,
+    0.42000000000000004,
+    0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p92",
+   "nombre": "clavo 3",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.018,
+    "z": 0.018,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.43,
+    0.30000000000000004,
+    0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p93",
+   "nombre": "clavo 4",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.018,
+    "z": 0.018,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.43,
+    0.54,
+    0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p94",
+   "nombre": "parante 1-1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.045,
+    "y": 0.45,
+    "z": 0.05,
+    "redondeo": 0.012,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.403,
+    0.42000000000000004,
+    -0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p95",
+   "nombre": "clavo 5",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.018,
+    "z": 0.018,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.43,
+    0.30000000000000004,
+    -0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p96",
+   "nombre": "clavo 6",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.018,
+    "z": 0.018,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.43,
+    0.54,
+    -0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p97",
+   "nombre": "parante 11",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.045,
+    "y": 0.45,
+    "z": 0.05,
+    "redondeo": 0.012,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.403,
+    0.42000000000000004,
+    0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p98",
+   "nombre": "clavo 7",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.018,
+    "z": 0.018,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.43,
+    0.30000000000000004,
+    0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p99",
+   "nombre": "clavo 8",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.012,
+    "y": 0.018,
+    "z": 0.018,
+    "redondeo": 0.0033600000000000006,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.43,
+    0.54,
+    0.34
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.4,
+    "metal": 0.9,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p100",
+   "nombre": "eje",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.02,
+    "r2": 0.02,
+    "y": 0.7999999999999999,
+    "seg": 6,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.1364,
+    -0.32
+   ],
+   "rot": [
+    0,
+    0,
+    1.5707963267948966
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#2c2826",
+    "rugosidad": 0.5,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p101",
+   "nombre": "travesaño",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.7,
+    "y": 0.0786,
+    "z": 0.07,
+    "redondeo": 0.012,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.1607,
+    -0.32
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p102",
+   "nombre": "rueda BD",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.1364,
+    "r2": 0.1364,
+    "y": 0.05,
+    "seg": 11,
+    "ruido": 0.03,
+    "ruidoT": 9
+   },
+   "pos": [
+    -0.39499999999999996,
+    0.1364,
+    -0.32
+   ],
+   "rot": [
+    0,
+    0,
+    1.5707963267948966
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p103",
+   "nombre": "rueda BI",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.1364,
+    "r2": 0.1364,
+    "y": 0.05,
+    "seg": 11,
+    "ruido": 0.03,
+    "ruidoT": 9
+   },
+   "pos": [
+    0.39499999999999996,
+    0.1364,
+    -0.32
+   ],
+   "rot": [
+    0,
+    0,
+    1.5707963267948966
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p104",
+   "nombre": "eje 2",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.02,
+    "r2": 0.02,
+    "y": 0.7999999999999999,
+    "seg": 6,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.1364,
+    0.32
+   ],
+   "rot": [
+    0,
+    0,
+    1.5707963267948966
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#2c2826",
+    "rugosidad": 0.5,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p105",
+   "nombre": "travesaño 2",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.7,
+    "y": 0.0786,
+    "z": 0.07,
+    "redondeo": 0.012,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.1607,
+    0.32
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p106",
+   "nombre": "rueda AD",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.1364,
+    "r2": 0.1364,
+    "y": 0.05,
+    "seg": 11,
+    "ruido": 0.03,
+    "ruidoT": 9
+   },
+   "pos": [
+    -0.39499999999999996,
+    0.1364,
+    0.32
+   ],
+   "rot": [
+    0,
+    0,
+    1.5707963267948966
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p107",
+   "nombre": "rueda AI",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.1364,
+    "r2": 0.1364,
+    "y": 0.05,
+    "seg": 11,
+    "ruido": 0.03,
+    "ruidoT": 9
+   },
+   "pos": [
+    0.39499999999999996,
+    0.1364,
+    0.32
+   ],
+   "rot": [
+    0,
+    0,
+    1.5707963267948966
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5836",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p108",
+   "nombre": "argolla -1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.03,
+    "y": 0.09,
+    "z": 0.05,
+    "redondeo": 0.008400000000000001,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.21,
+    0.25,
+    0.555
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#2c2826",
+    "rugosidad": 0.45,
+    "metal": 0.85,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p109",
+   "nombre": "argolla 1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.03,
+    "y": 0.09,
+    "z": 0.05,
+    "redondeo": 0.008400000000000001,
+    "seg": 2,
+    "ruido": 0.05,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.21,
+    0.25,
+    0.555
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#2c2826",
+    "rugosidad": 0.45,
+    "metal": 0.85,
+    "emision": 0
+   }
+  }
+ ]
+}

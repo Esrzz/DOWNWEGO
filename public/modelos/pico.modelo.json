@@ -1,0 +1,328 @@
+{
+ "formato": "taller3d",
+ "version": 1,
+ "nombre": "Pico",
+ "uso": "Herramienta en mano. El mango sube por +y y la punta que golpea mira a -z.",
+ "colision": "",
+ "notas": "Generado por herramientas/modelos.mjs",
+ "partes": [
+  {
+   "id": "p1",
+   "nombre": "mango",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.02,
+    "r2": 0.026,
+    "y": 0.86,
+    "seg": 7,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.4,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#6b4a2e",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p2",
+   "nombre": "mango pomo",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.032,
+    "r2": 0.027,
+    "y": 0.05,
+    "seg": 7,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    -0.02,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p3",
+   "nombre": "atadura",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.062,
+    "y": 0.05,
+    "z": 0.062,
+    "redondeo": 0.012,
+    "seg": 2,
+    "ruido": 0.1,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.72,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#6a4630",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p4",
+   "nombre": "atadura 2",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.056,
+    "y": 0.02,
+    "z": 0.056,
+    "redondeo": 0.005600000000000001,
+    "seg": 2,
+    "ruido": 0.1,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.675,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#9a8058",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p5",
+   "nombre": "metal centro",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.068,
+    "y": 0.078,
+    "z": 0.12,
+    "redondeo": 0.012,
+    "seg": 2,
+    "ruido": 0.12,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.79,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.5,
+    "metal": 0.75,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p6",
+   "nombre": "metal brazo",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.024,
+    "r2": 0.037,
+    "y": 0.2,
+    "seg": 5,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.783,
+    -0.14
+   ],
+   "rot": [
+    -1.6929693744344996,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.45,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p7",
+   "nombre": "metal punta",
+   "tipo": "cono",
+   "params": {
+    "facetas": true,
+    "r": 0.026,
+    "y": 0.17,
+    "seg": 5,
+    "ruido": 0.1,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.747,
+    -0.315
+   ],
+   "rot": [
+    -1.8675022996339325,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.3,
+    "metal": 0.85,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p8",
+   "nombre": "metal brazo atras",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.022,
+    "r2": 0.036,
+    "y": 0.18,
+    "seg": 5,
+    "ruido": 0.12,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.784,
+    0.13
+   ],
+   "rot": [
+    1.6929693744344996,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.45,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p9",
+   "nombre": "metal azada",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.07,
+    "y": 0.016,
+    "z": 0.12,
+    "redondeo": 0.0044800000000000005,
+    "seg": 2,
+    "ruido": 0.08,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.752,
+    0.265
+   ],
+   "rot": [
+    0.29670597283903605,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5b5652",
+    "rugosidad": 0.35,
+    "metal": 0.85,
+    "emision": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,179 @@
+{
+ "formato": "taller3d",
+ "version": 1,
+ "nombre": "Antorcha",
+ "uso": "Se lleva en la mano izquierda o se clava. La llama nace en y = 0.5.",
+ "colision": "",
+ "notas": "Generado por herramientas/modelos.mjs",
+ "partes": [
+  {
+   "id": "p25",
+   "nombre": "palo",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.027,
+    "r2": 0.019,
+    "y": 0.46,
+    "seg": 6,
+    "ruido": 0.2,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.21,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#5a3d27",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p26",
+   "nombre": "trapo",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.05,
+    "r2": 0.034,
+    "y": 0.13,
+    "seg": 7,
+    "ruido": 0.35,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.43,
+    0
+   ],
+   "rot": [
+    0,
+    0.4,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#3a2a1e",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p27",
+   "nombre": "trapo quemado",
+   "tipo": "cilindro",
+   "params": {
+    "facetas": true,
+    "r1": 0.036,
+    "r2": 0.052,
+    "y": 0.05,
+    "seg": 6,
+    "ruido": 0.4,
+    "ruidoT": 9
+   },
+   "pos": [
+    0,
+    0.505,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#171210",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p28",
+   "nombre": "alambre",
+   "tipo": "aro",
+   "params": {
+    "facetas": true,
+    "r": 0.045,
+    "tubo": 0.005,
+    "seg": 8
+   },
+   "pos": [
+    0,
+    0.4,
+    0
+   ],
+   "rot": [
+    1.4660765716752369,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#2c2826",
+    "rugosidad": 0.5,
+    "metal": 0.8,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p29",
+   "nombre": "alambre 2",
+   "tipo": "aro",
+   "params": {
+    "facetas": true,
+    "r": 0.049,
+    "tubo": 0.005,
+    "seg": 8
+   },
+   "pos": [
+    0,
+    0.45,
+    0
+   ],
+   "rot": [
+    1.6580627893946132,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#2c2826",
+    "rugosidad": 0.5,
+    "metal": 0.8,
+    "emision": 0
+   }
+  }
+ ]
+}

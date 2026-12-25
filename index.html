@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DOWNWEGO</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23140e0a'/><path d='M5 13 16 7l11 6-2 1-9-4-9 4z' fill='%23b9b2a8'/><path d='m15 9 2 0 1 18h-4z' fill='%238a5f38'/></svg>">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#050403;overflow:hidden;color:#e6d8c0;font:16px/1.4 "Rockwell","Roboto Slab","Bookman Old Style",Georgia,serif;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000,0 0 10px #000a}
+#mira{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#f1dfc0b0;box-shadow:0 0 0 1px #0007}
+#arriba{position:absolute;right:28px;top:22px;text-align:right}#dinero{font-size:32px;font-weight:700;color:#f2c873}
+.dato{font-size:15px;color:#cdbb9c}.dato b{color:#efe2c9;font-weight:600;margin-left:6px}
+#sumas{position:absolute;right:28px;top:114px;color:#f2c873;font-size:21px;font-weight:700}.suma{opacity:0;transform:translateY(-22px);transition:.6s}
+#herr{position:absolute;left:28px;bottom:24px;display:flex;flex-direction:column;gap:3px}.h{color:#a8987d;font-size:15px}.h.activa{color:#f6e3bf}.h.activa kbd{background:#e0a24c;color:#1c1108}
+kbd{display:inline-block;min-width:23px;padding:1px 6px;margin-right:9px;text-align:center;font:600 13px/19px inherit;font-family:inherit;color:#1c1108;background:#cdbb9c;border-radius:3px;box-shadow:0 2px 0 #0008;text-shadow:none}
+#indicar{position:absolute;left:50%;top:58%;transform:translateX(-50%);display:flex;flex-direction:column;gap:7px;align-items:center;white-space:nowrap}
+#aviso{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-size:20px;opacity:0;text-align:center;width:min(90vw,640px)}#aviso.sale{animation:av 3.4s ease-out}@keyframes av{0%{opacity:0}8%,75%{opacity:1}100%{opacity:0}}
+#fps{position:absolute;left:28px;top:20px;font:13px/1.35 Consolas,monospace;white-space:pre}
+.panel{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#0a070555,#050302e8)}
+.caja{width:min(94vw,640px);max-height:92vh;overflow:auto;padding:26px 30px;background:#1c140ef5;border:1px solid #4a3421;border-top:4px solid #7a5330;border-radius:5px;box-shadow:0 20px 80px #000}
+.cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}h2{margin:0;font-size:25px}#b-dinero{color:#f2c873;font-size:23px;font-weight:700}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:11px 0;border-top:1px solid #3a2a1c}.fila b{font-size:18px}.fila i{display:block;font-style:normal;font-size:13px;color:#a8967a}.fila p{margin:2px 0 0;font-size:14px;color:#cbb997}
+button{font:600 16px inherit;font-family:inherit;color:#1c1108;background:#dba048;border:0;border-radius:4px;padding:9px 17px;cursor:pointer;white-space:nowrap;box-shadow:0 3px 0 #7a4f1c}button:hover{background:#f0b75e}button:active{transform:translateY(2px);box-shadow:0 1px 0 #7a4f1c}button:disabled{background:#43352699;color:#a08e72;box-shadow:none;cursor:default;transform:none}button:focus-visible{outline:2px solid #fff3d8;outline-offset:2px}
+button.sec{background:none;color:#cdbb9c;box-shadow:none;border:1px solid #57402a}button.sec:hover{background:#2e2116}.pie{margin-top:16px;display:flex;justify-content:flex-end}
+#inicio{align-content:center;gap:26px;text-align:center;overflow:auto;padding:20px}#inicio h1{margin:0;font-size:clamp(46px,10vw,112px);line-height:1;letter-spacing:.05em;color:#eedcb9;text-shadow:0 0 60px #ff7a1a66,0 5px 0 #1a100a}
+#inicio button{font-size:20px;padding:13px 34px}.bot{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap}#inicio button.sec{font-size:15px;padding:10px 16px}
+.teclas{display:grid;grid-template-columns:auto auto auto auto;gap:9px 14px;text-align:left;font-size:15px;color:#cbb997;align-items:center}.teclas kbd{margin:0;justify-self:end}#carga-ini{font-size:18px;color:#cbb997}
+@media(max-width:640px){.teclas{grid-template-columns:auto auto}}
+</style>
+</head>
+<body>
+<div id="hud" hidden>
+  <div id="mira"></div>
+  <div id="arriba"><div id="dinero">$ 0</div><div class="dato" id="h-mochila" hidden>Mochila<b id="mochila"></b></div><div class="dato" id="h-carro" hidden>Carro<b id="carga"></b></div></div>
+  <div id="sumas"></div><div id="aviso" role="status"></div><div id="indicar"></div>
+  <div id="herr"><div class="h" id="t1"><kbd>1</kbd><span></span></div><div class="h" id="t2"><kbd>2</kbd><span></span></div><div class="h" id="t3" hidden><kbd>3</kbd><span></span></div></div>
+  <div id="fps" hidden></div>
+</div>
+<div class="panel" id="banco" hidden><div class="caja"><div class="cab"><h2>Banco de mejoras</h2><span id="b-dinero"></span></div><div id="lista"></div><div class="pie"><button class="sec" id="cerrar">Volver (E)</button></div></div></div>
+<div class="panel" id="inicio"><h1>DOWNWEGO</h1><div id="carga-ini">Cavando la mina…</div>
+  <div class="bot" id="botones" hidden><button id="jugar">Bajar a la mina</button><button class="sec" id="nueva" hidden>Empezar de cero</button><span id="confirmar" hidden>¿Borrar la partida? <button class="sec" id="si">Sí, borrar</button> <button class="sec" id="no">No</button></span></div>
+  <div class="teclas"><kbd>W A S D</kbd><span>Caminar</span><kbd>Clic</kbd><span>Golpear (mantené apretado)</span><kbd>Shift</kbd><span>Correr</span><kbd>E</kbd><span>Agarrar, tirar del carro, vender, comprar</span><kbd>Espacio</kbd><span>Saltar</span><kbd>F</kbd><span>Tomar o clavar la antorcha</span><kbd>1 2 3</kbd><span>Cambiar herramienta</span><kbd>Q</kbd><span>Vaciar la mochila adelante</span><kbd>Esc</kbd><span>Pausa</span><kbd>F3</kbd><span>Ver los FPS</span></div></div>
+<script type="module" src="/src/main.js"></script>
+</body></html>

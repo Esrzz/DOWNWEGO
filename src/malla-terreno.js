@@ -1,0 +1,71 @@
+// Convierte el campo del terreno en malla de caras planas (surface nets), de a trozos de 3,2 m.
+import * as T from 'three'
+import { H, TR, NX, NY, NZ, CX, CY, CZ, OX, OY, OZ, CARBON, ROCA } from './terreno.js'
+import { hash3, ruido, lim, mix } from './ruido.js'
+const NXY = NX * NY, L = TR + 1, ids = new Int32Array(L * L * L), N = [NX, NY, NZ], PASO = [1, NX, NXY], LP = [1, L, L * L]
+const ESQ = [0, 1, NX, NX + 1, NXY, NXY + 1, NXY + NX, NXY + NX + 1]
+const ARI = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7])
+const ESTRATOS = [[0.135, 0.088, 0.056], [0.108, 0.069, 0.047], [0.16, 0.112, 0.076], [0.088, 0.062, 0.049], [0.125, 0.077, 0.047], [0.082, 0.064, 0.056]]
+
+const S3 = [0, 0, 0]
+/** ¿Hay algún vértice en las celdas que rodean esta muestra? */
+const vecinos = (c) => { for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (ids[c + i + L * j + L * L * k] >= 0) return true; return false }
+export function mallar(t, c) {
+  const v = t.v, m = t.m, o = [(c % CX) * TR, (((c / CX) | 0) % CY) * TR, ((c / (CX * CY)) | 0) * TR], P = [], w = new Float32Array(8), carb = [], gra = []
+  ids.fill(-1)
+  for (let k = -1; k < TR; k++) { const K = o[2] + k; if (K < 0 || K > NZ - 2) continue
+    for (let j = -1; j < TR; j++) { const J = o[1] + j; if (J < 0 || J > NY - 2) continue
+      for (let i = -1; i < TR; i++) { const I = o[0] + i; if (I < 0 || I > NX - 2) continue
+        const n = I + NX * J + NXY * K; let s = 0, cb = 0; for (let e = 0; e < 8; e++) { w[e] = v[n + ESQ[e]]; if (w[e] < 0) { s++; if (m[n + ESQ[e]] === CARBON) cb++ } }
+        if (!s || s === 8) continue
+        let x = 0, y = 0, z = 0, q = 0
+        for (let e = 0; e < 24; e += 2) { const a = ARI[e], b = ARI[e + 1], A = w[a], B = w[b]; if (A < 0 === B < 0) continue; const f = A / (A - B), g = 1 - f; x += (a & 1) * g + (b & 1) * f; y += ((a >> 1) & 1) * g + ((b >> 1) & 1) * f; z += (a >> 2) * g + (b >> 2) * f; q++ }
+        const gx = w[1] + w[3] + w[5] + w[7] - w[0] - w[2] - w[4] - w[6], gy = w[2] + w[3] + w[6] + w[7] - w[0] - w[1] - w[4] - w[5], gz = w[4] + w[5] + w[6] + w[7] - w[0] - w[1] - w[2] - w[3], gl = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; gra.push(gx / gl, gy / gl, gz / gl)
+        ids[i + 1 + L * (j + 1) + L * L * (k + 1)] = P.length / 3; carb.push(cb / s); P.push(OX + (I + x / q) * H, OY + (J + y / q) * H, OZ + (K + z / q) * H)
+      } } }
+  if (!P.length) return null
+  // Sombra de rincón: cuánto aire hay delante de cada vértice
+  const nv = P.length / 3, luz = new Float32Array(nv)
+  for (let i = 0; i < nv; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], gx = gra[i * 3], gy = gra[i * 3 + 1], gz = gra[i * 3 + 2], a = t.valor(x + gx * 0.22, y + gy * 0.22, z + gz * 0.22) / 0.22, b = t.valor(x + gx * 0.5, y + gy * 0.5, z + gz * 0.5) / 0.4; luz[i] = mix(0.34, 1, lim(a * 0.45 + b * 0.55)) }
+  const ind = [], cara = []
+  for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let i = 0; i < TR; i++) {
+    const s = S3; s[0] = o[0] + i; s[1] = o[1] + j; s[2] = o[2] + k; const n = s[0] + NX * s[1] + NXY * s[2], a = v[n]; if (ids[i + 1 + L * (j + 1) + L * L * (k + 1)] < 0 && !vecinos(i + L * j + L * L * k)) continue
+    const c0 = i + 1 + L * (j + 1) + L * L * (k + 1)
+    for (let e = 0; e < 3; e++) {
+      const u = (e + 1) % 3, q = (e + 2) % 3
+      if (s[e] > N[e] - 2 || s[u] < 1 || s[q] < 1 || s[u] > N[u] - 2 || s[q] > N[q] - 2) continue
+      const b = v[n + PASO[e]]; if (a < 0 === b < 0) continue
+      const A = ids[c0 - LP[u] - LP[q]], B = ids[c0 - LP[q]], C = ids[c0], D = ids[c0 - LP[u]]; if (A < 0 || B < 0 || C < 0 || D < 0) continue
+      const mat = m[a < 0 ? n : n + PASO[e]], x1 = P[A * 3] - P[C * 3], y1 = P[A * 3 + 1] - P[C * 3 + 1], z1 = P[A * 3 + 2] - P[C * 3 + 2], x2 = P[B * 3] - P[D * 3], y2 = P[B * 3 + 1] - P[D * 3 + 1], z2 = P[B * 3 + 2] - P[D * 3 + 2], corta = x1 * x1 + y1 * y1 + z1 * z1 < x2 * x2 + y2 * y2 + z2 * z2
+      if (a < 0) corta ? ind.push(A, B, C, A, C, D) : ind.push(A, B, D, B, C, D); else corta ? ind.push(A, C, B, A, D, C) : ind.push(A, D, B, B, D, C)
+      const h = hash3(s[0] * 3 + e, s[1], s[2]); cara.push(mat, h, mat, (h * 7.31) % 1)
+    }
+  }
+  if (!ind.length) return null
+  const nt = ind.length, pos = new Float32Array(nt * 3), nor = new Float32Array(nt * 3), col = new Float32Array(nt * 3), inf = new Float32Array(nt * 3)
+  for (let f = 0; f < nt; f += 3) {
+    const a = ind[f] * 3, b = ind[f + 1] * 3, d = ind[f + 2] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, wx = P[d] - ax, wy = P[d + 1] - ay, wz = P[d + 2] - az
+    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l
+    let mat = cara[(f / 3) * 2]; if (mat !== ROCA) mat = carb[ind[f]] + carb[ind[f + 1]] + carb[ind[f + 2]] > 1.5 ? CARBON : 0
+    const h = cara[(f / 3) * 2 + 1]; let r, g, z, rug = 0.95, met = 0
+    if (mat === CARBON) { const k = h > 0.8 ? 0.075 : 0.022 + h * 0.022; r = k; g = k * 1.02; z = k * 1.16; rug = 0.2 + h * 0.35; met = 0.12 }
+    else if (mat === ROCA) { const k = 0.07 + h * 0.03; r = k; g = k * 1.02; z = k * 1.1; rug = 0.8 }
+    else { const e = (ay + ruido(ax * 0.35, 3, az * 0.35) * 0.9) * 1.25, q = Math.floor(e), s = ESTRATOS[((q % 6) + 6) % 6], s2 = ESTRATOS[(((q + 1) % 6) + 6) % 6], u = lim((e - q) * 3 - 2), k = (0.82 + h * 0.36) * (h > 0.965 ? 1.5 : 1); r = mix(s[0], s2[0], u) * k; g = mix(s[1], s2[1], u) * k; z = mix(s[2], s2[2], u) * k }
+    for (let e = 0; e < 3; e++) { const i = (f + e) * 3, q = ind[f + e], y = luz[q]; pos[i] = P[q * 3]; pos[i + 1] = P[q * 3 + 1]; pos[i + 2] = P[q * 3 + 2]; nor[i] = nx; nor[i + 1] = ny; nor[i + 2] = nz; col[i] = r * y; col[i + 1] = g * y; col[i + 2] = z * y; inf[i] = rug; inf[i + 1] = met }
+  }
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('info', new T.BufferAttribute(inf, 3)); geo.computeBoundingSphere()
+  return { geo, vertices: new Float32Array(P), indices: new Uint32Array(ind) }
+}
+
+export class MallaTerreno {
+  constructor(terreno, fisica, material) { this.t = terreno; this.f = fisica; this.mat = material; this.grupo = new T.Group(); this.trozos = new Map() }
+  todo() { for (let c = 0; c < CX * CY * CZ; c++) this.rehacer(c); this.t.sucios.clear() }
+  rehacer(c) {
+    const viejo = this.trozos.get(c), r = mallar(this.t, c)
+    if (viejo) { this.f.mundo.removeCollider(viejo.col, true); viejo.malla.geometry.dispose(); if (!r) { this.grupo.remove(viejo.malla); this.trozos.delete(c); return } }
+    if (!r) return
+    let malla = viejo?.malla; if (malla) malla.geometry = r.geo; else { malla = new T.Mesh(r.geo, this.mat); malla.castShadow = malla.receiveShadow = true; malla.matrixAutoUpdate = false; this.grupo.add(malla) }
+    this.trozos.set(c, { malla, col: this.f.malla(r.vertices, r.indices) })
+  }
+  actualizar() { if (!this.t.sucios.size) return false; for (const c of this.t.sucios) this.rehacer(c); this.t.sucios.clear(); return true }
+}

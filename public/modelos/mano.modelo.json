@@ -1,0 +1,262 @@
+{
+ "formato": "taller3d",
+ "version": 1,
+ "nombre": "Mano",
+ "uso": "Mano cerrada sobre un mango vertical (+y). El brazo sale hacia +z.",
+ "colision": "",
+ "notas": "Generado por herramientas/modelos.mjs",
+ "partes": [
+  {
+   "id": "p30",
+   "nombre": "palma",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.075,
+    "y": 0.1,
+    "z": 0.06,
+    "redondeo": 0.018,
+    "seg": 2,
+    "ruido": 0.1,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.008,
+    0,
+    0.038
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#7a5a3e",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p31",
+   "nombre": "dedo 0",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.088,
+    "y": 0.022,
+    "z": 0.034,
+    "redondeo": 0.009,
+    "seg": 2,
+    "ruido": 0.12,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.036,
+    -0.032
+   ],
+   "rot": [
+    0,
+    0,
+    -0.045
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#80603f",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p32",
+   "nombre": "dedo 1",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.088,
+    "y": 0.022,
+    "z": 0.034,
+    "redondeo": 0.009,
+    "seg": 2,
+    "ruido": 0.12,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    0.011499999999999996,
+    -0.032
+   ],
+   "rot": [
+    0,
+    0,
+    -0.015
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#80603f",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p33",
+   "nombre": "dedo 2",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.088,
+    "y": 0.022,
+    "z": 0.034,
+    "redondeo": 0.009,
+    "seg": 2,
+    "ruido": 0.12,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    -0.013000000000000005,
+    -0.032
+   ],
+   "rot": [
+    0,
+    0,
+    0.015
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#80603f",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p34",
+   "nombre": "dedo 3",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.088,
+    "y": 0.022,
+    "z": 0.034,
+    "redondeo": 0.009,
+    "seg": 2,
+    "ruido": 0.12,
+    "ruidoT": 7
+   },
+   "pos": [
+    0,
+    -0.03750000000000001,
+    -0.032
+   ],
+   "rot": [
+    0,
+    0,
+    0.045
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#80603f",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p35",
+   "nombre": "pulgar",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.03,
+    "y": 0.03,
+    "z": 0.08,
+    "redondeo": 0.01,
+    "seg": 2,
+    "ruido": 0.1,
+    "ruidoT": 7
+   },
+   "pos": [
+    -0.045,
+    0.045,
+    0
+   ],
+   "rot": [
+    0.2,
+    0.35,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#80603f",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  },
+  {
+   "id": "p36",
+   "nombre": "puño",
+   "tipo": "caja",
+   "params": {
+    "facetas": true,
+    "x": 0.085,
+    "y": 0.095,
+    "z": 0.045,
+    "redondeo": 0.012,
+    "seg": 2,
+    "ruido": 0.1,
+    "ruidoT": 7
+   },
+   "pos": [
+    0.012,
+    -0.004,
+    0.09
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "esc": [
+    1,
+    1,
+    1
+   ],
+   "material": {
+    "color": "#4a3526",
+    "rugosidad": 0.9,
+    "metal": 0,
+    "emision": 0
+   }
+  }
+ ]
+}
