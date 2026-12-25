@@ -35,6 +35,12 @@ Juego de minería en primera persona. Three.js + Rapier + Vite, sin framework. C
 - `src/nucleo/`: copia del núcleo del Taller 3D (`modelador-three.js`); no editar acá.
 - Modelos: todo lo que se ve de herramientas, carros, máquinas, vías y personajes sale de `public/modelos/*.modelo.json` (formato del Taller 3D), que carga `modelos.js`: cambiar el archivo cambia el juego. Los arma `npm run modelos` desde `herramientas/taller/` (`lista.mjs` dice cuáles son; `huellas.json` evita pisar los retocados a mano; con `-- --todo` los pisa). `npm run exportar` los pasa a `.glb` en `modelos-exportados/` (fuera de git) y `herramientas/importar.mjs` trae uno de vuelta; las reglas están en su `LEEME.md`. Las `rueda...` giran.
 - Publicación: Worker con archivos estáticos (`wrangler.jsonc`, `public/_headers`). Está en https://downwego.gamingzone.workers.dev; subir a GitHub no lo actualiza.
+- `src/juntos/`: jugar con otros (hasta 4). `worker/index.js` solo presenta a los jugadores (una `Sala`, Durable Object, por código, y las credenciales TURN de corta vida); después hablan directo por WebRTC (`sala.js`), en estrella con quien creó la sala. Jugando solo se carga nada más `puerta.js`; el resto, al usarlo.
+  - Manda el anfitrión (`anfitrion.js`): su partida es la de todos (dinero, árbol, logros, mina). Lo que pide un invitado corre con los métodos de siempre de `Juego`, con `como()` poniendo por un momento lo suyo (`PROPIO`: jugador, mochila, inventario, mirada, armado) en lugar de lo del anfitrión. Una propiedad nueva de `Juego` que sea de cada jugador va en `PROPIO`; una acción nueva que cambie la partida, en `ACCIONES` (`protocolo.js`), y nada más. Lo que llega por la red se valida ahí (`num`, `ent`, `punto`, `cosa`, `mira`).
+  - El invitado (`invitado.js`) entra recargando la página: abre una copia de la partida ajena con un `guardado` que no guarda, así la propia no se toca. Pide en vez de hacer, y mueve cintas y máquinas por su cuenta entre aviso y aviso. Cada cosa compartida lleva un número, `nid`.
+  - En la partida del anfitrión, `gente` (opcional, no cambia `version`) guarda mochila, inventario, lugar y antorcha de cada invitado.
+  - Si cambian los mensajes, subir `PROTOCOLO`. Además, solo se juntan páginas del mismo armado (`__HECHO__`).
+  - `juntos` es null jugando solo; en sala, `gente` son los `Jugador` de todos. La pausa no frena la sala y `latir` la mueve con la pestaña escondida.
 - Todo usa el material de `material.js`: color por cara y atributo `info` (rugosidad, metal, emisión).
 
 ## Probar

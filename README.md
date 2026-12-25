@@ -15,6 +15,26 @@ Es un Worker de Cloudflare que sirve `dist` (`wrangler.jsonc`). `npm run probar-
 
 Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los jugadores no las ven.
 
+## Jugar con otros
+
+En la portada o en la pausa, **Jugar con otros**: uno crea la sala y pasa el código o el enlace; entran hasta tres más. Se juega en la partida de quien la creó, con la misma mina, dinero, mejoras y logros, y se guarda en su compu. La partida propia de quien entra queda como estaba. Lo que lleva cada invitado queda guardado para cuando vuelva.
+
+Los jugadores se conectan directo entre ellos (WebRTC); el Worker solo los presenta. Para probarlo en desarrollo, además de `npm run dev` tiene que estar abierto `npm run probar-worker` (o `npx wrangler dev --port N` y `PUERTO_SALAS=N`).
+
+### Servidor de respaldo (TURN)
+
+Algunas redes no dejan conectar directo. Para esas hace falta una clave TURN de Cloudflare; sin ella todo lo demás funciona igual.
+
+1. En el panel de Cloudflare: **Realtime > TURN Server > Create**. Da un ID y un token, que se ve una sola vez.
+2. Con el juego ya publicado, en esta carpeta, cargar cada valor cuando lo pida:
+
+```
+npx wrangler secret put TURN_KEY_ID
+npx wrangler secret put TURN_KEY_API_TOKEN
+```
+
+No van en ningún archivo del repo.
+
 ## Controles
 
 | Tecla | Acción |
