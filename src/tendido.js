@@ -12,7 +12,7 @@ import { kgDe } from './carbon.js'
 import { esMineral } from './terreno.js'
 import { modeloVagoneta, tramoRiel, tramoCinta, cuerpoTaladro, palanca, modeloBroca, modeloFoco, modeloCaja } from './modelos-mina.js'
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
-const M2 = C / 2, GAP = 0.25, LISTONES = 6, VUELO = 0.25, SUBE = 0.28, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17
+const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, GAP = 0.25, LISTONES = 6, VUELO = 0.25, SUBE = 0.28, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17
 const V = new T.Vector3(), W = new T.Vector3(), U = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), FRENTE = new T.Vector3(0, 0, -1), GIRO = new T.Quaternion()
 const op = (d) => (d + 2) % 4, facil = (t) => t * t * (3 - 2 * t)
 
@@ -60,7 +60,7 @@ export class Tendido {
   lugar(tipo, i, k, y0, antes, ent) {
     if (tipo === 'riel') return this.lugarVia(i, k, y0, antes, ent); const { elev, jug, carro, nivel = -99 } = ent
     const x = (i + 0.5) * C, z = (k + 0.5) * C, h = this.piso(x, z, y0); if (h === null) return { i, k, x, y: y0, z, no: 'Ahí no hay piso' }
-    const L4 = DIR.map((_, d) => this.en(i + DIR[d][0], k + DIR[d][1], h, 0.5)).filter((q) => q && q !== this.salvo), u = antes || L4.find((q) => q.tipo === tipo), t = u ? null : tipo === 'taladro' ? L4[0] : L4.find((q) => q.tipo === 'taladro'), y = u ? (Math.abs(h - u.y) < 0.12 ? u.y : u.y + lim(h - u.y, -SUBE, SUBE)) : t && Math.abs(h - t.y) < 0.3 ? t.y : tipo === 'taladro' && Math.abs(h - nivel) < 0.3 ? nivel : h, // un taladro sigue la altura de lo que tiene al lado o, si no, la de los pies: así el túnel queda a nivel
+    const L4 = DIR.map((_, d) => this.en(i + DIR[d][0], k + DIR[d][1], h, 0.5)).filter((q) => q && q !== this.salvo), u = antes || L4.find((q) => q.tipo === tipo), t = u ? null : tipo === 'taladro' ? L4[0] : L4.find((q) => q.tipo === 'taladro'), nv = tipo === 'taladro' && this.t.nivel(x, z, h), y = nv && Math.abs(h - nv.y) < 0.3 ? nv.y : u ? (Math.abs(h - u.y) < 0.12 ? u.y : u.y + lim(h - u.y, -SUBE, SUBE)) : t && Math.abs(h - t.y) < 0.3 ? t.y : tipo === 'taladro' && Math.abs(h - nivel) < 0.3 ? nivel : h, // un taladro va al nivel de la mina; en las partidas viejas sigue la altura de lo que tiene al lado o, si no, la de los pies: así el túnel queda a nivel
        q = { i, k, x, y, z, no: '' }, P = elev.P, p = jug.pose.p, L = Math.hypot(p.x - x, p.z - z)
     const hay = this.en(i, k, y); if (hay && hay !== this.salvo) q.no = 'Ya hay algo ahí'; else if (y > -1) q.no = 'Esto se arma adentro de la mina'
     else if (x > P.x0 - 0.45 && x < P.x1 + 0.45 && z > P.z0 - 0.95 && z < P.z1 + 0.5) q.no = 'Taparía el elevador'
@@ -99,7 +99,7 @@ export class Tendido {
   quitar(p) {
     if (p.tipo === 'foco') { this.focos.splice(this.focos.indexOf(p), 1); this.recablear(); return } if (p.tipo === 'vagoneta') { this.vagones.splice(this.vagones.indexOf(p), 1); this.porCol.delete(p.cols[0].handle); this.f.mundo.removeRigidBody(p.cuerpo); return }
     this.lista.splice(this.lista.indexOf(p), 1); const c = p.i + ',' + p.k, L = this.celdas.get(c).filter((q) => q !== p); L.length ? this.celdas.set(c, L) : this.celdas.delete(c); for (const q of p.cols) { this.porCol.delete(q.handle); this.f.mundo.removeCollider(q, true) }
-    if (p.clave) this.flojos.add(this.sectorBase(p)); if (p.tipo === 'riel') for (const d of p.con) this.vecino(p, d)?.con.delete(op(d)); this.unir(p)
+    if (p.clave) this.flojos.add(this.sectorBase(p)); if (p.tipo === 'riel') for (const d of p.con) this.vecino(p, d)?.con.delete(op(d)); this.unir(p); if (p.tipo === 'taladro' && !this.carga) { const nv = this.t.nivel(p.x, p.z, p.y); if (nv && Math.abs(nv.y - p.y) < 0.3) this.t.emparejar(p.x, p.z, 1, nv.f, this.libre?.() || (() => 9)) } // donde estuvo apoyado queda como el resto del piso
   }
   /** Une dos rieles vecinos. Con tres uniones un riel es un desvío, y con cuatro, un cruce. */
   enlazar(a, b) { const d = DIR.findIndex(([x, z]) => a.i + x === b.i && a.k + z === b.k); if (d < 0 || Math.abs(a.y - b.y) > 0.5) return false; if (a.con.has(d) && b.con.has(op(d))) return true; a.con.add(d); b.con.add(op(d)); this.unir(a); this.unir(b); return true }
@@ -214,13 +214,15 @@ export class Tendido {
   // ---------- Taladros ----------
   /** Hasta dónde llegaría el túnel de un taladro antes de dar con roca madre (m) */
   alcance(x, y, z, r) { const D = TALADROS[this.nivel.taladro].largo, d = DIR[r]; for (let a = 0.7; a < D + 0.9; a += 0.2) if (this.t.material(x + d[0] * a, y + 0.9, z + d[1] * a) === 2) return Math.max(0, a - 0.9); return D }
+  /** Altura del piso que deja un taladro: la del piso de la mina, con sus rampas. Si está apoyado más arriba o más abajo, llega a ese nivel en los primeros 2 m. */
+  fondoTunel(p) { const nv = this.t.nivel(p.x, p.z, p.y), dif = nv ? p.y - nv.y : 0; return !nv ? () => p.y : Math.abs(dif) > 0.6 ? (X, Z) => p.y + this.t.corre(X, Z, p) : (X, Z) => nv.f(X, Z) + dif * Math.max(0, 1 - Math.max(0, Math.hypot(X - p.x, Z - p.z) - 0.5) / 2) }
   /** Punta de la broca, en el mundo */
-  punta(p, mas = 0, out = new T.Vector3()) { const d = DIR[p.r]; return out.set(p.x + d[0] * (0.62 + p.avance + mas), p.y + 0.6, p.z + d[1] * (0.62 + p.avance + mas)) }
+  punta(p, mas = 0, out = new T.Vector3()) { const d = DIR[p.r], l = 0.62 + p.avance + mas, x = p.x + d[0] * l, z = p.z + d[1] * l; return out.set(x, p.y + 0.6 + this.t.corre(x, z, p), z) }
   perforar(p) {
     const D = TALADROS[this.nivel.taladro]; p.anda = false; for (const [n, lado] of p.salidas || []) if (p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.cabe(n)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.obra.cabe(p.baja, true)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
     if (p.L.length >= D.cupo) return (p.dice = 'lleno: vacialo o ponele una vía o una cinta al lado'); if (p.avance >= D.largo) return (p.dice = 'llegó a su largo: agarralo con E y ponelo más adelante'); if (p.dice === 'roca') return
     p.anda = true; p.dice = ''; p.t += PASO; if (p.t < D.cada) return; p.t = 0; const a = this.punta(p, 0.12), d = { x: DIR[p.r][0], y: 0, z: DIR[p.r][1] }
-    const m = this.t.material(a.x, a.y, a.z), libre = [0.3, 0.9, 1.6].every((h) => this.t.valor(a.x, p.y + h, a.z) > 0.15), a1 = 1.04 + p.avance, { s, queda, roca } = this.t.tunel(p.x, p.y, p.z, d.x, d.z, a1 - 0.75, a1, 1.3, 0.05 * D.fuerza, this.libre?.() || (() => 9), (X, Z) => p.y + this.t.corre(X, Z, p)), punta = a.clone()
+    const m = this.t.material(a.x, a.y, a.z), libre = [0.3, 0.9, 1.6].every((h) => this.t.valor(a.x, p.y + h, a.z) > 0.15), a1 = 1.04 + p.avance, { s, queda, roca } = this.t.tunel(p.x, p.y, p.z, d.x, d.z, a1 - 0.75, a1, 1.3, 0.05 * D.fuerza, this.libre?.() || (() => 9), this.fondoTunel(p)), punta = a.clone()
     if (roca) { p.dice = 'roca'; p.anda = false; return } if (!queda || ++p.golpes > 30) { p.golpes = 0; p.avance = Math.min(D.largo, p.avance + 0.3); if (libre) { p.t = D.cada * 0.7; return } }
     for (const t in s) { const min = +t > 4 && +t !== 22 ? 0.8 : 2; p.resto[t] = (p.resto[t] || 0) + kgDe(s[t]); while (p.resto[t] >= min && p.L.length < D.cupo) { const kg = Math.round(Math.min(p.resto[t], min * (1 + Math.random())) * 10) / 10; p.resto[t] = Math.max(0, p.resto[t] - kg); const u = this.ficha(+t, kg, punta); p.L.push(u); this.alSacar?.(+t) } }
     this.alCavar?.(p, punta, m)
@@ -294,7 +296,7 @@ export class Tendido {
     for (const p of this.lista) {
       if (p.tipo === 'riel' || (p.tipo === 'taladro' && p === this.salvo)) continue; if (lejos(p)) { vuela(p); continue } poner(p); S.set(1, 1, 1)
       if (p.tipo === 'cintamina') for (let j = 0; j < LISTONES && n.liston < 2400; j++) { const s = (j + f) / LISTONES, a0 = p.curva ?? op(p.r); this.traza(p, a0, p.r, s, V); this.traza(p, a0, p.r, Math.min(1, s + 0.05), W).sub(this.traza(p, a0, p.r, Math.min(0.95, s), U)); Q.setFromEuler(EU.set(Math.asin(lim(W.y / (W.length() || 1), -1, 1)), Math.atan2(-W.x, -W.z), 0, 'YXZ')); V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q, S)) }
-      else { if (p.anda) p.gira += dt * 9; Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2); const tiembla = p.anda ? Math.sin(this.n * 1.7) * 0.004 : 0; this.punta(p, -0.42 + (p.anda ? 0.06 * Math.sin(p.gira * 1.3) : 0), V); V.y += tiembla; const largo = Math.max(0.05, p.avance + 0.1); m.broca.setMatrixAt(n.broca++, M.compose(V, GIRO.setFromAxisAngle(FRENTE, p.gira).premultiply(Q), S.set(2.4, 2.4, 1.3))); V.set(p.x + DIR[p.r][0] * 0.2, p.y + 0.6 + tiembla, p.z + DIR[p.r][1] * 0.2); m.varilla.setMatrixAt(n.varilla++, M.compose(V, Q, S.set(1, 1, largo))); S.set(1, 1, 1) }
+      else { if (p.anda) p.gira += dt * 9; Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2); const tiembla = p.anda ? Math.sin(this.n * 1.7) * 0.004 : 0; this.punta(p, -0.42 + (p.anda ? 0.06 * Math.sin(p.gira * 1.3) : 0), V); V.y += tiembla; const largo = Math.max(0.05, p.avance + 0.1); Q.multiply(BAJA.setFromAxisAngle(LADO, Math.atan2(V.y - tiembla - p.y - 0.6, p.avance + 0.4))); m.broca.setMatrixAt(n.broca++, M.compose(V, GIRO.setFromAxisAngle(FRENTE, p.gira).premultiply(Q), S.set(2.4, 2.4, 1.3))); V.set(p.x + DIR[p.r][0] * 0.2, p.y + 0.6 + tiembla, p.z + DIR[p.r][1] * 0.2); m.varilla.setMatrixAt(n.varilla++, M.compose(V, Q, S.set(1, 1, largo))); S.set(1, 1, 1) }
     }
     for (const w of this.vagones) { if (lejos(w.p)) { vuela(w); continue } const p = w.p; w.ver ||= new T.Vector3(); w.ver.lerpVectors(w.p0, p, a); const b = w.p; w.p = w.ver; poner(w); S.set(1, 1, 1); m.vagoneta.setMatrixAt(n.vagoneta++, M.compose(w.ver, w.q, S)); w.p = b }
     for (const k in n) { m[k].count = n[k]; m[k].visible = n[k] > 0; if (n[k]) { m[k].instanceMatrix.clearUpdateRanges(); m[k].instanceMatrix.addUpdateRange(0, n[k] * 16); m[k].instanceMatrix.needsUpdate = true } } this.alumbrar(dt, cam)
