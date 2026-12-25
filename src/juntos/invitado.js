@@ -73,7 +73,7 @@ export class Invitado {
     J.pegar = () => { const n = J.plano !== this.plano; this.plano = J.plano; this.di({ a: 'golpe', h: EN_MANO.indexOf(J.manos.tipo), r: J.modos.rellenar, n: n ? 1 : 0, ...this.donde() }); return 0.03 }
     // Armar: se ve acá y se pone allá
     J.colocar = J.colocarMina = (nuevo) => { if (nuevo) this.clic(0) }; J.clicArmar = (b) => { if (J.guion) P.clicArmar.call(J, b); else if (b === 0) { if (J.armando && !J.mueve && TRAZABLES.includes(J.parte)) (J.armando === 'mina' ? P.colocarMina : P.colocar).call(J, true); else this.clic(0) } else if (b === 2) { if (J.mueve) return J.dejarMover(); J.saca = null; J.mantener(); this.clic(2) } }
-    J.construir = (t) => { const f = (v) => Math.round(v * 1000) / 1000; this.di({ a: 'trazar', t: J.armando, k: t.tipo, c: t.celdas, y: f(t.y), s: t.sube0, u: t.sube, r: J.rumbo, ...this.donde() }) } // el recorrido entero, de una vez: allá se revisa de nuevo
+    J.construir = (t) => { const f = (v) => Math.round(v * 1000) / 1000; this.di({ a: 'trazar', t: J.armando, k: t.tipo, l: t.celdas, y: f(t.y), s: t.sube0, u: t.sube, r: J.rumbo, ...this.donde() }) } // el recorrido entero, de una vez: allá se revisa de nuevo
     J.terminarSacar = nada; const salida = J.cambiarSalida; J.cambiarSalida = (o, n) => { o.sale = n; salida(o, n) }; J.soltarArmar = (b) => { if (this.apretado === b) { this.di({ a: 'armarFin', x: this.gesto, v: b }); this.apretado = null } P.soltarArmar.call(J, b) }
     J.armar = (si) => { if (this.apretado !== null) J.soltarArmar(this.apretado); return P.armar.call(J, si) }; J.seguirSacando = nada; J.sacarMina = (o) => { if (o) this.quitar(o) }; J.sacarParte = (o) => { if (o) this.quitar(o) }; J.limpiarMina = () => Mi.unir()
     // Lo que decide el anfitrión
