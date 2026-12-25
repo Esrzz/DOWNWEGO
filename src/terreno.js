@@ -126,9 +126,16 @@ export class Terreno {
     }
   }
   /** Cava el pozo de un elevador de carga, un claro alrededor abajo y una galería hasta la del elevador principal que esquiva a los demás */
-  abrirCarga({ x, z, f }) {
-    this.vaciar(x - 0.62, x + 0.62, f - 0.03, 0.6, z - 0.62, z + 0.62)
-    for (const { y } of POZOS) if (y === f || (y > f && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => this.valor(x + a, y + 1, z + b) > 0))) this.vaciar(x - 1.35, x + 1.35, y - 0.03, y + 2.2, z - 1.35, z + 1.35)
+  abrirCarga({ x, z, P, desde = 0 }) {
+    this.vaciar(x - 0.62, x + 0.62, P.at(-1) - 0.03, desde ? P[desde - 1] + 1 : 0.6, z - 0.62, z + 0.62); for (const f of P.slice(desde)) this.galeria(x, z, f)
+  }
+  /** Al sacarlo: tapa el pozo entre piso y piso, para que no quede un agujero en cada uno */
+  taparCarga({ x, z, P }) {
+    for (let k = 0; k < P.length - 1; k++) { const a = P[k] - 0.03, b = P[k + 1] + 2.25, m = (a + b) / 2; this.zona(x, m, z, Math.max(1, (a - b) / 2 + 0.4), (n, X, Y, Z) => { if (Math.abs(X - x) > 0.95 || Math.abs(Z - z) > 0.95 || Y > a + 0.2 || Y < b - 0.2) return; const d = lim(Math.max(Y - a, b - Y) * 0.9, -TOPE, TOPE); if (d < this.v[n]) { this.v[n] = d; this.m[n] = 0; this.tocar(n) } }) }
+  }
+  /** El lugar para cargar en un piso y el paso hasta el elevador del jugador */
+  galeria(x, z, f) {
+    this.vaciar(x - 1.35, x + 1.35, f - 0.03, f + 2.2, z - 1.35, z + 1.35)
     const S = 0.5, W = 60, ni = Math.round(x / S), nk = Math.round(z / S), fin = [3, -9], id = (i, k) => i + 40 + W * (k + 24), de = new Map([[id(ni, nk), null]]), cola = [[ni, nk]]
     const no = (i, k) => { const a = i * S, b = k * S; return i < -34 || i > 9 || k < -12 || k > 26 || (a > POZO.x0 - 0.6 && a < POZO.x1 + 0.6 && b > POZO.z0 - 1 && b < POZO.z1 + 0.6) || CARGAS.some((q) => (q.x !== x || q.z !== z) && Math.abs(q.x - a) < 0.98 && Math.abs(q.z - b) < 0.98) }
     while (cola.length) { const [i, k] = cola.shift(); if (i === fin[0] && k === fin[1]) break; for (const [a, b] of [[0, -1], [1, 0], [-1, 0], [0, 1]]) { const q = id(i + a, k + b); if (de.has(q) || no(i + a, k + b)) continue; de.set(q, [i, k]); cola.push([i + a, k + b]) } }

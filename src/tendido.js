@@ -55,7 +55,7 @@ export class Tendido {
   /** Donde cambió el terreno, revisa qué sostiene a cada riel */
   reapoyar() { const q = this.t.cambiado(); if (q) for (const p of this.lista) if (p.tipo === 'riel' && p.x > q[0] - 0.6 && p.x < q[1] + 0.6 && p.z > q[2] - 0.6 && p.z < q[3] + 0.6) this.apoyar(p) }
   /** El elevador de carga que toma lo que se le entrega desde un punto, o null */
-  monta(x, z, y, m) { return this.obra.cargas.find((o) => Math.abs(o.fondo - y) < 1 && Math.abs((o.i + 1) * 0.5 - x) < m && Math.abs((o.k + 1) * 0.5 - z) < m) || null }
+  monta(x, z, y, m) { return this.obra.cargas.find((o) => this.obra.pisoEn(o, y, 1) >= 0 && Math.abs((o.i + 1) * 0.5 - x) < m && Math.abs((o.k + 1) * 0.5 - z) < m) || null }
   /** Dónde y a qué altura iría una pieza: { i, k, x, y, z, no }. no: por qué no se puede. antes: la pieza que se viene trazando. */
   lugar(tipo, i, k, y0, antes, ent) {
     if (tipo === 'riel') return this.lugarVia(i, k, y0, antes, ent); const { elev, jug, carro, nivel = -99 } = ent
@@ -103,8 +103,9 @@ export class Tendido {
   }
   /** Une dos rieles vecinos. Con tres uniones un riel es un desvío, y con cuatro, un cruce. */
   enlazar(a, b) { const d = DIR.findIndex(([x, z]) => a.i + x === b.i && a.k + z === b.k); if (d < 0 || Math.abs(a.y - b.y) > 0.5) return false; if (a.con.has(d) && b.con.has(op(d))) return true; a.con.add(d); b.con.add(op(d)); this.unir(a); this.unir(b); return true }
-  /** Un riel puesto con un solo clic se une a las puntas que tenga al lado, primero las que siguen su rumbo */
-  enlazarSolo(p) { for (const d of [p.r, op(p.r), (p.r + 1) % 4, (p.r + 3) % 4]) { const q = this.vecino(p, d); if (q?.tipo === 'riel' && p.con.size < 2 && q.con.size < 2) this.enlazar(p, q) } }
+  /** Un riel puesto con un solo clic se une a las puntas que tenga al lado, primero las que siguen su rumbo. Si con eso una vía llega de punta contra otra, se empalma ahí. */
+  enlazarSolo(p) { for (const d of [p.r, op(p.r), (p.r + 1) % 4, (p.r + 3) % 4]) { const q = this.vecino(p, d); if (q?.tipo === 'riel' && p.con.size < 2 && q.con.size < 2) this.enlazar(p, q) }
+    for (const q of [p, ...[...p.con].map((d) => this.vecino(p, d))]) if (q?.con.size === 1) { const n = this.vecino(q, op([...q.con][0])); if (n?.tipo === 'riel' && n.con.size > 1 && n.con.size < 4) this.enlazar(q, n) } }
   girar(p, r) { if (p.r === r) return; p.r = r; for (const u of p.L) if (u.de === r) u.de = op(r); this.unir(p) }
   /** Lados por los que pasa un riel: los unidos y, si es una punta, el de enfrente */
   lados(p) { if (p.con.size > 2) return this.rutas(p)[0]; const [a, b] = p.con; return a === undefined ? [op(p.r), p.r] : [a, b ?? op(a)] }
@@ -132,7 +133,13 @@ export class Tendido {
     for (const w of this.vagones) this.acomodar(w); for (const q of this.lista) if (q.tipo === 'riel' && (!p || (Math.abs(q.i - p.i) < 2 && Math.abs(q.k - p.k) < 2))) this.apoyar(q); this.desvios = this.lista.filter((q) => q.tipo === 'riel' && q.con.size === 3)
     for (const q of this.lista) if (q.tipo === 'taladro') { q.salidas = this.alcanza(q); for (const [n] of q.salidas) { n.entra++; if (n.tipo === 'riel') n.dan.push(q) } q.baja = this.monta(q.x, q.z, q.y, 1.75) }
     for (const q of this.lista) if (q.tipo === 'riel') q.baja = this.monta(q.x, q.z, q.y, 1.75)
-    for (const q of this.lista) if (q.tipo === 'riel' && !q.comp) { const c = { L: [], ciclo: true, bajan: 0, suben: 0 }, pila = [q]; q.comp = c; while (pila.length) { const a = pila.pop(); c.L.push(a); if (a.con.size < 2) c.ciclo = false; if (a.baja) c.bajan++; if (a.entra) c.suben++; for (const d of a.con) { const n = this.vecino(a, d); if (n && !n.comp) { n.comp = c; pila.push(n) } } } }
+    for (const q of this.lista) if (q.tipo === 'riel' && !q.comp) { const c = { L: [], ciclo: true, bajan: 0, suben: 0 }, pila = [q]; q.comp = c; while (pila.length) { const a = pila.pop(); c.L.push(a); if (a.con.size < 2) c.ciclo = false; if (a.entra) c.suben++; for (const d of a.con) { const n = this.vecino(a, d); if (n && !n.comp) { n.comp = c; pila.push(n) } } } }
+    for (const q of this.lista) if (q.tipo === 'riel') { q.suelta = this.sueltaEn(q); if (q.baja || q.suelta.length) q.comp.bajan++ }
+  }
+  /** Las cintas pegadas a un riel donde puede descargar una vagoneta: [cinta, lado por el que entra]. No cuentan las que apuntan al riel ni las que terminan en esa misma vía. */
+  sueltaEn(p) {
+    const vuelve = (c) => { const S = new Set(), P = [c]; while (P.length) { const q = P.pop(); if (!q || S.has(q)) continue; if (q.tipo === 'riel') { if (q.comp === p.comp) return true; continue } S.add(q); if (q.tipo === 'cintamina') P.push(q.va, ...q.lados.map((l) => l[0])) } return false }, L = []
+    for (let d = 0; d < 4; d++) { const n = this.vecino(p, d, 0.6); if (n?.tipo === 'cintamina' && n.r !== op(d) && !vuelve(n)) L.push([n, op(d)]) } return L
   }
   /** A dónde entrega un taladro: cintas pegadas atrás o a los costados, y vías hasta en diagonal, menos adelante. Da [pieza, lado por el que entra]. */
   alcanza(q) {
@@ -173,13 +180,13 @@ export class Tendido {
   situar(w) { this.traza(w.riel, w.a, w.b, w.s, w.p); this.traza(w.riel, w.a, w.b, Math.max(0, w.s - 0.25), V); this.traza(w.riel, w.a, w.b, Math.min(1, w.s + 0.25), W); W.sub(V); if (W.lengthSq() > 1e-6) { const g = Math.atan2(-W.x, -W.z), i = Math.asin(lim(W.y / W.length(), -1, 1)); w.q.setFromEuler(EU.set(i, g, 0, 'YXZ')) } }
   vuelta(w) { [w.a, w.b] = [w.b, w.a]; w.s = 1 - w.s }
   /** ¿Es una parada para lo que está haciendo? */
-  parada(w, p = w.riel) { return w.modo === 'vaciar' ? !!p.baja : p.entra > 0 && (this.viva(p) || !p.comp.L.some((q) => q.entra && this.viva(q))) }
+  parada(w, p = w.riel) { return w.modo === 'vaciar' ? !!p.baja || p.suelta.length > 0 : p.entra > 0 && (this.viva(p) || !p.comp.L.some((q) => q.entra && this.viva(q))) }
   /** A medio cargar y fuera de una parada: si en unos segundos nadie le pone más, vuelve sola a donde se carga */
   dejada(w) { if (w.eran !== w.L.length) { w.eran = w.L.length; w.sola = 0 } return (w.sola = (w.sola || 0) + PASO) > 6 }
   /** Si le cambiaron la vía de abajo, toma los lados que tiene ahora */
   acomodar(w) { const c = w.riel.con; if (!c.size || c.has(w.a) || c.has(w.b)) return; [w.a, w.b] = this.lados(w.riel); w.s = 0.5; w.v = 0; this.situar(w); w.p0.copy(w.p); w.cuerpo.setTranslation(w.p, true); w.cuerpo.setRotation(w.q, true) }
   /** Va a descargar, pero le queda lugar y acá hay algo esperando: para, lo carga y sigue */
-  dePaso(w) { return w.modo === 'vaciar' && !w.riel.baja && w.riel.dan.length > 0 && !w_lleno(this, w) && this.hayCarga(w.riel) }
+  dePaso(w) { return w.modo === 'vaciar' && !this.parada(w) && w.riel.dan.length > 0 && !w_lleno(this, w) && this.hayCarga(w.riel) }
   hayParada(w) { const c = w.riel.comp; return w.modo === 'vaciar' ? c.bajan > 0 : c.suben > 0 }
   arrancar(w) { const c = w.riel.comp; if (c.L.length < 2 || (c.ciclo && !w.paseo && !this.hayParada(w))) return false; if (!w.riel.con.has(w.b)) this.vuelta(w); w.anda = true; w.t = 0; return true }
   /** En un círculo donde no tiene dónde parar: sin nadie arriba, se queda donde está en vez de dar vueltas para siempre */
@@ -191,7 +198,7 @@ export class Tendido {
   andarVagon(w, jug, carro) {
     w.p0.copy(w.p); w.t += PASO; const d = VAGONETAS[this.nivel.vagonetas]
     if (!w.anda) {
-      w.v = 0; w.tapan = null; if (w.paseo) return; if (w.carga) { if (w_lleno(this, w) || !this.hayCarga(w.riel)) { if ((w.nada = (w.nada || 0) + PASO) > 1.2 || w_lleno(this, w)) { w.carga = false; w.nada = 0; w.va = true } } else w.nada = 0 } else if (w.modo === 'vaciar') { if (!w.L.length) { w.modo = 'llenar'; w.t = 0; w.va = true } else if (w.riel.baja) { if (w.t > 0.1 && this.obra.cabe(w.riel.baja, true)) { w.t = 0; const u = w.L.at(-1); u.o = this.donde(w, u, new T.Vector3()); u.v = 0; w.L.pop(); this.alElevador(w.riel.baja, u); this.alPasar?.(w.p) } } else if (this.hayParada(w)) w.va = true }
+      w.v = 0; w.tapan = null; if (w.paseo) return; if (w.carga) { if (w_lleno(this, w) || !this.hayCarga(w.riel)) { if ((w.nada = (w.nada || 0) + PASO) > 1.2 || w_lleno(this, w)) { w.carga = false; w.nada = 0; w.va = true } } else w.nada = 0 } else if (w.modo === 'vaciar') { if (!w.L.length) { w.modo = 'llenar'; w.t = 0; w.va = true } else if (this.parada(w)) { const P = w.riel, sube = P.baja && w.t > 0.1 && this.obra.recibe(P.baja, P.y), c = !sube && w.t > 0.1 && P.suelta.find((q) => this.cabe(q[0])); if (sube || c) { w.t = 0; const u = w.L.at(-1); u.o = this.donde(w, u, new T.Vector3()); u.v = 0; w.L.pop(); sube ? this.alElevador(P.baja, u) : this.meter(c[0], u, c[1]); this.alPasar?.(w.p) } else if (!P.baja && w.t > 8 && P.comp.bajan > 1 && P.con.size > 1) w.va = true } else if (this.hayParada(w)) w.va = true }
       else if (toca(w, d.cupo, PASO) || w.manda) { if (w.L.length) { w.modo = 'vaciar'; w.t = 0; w.va = true } w.manda = false } else if (!this.parada(w) && this.hayParada(w) && (!w.L.length || w.riel.entra || this.dejada(w))) w.va = true
       if (w.va && w.t > 0.6 && w.L.every((u) => u.v >= 1)) { w.va = false; if (this.arrancar(w)) this.alVagon?.('sale', w) } return
     }
@@ -219,7 +226,7 @@ export class Tendido {
   /** Punta de la broca, en el mundo */
   punta(p, mas = 0, out = new T.Vector3()) { const d = DIR[p.r], l = 0.62 + p.avance + mas, x = p.x + d[0] * l, z = p.z + d[1] * l; return out.set(x, p.y + 0.6 + this.t.corre(x, z, p), z) }
   perforar(p) {
-    const D = TALADROS[this.nivel.taladro]; p.anda = false; for (const [n, lado] of p.salidas || []) if (p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.cabe(n)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.obra.cabe(p.baja, true)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
+    const D = TALADROS[this.nivel.taladro]; p.anda = false; for (const [n, lado] of p.salidas || []) if (p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.cabe(n)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.obra.recibe(p.baja, p.y)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
     if (p.L.length >= D.cupo) return (p.dice = 'lleno: vacialo o ponele una vía o una cinta al lado'); if (p.avance >= D.largo) return (p.dice = 'llegó a su largo: agarralo con E y ponelo más adelante'); if (p.dice === 'roca') return
     p.anda = true; p.dice = ''; p.t += PASO; if (p.t < D.cada) return; p.t = 0; const a = this.punta(p, 0.12), d = { x: DIR[p.r][0], y: 0, z: DIR[p.r][1] }
     const m = this.t.material(a.x, a.y, a.z), libre = [0.3, 0.9, 1.6].every((h) => this.t.valor(a.x, p.y + h, a.z) > 0.15), a1 = 1.04 + p.avance, { s, queda, roca } = this.t.tunel(p.x, p.y, p.z, d.x, d.z, a1 - 0.75, a1, 1.3, 0.05 * D.fuerza, this.libre?.() || (() => 9), this.fondoTunel(p)), punta = a.clone()
@@ -257,7 +264,7 @@ export class Tendido {
       const va = p.filtro && p.lados.length && p.filtro.includes(F[0].t) // se aparta por el costado
       for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - GAP : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + this.pasa, m); u.mov = s > u.s + 1e-6; if (u.mov) u.s = s }
       const u = F[0], punta = () => { u.o = this.donde(p, u, new T.Vector3()); u.v = 0; F.shift() }; if (va) { const q = u.s >= 0.5 && p.lados.find((q) => this.cabe(q[0])); if (q) { punta(); this.meter(q[0], u, q[1]) } continue } if (u.s < 1) continue
-      if (p.va) { if (!this.cabe(p.va)) continue; if (p.va.tipo === 'cintamina') F.shift(); else punta(); this.meter(p.va, u, op(p.r)) } else if (p.baja) { if (this.obra.cabe(p.baja, true)) { punta(); this.alElevador(p.baja, u); this.alPasar?.(u.o) } }
+      if (p.va) { if (!this.cabe(p.va)) continue; if (p.va.tipo === 'cintamina') F.shift(); else punta(); this.meter(p.va, u, op(p.r)) } else if (p.baja) { if (this.obra.recibe(p.baja, p.y)) { punta(); this.alElevador(p.baja, u); this.alPasar?.(u.o) } }
       else if (carro && !carro.lleno && Math.abs(carro.pose.p.y - p.y) < 0.6 && carro.distancia(p.x + DIR[p.r][0] * 0.75, p.y + 0.3, p.z + DIR[p.r][1] * 0.75) < 0.12) { punta(); this.alCarro?.(u) }
     }
     for (const w of this.vagones) this.andarVagon(w, jug, carro)

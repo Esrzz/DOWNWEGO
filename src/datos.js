@@ -215,7 +215,7 @@ export const RIELES = [{ nombre: 'Sin rieles' }, { nombre: 'Rieles de mina', pre
 /** cupo: minerales. v: metros por segundo */
 export const VAGONETAS = [
   { nombre: 'Sin vagonetas' },
-  { nombre: 'Vagoneta de mina', cupo: 24, v: 1.8, precio: 140, nota: 'Anda sola por los rieles: junta 24 minerales y los descarga en un elevador de carga' },
+  { nombre: 'Vagoneta de mina', cupo: 24, v: 1.8, precio: 140, nota: 'Anda sola por los rieles: junta 24 minerales y los descarga en un elevador de carga o en una cinta pegada a la vía' },
   { nombre: 'Vagoneta reforzada', cupo: 36, v: 2.6, precio: 360, nota: 'Lleva 36 minerales y anda más rápido' },
   { nombre: 'Vagoneta a motor', cupo: 48, v: 3.6, precio: 820, nota: 'Lleva 48 minerales, al doble de velocidad' }
 ]
@@ -322,7 +322,7 @@ export const RED = {
   suelo: { rama: 'superficie', de: 'galpon', x: 0.55, y: 5.15, nombre: 'Piso del galpón', L: SUELOS, piso: 1 },
   motor: { rama: 'superficie', de: 'venta', x: 1.45, y: 3.05, nombre: 'Motor del elevador', L: MOTORES, piso: 1 },
   plataforma: { rama: 'superficie', de: 'motor', x: 1.55, y: 4.35, nombre: 'Plataforma', L: PLATAFORMAS, piso: 1 },
-  montacargas: { rama: 'superficie', de: 'plataforma', x: 1.6, y: 5.7, nombre: 'Elevadores de carga', paso: 1, precios: [180, 320, 560, 950, 1500], nota: 'Uno más para armar en el galpón: sube solo cuando se llena y baja cuando se vacía', ver: (n) => (n === 1 ? '1 elevador de carga' : n + ' elevadores de carga') },
+  montacargas: { rama: 'superficie', de: 'plataforma', x: 1.6, y: 5.7, nombre: 'Elevadores de carga', paso: 1, precios: [180, 320, 560, 950, 1500], nota: 'Uno más para armar en el galpón. Para en todos los pisos que tengas: va solo adonde hay carga y sube cuando se llena', ver: (n) => (n === 1 ? '1 elevador de carga' : n + ' elevadores de carga') },
   // Mina
   pozo: { rama: 'mina', x: 2.45, y: 2.45, nombre: 'Pisos del elevador', L: POZOS, piso: 1 },
   carro: { rama: 'mina', x: 3.5, y: 1.55, nombre: 'Carro', L: CARROS, piso: 0 },

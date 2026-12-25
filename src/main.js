@@ -8,7 +8,7 @@ import { crearGalpon, enGalpon, enOficina, limites, Carpintero } from './galpon.
 import { ESTANTE, copa } from './oficina.js'
 import { MAT } from './modelos.js'
 import { LOGROS, cumplido } from './logros.js'
-import { fondoDe, COMO, ARRIBA } from './montacargas.js'
+import { COMO, ARRIBA } from './montacargas.js'
 import { Jugador, ALTO } from './jugador.js'
 import { Mapa } from './mapa.js'
 import { Carbon } from './carbon.js'
@@ -68,7 +68,7 @@ class Juego {
     if (s?.carro) this.ponerCarro(s.carro.nivel, new T.Vector3(...s.carro.p), new T.Quaternion(...s.carro.q))
     this.mochila = (s?.mochila || []).map((q) => (typeof q === 'number' ? { kg: q, t: 1 } : q)); for (const p of s?.piezas || []) { const q = this.carbon.crear(p.kg, new T.Vector3(...p.p), null, new T.Quaternion(...p.q), p.t || 1); if (p.l && this.carro) { this.carbon.meter(q, this.carro); q.vuelo = 0 } }
     this.obra = new Obra(f, es); this.obra.mejorar(this.e); this.efectos(); this.obra.alCaer = (p) => this.son.aca(p, () => this.son.guarda(0.8)); this.tendido = new Tendido(f, es, this.terreno, this.obra); this.tendido.libre = () => this.libre(); this.tendido.alAndamio = (p) => { const q = this.jug?.pies; if (q && Math.abs(q.x - p.x) < 0.64 && Math.abs(q.z - p.z) < 0.64 && q.y > p.y - 1.3 && q.y < p.y) this.jug.mover({ x: q.x, y: p.y + ALTO / 2 + 0.04, z: q.z }) }; this.tendido.fuentes(this.elev.L, this.elev.P); this.estados = new Luces(es, this.obra, this.tendido); this.caja = new Caja(); if (s?.obra) { this.obra.cargar(s.obra); this.ponerCargas(); this.tendido.cargar(s.tendido) } else this.obra.poner('ventanilla', -3, -6, 0); this.cu = { sacos: {}, logros: {}, ...s?.cu }; this.trofeos = new T.InstancedMesh(copa(Carpintero), MAT, LOGROS.length); this.trofeos.frustumCulled = false; es.add(this.trofeos); this.luzOf = new T.PointLight('#ffd3a0', 0, 6, 1.4); this.luzOf.position.set(4.6, 1.95, 2.02); es.add(this.luzOf); this.conectar(); this.efectos(); const el = this.elev; el.alSalir = () => this.son.tope(this.lugarElev(), 0.6); el.alLlegar = () => { this.son.tope(this.lugarElev()); this.sucio = true } // la primera viene con el galpón
-    this.carbon.demas = (pon) => { const a = this.acum / PASO; this.obra.dibujar(a, this.dt, pon); this.tendido.dibujar(a, this.dt, pon, this.cam.position) }; this.rumbo = 0; this.parte = 'cinta'; this.piso = 9; this.aire = 1
+    this.carbon.demas = (pon) => { const a = this.acum / PASO; this.obra.dibujar(a, this.dt, pon); this.tendido.dibujar(a, this.dt, pon, this.cam.position) }; this.rumbo = 0; this.parte = 'cinta'; this.aire = 1
     this.golpes = []; this.ent = { x: 0, z: 0 }; this.tecla = new Set(); this.jugando = false; this.acum = 0; this.reloj = 0; this.mdx = this.mdy = 0; this.sigue = !!s; this.dt = 0; this.sugerido = { ...s?.sugerido }
     this.vLleva = new T.Vector3(); this.qLleva = new T.Quaternion(); this.vLocal = new T.Vector3(); this.modos = { cavar: 0, rellenar: s?.version > 4 ? s.modos?.rellenar || 0 : 0 }; this.guia = this.crearGuia(); es.add(this.guia)
     const son = this.son; this.jug.alPisar = (k) => son.paso(k, this.suelo()); this.jug.alCaer = (k) => son.aterriza(k, this.suelo()); this.jug.alSaltar = () => son.salto()
@@ -79,7 +79,7 @@ class Juego {
     this.sombra = new Sombra(es); this.vestir(this.aspecto)
     this.mapa = new Mapa(this, document.querySelector('#plano'), document.querySelector('#brujula')); this.ui = new Interfaz(this); this.mirarLogros(!s?.cu); this.controles(); this.aplicar(); this.f.mundo.step(); this.avanzar(1 / 60); this.dibujar('juego'); this.vest.actualizar(9)
     const de0 = sessionStorage.getItem('nueva'); sessionStorage.removeItem('nueva'); de0 ? this.ui.vestidor(true) : this.ui.pantalla('menu'); this.dibujar(); document.querySelector('#cargando').hidden = true
-    if (!this.guardado.db) this.ui.aviso('Este navegador no permite guardar: la partida se pierde al cerrar'); this.ultimo = performance.now(); r.setAnimationLoop((t) => this.cuadro(t)); this.terreno.tocados.clear(); for (const c of cambiados) this.terreno.tocados.add(c); if (chica) { this.convertir = true; for (const c of pasados) this.terreno.tocados.add(c) } // partida de antes: se vuelve a guardar entera en los lugares nuevos
+    if (!this.guardado.db) this.ui.aviso('Este navegador no permite guardar: la partida se pierde al cerrar'); this.ultimo = performance.now(); r.setAnimationLoop((t) => this.cuadro(t)); this.terreno.tocados.clear(); for (const c of cambiados) this.terreno.tocados.add(c); if (chica) { this.convertir = true; for (const c of pasados) this.terreno.tocados.add(c) } this.alargarCargas(); // partida de antes: se vuelve a guardar entera en los lugares nuevos
   }
   /** Lo que pasa en las máquinas y los elevadores de carga: sonido, polvo y cuentas */
   conectar() {
@@ -178,7 +178,7 @@ class Juego {
     if (c === 'KeyM') return this.abrirBanco('mapa'); if (c === 'Tab') { this.sugerido.inv = true; return this.abrirBanco('inventario') } if (c === 'KeyC') this.gacho = !this.gacho
     if (c === 'KeyB') return this.armar(!this.armando)
     if (c === 'Space' && (this.viaja || this.mira?.o?.tipo === 'vagoneta') && !this.armando) { this.tecla.delete('Space'); return this.viaja ? this.bajarse() : this.subirse(this.mira.o) }
-    if (this.armando) { if (c === 'KeyE') return this.mover(); if (this.mueve && c.startsWith('Digit')) return this.dejarMover(); const i = this.abiertas[+c.slice(5) - 1]; if (c.startsWith('Digit') && i) { this.parte = i; this.trazo = null; this.son.boton() } if (c === 'KeyR') { if (this.parte === 'montacargas') { if (this.mueve) return; this.piso = (this.pisoCarga + 1) % (this.e.pozo + 1) } else this.rumbo = (this.rumbo + 1) % 4; this.trazo = null; this.son.boton() } if (c !== 'KeyF') return }
+    if (this.armando) { if (c === 'KeyE') return this.mover(); if (this.mueve && c.startsWith('Digit')) return this.dejarMover(); const i = this.abiertas[+c.slice(5) - 1]; if (c.startsWith('Digit') && i) { this.parte = i; this.trazo = null; this.son.boton() } if (c === 'KeyR') { if (this.parte === 'montacargas') return; this.rumbo = (this.rumbo + 1) % 4; this.trazo = null; this.son.boton() } if (c !== 'KeyF') return }
     if (c === 'KeyR' && this.viaja) { const w = this.viaja; if (!w.anda) { this.tendido.vuelta(w); this.marchar(w) } return }
     if (c === 'KeyR' && this.mira?.o && this.mira.o.tipo !== 'ventanilla' && this.mira.tipo !== 'desvio') { this.retirar(this.mira.o); this.repetir = 0.3 }
     const n = c.startsWith('Digit') ? +c.slice(5) : 0; if (n && n <= BARRA) this.elegir(n - 1)
@@ -224,7 +224,7 @@ class Juego {
   }
   usar() {
     const w = this.viaja; if (w) { if (w.anda) w.frena = true; else this.marchar(w); return this.son.boton() }
-    const m = this.mira, o = m?.o; if (o && this.fuente(o)) return this.depositar(o); if (o?.tipo === 'vagoneta' && !this.enMano && !this.carro?.tirando) { if (!o.anda && o.modo === 'llenar' && o.L.length) { o.manda = true; o.t = 0; return this.son.boton() } } if (o?.tipo === 'montacargas' && !o.est && !o.manda && o.L.length && !this.enMano && !this.carro?.tirando && this.obra.boca(o, this.jug.pies.y) === 'abajo') return this.mandar(o); if (m?.tipo === 'desvio' && !this.enMano && !this.carro?.tirando) { this.tendido.desviar(o); this.son.palanca(); this.sucio = true; return } if (m?.tipo === 'elevador') return this.viajar(m)
+    const m = this.mira, o = m?.o; if (o && this.fuente(o)) return this.depositar(o); if (o?.tipo === 'vagoneta' && !this.enMano && !this.carro?.tirando) { if (!o.anda && o.modo === 'llenar' && o.L.length) { o.manda = true; o.t = 0; return this.son.boton() } } if (o?.tipo === 'montacargas' && !this.enMano && !this.carro?.tirando && this.obra.boca(o, this.jug.pies.y) === 'abajo') { if (!this.obra.aca(o, this.jug.pies.y)) return this.llamarCarga(o); if (!o.manda && o.L.length) return this.mandar(o) } if (m?.tipo === 'desvio' && !this.enMano && !this.carro?.tirando) { this.tendido.desviar(o); this.son.palanca(); this.sucio = true; return } if (m?.tipo === 'elevador') return this.viajar(m)
     if (m?.tipo === 'carro' && (this.enMano || (this.mochila.length && !this.carro.lleno && !this.carro.tirando))) return this.cargar()
     if (this.enMano && m?.tipo !== 'banco' && m?.tipo !== 'oficina') return this.tirar(0)
     if (this.carro?.tirando && m?.tipo !== 'banco' && m?.tipo !== 'oficina') { this.carro.soltar(); return this.son.sogaSuelta() }
@@ -406,15 +406,15 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   /** Qué falta para poder poner algo en una pieza */
   pide(o) {
     if (o.tipo === 'vagoneta') return o.anda ? 'Esperá a que pare' : o.L.length >= this.tendido.tope(o) ? 'La vagoneta está llena' : 'Traé mineral en la mano, en la mochila o en el carro.'
-    if (o.tipo === 'montacargas') return this.obra.boca(o, this.jug.pies.y) === 'arriba' ? 'Se carga desde abajo, en la mina. Acá se vacía a mano o con una cinta.' : o.est ? 'Esperá a que baje el cajón' : o.manda ? 'Está por subir' : 'Traé mineral en la mano, en la mochila o en el carro.'
+    if (o.tipo === 'montacargas') return this.obra.boca(o, this.jug.pies.y) === 'arriba' ? 'Se carga desde abajo, en la mina. Acá se vacía a mano o con una cinta.' : !this.obra.aca(o, this.jug.pies.y) ? 'Esperá a que llegue el cajón' : o.manda ? 'Está por subir' : 'Traé mineral en la mano, en la mochila o en el carro.'
     return { horno: 'El horno funde cobre, hierro, oro y los otros metales', prensa: 'La prensa trabaja con piedras preciosas, como la amatista o el rubí', pulidora: 'La pulidora trabaja con piedras que ya pasaron por la prensa' }[o.tipo] || 'Traé mineral en la mano, en la mochila o en el carro.'
   }
   /** Lo que se depositaría en una pieza: [de dónde, cuál], de la mano, la mochila o el carro si está cerca. Las máquinas toman solo lo que les sirve. */
   aPoner(o) {
     if (o.tipo === 'taladro' || o.tipo === 'riel' || (o.tipo === 'vagoneta' && (o.anda || o.modo !== 'llenar'))) return null; if (o.tipo in MINA) { if (this.enMano) return ['mano', this.llevo.at(-1)]; if (this.mochila.length) return ['mochila', this.mochila.at(-1)]; const c = this.carro; return c?.carga.size && c.pose.p.distanceTo(o.p || o) < 2.6 ? ['carro', [...c.carga].at(-1)] : null }
-    const O = this.obra, abajo = o.tipo === 'montacargas'; if (abajo && (o.est || o.manda || O.boca(o, this.jug.pies.y) !== 'abajo')) return null; const va = (t) => O.acepta(o, t)
+    const O = this.obra, abajo = o.tipo === 'montacargas'; if (abajo && (o.est || o.manda || !O.aca(o, this.jug.pies.y))) return null; const va = (t) => O.acepta(o, t)
     if (this.enMano) { const p = this.llevo.findLast((q) => va(q.tipo)); return p ? ['mano', p] : null } const m = this.mochila.findLast((q) => va(q.t)); if (m) return ['mochila', m]
-    const c = this.carro; if (!c?.carga.size || (abajo ? Math.abs(c.pose.p.y - o.fondo) > 1.5 : !this.carroEnGalpon()) || O.centro(o).setY(abajo ? o.fondo : 0).distanceTo(c.pose.p) > 2.8) return null
+    const c = this.carro; if (!c?.carga.size || (abajo ? Math.abs(c.pose.p.y - o.para) > 1.5 : !this.carroEnGalpon()) || O.centro(o).setY(abajo ? o.para : 0).distanceTo(c.pose.p) > 2.8) return null
     const p = [...c.carga].findLast((q) => va(q.tipo)); return p ? ['carro', p] : null
   }
   fuente(o) { return this.aPoner(o)?.[0] || null }
@@ -430,7 +430,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   }
   /** Saca minerales de un almacén, una máquina o un elevador de carga a la mochila o a las manos */
   /** Lo que se podría sacar ahora, o null */
-  sale(o) { return o.tipo === 'ventanilla' || o.tipo === 'riel' || (o.tipo === 'montacargas' && this.obra.boca(o, this.jug.pies.y) !== (o.est ? 'arriba' : 'abajo')) ? null : this.sis(o).proximo(o, true) }
+  sale(o) { return o.tipo === 'ventanilla' || o.tipo === 'riel' || (o.tipo === 'montacargas' && !(o.est ? this.obra.boca(o, this.jug.pies.y) === 'arriba' : this.obra.aca(o, this.jug.pies.y))) ? null : this.sis(o).proximo(o, true) }
   retirar(o) {
     const cap = capacidad(this.e), O = this.sis(o); let n = 0; for (const N = porVez(this.e); n < N; n++) {
       const u = this.sale(o); if (!u) break; if (this.mochilaKg + u.kg <= cap + 1e-6) { if (this.enMano) break; this.mochila.push({ kg: u.kg, t: u.t }); O.sacar(o, true); continue }
@@ -439,6 +439,8 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     n ? this.son.agarrar() : this.son.no(); if (n) this.sucio = true
   }
   /** Hace subir un elevador de carga con lo que tenga */
+  /** Trae el cajón al piso del jugador */
+  llamarCarga(o) { const k = this.obra.pisoEn(o, this.jug.pies.y); if (k < 0) return this.son.no(); const ya = o.llama === k || (o.est === 3 && o.piso === k && o.llama == null); if (!ya) { o.llama = k; this.son.campana({ ...this.obra.centro(o), y: this.cam.position.y }) } this.ui.aviso(o.est === ARRIBA && o.L.length ? 'Baja en cuanto se vacíe arriba' : o.est === 1 ? 'Está subiendo: baja cuando se vacíe' : 'El cajón viene en camino', true); this.sucio = true }
   mandar(o) { if (o.est || o.manda || !o.L.length) return this.son.no(); o.manda = true; this.son.campana({ ...this.obra.centro(o), y: this.cam.position.y }) }
   /** Clic derecho: cuándo sale sola una vagoneta o un elevador de carga */
   cambiarSalida(o) { o.sale = ((o.sale || 0) + 1) % SALIDAS.length; o.junta = 0; this.sugerido.salida = true; this.son.boton(); this.ui.aviso(`Ahora sale ${SALIDAS[o.sale].dice}`, true); this.sucio = true }
@@ -481,7 +483,6 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   abiertasEn(d) { return (d === 'mina' ? PARTES_MINA : PARTES).filter((t) => !this.sinAbrir(t)) }
   get abiertas() { return this.abiertasEn(this.armando || (this.enMina ? 'mina' : 'galpon')) }
   /** A qué piso va el próximo elevador de carga: por defecto, al más hondo */
-  get pisoCarga() { return this.mueve?.piso ?? Math.min(this.piso, this.e.pozo) }
   sinAbrir(t) { if (t in MINA) return this.e[MINA[t].nodo] > 0 ? '' : `Falta la mejora ${RED[MINA[t].nodo].nombre}, en el banco`; if (t === 'montacargas') return this.obra.cargas.length < this.e.montacargas ? '' : 'Para armar otro, mejorá los elevadores de carga en el banco'; return (t === 'ventanilla' ? this.e.venta > 0 || this.e.regalo > 0 : this.e[t] > 0) ? '' : t === 'ventanilla' ? 'Para tener otra, mejorá la ventanilla de venta en el banco' : `Falta la mejora ${RED[t].nombre}, en el banco` }
   faltaPlata(t) { const f = this.mueve ? 0 : this.precioParte(t) - this.e.dinero; return f > 1e-6 ? `Te faltan $ ${Math.ceil(f)}` : '' }
   precioParte(t) { return t === 'ventanilla' && this.e.regalo > 0 ? 0 : (OBRA[t] || MINA[t]).precio }
@@ -492,11 +493,14 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   }
   /** Un elevador de carga no puede bajar adelante de la boca del principal */
   trabaPozo(tipo, i, k) { const x = (i + 1) * 0.5, z = (k + 1) * 0.5; return tipo === 'montacargas' && x > 0 && z < -1.2 ? 'Abajo taparía la salida del elevador' : '' }
+  taparCarga(o) { const c = this.obra.centro(o); this.terreno.taparCarga({ x: c.x, z: c.z, P: o.P }); this.revisar = 2 }
   /** Abre el pozo, corre lo que haya quedado en el medio y rehace el piso del galpón */
   cavarCarga(o) {
-    const c = this.obra.centro(o), q = { x: c.x, z: c.z, f: o.fondo }; this.ponerCargas(); this.terreno.abrirCarga(q); this.mallas.actualizar(); this.limpiarMina(); this.rehacerGalpon(); this.revisar = 2
-    const corre = (p, b) => { if (p.y < -0.3 && p.y > o.fondo - 0.5 && Math.abs(p.x - c.x) < 0.8 && Math.abs(p.z - c.z) < 0.8) b.setTranslation({ x: c.x - 1, y: o.fondo + 0.3, z: c.z }, true) }; for (const p of this.carbon.lista) if (p.cuerpo) { p.cuerpo.wakeUp(); corre(p.pose.p, p.cuerpo) } if (this.carro) { this.carro.cuerpo.wakeUp(); corre(this.carro.pose.p, this.carro.cuerpo) }
+    const c = this.obra.centro(o); this.ponerCargas(); this.terreno.abrirCarga({ x: c.x, z: c.z, P: o.P, desde: o.hechos }); o.hechos = o.P.length; this.mallas.actualizar(); this.limpiarMina(); this.rehacerGalpon(); this.revisar = 2
+    const corre = (p, b) => { if (p.y < -0.3 && p.y > o.fondo - 0.5 && Math.abs(p.x - c.x) < 0.8 && Math.abs(p.z - c.z) < 0.8) b.setTranslation({ x: c.x - 1, y: (o.P.findLast((f) => p.y < f + 2.3) ?? o.fondo) + 0.3, z: c.z }, true) }; for (const p of this.carbon.lista) if (p.cuerpo) { p.cuerpo.wakeUp(); corre(p.pose.p, p.cuerpo) } if (this.carro) { this.carro.cuerpo.wakeUp(); corre(this.carro.pose.p, this.carro.cuerpo) }
   }
+  /** Con pisos nuevos (o en una partida de cuando iban a uno solo), los elevadores de carga llegan a todos */
+  alargarCargas() { for (const o of this.obra?.cargas || []) if (o.hechos < this.e.pozo + 1 || o.P.length !== this.e.pozo + 1) { this.obra.alargar(o); o.hechos = Math.min(o.hechos, o.P.length); this.cavarCarga(o); this.sucio = true } }
   /** E al armar: levanta la máquina apuntada y, con una levantada, la deja. Sigue en su lugar hasta que se elige el nuevo; el taladro se ve en las manos. */
   mover() {
     if (this.mueve) return this.armando === 'mina' ? this.colocarMina(true) : this.colocar(true); const o = this.apuntada; if (!o || !MUEVE.includes(o.tipo)) { this.son.no(); return this.ui.aviso(o ? 'Eso no se mueve: sacalo con clic derecho y ponelo en otro lado, vale lo mismo' : 'Apuntá a la máquina que querés mover', true) }
@@ -514,11 +518,11 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     if (o.tipo === 'vagoneta') { const d = M.dato(o); M.quitar(o); M.ponerVagon(q, o.pagado, { modo: d.modo, sale: d.sale, junta: d.junta, L: d.L }) }
     else if (o.tipo === 'taladro' && q.i === o.i && q.k === o.k && r === o.r) { /* en el mismo lugar: sigue como estaba */ }
     else if (o.tipo === 'taladro') { const d = M.dato(o); M.quitar(o); n = M.poner(o.tipo, q.i, q.k, q.y, r, o.pagado, { L: d.L, resto: d.resto }); this.mallas.actualizar(); this.carbon.despertar(q.x, q.y, q.z, 1.4); this.revisar = 2 }
-    else { const d = O.dato(o); O.quitar(o); n = O.poner(o.tipo, q[0], q[1], r, o.pagado, d[5], d[6]); n.turno = o.turno; if (o.tipo === 'montacargas') this.cavarCarga(n) } this.dejarMover(); this.son.martillo(); this.sucio = true
+    else { const d = O.dato(o); if (o.tipo === 'montacargas') { this.taparCarga(o); d[6].hechos = 0 } O.quitar(o); n = O.poner(o.tipo, q[0], q[1], r, o.pagado, d[5], d[6]); n.turno = o.turno; if (o.tipo === 'montacargas') this.cavarCarga(n) } this.dejarMover(); this.son.martillo(); this.sucio = true
   }
   intentar(tipo, i, k, r) {
     const t = this.sinAbrir(tipo) || this.obra.traba(tipo, i, k, r, this.estorba(tipo)) || this.trabaPozo(tipo, i, k), p = this.precioParte(tipo); if (t) return t; if (this.e.dinero + 1e-6 < p) return `Te faltan $ ${Math.ceil(p - this.e.dinero - 1e-6)}`
-    this.e.dinero -= p; if (tipo === 'ventanilla' && !p) this.e.regalo--; const o = this.obra.poner(tipo, i, k, r, p, [], { piso: this.pisoCarga }); if (tipo === 'montacargas') this.cavarCarga(o); this.sucio = true; this.son.martillo(); this.cobrada(tipo, p); return o
+    this.e.dinero -= p; if (tipo === 'ventanilla' && !p) this.e.regalo--; const o = this.obra.poner(tipo, i, k, r, p); if (tipo === 'montacargas') this.cavarCarga(o); this.sucio = true; this.son.martillo(); this.cobrada(tipo, p); return o
   }
   /** Lleva la cuenta de lo que se va trazando */
   cobrada(tipo, p) { if (VARIOS[tipo]) { const c = this.cuenta ||= { tipo, n: 0, plata: 0 }; c.n++; c.plata += p } }
@@ -540,7 +544,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   sacarParte(o = null) {
     const suya = !!o; if (!o) { const p = this.apunta(); o = p && this.obra.en(Math.floor(p.x * 2), Math.floor(p.z * 2)); if (!o && this.mira?.tipo === 'obra') o = this.mira.o } if (!o) return void this.son.no()
     if (this.carbon.lista.length + o.L.length > 480) return void this.ui.aviso('Hay demasiado mineral suelto. Vaciá antes el almacén.')
-    const c = this.obra.centro(o), abajo = o.tipo === 'montacargas' && o.est !== ARRIBA; this.obra.quitar(o); if (o.tipo === 'montacargas') { this.ponerCargas(); if (!suya) this.rehacerGalpon() } o.L.forEach((u, n) => this.carbon.crear(u.kg, { x: c.x + ((n % 4) - 1.5) * 0.2, y: (abajo ? o.fondo : 0) + 0.2 + ((n / 16) | 0) * 0.2, z: c.z + (((n / 4) | 0) % 4 - 1.5) * 0.2 * (o.tipo === 'cinta' || o.tipo === 'ventanilla' ? 0.3 : 1) }, null, null, u.t))
+    const c = this.obra.centro(o), abajo = o.tipo === 'montacargas' && o.est !== ARRIBA; this.obra.quitar(o); if (o.tipo === 'montacargas') { this.ponerCargas(); this.taparCarga(o); this.mallas.actualizar(); if (!suya) this.rehacerGalpon() } o.L.forEach((u, n) => this.carbon.crear(u.kg, { x: c.x + ((n % 4) - 1.5) * 0.2, y: (abajo ? o.para : 0) + 0.2 + ((n / 16) | 0) * 0.2, z: c.z + (((n / 4) | 0) % 4 - 1.5) * 0.2 * (o.tipo === 'cinta' || o.tipo === 'ventanilla' ? 0.3 : 1) }, null, null, u.t))
     this.e.dinero += o.pagado; if (o.tipo === 'ventanilla' && !o.pagado) this.e.regalo = (this.e.regalo || 0) + 1; this.trazo = null; this.son.desarma(); this.sucio = true; return o
   }
   // ---------- Armar en la mina ----------
@@ -630,7 +634,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   /** Si cambió el galpón o el elevador, los vuelve a construir */
   rehacerGalpon() {
     if (this.obra) while (this.obra.cargas.length > this.e.montacargas) this.sacarParte(this.obra.cargas.at(-1)) // solo desde el menú de desarrollador
-    const g = this.galpon, e = this.e, E = this.elev, cava = E.plat !== e.plataforma || E.pozo !== e.pozo; if (cava) { this.terreno.abrirPozo(e.plataforma, e.pozo, true); this.mallas?.actualizar(); this.revisar = 2 } const otro = E.armar(e.plataforma, e.motor, e.pozo); if (cava) this.alBorde(); if (otro && this.tendido) { this.limpiarMina(); this.tendido.fuentes(E.L, E.P) }
+    const g = this.galpon, e = this.e, E = this.elev, cava = E.plat !== e.plataforma || E.pozo !== e.pozo; if (cava) { this.terreno.abrirPozo(e.plataforma, e.pozo, true); this.mallas?.actualizar(); this.revisar = 2 } const otro = E.armar(e.plataforma, e.motor, e.pozo); if (cava) this.alBorde(); if (otro && this.tendido) { this.limpiarMina(); this.tendido.fuentes(E.L, E.P) } if (cava && this.obra) { this.obra.mejorar(e); this.alargarCargas() }
     if (g.nivel === e.galpon && g.plat === e.plataforma && g.suelo === e.suelo && g.luces === e.luces && g.of === e.oficina && g.huecos === this.huecos().join()) { if (otro) this.vest?.elevador(E.vista()); return } const antes = g.medidas; g.quitar(); this.escena.remove(g.malla)
     const n = this.hacerGalpon(); this.escena.add(n.malla); if (this.vest) { this.vest.galpon.geometry = n.malla.geometry; this.vest.elevador(E.vista()) } if (!this.ant.enMano) this.correrAntorcha(antes)
     // Solo pasa al achicarlo desde el menú de desarrollador
@@ -716,7 +720,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   /** Lo que hace cada tecla con la pieza elegida: solo las que sirven */
   ayudaArmar() {
     if (!this.armando) return null; const t = this.parte, v = VARIOS[t], L = []; if (this.mueve) { if (GIRA.includes(t)) L.push(['KeyR', 'Girar']); return [['KeyE', 'Dejar acá'], ...L, ['Clic der.', 'Cancelar']] }
-    L.push(['Clic', t === 'foco' ? 'Colocar. Apretado y caminando, en fila' : v ? 'Apretado, trazar' : 'Colocar']); if (t === 'riel') L.push(['KeyR', 'Subir'], ['KeyQ', 'Bajar']); if (GIRA.includes(t)) L.push(['KeyR', 'Girar']); if (t === 'montacargas' && this.e.pozo) L.push(['KeyR', 'Cambiar de piso']); L.push(['Clic der.', v ? 'Sacar. Apretado, varios' : 'Sacar'], ['KeyE', 'Mover'], ['KeyB', 'Listo']); return L
+    L.push(['Clic', t === 'foco' ? 'Colocar. Apretado y caminando, en fila' : v ? 'Apretado, trazar' : 'Colocar']); if (t === 'riel') L.push(['KeyR', 'Subir'], ['KeyQ', 'Bajar']); if (GIRA.includes(t)) L.push(['KeyR', 'Girar']); L.push(['Clic der.', v ? 'Sacar. Apretado, varios' : 'Sacar'], ['KeyE', 'Mover'], ['KeyB', 'Listo']); return L
   }
   verFiltro(o, L, frena) { L.push(['Clic der.', o.filtro ? `Separa ${o.filtro.slice(0, 3).map((t) => MINERALES[t].nombre).join(', ')}${o.filtro.length > 3 ? ` y ${o.filtro.length - 3} más` : ''}${o.lados?.length ? '' : '. Falta algo al costado'}` : 'Separar minerales']); if (frena) L.push(['!', `La cinta ${frena}`]) }
   indicaciones() {
@@ -724,7 +728,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     if (this.armando) {
       const q = this.apuntada, n = this.cuenta, t = this.parte; if (n) { L.push([n.saca ? '+ $ ' + n.plata : '$ ' + n.plata, `${n.n} ${VARIOS[n.tipo]?.[n.n > 1 ? 1 : 0] || (OBRA[n.tipo] || MINA[n.tipo]).nombre.toLowerCase()}${n.saca ? ' menos' : ''}`]); if (t === 'foco' && this.trazo) L.push(['Clic', this.falta > 0.05 ? `Seguí con el clic apretado: el próximo foco va en ${this.falta.toLocaleString('es-AR', { maximumFractionDigits: 1 })} m` : this.puede || 'Apuntá a la pared o al techo']); if (t === 'riel' && this.trazo) L.push(['i', this.alturaVia(this.trazo)]); return this.ui.indicar(L) }
       if (q && !this.mueve) L.push(['Clic der.', `Sacar ${(OBRA[q.tipo] || MINA[q.tipo]).nombre.toLowerCase()} (${q.pagado ? 'te devuelve $ ' + q.pagado : 'lo volvés a poner gratis'})`]), MUEVE.includes(q.tipo) && L.push(['E', 'Moverlo de lugar, gratis y con lo que tiene']); else if (this.puede) L.push(['!', this.puede]); else if (this.mueve) L.push(['E', `Dejar acá ${nombreEn(this.mueve)}`])
-      if (t === 'montacargas' && !q && !this.mueve) L.push(['i', `Baja al piso de ${Math.round(-fondoDe(this.pisoCarga))} m`]); if (t === 'riel' && !q && !this.puede && this.dondeV) L.push(['i', this.dondeV]); if (t === 'taladro' && !q && !this.puede && this.dondeT) L.push(['i', this.dondeT]); if (t === 'taladro' && !q && !this.puede) L.push(['i', `Túnel de ${this.largoT?.toLocaleString('es-AR', { maximumFractionDigits: 1 })} m${this.largoT < TALADROS[this.tendido.nivel.taladro].largo - 0.05 ? ': hay roca madre en el medio' : ''}`]); return this.ui.indicar(L)
+      if (t === 'montacargas' && !q && !this.mueve) L.push(['i', this.e.pozo ? `Para en los ${this.e.pozo + 1} pisos` : 'Baja a la mina. Si comprás más pisos, también para ahí']); if (t === 'riel' && !q && !this.puede && this.dondeV) L.push(['i', this.dondeV]); if (t === 'taladro' && !q && !this.puede && this.dondeT) L.push(['i', this.dondeT]); if (t === 'taladro' && !q && !this.puede) L.push(['i', `Túnel de ${this.largoT?.toLocaleString('es-AR', { maximumFractionDigits: 1 })} m${this.largoT < TALADROS[this.tendido.nivel.taladro].largo - 0.05 ? ': hay roca madre en el medio' : ''}`]); return this.ui.indicar(L)
     }
     if (this.viaja) { const w = this.viaja; L.push(['E', w.anda ? 'Frenar' : 'Arrancar']); if (!w.anda) L.push(['R', 'Ir para el otro lado']); L.push([nombreTecla(this.op, 'Space'), 'Bajarse']); return this.ui.indicar(L) }
     if (m?.tipo === 'desvio') { const [a, b] = this.tendido.lados(m.o); L.push(['E', 'Mover el desvío'], ['i', b === (a + 2) % 4 ? 'Sigue derecho' : 'Dobla']); return this.ui.indicar(L) }
@@ -735,7 +739,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
       if (q.tipo === 'taladro') { if (!this.enMano && !c?.tirando) L.push(['E', 'Agarrarlo']); if (q.L.length) L.push(['R', 'Sacar']); L.push([n, `Taladro: ${dice || `cavando, ${q.avance.toLocaleString('es-AR', { maximumFractionDigits: 1 })} m`}`]) } return this.ui.indicar(L)
     }
     if (o) {
-      const f = this.fuente(o), q = OBRA[o.tipo], O = this.obra, maq = esMaquina(o), monta = o.tipo === 'montacargas'; if (f) L.push(['E', { cinta: 'Poner en la cinta', almacen: 'Guardar', ventanilla: 'Poner a la venta', horno: 'Fundir', prensa: 'Prensar', pulidora: 'Pulir', montacargas: 'Cargar' }[o.tipo] + (f === 'carro' ? ' lo del carro' : '')]); if (monta && !f && !o.est && o.L.length && !o.manda && O.boca(o, this.jug.pies.y) === 'abajo') L.push(['E', 'Mandarlo arriba ahora']); if (this.sale(o)) L.push(['R', 'Sacar']); if (monta) L.push(['Clic der.', `Sale ${SALIDAS[o.sale].dice}. Cambiar`]); if (o.tipo === 'cinta') { const [luz, dice] = this.estados.de(o); this.verFiltro(o, L, luz === FRENADA && dice) } if (maq) { const n = O.esperan(o); L.push([`${O.hechos(o)} / ${O.tope(o)}`, q.nombre + (O.hechos(o) >= O.tope(o) ? ': vaciá la bandeja' : o.anda ? `: ${Math.round(o.t / MAQUINAS[o.tipo][O.nivel[o.tipo]].cada * 100)} %${n > 1 ? `, ${n - 1} en espera` : ''}` : ': sin trabajo')]) } else if (monta) L.push([`${o.L.length} / ${O.tope(o)}`, `${COMO[o.est]}${o.est === 0 ? ` a ${Math.round(-o.fondo)} m` : o.est === 2 && !o.L.length ? ', vacío' : ''}`]); else if (o.tipo !== 'cinta') L.push([`${o.L.length} / ${this.obra.tope(o)}`, q.nombre + (o.tipo === 'ventanilla' ? `: vende ${(1 / VENTAS[this.e.venta].cada).toLocaleString('es-AR', { maximumFractionDigits: 1 })} por segundo` : '')]); if (f === 'mano') L.push(['Clic', 'Tirar']); if (c?.tirando && !f) L.push(['E', 'Soltar la soga']); return this.ui.indicar(L)
+      const f = this.fuente(o), q = OBRA[o.tipo], O = this.obra, maq = esMaquina(o), monta = o.tipo === 'montacargas'; if (f) L.push(['E', { cinta: 'Poner en la cinta', almacen: 'Guardar', ventanilla: 'Poner a la venta', horno: 'Fundir', prensa: 'Prensar', pulidora: 'Pulir', montacargas: 'Cargar' }[o.tipo] + (f === 'carro' ? ' lo del carro' : '')]); if (monta && !f && O.boca(o, this.jug.pies.y) === 'abajo' && !this.enMano && !c?.tirando) { if (!O.aca(o, this.jug.pies.y)) L.push(['E', o.llama === O.pisoEn(o, this.jug.pies.y) ? 'Ya lo llamaste' : 'Llamarlo a este piso']); else if (o.L.length && !o.manda) L.push(['E', 'Mandarlo arriba ahora']) } if (this.sale(o)) L.push(['R', 'Sacar']); if (monta) L.push(['Clic der.', `Sale ${SALIDAS[o.sale].dice}. Cambiar`]); if (o.tipo === 'cinta') { const [luz, dice] = this.estados.de(o); this.verFiltro(o, L, luz === FRENADA && dice) } if (maq) { const n = O.esperan(o); L.push([`${O.hechos(o)} / ${O.tope(o)}`, q.nombre + (O.hechos(o) >= O.tope(o) ? ': vaciá la bandeja' : o.anda ? `: ${Math.round(o.t / MAQUINAS[o.tipo][O.nivel[o.tipo]].cada * 100)} %${n > 1 ? `, ${n - 1} en espera` : ''}` : ': sin trabajo')]) } else if (monta) L.push([`${o.L.length} / ${O.tope(o)}`, `${COMO[o.est]}${o.est === 0 || o.est === 3 ? ` ${o.est ? 'al piso de' : 'a'} ${Math.round(-o.para)} m` : o.est === 2 && !o.L.length ? ', vacío' : ''}`]); else if (o.tipo !== 'cinta') L.push([`${o.L.length} / ${this.obra.tope(o)}`, q.nombre + (o.tipo === 'ventanilla' ? `: vende ${(1 / VENTAS[this.e.venta].cada).toLocaleString('es-AR', { maximumFractionDigits: 1 })} por segundo` : '')]); if (f === 'mano') L.push(['Clic', 'Tirar']); if (c?.tirando && !f) L.push(['E', 'Soltar la soga']); return this.ui.indicar(L)
     }
     if (m?.tipo === 'elevador') { const e = this.elev, n = e.destino; L.push(['E', m.dentro ? (n ? `${e.L[n] < e.y ? 'Bajar' : 'Subir'} ${e.nombre(n)}` : 'Subir al galpón') : 'Llamar el elevador']); if (m.dentro && e.L.length > 2) L.push(['Rueda', 'Elegir otro piso']); if (this.enMano) L.push(['Clic', 'Tirar']); return this.ui.indicar(L) }
     if (this.enMano) L.push(['E', m?.tipo === 'carro' ? (c.lleno ? 'El carro está lleno' : 'Acomodar en el carro') : 'Soltar'], ['Clic', 'Tirar'])

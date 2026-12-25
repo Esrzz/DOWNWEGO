@@ -17,7 +17,7 @@ export function estadoDe(o, O, Mi) {
   if (o.tipo === 'taladro') return o.dice ? [FRENADA, { roca: 'dio con roca madre' }[o.dice] || o.dice.split(':')[0]] : nada
   if (o.tipo === 'vagoneta') {
     if (o.carga) return nada; if (o.anda) return o.traba > 4 ? (o.tapan?.length && o.traba < 60 ? [ESPERA, 'hace fila'] : [FRENADA, 'algo le corta el paso']) : nada; if (o.paseo) return nada
-    if (o.modo === 'vaciar') return !o.riel.comp?.bajan ? [FRENADA, 'con carga, y su vía no llega a un elevador de carga'] : o.riel.baja && o.t > 2 ? [estadoDe(o.riel.baja, O, Mi)[0] === FRENADA ? FRENADA : ESPERA, 'espera lugar en el elevador de carga'] : nada
+    if (o.modo === 'vaciar') return !o.riel.comp?.bajan ? [FRENADA, 'con carga, y su vía no llega a un elevador de carga ni a una cinta'] : o.riel.suelta?.length && !o.riel.baja && o.t > 2 ? [ESPERA, 'espera lugar en la cinta'] : o.riel.baja && o.t > 2 ? [estadoDe(o.riel.baja, O, Mi)[0] === FRENADA ? FRENADA : ESPERA, 'espera lugar en el elevador de carga'] : nada
     return o.L.length ? nada : [ESPERA, 'esperando carga']
   }
   if (o.tipo === 'cinta') return o.L[0]?.s >= 1 && !o.va ? [FRENADA, 'no lleva a ningún lado'] : nada
@@ -28,7 +28,7 @@ export const nombreDe = (o) => (OBRA[o.tipo] || MINA[o.tipo]).nombre
 
 /** Dónde queda, contado desde el elevador: «a 18 m de hondo, 12 m al norte del elevador» */
 export function lugarDe(o, O, E) {
-  if (o.tipo in OBRA && o.tipo !== 'montacargas') return 'en el galpón'; if (o.tipo === 'montacargas') return `en el galpón, va al piso de ${Math.round(-o.fondo)} m`
+  if (o.tipo in OBRA && o.tipo !== 'montacargas') return 'en el galpón'; if (o.tipo === 'montacargas') return `en el galpón, ${o.est === ARRIBA ? 'arriba' : `en el piso de ${Math.round(-o.para)} m`}`
   const p = o.p || o, x = p.x - E.cx, z = p.z - (E.P.z0 + E.P.z1) / 2, L = Math.hypot(x, z), d = ['norte', 'noreste', 'este', 'sudeste', 'sur', 'sudoeste', 'oeste', 'noroeste'][(Math.round(Math.atan2(x, -z) / (Math.PI / 4)) + 8) % 8]
   return `a ${Math.round(-p.y)} m de hondo, ${L < 2 ? 'al lado' : `${Math.round(L)} m al ${d}`} del elevador`
 }
@@ -51,7 +51,7 @@ export class Luces {
         for (const s of [-1, 1]) { W.set(s * w, y, 0).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(c); if (m < TOPE) { this.marca.setMatrixAt(m, M.compose(W, Q, S.set(0.2, 1, 0.12))); this.marca.setColorAt(m++, K) } } S.set(1, 1, 1); continue
       }
       if (o.tipo === 'almacen') { if (e === FRENADA) { const c = this.O.centro(o, V); pon(c.x + 0.44, 0.72 + this.O.altoDe(o), c.z + 0.44, e) } continue }
-      if (o.tipo === 'montacargas') { const c = this.O.centro(o, V), x = c.x, z = c.z; pon(x + 0.465, 2.35, z + 0.465, e); pon(x + 0.465, o.fondo + 2.02, z + 0.465, e); continue }
+      if (o.tipo === 'montacargas') { const c = this.O.centro(o, V), x = c.x, z = c.z; pon(x + 0.465, 2.35, z + 0.465, e); for (const f of o.P) pon(x + 0.465, f + 2.02, z + 0.465, e); continue }
       if (o.tipo === 'vagoneta') { W.set(0.2, 0.63, 0.33).applyQuaternion(o.q).add(o.ver || o.p); pon(W.x, W.y, W.z, e); continue }
       if (o.tipo === 'taladro') { if (o === this.Mi.salvo) continue; W.set(0.24, 0.84, 0.3).applyAxisAngle(EJE, -o.r * Math.PI / 2); pon(o.x + W.x, o.y + W.y, o.z + W.z, e); continue }
       W.set(0.42, this.O.altoDe(o), 0.42).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(this.O.centro(o, V)); pon(W.x, W.y, W.z, e)

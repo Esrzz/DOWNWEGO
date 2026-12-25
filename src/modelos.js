@@ -71,8 +71,8 @@ export function juntar(L) {
 export function geometria(n) { if (!hechas.has(n)) hechas.set(n, juntar(piezas(n))); return hechas.get(n) }
 /** Como un Carpintero ya terminado: malla() da la geometría del archivo */
 export const hecho = (n) => ({ malla: () => ({ geometry: geometria(n) }) })
-/** Junta varios modelos en una geometría, cada uno a su altura y con su estirón. L: [[nombre, y, sy]] */
-export const apilar = (L) => juntar(L.flatMap(([n, y, sy = 1]) => piezas(n).map((q) => { const P = q.P.slice(); q.N ||= normalesDe(q.P, q.suave ? 0.78 : 2); for (let i = 1; i < P.length; i += 3) P[i] = P[i] * sy + y; return { ...q, P } })))
+/** Junta varios modelos en una geometría, cada uno a su altura y con su estirón. L: [[nombre, y, sy, desde]]; desde: saca las caras que quedan enteras debajo de esa altura */
+export const apilar = (L) => juntar(L.flatMap(([n, y, sy = 1, desde]) => piezas(n).map((q) => { q.N ||= normalesDe(q.P, q.suave ? 0.78 : 2); if (desde !== undefined) { const V = []; for (let t = 0; t < q.P.length; t += 9) if (Math.max(q.P[t + 1], q.P[t + 4], q.P[t + 7]) > desde) V.push(t); const de = (A) => { const R = new Float32Array(V.length * 9); V.forEach((t, i) => R.set(A.subarray(t, t + 9), i * 9)); return R }; q = { ...q, P: de(q.P), N: de(q.N), C: de(q.C) } } const P = q.P.slice(); for (let i = 1; i < P.length; i += 3) P[i] = P[i] * sy + y; return { ...q, P } })))
 /** Un modelo para poner en la escena: un grupo. userData.ruedas son las partes que giran. */
 export function modelo(nombre, { material = MAT, sombra = true } = {}) {
   const g = new T.Group(), ruedas = [], cl = nombre + '|fijo'; if (!hechas.has(cl)) hechas.set(cl, { fijo: juntar(piezas(nombre, (q) => !q.startsWith('rueda'))), giran: piezas(nombre, (q) => q.startsWith('rueda')).map((q) => [juntar([q]), q.pos]) })
