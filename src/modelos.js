@@ -10,7 +10,8 @@ import { PALAS, PICOS, PISONES, RASTRAS, CARROS, ALMACENES, HORNOS, PRENSAS, PUL
 export const MAT = crearMaterial(), MAT_MANO = crearMaterial({ mano: true })
 const por = (k, n) => Array.from({ length: n }, (_, i) => `${k}-${i + 1}`)
 /** Todo lo que se carga al empezar. Los personajes van aparte: ver minero.js */
-export const LISTA = [...por('pala', PALAS.length), ...por('pico', PICOS.length - 1), ...por('pison', PISONES.length - 1), ...por('rastra', RASTRAS.length - 1), 'antorcha', ...CARROS.map((c) => c.modelo)]
+const DE_MINA = ['riel', 'riel-tope', 'palanca', 'cinta-mina', 'vagoneta-mina', ...por('taladro', TALADROS.length - 1), 'broca', 'foco', 'caja-corriente'], DE_GALPON = ['cinta', 'cinta-izquierda', 'cinta-derecha', ...por('almacen', ALMACENES.length - 1), 'ventanilla', ...por('horno', HORNOS.length - 1), 'brasa', ...por('prensa', PRENSAS.length - 1), 'cabezal', ...por('pulidora', PULIDORAS.length - 1), 'rueda', ...['arriba', 'abajo', 'forro', 'cajon', 'polea'].map((k) => 'montacargas-' + k)]
+export const LISTA = [...por('pala', PALAS.length), ...por('pico', PICOS.length - 1), ...por('pison', PISONES.length - 1), ...por('rastra', RASTRAS.length - 1), 'antorcha', ...CARROS.map((c) => c.modelo), ...DE_MINA, ...DE_GALPON]
 const datos = new Map(), hechas = new Map()
 
 /** Pasa una geometría cualquiera a caras planas con color y rugosidad/metal/emisión por cara */
@@ -68,6 +69,10 @@ export function juntar(L) {
 }
 /** Geometría de un modelo entero. Es una sola para todos los que lo usan: no hay que modificarla. */
 export function geometria(n) { if (!hechas.has(n)) hechas.set(n, juntar(piezas(n))); return hechas.get(n) }
+/** Como un Carpintero ya terminado: malla() da la geometría del archivo */
+export const hecho = (n) => ({ malla: () => ({ geometry: geometria(n) }) })
+/** Junta varios modelos en una geometría, cada uno a su altura y con su estirón. L: [[nombre, y, sy]] */
+export const apilar = (L) => juntar(L.flatMap(([n, y, sy = 1]) => piezas(n).map((q) => { const P = q.P.slice(); q.N ||= normalesDe(q.P, q.suave ? 0.78 : 2); for (let i = 1; i < P.length; i += 3) P[i] = P[i] * sy + y; return { ...q, P } })))
 /** Un modelo para poner en la escena: un grupo. userData.ruedas son las partes que giran. */
 export function modelo(nombre, { material = MAT, sombra = true } = {}) {
   const g = new T.Group(), ruedas = [], cl = nombre + '|fijo'; if (!hechas.has(cl)) hechas.set(cl, { fijo: juntar(piezas(nombre, (q) => !q.startsWith('rueda'))), giran: piezas(nombre, (q) => q.startsWith('rueda')).map((q) => [juntar([q]), q.pos]) })
