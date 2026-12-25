@@ -2,8 +2,11 @@
 import * as T from 'three'
 import { modelo, MAT_MANO } from './modelos.js'
 import { manoPropia, mangaPropia, munecaDe } from './minero.js'
+import { HERRAMIENTAS } from './datos.js'
 import { lim } from './ruido.js'
 const v = (a, b, c) => new T.Vector3(a, b, c), pose = (p, r) => ({ p: v(...p), q: new T.Quaternion().setFromEuler(new T.Euler(...r, 'YXZ')) })
+/** Archivo del modelo de una herramienta según su nivel: pala-1, pala-2... */
+const archivoDe = (tipo, d) => { const L = HERRAMIENTAS[tipo].L, n = L.findIndex((q) => q.nombre === d.nombre); return `${tipo}-${Math.max(1, n + (L[0].metal ? 1 : 0))}` }
 const POSES = {
   pico: { agarre: 0.14, otra: 0.42, quieto: pose([0.36, -0.5, -0.62], [-0.32, 0.18, -0.12]), arriba: pose([0.4, -0.3, -0.42], [0.75, 0.1, -0.22]), golpe: pose([0.2, -0.3, -0.72], [-1.32, 0.06, 0.1]) },
   pala: { agarre: 0.24, otra: 0.55, quieto: pose([0.5, -0.5, -0.42], [-0.92, 0.3, 0.06]), arriba: pose([0.42, -0.42, -0.12], [-1.2, 0.2, 0]), golpe: pose([0.2, -0.32, -0.78], [-1.5, 0.12, 0]), saca: pose([0.3, -0.36, -0.5], [-0.75, 0.3, 0.3]) },
@@ -27,7 +30,7 @@ export class Manos {
   /** tipo: null, manos vacías. d: datos de la herramienta con sus mejoras */
   poner(tipo, d) {
     this.tipo = tipo; this.d = d; if (this.obj) this.g.remove(this.obj); this.t = 1; this.saca = 0; if (!tipo) { this.obj = null; return }
-    this.g.add(this.obj = modelo(tipo, { metal: this.d.metal, material: MAT_MANO, sombra: false }))
+    this.g.add(this.obj = modelo(this.archivo = archivoDe(tipo, d), { material: MAT_MANO, sombra: false }))
   }
   vestir(A) { this.brazo.vestir(A); this.izq.vestir(A); for (const c of this.carga) c.b.vestir(A) }
   /** Por dónde se agarra la herramienta: derecha e izquierda */

@@ -24,7 +24,7 @@ export class Sombra {
     poseAndar(h, (j.andado / 1.05) * Math.PI, j.balanceo, 0); h.pecho.rotation.x += lim(-j.cabeceo, -0.3, 1.2) * 0.16; h.cabeza.rotation.x = -j.cabeceo * 0.6; this.g.updateMatrixWorld(true)
     const con = M.g.visible && M.obj; this.util.visible = !!con
     if (con) {
-      if (this.tipo !== M.tipo) { if (this.tipo) this.util.remove(this.mods[this.tipo]); this.tipo = M.tipo; this.util.add(this.mods[M.tipo] ||= modelo(M.tipo, { material: this.mat })) }
+      if (this.tipo !== M.archivo) { if (this.tipo) this.util.remove(this.mods[this.tipo]); this.tipo = M.archivo; this.util.add(this.mods[M.archivo] ||= modelo(M.archivo, { material: this.mat })) }
       M.g.updateWorldMatrix(true, false); const [a, b] = M.agarres; M.g.localToWorld(this.d.set(0, a, 0)); M.g.localToWorld(this.i.set(0, b, 0)); const corre = this.acercar(this.d, F).clone(); this.util.matrix.copy(M.g.matrixWorld); this.util.matrix.elements[12] += corre.x; this.util.matrix.elements[13] += corre.y; this.util.matrix.elements[14] += corre.z; this.util.updateMatrixWorld(true)
       this.tender('D', -1, this.d.add(corre)); this.tender('I', 1, this.i.add(corre))
     } else if (carga) { const lado = this.x.setFromMatrixColumn(cam.matrixWorld, 0); this.tender('D', -1, this.d.copy(carga).addScaledVector(lado, 0.15)); this.tender('I', 1, this.i.copy(carga).addScaledVector(lado, -0.15)) }
