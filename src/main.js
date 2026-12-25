@@ -871,7 +871,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     this.ui.indicar(L)
   }
   cuadro(t) {
-    if (this.manual) return; const lt = +this.op.limite; if (lt) { if (t < (this.prox || 0) - 1) return; this.prox = Math.max((this.prox || t) + 1000 / lt, t) } const dt = Math.min(0.1, (t - this.ultimo) / 1000); this.ultimo = t; const a = performance.now(); if (this.pantalla === 'menu') this.vest.actualizar(dt); if (this.jugando || this.juntos) this.avanzar(dt) /* en una sala, la pausa de uno no frena a los demás */; const b = performance.now(); this.dibujar(); const c = performance.now(); this.contar(dt, b - a, c - b)
+    if (this.manual) return; const lt = +this.op.limite; if (lt) { if (t < (this.prox || 0) - 1) return; this.prox = Math.max((this.prox || t) + 1000 / lt, t) } const dt = Math.max(0, Math.min(0.1, (t - this.ultimo) / 1000)) /* tras una carga larga, el primer cuadro puede venir con hora vieja */; this.ultimo = t; const a = performance.now(); if (this.pantalla === 'menu') this.vest.actualizar(dt); if (this.jugando || this.juntos) this.avanzar(dt) /* en una sala, la pausa de uno no frena a los demás */; const b = performance.now(); this.dibujar(); const c = performance.now(); this.contar(dt, b - a, c - b)
   }
   dibujar(cual = this.pantalla) { const p = this.post.c.passes[0], m = cual === 'menu'; p.scene = m ? this.vest.escena : this.escena; p.camera = m ? this.vest.cam : this.cam; this.r.info.reset(); this.post.final.uniforms.t.value = this.reloj % 7; this.post.c.render() }
   contar(dt, logica, dibujo) {

@@ -21,12 +21,12 @@ export class Guion {
   get clave() { return `${this.celdas.join()},${this.sube0},${this.sube},${this.r}` }
   /** Sigue a la mirada. x, z: el punto al que se apunta. */
   mover(x, z) {
-    const { C } = this; if (!this.movido) { if (Math.hypot(x - this.x0, z - this.z0) < C * 0.3) return; this.movido = true } // un clic con la mano temblando pone una sola pieza
+    const { C } = this, dobla = Math.max(DOBLA, 0.96 / C) /* las celdas del galpón son más chicas; la mano tiembla igual */; if (!this.movido) { if (Math.hypot(x - this.x0, z - this.z0) < C * 0.3) return; this.movido = true } // un clic con la mano temblando pone una sola pieza
     const A = this.anclas.at(-1), p = [x / C - 0.5 - A.i, z / C - 0.5 - A.k]
-    if (A.de !== undefined) { const D = DIR[A.de], f = p[0] * D[0] + p[1] * D[1], l = Math.abs(p[0] * D[1] - p[1] * D[0]); if (f < -VUELVE && l < DOBLA) { this.anclas.pop(); return this.mover(x, z) } } // volver sobre lo fijado lo suelta
+    if (A.de !== undefined) { const D = DIR[A.de], f = p[0] * D[0] + p[1] * D[1], l = Math.abs(p[0] * D[1] - p[1] * D[0]); if (f < -VUELVE && l < dobla) { this.anclas.pop(); return this.mover(x, z) } } // volver sobre lo fijado lo suelta
     const m = [Math.abs(p[0]), Math.abs(p[1])]; if (Math.max(...m) < 0.5) { A.fijo = false; if (A.de === undefined) A.eje = null }
     if (A.eje === null) A.eje = m[0] > m[1] ? 0 : 1; else if (!A.fijo && m[1 - A.eje] > m[A.eje] + 0.25 && !(A.de !== undefined && this.contra(A, 1 - A.eje, p))) A.eje = 1 - A.eje; if (A.de !== undefined && this.contra(A, A.eje, p)) A.eje = 1 - A.eje; if (m[A.eje] >= FIJA) A.fijo = true
-    const pega = (v, q) => (q !== undefined && Math.abs(v - q) < PEGA ? q : Math.round(v) + 0), e = A.eje, a = A.a = pega(p[e], A.pe === e ? A.a : undefined); A.pe = e; const b = m[1 - e]; A.dobla = b >= DOBLA || (A.dobla && b >= DERECHO); A.b = A.dobla ? pega(p[1 - e], A.b) : 0
+    const pega = (v, q) => (q !== undefined && Math.abs(v - q) < PEGA ? q : Math.round(v) + 0), e = A.eje, a = A.a = pega(p[e], A.pe === e ? A.a : undefined); A.pe = e; const b = m[1 - e]; A.dobla = b >= dobla || (A.dobla && b >= DERECHO); A.b = A.dobla ? pega(p[1 - e], A.b) : 0
     const L = this.celdas.slice(0, A.n + 1), anda = (eje, n) => { for (let s = Math.sign(n), j = 0; j < Math.abs(n); j++) { const u = [...L.at(-1)]; u[eje] += s; L.push(u) } }; L[A.n] = [A.i, A.k]; anda(e, a); anda(1 - e, A.b); this.pasado = L.length > LARGO; this.celdas = L.slice(0, LARGO)
   }
   /** Por ese eje volvería por encima de lo que ya está fijado */

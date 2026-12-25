@@ -41,7 +41,7 @@ No van en ningún archivo del repo.
 | --- | --- |
 | W A S D, Shift, Espacio | Caminar, correr, saltar |
 | Clic (mantener) | Golpear con la herramienta. Con carbón en la mano, tirarlo |
-| Clic derecho | Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, elegir qué minerales salen por el costado; en una vagoneta o un elevador de carga, cuándo sale |
+| Clic derecho | Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, elegir qué minerales salen por el costado; en una vagoneta o un elevador de carga, cuándo sale (el primero muestra las opciones, los siguientes las cambian) |
 | 1 a 6 o rueda | Lo que haya en ese lugar de la barra |
 | I | Inventario: las herramientas y los minerales van en cualquier lugar de la barra o de la mochila. El mineral que se tiene en la mano es el único que se deja |
 | Tab | Apretada: los jugadores de la sala, dónde están, a qué distancia y su ping |
@@ -51,7 +51,8 @@ No van en ningún archivo del repo.
 | T (mantener) | Con el carro atado, cargarlo con lo guardado en lo que se mira o, si no hay, con lo que se lleva |
 | X | Mandar ya una vagoneta o un elevador de carga |
 | W y S, arriba de una vagoneta | Ir hacia donde se mira; frenar o ir para atrás |
-| B | Armar. En el galpón: cintas, almacenes, ventanillas, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos. Clic coloca, clic derecho saca (apretado, varios), E mueve una máquina con lo que tiene. Con un riel, R y Q suben y bajan la vía; donde no llega al piso, la sostiene un andamio |
+| B | Armar. En el galpón: cintas, almacenes, ventanillas, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos. Clic coloca, R gira, clic derecho saca (apretado, varios; lo que tiene mineral adentro pide mantenerlo un segundo) y E mueve una máquina con lo que tiene |
+| Clic apretado, con rieles o cintas | Trazar: se ve el tramo entero, en verde o en rojo desde donde no se puede, con el precio y el motivo. Al soltar se construye; clic derecho lo cancela. Dobla en L, hasta 40 piezas; volver para atrás lo acorta y R fija la esquina para doblar otra vez. Con rieles, la rueda elige a qué altura arranca y hasta dónde sube o baja; donde la vía no llega al piso, la sostiene un andamio |
 | G | Clavar o sacar una antorcha de pared |
 | F | Tomar o clavar la antorcha |
 | C (mantener) | Agacharse para pasar por túneles bajos |
