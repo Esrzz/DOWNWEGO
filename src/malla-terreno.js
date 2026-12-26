@@ -77,7 +77,6 @@ export function mallar(t, c, antes) {
 
 export class MallaTerreno {
   constructor(terreno, fisica, material) { this.t = terreno; this.f = fisica; this.mat = material; this.grupo = new T.Group(); this.trozos = new Map() }
-  todo() { for (const c of this.t.conAire()) this.rehacer(c); this.t.sucios.clear() }
   rehacer(c) {
     const viejo = this.trozos.get(c), r = mallar(this.t, c, viejo?.r); if (r && r === viejo?.r) return
     const col = r && r.vertices === viejo?.r.vertices ? viejo.col : null; if (viejo) { if (!col) this.f.mundo.removeCollider(viejo.col, true); viejo.malla.geometry.dispose(); if (!r) { this.grupo.remove(viejo.malla); this.trozos.delete(c); return } }

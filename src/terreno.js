@@ -88,15 +88,15 @@ export class Terreno {
     }
     }
     // Hueco inicial: el pozo del elevador y una mina diminuta
-    const P0 = pozoDe(0), L0 = [POZOS[0].y]; for (let k = 0; k < NZ; k++) { const z = OZ + k * H; if (z < -9 || z > 3) continue
+    const P0 = pozoDe(0), L0 = [POZOS[0].y], aire = new Set(); for (let k = 0; k < NZ; k++) { const z = OZ + k * H; if (z < -9 || z > 3) continue
       for (let j = 0; j < NY; j++) { const y = OY + j * H; if (y < F0 - 1.6) continue
         for (let i = 0; i < NX; i++) { const x = OX + i * H; if (x < -3 || x > 6) continue
           const a = hueco(x, y, z, P0, L0), q = 1 - Math.hypot((x - 1.5) / 2, (y - F0 - 0.65) / 1.75, (z + 5) / 2.15), b = Math.min(q * 1.75, y - L0[0])
           const n = i + NX * j + NXY * k
           let d = Math.max(a, b) + (ruido(x * 1.9, y * 1.9, z * 1.9) * 0.1 + ruido(x * 4.3 + 9, y * 4.3, z * 4.3) * 0.05) * (z > P0.z0 - 0.9 ? 0.2 : 1)
           if (m[n] === CARBON && z < -3) d -= 0.13
-          v[n] = lim(d, -TOPE, TOPE)
-        } } }
+          v[n] = lim(d, -TOPE, TOPE); if (d >= 0) aire.add((i >> 4) + CX * ((j >> 4) + CY * (k >> 4)))
+        } } } for (const c of aire) this.ensuciar(c) // lo demás es macizo: al abrir el juego se dibujan solo los trozos con aire
     // Borde de roca madre: es el límite del mapa y sostiene el galpón
     for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) { const t = NY - 1 - j, c = Math.min(j, k, NZ - 1 - k), n0 = NX * j + NXY * k, entera = c < 4 || t < 3
       for (let i = 0; i < NX; i++) { if (!entera && i === 4) i = NX - 4; const n = n0 + i, b = Math.min(c, i, NX - 1 - i); if (b < 4) { m[n] = ROCA; v[n] = -TOPE } else if (t < 3 && v[n] < TOPE) m[n] = ROCA } }
@@ -306,7 +306,7 @@ export class Terreno {
   leerTrozo(c) { const q = new Uint8Array(TR ** 3 * 2); this.porTrozo(c, (n, a) => { q[a] = Math.round((this.v[n] / TOPE) * 127) + 128; q[a + TR ** 3] = this.m[n] }); return q }
   /** desde: filas de abajo que no se pisan (las partidas viejas tenían ahí el fondo de roca). viejo: donde había borde de roca y ahora la mina sigue, queda lo nuevo. */
   ponerTrozo(c, q, desde = 0, viejo = false) { this.porTrozo(c, (n, a) => { if (((a >> 4) & 15) < desde || (viejo && q[a + TR ** 3] === ROCA && this.m[n] !== ROCA)) return; this.v[n] = ((q[a] - 128) / 127) * TOPE; this.m[n] = q[a + TR ** 3] }) }
-  /** Los trozos que tocan alguna muestra con aire: los demás son macizos y no se dibujan */
-  conAire() { const v = this.v, L = new Set(); for (let k = 0, n = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < CX; i++) { let a = 0, b = 0; for (let e = n + TR; n < e; n++) if (v[n] >= 0) { a ||= n + 1; b = n + 1 } if (a) for (const q of [a - 1, b - 1]) { const x = q % NX; for (let X = Math.max(0, x - 1) >> 4; X <= Math.min(NX - 1, x + 1) >> 4; X++) for (let y = Math.max(0, j - 1) >> 4; y <= Math.min(NY - 1, j + 1) >> 4; y++) for (let z = Math.max(0, k - 1) >> 4; z <= Math.min(NZ - 1, k + 1) >> 4; z++) L.add(X + CX * (y + CY * z)) } } return L }
+  /** Rehacer un trozo entero y los de al lado, que comparten el borde */
+  ensuciar(c) { const x = c % CX, y = ((c / CX) | 0) % CY, z = (c / (CX * CY)) | 0; for (let k = Math.max(0, z - 1); k <= Math.min(CZ - 1, z + 1); k++) for (let j = Math.max(0, y - 1); j <= Math.min(CY - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(CX - 1, x + 1); i++) this.sucios.add(i + CX * (j + CY * k)) }
   porTrozo(c, f) { const x = (c % CX) * TR, y = (((c / CX) | 0) % CY) * TR, z = ((c / (CX * CY)) | 0) * TR; let a = 0; for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let i = 0; i < TR; i++) f(x + i + NX * (y + j) + NXY * (z + k), a++) }
 }

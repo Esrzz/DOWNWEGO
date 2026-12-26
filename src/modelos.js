@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { construir, ubicar } from './nucleo/modelo.js'
 import { leerMalla, leerPixel } from './nucleo/malla.js'
+import { traer, malla as mallaLista } from './paquete.js'
 import { crearMaterial } from './material.js'
 import { hash3 } from './ruido.js'
 import { PALAS, PICOS, PISONES, CARROS, ALMACENES, HORNOS, PRENSAS, PULIDORAS, TALADROS } from './datos.js'
@@ -42,7 +43,7 @@ export async function piezasDe(json) {
   for (const p of json.partes) {
     const m = p.material || {}, color = new T.Color(m.color || '#c9ccd0'), inf = [m.rugosidad ?? 0.7, m.metal ?? 0, m.emision ?? 0], base = { nombre: p.nombre || '', oculta: !!p.oculta, parte: p, inf }, obj = new T.Group(); ubicar(obj, p); objs[p.id] = obj; s++
     const pq = p.params || {}, malla = p.tipo === 'malla' && !pq.pintura && !p.espejo, sumar = (g, de) => L.push({ ...base, de, ...g })
-    if (malla) { const M = leerMalla(pq.malla), n = M.I.length, P = new Float32Array(n * 3), C = new Float32Array(n * 3), HI = M.HI && new Uint16Array(n * 4), HW = M.HI && new Float32Array(n * 4), k = [color.r, color.g, color.b]; for (let i = 0; i < n; i++) { const v = M.I[i]; for (let e = 0; e < 3; e++) { P[i * 3 + e] = M.P[v * 3 + e]; C[i * 3 + e] = M.C[v * 3 + e] * k[e] } if (HI) for (let e = 0; e < 4; e++) { HI[i * 4 + e] = M.HI[v * 4 + e]; HW[i * 4 + e] = M.HW[v * 4 + e] } } sumar({ P, C, HI, HW, suave: pq.sombreado !== 'facetado' }, obj); continue }
+    if (malla) { const M = typeof pq.malla.pos === 'string' ? leerMalla(pq.malla) : mallaLista(pq.malla), n = M.I.length, P = new Float32Array(n * 3), C = new Float32Array(n * 3), HI = M.HI && new Uint16Array(n * 4), HW = M.HI && new Float32Array(n * 4), k = [color.r, color.g, color.b]; for (let i = 0; i < n; i++) { const v = M.I[i]; for (let e = 0; e < 3; e++) { P[i * 3 + e] = M.P[v * 3 + e]; C[i * 3 + e] = M.C[v * 3 + e] * k[e] } if (HI) for (let e = 0; e < 4; e++) { HI[i * 4 + e] = M.HI[v * 4 + e]; HW[i * 4 + e] = M.HW[v * 4 + e] } } sumar({ P, C, HI, HW, suave: pq.sombreado !== 'facetado' }, obj); continue }
     // Cualquier otra parte del Taller: formas, esculturas, mallas pintadas, .glb
     const r = await construir(p); r.obj.updateMatrixWorld(true); r.obj.traverse((o) => { if (!o.isMesh || o.userData.ayuda) return
       const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, q = g.attributes.position, n = q.count, P = new Float32Array(n * 3), C = new Float32Array(n * 3), v = new T.Vector3(), kc = o.material.color || color, vc = o.material.vertexColors && g.attributes.color, uv = o.material.map && g.attributes.uv
@@ -55,7 +56,6 @@ export async function piezasDe(json) {
     if (M.determinant() < 0) for (let t = 0; t < q.P.length; t += 9) for (const A of [q.P, q.C]) for (let e = 0; e < 3; e++) { const a = A[t + 3 + e]; A[t + 3 + e] = A[t + 6 + e]; A[t + 6 + e] = a } }
   return L
 }
-export async function traer(n) { const r = await fetch(`./modelos/${n}.modelo.json`), t = await r.text(); if (!r.ok || t[0] === '<') throw new Error('no está el archivo'); return JSON.parse(t) }
 export async function cargarModelos(nombres = LISTA) {
   await Promise.all(nombres.map(async (n) => { try { datos.set(n, await piezasDe(await traer(n))) } catch (e) { // un archivo roto no frena el juego: queda un bulto en su lugar
     console.warn(`No se pudo leer public/modelos/${n}.modelo.json: ${e.message}`); const g = new T.BoxGeometry(0.3, 0.3, 0.3).toNonIndexed(); datos.set(n, [{ nombre: 'falta', inf: [0.9, 0, 0], pos: new T.Vector3(), P: g.attributes.position.array, C: new Float32Array(g.attributes.position.count * 3).fill(0.3), suave: false }]) } }))
