@@ -3,7 +3,7 @@
 // Los minerales de adentro son fichas, como en el galpón (`obra.js`), y los dibuja Carbon.
 import * as T from 'three'
 import { R, GR, PASO } from './fisica.js'
-import { TRAMO as C, MINA, VAGONETAS, CINTAS_MINA, taladroDe, tolvaDe, ESCOMBRO, TIERRA, apretado, FOCOS, CABLE, toca } from './datos.js'
+import { TRAMO as C, MINA, VAGONETAS, VAGONETAS_PISO, CINTAS_MINA, taladroDe, tolvaDe, ESCOMBRO, TIERRA, apretado, FOCOS, CABLE, toca } from './datos.js'
 import { MAT } from './modelos.js'
 import { Carpintero } from './galpon.js'
 import { hash3, lim } from './ruido.js'
@@ -181,7 +181,7 @@ export class Tendido {
 
   // ---------- Fichas ----------
   ficha(t, kg, desde) { const u = this.obra.ficha(t, kg, desde); u.s = 0; return u }
-  tope(p) { return p.tipo === 'vagoneta' ? VAGONETAS[this.nivel.vagonetas].cupo : p.tipo === 'taladro' ? this.D.cupo : 1 }
+  tope(p) { return p.tipo === 'vagoneta' ? this.E.vagon : p.tipo === 'taladro' ? this.D.cupo : 1 }
   /** El vagón parado que junta en un riel, o null */
   junta(p) { return this.vagones.find((w) => w.riel === p && !w.anda && (w.modo === 'llenar' || w.carga) && w.L.length < this.tope(w)) || null }
   cabe(p) { if (p.tipo === 'vagoneta') return !w_lleno(this, p) && !p.anda; if (p.tipo === 'cintamina') return !p.L.length || p.L.at(-1).s >= this.gap; if (p.tipo === 'riel') return !!this.junta(p); return false }
@@ -204,7 +204,7 @@ export class Tendido {
   /** Dónde carga y dónde descarga sola una vagoneta puesta en la vía de un riel. Vacío: no tiene. */
   circuito(p) { const c = new Set(), d = new Set(); for (const q of p.comp?.L || []) { for (const o of q.dan) c.add(o.tipo); if (q.baja) d.add('montacargas'); if (q.suelta?.length) d.add('cintamina') } return { carga: [...c], baja: [...d] } }
   /** Por qué no se puede poner una vagoneta en un riel, o '' */
-  trabaVagon(p) { if (!p || p.tipo !== 'riel') return 'Las vagonetas van sobre los rieles'; if (p.comp.L.length < 2) return 'Hacé más larga la vía'; const V_ = this.vagones.filter((w) => w.riel.comp === p.comp && w !== this.salvo); if (!p.comp.ciclo && V_.length) return 'En una vía con puntas anda una sola vagoneta. En círculo entran más.'; if (V_.length && V_.length + 1 > p.comp.L.length / 3) return 'No entran más vagonetas en esta vía'; return V_.some((w) => Math.hypot(w.p.x - p.x, w.p.z - p.z) < 1.3) ? 'Ya hay una vagoneta ahí' : '' }
+  trabaVagon(p) { if (!p || p.tipo !== 'riel') return 'Las vagonetas van sobre los rieles'; if (p.comp.L.length < 2) return 'Hacé más larga la vía'; const n = this.t.cual(p.x, p.z, p.y); if (this.vagones.filter((w) => w !== this.salvo && this.t.cual(w.riel.x, w.riel.z, w.riel.y) === n).length >= VAGONETAS_PISO) return `Ya hay ${VAGONETAS_PISO} vagonetas en este piso: sacá una para ponerla acá`; const V_ = this.vagones.filter((w) => w.riel.comp === p.comp && w !== this.salvo); if (!p.comp.ciclo && V_.length) return 'En una vía con puntas anda una sola vagoneta. En círculo entran más.'; if (V_.length && V_.length + 1 > p.comp.L.length / 3) return 'No entran más vagonetas en esta vía'; return V_.some((w) => Math.hypot(w.p.x - p.x, w.p.z - p.z) < 1.3) ? 'Ya hay una vagoneta ahí' : '' }
   ponerVagon(riel, pagado = 0, mas = {}) {
     const [a, b] = this.lados(riel), w = { tipo: 'vagoneta', riel, a: mas.a ?? a, b: mas.b ?? b, s: mas.s ?? 0.5, v: 0, anda: !!mas.anda, modo: mas.modo || 'llenar', manda: false, sale: mas.sale || 0, junta: mas.junta || 0, t: 0, pagado, L: (mas.L || []).map((u) => this.ficha(u[0], u[1])), p: new T.Vector3(), q: new T.Quaternion(), p0: new T.Vector3(), cols: [], n: 0 }
     this.vagones.push(w); this.situar(w); w.p0.copy(w.p); w.cuerpo = this.f.mundo.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q)); const c = this.f.mundo.createCollider(R.ColliderDesc.cuboid(0.27, 0.28, 0.4).setTranslation(0, 0.38, 0).setFriction(0.8).setCollisionGroups(GR.fijo), w.cuerpo); w.cols.push(c); this.porCol.set(c.handle, w); return w
@@ -231,7 +231,7 @@ export class Tendido {
     w.p0.copy(w.p); w.t += PASO; const d = VAGONETAS[this.nivel.vagonetas]
     if (!w.anda) {
       w.v = 0; w.tapan = null; if (w.paseo) return; if (w.carga) { if (w_lleno(this, w) || !this.hayCarga(w.riel)) { if ((w.nada = (w.nada || 0) + PASO) > 1.2 || w_lleno(this, w)) { w.carga = false; w.nada = 0; w.va = true } } else w.nada = 0 } else if (w.modo === 'vaciar') { if (!w.L.length) { w.modo = 'llenar'; w.t = 0; w.va = true } else if (this.parada(w)) { const P = w.riel, sube = P.baja && w.t > 0.1 && this.obra.recibe(P.baja, P.y), c = !sube && w.t > 0.1 && P.suelta.find((q) => this.cabe(q[0])); if (sube || c) { w.t = 0; for (let n = sube ? this.E.saca : 1; n > 0 && w.L.length && (c || this.obra.cabe(P.baja, true)); n--) { const u = w.L.at(-1); u.o = this.donde(w, u, new T.Vector3()); u.v = 0; w.L.pop(); sube ? this.alElevador(P.baja, u) : this.meter(c[0], u, c[1]) } this.alPasar?.(w.p) } else if (!P.baja && w.t > 8 && P.comp.bajan > 1 && P.con.size > 1) w.va = true } else if (this.hayParada(w)) w.va = true }
-      else if (toca(w, d.cupo, PASO) || w.manda) { if (w.L.length) { w.modo = 'vaciar'; w.t = 0; w.va = true } w.manda = false } else if (!this.parada(w) && this.hayParada(w) && (!w.L.length || w.riel.entra || this.dejada(w))) w.va = true
+      else if (toca(w, this.E.vagon, PASO) || w.manda) { if (w.L.length) { w.modo = 'vaciar'; w.t = 0; w.va = true } w.manda = false } else if (!this.parada(w) && this.hayParada(w) && (!w.L.length || w.riel.entra || this.dejada(w))) w.va = true
       if (w.va && w.t > 0.6 && w.L.every((u) => u.v >= 1)) { w.va = false; if (this.arrancar(w)) this.alVagon?.('sale', w) } return
     }
     const largo = w.b === op(w.a) ? C : M2 * Math.PI / 2; let libre = true; this.traza(w.riel, w.a, w.b, Math.min(1, w.s + 0.1), V).sub(w.p); if (V.lengthSq() < 1e-8) V.copy(FRENTE).applyQuaternion(w.q); V.setY(0).normalize(); (w.dir ||= new T.Vector3()).copy(V)

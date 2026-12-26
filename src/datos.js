@@ -271,6 +271,8 @@ export const TALADROS = [
 ]
 /** Cuántos taladros pueden trabajar en cada piso */
 export const TALADROS_PISO = 4
+/** Cuántas vagonetas pueden andar en cada piso */
+export const VAGONETAS_PISO = 3
 /** Largo máximo de una línea de cintas de mina, contando todas las conectadas (tramos de 0,8 m: casi 25 m) */
 export const LINEA = 31
 /** Piedra o tierra que saca un taladro por cada 30 cm que abre (kg). No ocupa más de media tolva, así siempre hay lugar para las vetas. */
@@ -394,6 +396,7 @@ export const RED = {
   ruedas: { rama: 'mina', de: 'ejes', x: 3.65, y: 4.1, nombre: 'Ruedas anchas', paso: 0.15, precios: [20, 50, 110, 220], nota: 'Se traba menos en la tierra y cuesta más volcarlo', ver: (n) => `+${pc(n * 0.15)} de agarre` },
   rieles: { rama: 'mina', de: 'carro', x: 4.95, y: 2.2, nombre: 'Rieles', L: RIELES, piso: 0 },
   vagonetas: { rama: 'mina', de: 'rieles', x: 6.3, y: 1.95, nombre: 'Vagonetas', L: VAGONETAS, piso: 0 },
+  cajahonda: { rama: 'mina', de: 'vagonetas', x: 6.05, y: 0.65, nombre: 'Caja honda', paso: 0.25, precios: [500, 1500, 4500, 12000, 30000, 75000], nota: 'En cada vagoneta entran más minerales, sea cual sea', ver: (n) => `+${pc(n * 0.25)} de capacidad` },
   descarga: { rama: 'mina', de: 'vagonetas', x: 7.65, y: 1.7, nombre: 'Tolva de descarga', paso: 4, precios: [900, 2600, 7000, 18000, 42000], nota: 'Donde una vía llega a un elevador de carga, la vagoneta vuelca varios minerales de una vez', ver: (n) => `${1 + n * 4} minerales por vez` },
   cargarapida: { rama: 'mina', de: 'descarga', x: 9, y: 1.6, nombre: 'Boca de carga', paso: 1, precios: [1800, 5500, 15000, 38000], nota: 'Los taladros pasan más minerales de una vez a las vagonetas y a los elevadores de carga', ver: (n) => `${n + 1} minerales por vez` },
   acopio: { rama: 'mina', de: 'descarga', x: 7.4, y: 0.5, nombre: 'Tolva de acopio', paso: 48, precios: [4000, 11000, 28000, 65000], nota: 'Cada elevador de carga lleva más minerales por viaje de los que se ven en el cajón', ver: (n) => `+${n * 48} minerales por viaje` },
@@ -432,8 +435,8 @@ export const taladroDe = (e) => { const d = TALADROS[Math.max(1, e.taladro || 0)
 /** Cuánto más juntos van los minerales en las cintas */
 export const apretado = (e) => 1 + mas(e, 'apretada')
 /** El elevador de carga con las suyas */
-/** Tolvas de las vías. saca: minerales que una vagoneta deja por vez en un elevador de carga; mete: los que un taladro entrega por vez */
-export const tolvaDe = (e) => ({ saca: 1 + mas(e, 'descarga'), mete: 1 + mas(e, 'cargarapida') })
+/** Tolvas de las vías. vagon: minerales que entran en una vagoneta; saca: minerales que una vagoneta deja por vez en un elevador de carga; mete: los que un taladro entrega por vez */
+export const tolvaDe = (e) => ({ vagon: Math.round(VAGONETAS[Math.max(1, e.vagonetas || 0)].cupo * (1 + mas(e, 'cajahonda'))), saca: 1 + mas(e, 'descarga'), mete: 1 + mas(e, 'cargarapida') })
 export const cargaDe = (e) => ({ cajon: e.cajoncarga || 0, cupo: MONTA.cajones[e.cajoncarga || 0] + mas(e, 'acopio'), v: MONTA.v * (1 + mas(e, 'velcarga')) })
 /** Cuánto más pagan los compradores */
 export const trato = (e) => 1 + mas(e, 'trato')
