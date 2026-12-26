@@ -32,8 +32,8 @@
 <main class="menu" id="menu" hidden>
   <h1>DOWNWEGO</h1>
   <nav>
-    <button id="seguir" hidden><span>Seguir</span><small id="resumen"></small></button><button id="nueva">Nueva partida</button><button class="sec" data-sala>Jugar con otros</button>
-    <button class="sec" id="ir-copias" hidden>Cargar una copia</button><button class="sec" id="ir-vestidor">Elegir personaje</button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button>
+    <button id="jugar">Jugar</button><button class="sec" data-sala>Jugar con otros</button>
+    <button class="sec" id="ir-vestidor">Elegir personaje</button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button>
   </nav>
 </main>
 <section class="menu" id="vestidor" hidden aria-label="Elegir personaje">
@@ -70,9 +70,10 @@
   <dt><kbd>Esc</kbd></dt><dd>Cerrar la ventana abierta. Si no hay ninguna, pausa</dd>
   <dt><kbd>F11</kbd><kbd>F3</kbd></dt><dd>Pantalla completa y ver los FPS</dd>
   <dt class="solo-dev"><kbd>F2</kbd></dt><dd class="solo-dev">Menú de desarrollador</dd></dl><div class="pie"><button class="sec" id="teclas-fabrica" hidden>Teclas de fábrica</button><button data-cerrar>Listo</button></div></div></div>
-<div class="panel" id="copias" hidden><div class="caja"><h2>Copias guardadas</h2><div id="copias-lista"></div><div class="pie"><button data-cerrar>Listo</button></div></div></div>
-<div class="panel" id="borrar" hidden><div class="caja chica"><h2>¿Empezar de cero?</h2><p>Se borran la mina, el dinero y las mejoras de esta partida. No se puede deshacer. Las copias de la oficina quedan.</p><div class="pie"><button class="sec" id="no">Conservarla</button><button class="mal" id="si">Borrar y empezar</button></div></div></div>
-<div class="panel" id="sala" hidden><div class="caja chica"><h2>Jugar con otros</h2><div id="sala-cuerpo"></div><p id="sala-dice" role="status"></p><div class="pie"><button data-cerrar>Listo</button></div></div></div>
-<div id="cargando"><h1>DOWNWEGO</h1><p id="carga-ini" role="status">Cavando la mina…</p><button class="sec" id="carga-no" hidden>Volver a mi partida</button></div>
+<div class="panel" id="partidas" hidden><div class="caja"><h2>Elegí una partida</h2><div id="partidas-lista"></div><div class="pie"><button class="sec" data-cerrar>Volver</button></div></div></div>
+<div class="panel" id="copias" hidden><div class="caja"><h2>Copias guardadas</h2><div id="copias-lista"></div><div class="pie"><button id="copias-volver">Volver</button></div></div></div>
+<div class="panel" id="borrar" hidden><div class="caja chica"><h2 id="borrar-cual">¿Borrar la partida?</h2><p>Se borran su mina, su dinero y sus mejoras. No se puede deshacer. Las copias que guardaste en su oficina quedan.</p><div class="pie"><button class="sec" id="no">Conservarla</button><button class="mal" id="si">Borrar</button></div></div></div>
+<div class="panel" id="sala" hidden><div class="caja chica"><h2>Jugar con otros</h2><div id="sala-cuerpo"></div><p id="sala-dice" role="status"></p><div class="pie"><button class="sec" data-cerrar>Volver</button></div></div></div>
+<div id="cargando"><h1>DOWNWEGO</h1><p id="carga-ini" role="status">Encendiendo la antorcha…</p><ul id="carga-gente" hidden></ul><button class="sec" id="carga-ya" hidden>Arrancar sin esperar</button><button class="sec" id="carga-no" hidden>Volver al menú</button></div>
 <script type="module" src="/src/main.js"></script>
 </body></html>

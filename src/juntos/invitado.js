@@ -13,7 +13,7 @@ import { revisar } from '../aspecto.js'
 import { Senal, Lazo, PORQUE, PASAJERO, TOPE } from './sala.js'
 import { Pluma, Lector, Hora, Rastro, soltar, abrir, limpio, nombreOk } from './paquetes.js'
 import { TRAZABLES } from '../trazado.js'
-import { M, EN_MANO, ACCIONES, empacar, desempacar } from './protocolo.js'
+import { M, EN_MANO, ACCIONES, FASE, empacar, desempacar } from './protocolo.js'
 import { ponerPose, leerPose, poseDe } from './pose.js'
 import { Compa, latir } from './gente.js'
 import { marcas } from './puerta.js'
@@ -26,7 +26,7 @@ const quien = () => { let id; try { id = localStorage.getItem('downwego.yo'); if
 export async function entrar(juego, m, di) {
   for (let i = 0; ; i++) {
     di(m.hasta ? 'Volviendo a la sala…' : 'Entrando a la sala…')
-    try { const q = new Invitado(juego, m); await q.conectar(di); marcas.pon('otra', { codigo: m.codigo, nombre: m.nombre }); return q } catch (e) { if (!PASAJERO.has(e.por) || performance.timeOrigin + performance.now() > (m.hasta || 0)) throw e; await espera(Math.min(8000, 1000 * 2 ** i)) }
+    try { const q = new Invitado(juego, m); await q.conectar(di); return q } catch (e) { if (!PASAJERO.has(e.por) || performance.timeOrigin + performance.now() > (m.hasta || 0)) throw e; await espera(Math.min(8000, 1000 * 2 ** i)) }
   }
 }
 
@@ -34,17 +34,29 @@ export class Invitado {
   constructor(juego, m) { Object.assign(this, { J: juego, codigo: m.codigo, nombre: m.nombre, cola: [], cosas: new Map(), fichas: new Map(), compas: new Map(), hora: new Hora(), t: 0, tP: 0, tM: 0, gesto: 0, apretado: null, invitado: true, enPausa: 'La sala sigue mientras tanto', jugadores: [], elev: new Rastro(), rCarro: new Rastro(), tC: 0 }) }
 
   // ---------- Conexión ----------
+  /** Termina cuando el anfitrión contesta: con la lista de la sala, si todavía no arrancó, o con la partida */
   conectar(di) {
+    this.arranque = new Promise((ok) => { this.alArrancar = ok })
     return new Promise((ok, mal) => {
-      let listo = false; const fin = (por) => { if (listo) return; listo = true; clearTimeout(reloj); this.cerrar(); mal(Object.assign(new Error(PORQUE[por] || PORQUE.red), { por })) }; let reloj = setTimeout(() => fin('red'), 15000)
+      let listo = false; const ya = () => { if (listo) return; listo = true; clearTimeout(reloj); this.lazo.alCorte = () => this.corte(); marcas.pon('otra', { codigo: this.codigo, nombre: this.nombre }); this.J.sala = this; ok() }; const fin = (por) => { if (listo) return; listo = true; clearTimeout(reloj); this.cerrar(); mal(Object.assign(new Error(PORQUE[por] || PORQUE.red), { por })) }; let reloj = setTimeout(() => fin('red'), 15000)
       this.senal = new Senal(this.codigo, { id: quien(), nombre: this.nombre }, (m) => {
         if (m.k === 'va') return this.lazo?.oye(m.d); if (m.k !== 'sala') return; this.n = m.n; di('Buscando a quien creó la sala…'); clearTimeout(reloj); reloj = setTimeout(() => fin('p2p'), 25000)
         const l = this.lazo = new Lazo(m.ice, (d) => this.senal.di({ k: 'va', d }), true, 1 << 26); l.alAbrir = () => { clearTimeout(reloj); reloj = setTimeout(() => fin('p2p'), 60000); di('Trayendo la mina…'); this.di({ a: 'hola', aspecto: leerAspecto(), teclas: leerOpciones().teclas }); l.via().then((v) => { this.via = v }) }
-        l.alParte = (n) => { clearTimeout(reloj); reloj = setTimeout(() => fin('p2p'), 60000); di(`Trayendo la mina… ${(n / 1048576).toFixed(1)} MB`) }; l.alCorte = () => fin('p2p'); l.alRapido = (b) => this.poses(b)
-        l.alMensaje = (b) => { if (b[0] !== M.FOTO || this.partida) return this.cola.push(b); this.foto(b).then(() => { if (listo) return; listo = true; clearTimeout(reloj); l.alCorte = () => this.corte(); l.alParte = null; ok() }, (e) => { console.warn(e); fin('p2p') }) }
+        l.alParte = (n) => { const t = `Trayendo la mina… ${(n / 1048576).toFixed(1)} MB`; if (listo) return this.J.ui.cargando(t); clearTimeout(reloj); reloj = setTimeout(() => fin('p2p'), 60000); di(t) }; l.alCorte = () => fin('p2p'); l.alRapido = (b) => this.poses(b)
+        l.alMensaje = (b) => {
+          if (b[0] === M.JSON && !this.partida && !this.trae) { const m = limpio(desempacar(b)); if (m.k === 'chau') return this.afuera('cerrada'); if (m.k !== 'sala') return this.cola.push(b); this.enSala = true; this.alSala(m); return ya() }
+          if (b[0] !== M.FOTO || this.partida || this.trae) return this.cola.push(b); this.trae = true; this.foto(b).then(() => { l.alParte = null; ya(); this.enSala = false; this.J.entrarEn(this) }, (e) => { console.warn(e); if (listo) this.corte(); else fin('p2p') })
+        }
       }, (por) => { if (!listo) fin(por); else if (por === 'cerrada' || por === 'otro') this.afuera(por) })
     })
   }
+  /** Cómo viene cada uno. Cuando arranca, tapa la portada hasta que estén todos adentro. */
+  alSala({ L }) {
+    const G = L.map(([n, nombre, f]) => ({ n, nombre: nombreOk(nombre) || 'Minero', yo: n === this.n, jefe: !n, f, via: n ? '' : this.via })), J = this.J; if (!this.montada) this.jugadores = G
+    if (L[0][2] > 1 && !this.corre) { if (!J.abriendo) { J.ui.sobre(null); J.ui.cargando('Arranca la partida. Esperando la mina…', 'Salir de la sala', () => this.salir()) } J.ui.espera(G.map((q) => [q.nombre, FASE[q.f] || '', q.f === 3])) } this.alCambiar?.()
+  }
+  /** Listo, o todavía no */
+  poner(si) { this.pronto = si; this.di({ a: 'listo', v: si, aspecto: leerAspecto() }); this.alCambiar?.() }
   cerrar() { if (this.lazo) { this.lazo.alCorte = null; this.lazo.cortar() } this.senal?.cerrar() }
   async foto(b) {
     const q = await abrir(b.subarray(1)), r = new Lector(q), n = r.u32(), d = limpio(JSON.parse(new TextDecoder().decode(q.subarray(4, 4 + n)))), trozos = []; r.i = 4 + n; while (r.queda >= 8194) { const c = r.u16(); trozos.push([c, q.subarray(r.i, r.i += 8192)]) } for (const o of d.estado.obra) o[6] ||= undefined /* JSON lo pasa a null */; this.ids = d.ids; this.reloj0 = d.reloj; this.partida = { estado: d.estado, trozos }
@@ -78,7 +90,7 @@ export class Invitado {
     J.terminarSacar = nada; const salida = J.cambiarSalida; J.cambiarSalida = (o, n) => { o.sale = n; salida(o, n) }; J.soltarArmar = (b) => { if (this.apretado === b) { this.di({ a: 'armarFin', x: this.gesto, v: b }); this.apretado = null } P.soltarArmar.call(J, b) }
     J.armar = (si, t) => { if (this.apretado !== null) J.soltarArmar(this.apretado); return P.armar.call(J, si, t) }; J.seguirSacando = nada; J.sacarMina = (o) => { if (o) this.quitar(o) }; J.sacarParte = (o) => { if (o) this.quitar(o) }; J.limpiarMina = () => Mi.unir()
     // Lo que decide el anfitrión
-    J.guardar = async () => true; J.nueva = J.copiar = J.traerCopia = async () => false; J.mirarLogros = nada; J.cuidarAntorcha = () => J.caerAntorcha(); J.vestir = (A) => { P.vestir.call(J, A); this.di({ a: 'aspecto', v: A }) }
+    J.guardar = async () => true; J.copiar = J.traerCopia = async () => false; J.mirarLogros = nada; J.cuidarAntorcha = () => J.caerAntorcha(); J.vestir = (A) => { P.vestir.call(J, A); this.di({ a: 'aspecto', v: A }) }
     J.llevar = () => { if (Mi.vagones.includes(J.viaja)) P.llevar.call(J); else J.viaja = null }; const cc = J.cambiarCarro; J.cambiarCarro = (n) => { cc.call(J, n); this.carro(); for (const p of C.lista) if (p.cuerpo && !p.rastro) this.quieta(p) }
     O.paso = () => this.pasoObra(); Mi.paso = () => this.pasoMina(); O.recoger = Mi.recoger = nada; C.tras = () => this.pasoPiezas(); E.paso = (j) => this.pasoElev(j); const tras = E.tras; E.tras = () => tras.call(E, null); const cu = J.caja.cuentas; J.caja.cuentas = (t) => cu.call(J.caja, t + (this.desfase || 0))
     this.desfase = this.reloj0 - J.reloj; this.parar = latir(J); addEventListener('pagehide', () => { if (!this.yendo) this.di({ a: 'chau' }) }); this.eAntes = { ...J.e }
@@ -106,6 +118,8 @@ export class Invitado {
       case 'mundo': return this.mundo(m)
       case 'piezas': return this.piezas(m)
       case 'golpes': J.golpes = m.L.map(([x, y, z, d]) => ({ x, y, z, d, max: 1 })); return J.pintarGrietas()
+      case 'sala': return this.alSala(m)
+      case 'arranca': this.corre = true; J.ui.espera(null); return this.alArrancar()
       case 'gente': return this.gente(m.L)
       case 'yo': return this.yo(m)
       case 'mover': J.viaja = null; J.jug.mover(V3(m.p)); J.jug.ojoY = undefined; J.gacho = false; if (m.v) { J.ant.enMano = true; J.jug.giro = 0; J.jug.cabeceo = -0.05; J.ultPlano = J.plano = null; J.son.panel(true) } return
@@ -255,7 +269,7 @@ export class Invitado {
     for (const w of M_.vagones) { w.p0.copy(w.p); const r = w.rastro?.en(this.t); if (!r) continue; const [a, b, k] = r; if (this.t - b.t > 1000) continue; w.p.lerpVectors(a.p, b.p, k); w.q.slerpQuaternions(a.q, b.q, k); const d = w.p.distanceTo(w.p0); if (d > 2) w.p0.copy(w.p); if (!d) continue; w.cuerpo.setNextKinematicTranslation(w.p); w.cuerpo.setNextKinematicRotation(w.q); if ((w.junto = (w.junto || 0) + d) > 0.8) { w.junto = 0; M_.alVagon?.('junta', w) } }
   }
   cuadro(dt, a) {
-    const J = this.J; if (J.pantalla === 'menu' || this.yendo) return; if (!this.montada) { this.montada = true; this.di({ a: 'llegue' }); this.lazo.visto = performance.now() }
+    const J = this.J; if (J.pantalla === 'menu' || J.pantalla === 'carga' || this.yendo) return; if (!this.montada) { this.montada = true; this.di({ a: 'llegue' }); J.ui.cargando('Esperando a que carguen todos…', 'Salir de la sala', () => this.salir()); this.lazo.visto = performance.now() }
     for (const b of this.cola.splice(0)) try { this.oye(b) } catch (e) { console.warn('No se entendió un aviso del anfitrión', e) } this.lazo.alMensaje = this.alLlegar ||= (b) => this.cola.push(b)
     if (performance.now() - this.lazo.visto > 12000) return this.lazo.cortar(); for (const c of this.compas.values()) c.dibujar(a, dt)
     if ((this.tP += dt) >= 0.05) { this.tP %= 0.05; const w = new Pluma(64), t = performance.now(); w.u8(M.POSE); ponerPose(w, poseDe(J, !J.viaja && J.elev.lleva(J.jug.pose.p)), t); this.lazo.rapido(w.fin) }

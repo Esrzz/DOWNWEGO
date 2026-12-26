@@ -1,5 +1,5 @@
 // Ayudas para probar el juego sin manos, desde la consola en desarrollo: import('/herramientas/ayuda-prueba.js')
-const j = window.juego; j.sinCaptura = true; j.jugar(); j.son.volumen(0); j.manual = true
+const j = window.juego; if (!j.jug) await j.abrir(1); j.sinCaptura = true; j.jugar(); j.son.volumen(0); j.manual = true
 const w = window
 w.pas = (s) => { for (let i = 0; i < s * 60; i++) j.avanzar(1 / 60) }
 w.ver = () => j.dibujar()

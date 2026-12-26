@@ -17,7 +17,7 @@ Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los 
 
 ## Jugar con otros
 
-En la portada o en la pausa, **Jugar con otros**: uno crea la sala y pasa el código o el enlace; entran hasta tres más. Se juega en la partida de quien la creó, con la misma mina, dinero, mejoras y logros, y se guarda en su compu. La partida propia de quien entra queda como estaba. Lo que lleva cada invitado queda guardado para cuando vuelva.
+En la portada o en la pausa, **Jugar con otros**: uno crea la sala y pasa el código o el enlace; entran hasta tres más. Cada uno pone **Listo** y, cuando están todos, quien la creó elige la partida: la mina se carga para todos y arrancan juntos. También se puede entrar con la partida empezada. Se juega en la partida de quien la creó, con la misma mina, dinero, mejoras y logros, y se guarda en su compu. La partida propia de quien entra queda como estaba. Lo que lleva cada invitado queda guardado para cuando vuelva.
 
 Los jugadores se conectan directo entre ellos (WebRTC); el Worker solo los presenta. Para probarlo en desarrollo, además de `npm run dev` tiene que estar abierto `npm run probar-worker` (o `npx wrangler dev --port N` y `PUERTO_SALAS=N`).
 
@@ -68,7 +68,7 @@ Con la pala y el pico se cava derecho: el piso queda siempre liso y no se puede 
 
 En la pausa se puede volver al galpón o traer el carro. En los dos casos el mineral queda donde estaba.
 
-Antes de entrar se elige quién baja: Elvira, Bruno, Nina o Anselmo. Solo cambia lo que se ve. La partida se guarda sola en el navegador; el aspecto y las opciones se conservan aunque se empiece de cero.
+**Jugar** muestra las partidas guardadas, hasta cinco, y recién al elegir una se carga la mina. Al empezar una nueva se elige quién baja: Elvira, Bruno, Nina o Anselmo. Solo cambia lo que se ve. La partida se guarda sola en el navegador; el aspecto y las opciones se conservan aunque se empiece de cero.
 
 La mina es un túnel de 16 m de ancho que sigue 136 m hacia adelante del elevador, con una zona de carga atrás, debajo del galpón. Tiene diez pisos, hasta 72 m de hondo. A cada uno se llega comprándolo para el elevador, y es una zona distinta: tierra, piedra, roca con musgo, pizarra, roca roja, arenisca, salina, geoda, cristal azul y roca de fuego. Cada piso tiene sus minerales, con más o menos posibilidades de encontrar cada uno (`POZOS` en `src/datos.js`). La tierra es solo lo que rodea al elevador en el primero: ahí sirve la pala. Lo demás es piedra y se saca con pico o taladro. Las partidas empezadas antes de estos pisos siguen con su mina.
 

@@ -3,6 +3,7 @@ import { PALAS, PICOS, HERRAMIENTAS, capacidad } from './datos.js'
 import { Ventana, dibujoDe, esPieza, rotulo } from './inventario.js'
 import { Red } from './red.js'
 import { abrirSala } from './juntos/puerta.js'
+import { Guardado } from './guardado.js'
 import { LOGROS, cuentas } from './logros.js'
 import { imagen } from './iconos.js'
 import { PERSONAJES } from './aspecto.js'
@@ -13,38 +14,58 @@ import { ZONAS } from './zonas.js'
 import { FRENADA, ANDA, nombreDe, lugarDe } from './estado.js'
 /** En una sala hay textos que vienen de otra compu: nunca van como HTML */
 const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
-const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa', 'oficina', 'inventario', 'filtro'], SOBRE = ['opciones', 'controles', 'borrar', 'copias', 'sala']
+const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa', 'oficina', 'inventario', 'filtro'], SOBRE = ['opciones', 'controles', 'borrar', 'copias', 'sala', 'partidas']
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
 /** Cómo se muestra un cartel: ver `indicar` */
 export const CHICA = 1, DATO = 2, ELIGE = 3
 export class Interfaz {
   constructor(j) {
     this.j = j; this.cache = {}; this.grupo = 'Juego'; const al = (q, f) => { $(q).onclick = f }
-    al('#seguir', () => j.jugar()); al('#nueva', () => (j.sigue ? this.sobre('borrar') : this.vestidor(true))); al('#no', () => this.sobre(null)); al('#si', () => j.nueva()); al('#ir-vestidor', () => this.vestidor(false))
-    al('#listo', () => (this.entrando ? j.jugar() : this.salirVest())); al('#cerca', () => this.acercar(!this.deCerca)); al('#volver', () => j.jugar()); al('#al-menu', () => j.alMenu()); al('#cerrar', () => j.cerrarBanco()); al('#mapa-cerrar', () => j.cerrarBanco()); al('#ir-galpon', () => { const no = j.volver(); if (no) return this.txt('#guardado', no); j.jugar() }); al('#traer', () => { j.traerCarro(); this.rescate(); this.txt('#guardado', 'El carro está en el galpón') }); al('#dev-cerrar', () => j.cerrarBanco()); al('#ofi-cerrar', () => j.cerrarBanco()); al('#fil-cerrar', () => j.cerrarBanco()); for (const b of $('#ofi-solapas').children) b.onclick = () => this.solapaOfi(b.dataset.s); al('#ir-copias', () => { this.copias($('#copias-lista'), false); this.sobre('copias') }); this.red = new Red(j); this.inv = new Ventana(j); for (const e of document.querySelectorAll('.solo-dev')) e.hidden = !j.dev; al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
+    al('#jugar', () => this.aJugar()); al('#no', () => this.partidas()); al('#si', async () => { const g = new Guardado(this.borra); await g.abrir(); await g.borrar(); g.db?.close(); this.partidas() }); al('#copias-volver', () => this.partidas()); al('#ir-vestidor', () => this.vestidor(false))
+    al('#listo', () => (this.entrando ? j.entrar(this.entrando) : this.salirVest())); al('#cerca', () => this.acercar(!this.deCerca)); al('#volver', () => j.jugar()); al('#al-menu', () => this.salir()); al('#cerrar', () => j.cerrarBanco()); al('#mapa-cerrar', () => j.cerrarBanco()); al('#ir-galpon', () => { const no = j.volver(); if (no) return this.txt('#guardado', no); j.jugar() }); al('#traer', () => { j.traerCarro(); this.rescate(); this.txt('#guardado', 'El carro está en el galpón') }); al('#dev-cerrar', () => j.cerrarBanco()); al('#ofi-cerrar', () => j.cerrarBanco()); al('#fil-cerrar', () => j.cerrarBanco()); for (const b of $('#ofi-solapas').children) b.onclick = () => this.solapaOfi(b.dataset.s); this.red = new Red(j); this.inv = new Ventana(j); this.desarrollo(); al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
     for (const b of document.querySelectorAll('[data-sala]')) b.onclick = () => abrirSala(j); for (const b of document.querySelectorAll('[data-ver]')) b.onclick = () => { this.ajustes(); this.sobre(b.dataset.ver) }; for (const b of document.querySelectorAll('[data-cerrar]')) b.onclick = () => this.sobre(null)
     document.addEventListener('keydown', () => { this.conTeclas = true }, true); document.addEventListener('pointerdown', () => { this.conTeclas = false }, true)
     document.addEventListener('click', (e) => { if (e.target.closest?.('button')) j.son.boton() }); this.armarVestidor(); this.cola = []; $('#aviso').addEventListener('animationend', () => { this.dice = null; this.seguir() }); this.armarTeclas()
   }
+  desarrollo() { for (const e of document.querySelectorAll('.solo-dev')) e.hidden = !this.j.dev }
   txt(q, t) { if (this.cache[q] !== t) { this.cache[q] = t; $(q).textContent = t } }
   ver(q, s) { s = !!s; if (this.cache['v' + q] !== s) { this.cache['v' + q] = s; $(q).hidden = !s } }
   clase(q, c, s) { s = !!s; if (this.cache[q + c] !== s) { this.cache[q + c] = s; $(q).classList.toggle(c, s) } }
 
   // ---------- Pantallas ----------
   /** null: jugando */
-  pantalla(n) { for (const p of PANT) this.ver('#' + p, p === n); this.sobre(null); this.actual = n; this.ver('#hud', !n || n === 'dev' || n === 'mapa'); this.ver('#pista', n === 'vestidor'); this.j.vest.mirar(n === 'vestidor' ? 'cuerpo' : 'menu'); if (n === 'menu') this.portada(); if (n === 'pausa') this.rescate(); if (n === 'mapa') this.j.mapa.abrir(); this.ver('#brujula', this.j.op.brujula); if (this.conTeclas && n && n !== 'banco' && n !== 'dev') $('#' + n + ' button:not([hidden])')?.focus({ preventScroll: true }) }
-  sobre(n) { const antes = this.encima; this.soltarTecla?.(); if (n && !antes) this.foco = document.activeElement; for (const p of SOBRE) this.ver('#' + p, p === n); this.encima = n; if (n) $('#' + n + (n === 'borrar' ? ' #no' : ' [data-cerrar]'))?.focus(); else if (antes) this.foco?.focus?.() }
+  pantalla(n) { for (const p of PANT) this.ver('#' + p, p === n); this.sobre(null); this.actual = n; this.ver('#hud', !n || n === 'dev' || n === 'mapa'); this.ver('#pista', n === 'vestidor'); this.j.vest.mirar(n === 'vestidor' ? 'cuerpo' : 'menu'); if (n === 'pausa') this.rescate(); if (n === 'mapa') this.j.mapa.abrir(); this.ver('#brujula', this.j.op.brujula); if (this.conTeclas && n && n !== 'banco' && n !== 'dev') $('#' + n + ' button:not([hidden])')?.focus({ preventScroll: true }) }
+  sobre(n) { const antes = this.encima; this.soltarTecla?.(); if (n && !antes) this.foco = document.activeElement; for (const p of SOBRE) this.ver('#' + p, p === n); this.encima = n; if (n) $('#' + n + (n === 'borrar' ? ' #no' : n === 'partidas' ? ' .elige' : n === 'copias' ? ' #copias-volver' : ' [data-cerrar]'))?.focus(); else if (antes) this.foco?.focus?.() }
   /** Escape: cierra lo de arriba. Devuelve si había algo para cerrar. */
   atras() { if (this.encima) return this.sobre(null), true; if (this.actual === 'vestidor') return this.salirVest(), true; return false }
   /** Botones de la pausa para salir de un apuro: solo cuando sirven */
-  rescate() { const j = this.j; this.ver('#ir-galpon', j.puedeVolver); this.ver('#traer', j.puedeTraer) }
-  /** Las tres copias guardadas. guarda: si desde acá también se puede guardar. */
-  async copias(c, guarda) {
-    const L = await this.j.guardado.copias().catch(() => []); c.innerHTML = ''; if (!L.length) c.append(crear('p', '', 'Este navegador no permite guardar copias.'))
+  rescate() { const j = this.j, S = j.juntos; this.seguro = !S || S.jugadores.length < 2; this.igual = false; this.txt('#al-menu', S ? (S.invitado ? 'Salir de la sala' : 'Cerrar la sala y salir') : 'Menú principal'); this.ver('#ir-galpon', j.puedeVolver); this.ver('#traer', j.puedeTraer) }
+  /** Botón de la pausa para irse. Pide confirmar si hay otros en la sala o si no se pudo guardar. */
+  async salir() { if (!this.seguro) { this.seguro = true; return this.txt('#al-menu', this.j.juntos?.invitado ? '¿Salir de la sala?' : '¿Cerrarla para todos?') } const no = await this.j.alMenu(this.igual); if (no) { this.igual = true; this.txt('#guardado', no + ': si salís, se pierde lo último'); this.txt('#al-menu', 'Salir igual') } }
+  /** El cartel que tapa todo mientras se carga. boton: para dejar de esperar. */
+  cargando(t, boton, f) { this.ver('#cargando', true); this.txt('#carga-ini', t); this.ver('#carga-no', !!boton); if (boton) { this.txt('#carga-no', boton); if (f || !$('#carga-no').onclick) $('#carga-no').onclick = f || (() => location.reload()) } }
+  /** Quiénes faltan cargar. L: [nombre, cómo va, si ya está]. ya: para arrancar sin ellos. */
+  espera(L, ya) { const c = $('#carga-gente'); this.ver('#carga-gente', !!L); this.ver('#carga-ya', !!L && !!ya); if (!L) return; c.textContent = ''; for (const [n, d, si] of L) { const e = crear('li', si ? 'si' : ''); e.append(crear('span', '', n), crear('small', '', d)); c.append(e) } $('#carga-ya').onclick = ya || null }
+  /** Jugar: en la sala de otro espera a que arranque; en la propia, a que estén todos listos */
+  aJugar() { const S = this.j.sala; if (S && (S.invitado || S.faltan.length)) return abrirSala(this.j, '', S.invitado ? '' : `Falta que ponga Listo: ${S.faltan.join(', ')}`); this.partidas() }
+  /** Las partidas guardadas, para elegir cuál jugar */
+  async partidas() {
+    const L = await Guardado.todas().catch(() => []), c = $('#partidas-lista'), juega = (n, hay) => (hay || this.j.sala ? (this.sobre(null), this.j.entrar(n)) : this.vestidor(n)); c.textContent = ''; if (!L.length) { c.append(crear('p', '', 'Este navegador no permite guardar: la partida se pierde al cerrar.')); L.push({ n: 1, estado: null, copias: 0 }) }
+    const ult = L.filter((q) => q.estado).sort((a, b) => (b.estado.fecha || 0) - (a.estado.fecha || 0))[0]?.n
+    for (const { n, estado: s, copias } of L) {
+      const d = crear('div', 'partida'), b = crear('button', n === (ult || 1) ? 'elige' : 'sec'), e = s?.e; b.append(crear('b', '', s ? `Partida ${n}` : `Partida nueva`), crear('small', '', s ? [plata(e.dinero || 0), (e.pico ? PICOS[e.pico] : PALAS[e.pala || 0])?.nombre, `${1 + (e.pozo || 0)} ${e.pozo ? 'pisos' : 'piso'}`, s.fecha && new Date(s.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ') : `Lugar ${n}, vacío`)); b.onclick = () => juega(n, !!s); d.append(b)
+      if (copias) { const q = crear('button', 'sec chico', 'Copias'); q.onclick = async () => { const g = new Guardado(n); await g.abrir(); this.copias($('#copias-lista'), false, g, () => { g.db?.close(); this.sobre(null); this.j.entrar(n) }, !!s); this.sobre('copias') }; d.append(q) }
+      if (s) { const q = crear('button', 'sec chico', 'Borrar'); q.setAttribute('aria-label', `Borrar la partida ${n}`); q.onclick = () => { this.borra = n; this.txt('#borrar-cual', `¿Borrar la partida ${n}?`); this.sobre('borrar') }; d.append(q) } c.append(d)
+    }
+    this.sobre('partidas')
+  }
+  /** Las tres copias de una partida. guarda: si desde acá también se puede guardar. abre: qué hacer al traer una, si no es la que se está jugando; pisa: si hay algo que perder. */
+  async copias(c, guarda, g = this.j.guardado, abre, pisa = true) {
+    const L = await g.copias().catch(() => []); c.innerHTML = ''; if (!L.length) c.append(crear('p', '', 'Este navegador no permite guardar copias.'))
     L.forEach((q, i) => {
       const d = crear('div', 'copia'), t = crear('div'), o = crear('div', 'ops'); t.append(crear('b', '', `Copia ${i + 1}`), crear('small', '', q ? `${new Date(q.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${q.resumen}` : 'Vacía'))
       const boton = (et, seguro, f) => { const b = crear('button', '', et); b.onclick = async () => { if (seguro && b.textContent === et) { b.textContent = seguro; b.classList.add('mal'); setTimeout(() => { if (b.isConnected) { b.textContent = et; b.classList.remove('mal') } }, 3500); return } b.disabled = true; await f() }; o.append(b) }
-      if (guarda) boton('Guardar', q && '¿Pisarla?', async () => { const si = await this.j.copiar(i + 1); await this.copias(c, guarda); this.txt('#ofi-dice', si ? `Partida guardada en la copia ${i + 1}` : 'No se pudo guardar la copia') }); if (q) boton('Cargar', this.j.sigue && '¿Dejar la actual?', () => this.j.traerCopia(i + 1)); d.append(t, o); c.append(d)
+      if (guarda) boton('Guardar', q && '¿Pisarla?', async () => { const si = await this.j.copiar(i + 1); await this.copias(c, guarda); this.txt('#ofi-dice', si ? `Partida guardada en la copia ${i + 1}` : 'No se pudo guardar la copia') }); if (q) boton('Cargar', pisa && '¿Dejar la actual?', async () => (abre ? (await g.traer(i + 1)) && abre() : this.j.traerCopia(i + 1))); d.append(t, o); c.append(d)
     })
   }
   /** Tablero, logros o copias */
@@ -69,7 +90,6 @@ export class Interfaz {
     for (const [a, b] of cuentas(cu)) c.append(crear('dt', '', a), crear('dd', '', b)); $('#ofi-n').textContent = `${LOGROS.filter((q) => cu.logros[q.k]).length} de ${LOGROS.length}`
     for (const q of LOGROS) { const si = cu.logros[q.k], d = crear('li', si ? 'si' : ''), i = crear('img'), t = crear('div'), v = q.va(cu, e); i.src = imagen(q.ic); i.alt = ''; t.append(crear('b', '', q.nombre), crear('small', '', q.nota)); if (!si && q.meta > 1) { const b = crear('div', 'barra'), k = crear('i'); k.style.transform = `scaleX(${v / q.meta})`; b.append(k); t.append(b, crear('small', 'va', `${Math.floor(v).toLocaleString('es-AR')} / ${q.meta.toLocaleString('es-AR')}`)) } d.append(i, t); l.append(d) }
   }
-  portada() { this.j.guardado.copias().then((L) => this.ver('#ir-copias', L.some(Boolean))).catch(() => {}); const { sigue, e } = this.j; this.ver('#seguir', sigue); this.txt('#resumen', `${plata(e.dinero)} · ${(e.pico ? PICOS[e.pico] : PALAS[e.pala]).nombre}`); $('#nueva').className = sigue ? 'sec' : '' }
 
   // ---------- Vestidor ----------
   armarVestidor() {
@@ -78,6 +98,7 @@ export class Interfaz {
       if (this.actual !== 'vestidor' || this.encima) return; const n = PERSONAJES.length, d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code], k = /^(Digit|Numpad)([1-9])$/.exec(e.code), i = PERSONAJES.findIndex((p) => p.id === this.quien); if (d) this.elegir((i + d + n) % n); else if (k && k[2] <= n) this.elegir(k[2] - 1); else if (e.code === 'Enter' && document.activeElement?.dataset.id === this.quien) $('#listo').click(); else return; e.preventDefault() })
     let x = null; const c = document.querySelector('canvas'); c.addEventListener('pointerdown', (e) => { if (this.j.pantalla === 'menu') { x = e.clientX; c.setPointerCapture(e.pointerId) } }); c.addEventListener('pointermove', (e) => { if (x === null) return; this.j.vest.girar((e.clientX - x) * 0.009); x = e.clientX }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { x = null })
   }
+  /** entrando: el número de la partida nueva que se va a empezar; si no, solo se cambia de personaje */
   vestidor(entrando) { this.entrando = entrando; this.txt('#listo', entrando ? 'Entrar a la mina' : 'Listo'); this.quien = this.j.aspecto; this.marcar(); this.pantalla('vestidor'); this.acercar(false); $('#gente [aria-checked=true]').focus({ preventScroll: true }); for (const p of PERSONAJES) cargarPersonaje(p.id) }
   salirVest() { this.pantalla('menu'); if (this.conTeclas) $('#ir-vestidor').focus({ preventScroll: true }) }
   marcar() { for (const b of $('#gente').children) { const s = b.dataset.id === this.quien; b.setAttribute('aria-checked', s); b.tabIndex = s ? 0 : -1 } }
