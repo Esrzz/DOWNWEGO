@@ -144,7 +144,7 @@ export class Obra {
     for (let i = 0; i < N; i++) {
       const o = L[al ? i : N - 1 - i], F = o.L
       const va = F.length && o.filtro && o.lados.length && o.filtro.includes(F[0].t) // se aparta por el costado
-      for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - GAP : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + PASA, m); u.mov = s > u.s + 1e-6; if (u.mov) u.s = s }
+      for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - GAP : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + PASA, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
       const u = F[0]; if (va) { const q = u.s >= 0.5 && o.lados.find((q) => this.cabe(q[0]) && this.acepta(q[0], u.t)); if (q) { u.o = this.donde(o, u, new T.Vector3()); u.v = 0; F.shift(); this.meter(q[0], u, q[1]) } continue }
       if (u && u.s >= 1 && o.va && this.cabe(o.va)) { F.shift(); if (o.va.tipo !== 'cinta') { u.o = this.punta(o); u.v = 0 } this.meter(o.va, u, o.r) }
     }
