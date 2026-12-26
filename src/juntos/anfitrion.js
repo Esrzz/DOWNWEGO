@@ -26,7 +26,7 @@ let nf = 0 // número de cada mineral de adentro de las máquinas
 
 export class Anfitrion {
   constructor(juego, sala, nombre) {
-    Object.assign(this, { J: juego, codigo: sala.codigo, llave: sala.llave, nombre, gente: new Map(), n: 0, cosas: new Map(), copias: new Map(), llevados: juego.llevo, actor: null, dentro: 0, tP: 0, tC: 0, tD: 0, tN: 0, tick: 0, estado: 'abriendo' }); this.enPausa = ''
+    Object.assign(this, { J: juego, codigo: sala.codigo, llave: sala.llave, nombre, gente: new Map(), n: 0, cosas: new Map(), copias: new Map(), llevados: juego.llevo, actor: null, dentro: 0, nuevos: [], tP: 0, tC: 0, tD: 0, tN: 0, tick: 0, estado: 'abriendo' }); this.enPausa = ''
   }
   get jugadores() { return [{ n: 0, nombre: this.nombre, yo: true, jefe: true, jug: this.J.jug }, ...[...this.gente.values()].filter((g) => g.listo).map((g) => ({ n: g.n, nombre: g.nombre, via: g.via, ms: g.ms, jug: g.jug }))] }
   /** Cada 2 segundos se mide a todos y se le cuenta a todos */
@@ -41,7 +41,7 @@ export class Anfitrion {
   marcar() { marcas.pon('mia', { codigo: this.codigo, llave: this.llave, nombre: this.nombre, ranura: this.montada ? this.J.ranura : undefined }) }
   /** La mina ya está: les manda la partida a los que esperaban en la sala */
   montar() {
-    if (this.montada) return; const J = this.J; this.montada = true; J.juntos = this; this.marcar(); J.terreno.avisa = new Set(); this.enganchar(); this.parar = latir(J); this.ordenar(); this.enPausa = 'La sala sigue abierta: los demás juegan mientras tanto'
+    if (this.montada) return; const J = this.J; this.montada = true; J.juntos = this; J.obra.alEntrar = J.tendido.alEntrar = (o, u) => { if (!u.id && u.v < 1 && this.gente.size) this.nuevos.push([o, u]) }; this.marcar(); J.terreno.avisa = new Set(); this.enganchar(); this.parar = latir(J); this.ordenar(); this.enPausa = 'La sala sigue abierta: los demás juegan mientras tanto'
     for (const g of this.gente.values()) if (g.hola) { g.antes = true; this.oye(g, empacar(g.hola)) } this.verSala()
   }
   // ---------- La sala, antes de jugar ----------
@@ -236,7 +236,7 @@ export class Anfitrion {
       mina: ver('mina', M_.lista, (o) => `${o.tipo},${o.i},${o.k},${o.y},${o.r},${o.pagado},${[...o.con]},${o.ag},${o.filtro || ''}`, (o) => [o.tipo, o.i, o.k, o.y, o.r, o.pagado, [...o.con], o.ag, o.filtro]),
       vagon: ver('vagon', M_.vagones, (o) => `${o.pagado}`, (o) => [o.riel.nid, o.pagado, o.a, o.b, r3(o.s), o.modo, o.sale]), foco: ver('foco', M_.focos, (o) => `${de(o)}`, (o) => [v3(o.p), o.n.map(r3), o.pagado, de(o)]), pared: ver('pared', J.pared.lista, () => '1', (o) => [v3(o.p), o.n.map(r3)]) }
     if (quita.length || pon.length) this.todos({ k: 'mundo', q: quita, p: pon.map(([k, o]) => [k, o.nid, D[k](o)]) })
-    this.piezas()
+    this.piezas(); this.entran()
     const gr = JSON.stringify(J.golpes.map((q) => [r3(q.x), r3(q.y), r3(q.z), r3(q.d / q.max)])); if (gr !== this.gAntes) { this.gAntes = gr; this.todos({ k: 'golpes', L: JSON.parse(gr) }) }
     const a = J.ant, an = `${a.enMano}${a.enMano ? '' : v3(a.pos)}`; if (an !== this.aAntes) { this.aAntes = an; this.lista() }
     for (const g of this.gente.values()) { if (!g.listo) { g.fx.length = 0; continue } if (g.fx.length) this.di(g, { k: 'fx', L: g.fx.splice(0) }); this.suyo(g) }
@@ -262,9 +262,13 @@ export class Anfitrion {
     }
     if (n.length || q.length || c.length) this.todos({ k: 'piezas', t: performance.now(), n, q, c, v: J.carro?.nivel ?? -1 })
   }
+  /** Lo que recién entró a una cinta, un almacén o una máquina, y desde dónde: así los demás lo ven volar hasta ahí en vez de aparecer */
+  entran() {
+    const L = []; for (const [o, u] of this.nuevos.splice(0)) if (!u.id && o.nid && !o.fuera && o.L.includes(u)) L.push([o.nid, u.id = ++nf, u.t, r3(u.kg), u.f, v3(u.o), r3(u.s), u.de, u.n || 0]); if (L.length) this.todos({ k: 'entran', L })
+  }
   /** Dos veces por segundo: qué hay adentro de cada cosa. El invitado mueve las cintas solo; esto lo corrige. Lo que no son cintas va cuando cambia y, por las dudas, cada tanto. */
   dentroDe() {
-    const J = this.J, w = new Pluma(8192); w.u8(M.DENTRO); let n = 0; this.ronda = (this.ronda || 0) + 1; const ficha = (u, a, b) => { w.u32((u.id ||= ++nf)); w.u8(u.t); w.u16(Math.round(u.kg * 100)); w.u16(a); w.u8(b) }
+    this.entran(); const J = this.J, w = new Pluma(8192); w.u8(M.DENTRO); let n = 0; this.ronda = (this.ronda || 0) + 1; const ficha = (u, a, b) => { w.u32((u.id ||= ++nf)); w.u8(u.t); w.u16(Math.round(u.kg * 100)); w.u16(a); w.u8(b) }
     const pon = (o, i, extra) => { const cinta = o.tipo === 'cinta' || o.tipo === 'cintamina'; if (!o.nid) return; if (!cinta) { const f = `${o.L.length},${o.L[0]?.id},${o.L.at(-1)?.id},${o.L.filter((u) => u.fin).length},${o.est},${o.anda},${o.modo},${o.dice},${o.sale},${o.manda},${o.llama},${o.piso},${o.paseo}`; if (f === o.firmaD && (i + this.ronda) % 6) return; o.firmaD = f } else if (!o.L.length && !o.habiaD) return; if (cinta) o.habiaD = o.L.length > 0; w.u8(1); w.u32(o.nid); extra?.(); w.u16(o.L.length) /* un almacén pasa de 255 */; for (const u of o.L) cinta ? ficha(u, u.s * 200, u.de) : ficha(u, u.n || 0, u.fin ? 1 : 0); n++ }
     J.obra.lista.forEach((o, i) => pon(o, i, o.tipo === 'montacargas' ? () => { w.u8(o.est); w.i16(o.y * 400); w.u8(o.piso); w.u8(o.manda ? 1 : 0); w.u8(o.llama ?? 255); w.u16((o.vel || 0) * 1000) } : esMaquina(o) || o.tipo === 'ventanilla' ? () => w.u16(o.t * 1000) : null)); J.tendido.lista.forEach((o, i) => { if (o.tipo !== 'riel') pon(o, i, o.tipo === 'taladro' ? () => { w.u16(o.avance * 1000); w.u8(o.anda ? 1 : 0); w.texto(o.dice || '') } : null) })
     J.tendido.vagones.forEach((o, i) => pon(o, i, () => { w.u32(o.riel.nid || 0); w.u8(o.a * 4 + o.b); w.u8(o.s * 200); w.u8((o.anda ? 1 : 0) | (o.manda ? 2 : 0) | (o.jinete ? 4 : 0) | (o.modo === 'vaciar' ? 8 : 0) | (o.carga ? 16 : 0) | (o.tapan?.length ? 32 : 0)); w.u8(o.sale || 0); w.u16(o.t * 100); w.u8(Math.min(250, o.traba || 0)) })); w.u8(0); if (n) this.todos(w.fin)

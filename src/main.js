@@ -350,7 +350,7 @@ class Juego {
   cargar() {
     const c = this.carro; if (c.lleno) { this.son.no(); return this.avisoLleno() } let g = 0
     for (let n = porVez(this.e); n > 0 && !c.lleno; n--) {
-      let p; if (this.llevo.length) { p = this.llevo.pop(); if (p.fuera || !p.cuerpo) continue } else if (this.propio()) { const u = this.propio(), [a, b] = PUÑADO[n - 1]; p = this.carbon.crear(u.kg, this.cam.localToWorld(new T.Vector3(0.1 + a, -0.4 + b, -0.5)), null, null, u.t); if (!p) break; this.saco(u) } else break
+      let p; if (this.llevo.length) { p = this.llevo.pop(); if (p.fuera || !p.cuerpo) continue } else if (this.propio()) { const u = this.propio(), [a, b] = PUÑADO[n - 1]; p = this.carbon.crear(u.kg, this.deLaMano(a, b), null, null, u.t); if (!p) break; this.saco(u) } else break
       this.carbon.meter(p, c, 0.28 + g++ * 0.05)
     }
     if (g) { this.son.agarrar(); this.sucio = true }
@@ -366,10 +366,15 @@ class Juego {
     this.pausaQ = (this.pausaQ || 0) - dt; if (this.tecla.has('KeyQ') && this.pausaQ <= 0) { this.pausaQ = 0.12; this.poner(true) }
     this.pausaT = (this.pausaT || 0) - dt; if (this.tecla.has('KeyT') && this.pausaT <= 0) { this.pausaT = 0.12; this.alCarro(true) }
   }
-  /** Tira al piso un puñado de la mochila */
+  /** De dónde sale lo que se deja de la mochila: de la mano, si se lo ve ahí, o de abajo de la pantalla */
+  deLaMano(a = 0, b = 0) { return this.cam.localToWorld(this.tengo ? new T.Vector3(0.25 + a, -0.27 + b, -0.62) : new T.Vector3(0.1 + a, -0.43 + b, -0.48)) }
+  /** Tira al piso un puñado de la mochila: sale de la mano y cae adelante */
   volcar() {
-    const { o, d } = this.ojo(), r = this.f.rayo(o, d, 1.2, G.FIJO | G.CARRO), L = Math.max(0.35, (r ? r.d : 1.1) - 0.2), w = this.jug.vel, c = this.cam.matrixWorld.elements
-    for (let i = 0, n = porVez(this.e); i < n && this.propio(); i++) { const [a, b, e] = PUÑADO[i], p = { x: o.x + d.x * (L + e * 0.5) + c[0] * a + c[4] * b, y: o.y + d.y * (L + e * 0.5) + c[1] * a + c[5] * b, z: o.z + d.z * (L + e * 0.5) + c[2] * a + c[6] * b }, u = this.propio(); if (!this.carbon.crear(u.kg, p, { x: d.x * 0.8 + w.x, y: d.y * 0.8, z: d.z * 0.8 + w.z }, null, u.t)) break; this.saco(u); if (!i) this.son.piedra(0.5) }
+    const { o, d } = this.ojo(), w = this.jug.vel
+    for (let i = 0, n = porVez(this.e); i < n && this.propio(); i++) {
+      const [a, b, e] = PUÑADO[i], p = this.deLaMano(a * 0.7, b * 0.7).addScaledVector(d, e * 0.5), v = p.clone().sub(o), L = v.length(), r = this.f.rayo(o, v.divideScalar(L), L + 0.12, G.FIJO | G.CARRO); if (r) p.copy(o).addScaledVector(v, Math.max(0.2, r.d - 0.14)) // contra una pared, de este lado
+      const u = this.propio(); if (!this.carbon.crear(u.kg, p, { x: d.x * 1.9 + w.x, y: d.y * 1.9 + 0.7, z: d.z * 1.9 + w.z }, null, u.t)) break; this.saco(u); if (!i) this.son.piedra(0.5)
+    }
   }
   /** Prende o apaga la luz del casco. Es de cada jugador: en una sala no pasa por el anfitrión. */
   usarLinterna() { if (!this.e.casco) { this.son.no(); return this.ui.aviso('Todavía no tenés luz en el casco: se compra en el banco', true) } this.modos.sinCasco = !this.modos.sinCasco; this.luzCasco(); this.son.boton(); this.sucio = true }
@@ -549,7 +554,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   depositar(o) {
     const O = this.sis(o); let n = 0; for (const de0 = this.fuente(o), N = porVez(this.e); n < N && O.cabe(o, true); n++) {
       const q = this.aPoner(o); if (!q || q[0] !== de0) break; const p = q[1]; let u
-      if (de0 === 'mochila') { this.saco(p); u = this.obra.ficha(p.t, p.kg, this.cam.localToWorld(new T.Vector3(0.1, -0.45, -0.45))) } else { if (de0 === 'mano') this.llevo.splice(this.llevo.indexOf(p), 1); u = this.obra.ficha(p.tipo, p.kg, p.cuerpo ? p.pose.p : p.col.translation()); u.f = p.forma; this.carbon.quitar(p) }
+      if (de0 === 'mochila') { this.saco(p); u = this.obra.ficha(p.t, p.kg, this.deLaMano()) } else { if (de0 === 'mano') this.llevo.splice(this.llevo.indexOf(p), 1); u = this.obra.ficha(p.tipo, p.kg, p.cuerpo ? p.pose.p : p.col.translation()); u.f = p.forma; this.carbon.quitar(p) }
       O === this.obra ? O.meter(o, u, o.r, true) : O.meter(o, u)
     }
     if (n) { this.son.guarda(); this.sucio = true } else { this.son.no(); this.ui.aviso({ almacen: 'El almacén está lleno', cinta: 'La cinta está ocupada', cintamina: 'La cinta está ocupada', vagoneta: 'La vagoneta está llena', ventanilla: 'El mostrador está lleno: esperá a que venda', montacargas: 'El cajón está lleno' }[o.tipo] || 'La máquina está ocupada: esperá a que termine', true) }

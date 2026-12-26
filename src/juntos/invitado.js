@@ -119,6 +119,7 @@ export class Invitado {
       case 'piezas': return this.piezas(m)
       case 'golpes': J.golpes = m.L.map(([x, y, z, d]) => ({ x, y, z, d, max: 1 })); return J.pintarGrietas()
       case 'sala': return this.alSala(m)
+      case 'entran': return this.entran(m.L)
       case 'arranca': this.corre = true; J.ui.espera(null); return this.alArrancar()
       case 'gente': return this.gente(m.L)
       case 'yo': return this.yo(m)
@@ -212,6 +213,10 @@ export class Invitado {
     })
     for (const [o, L] of va) { if (o.tipo === 'cinta' || o.tipo === 'cintamina') L.sort((a, b) => b.s - a.s); else if (o.tipo === 'ventanilla') for (const u of o.L) if (!L.includes(u) && u.x !== undefined) { u.a = this.lugar(o, u); u.b = O.centro(o); const d = DIR[o.r]; u.b.x += d[0] * 0.2; u.b.z += d[1] * 0.2; u.b.y = 1.05; u.sale = 0; O.salen.push(u) } for (const u of o.L) if (!L.includes(u) && u.en === o) u.en = null; o.L = L; for (const [q] of vistos) if (q !== o && q.L.some((u) => L.includes(u))) q.L = q.L.filter((u) => !L.includes(u)) }
     if (this.fichas.size > 400) for (const [id, u] of this.fichas) if (!u.en && ahora - u.visto > 10) this.fichas.delete(id)
+  }
+  /** Alguien puso un mineral en una cinta, un almacén o una máquina: vuela desde donde estaba */
+  entran(L) {
+    for (const [nid, id, t, kg, f, p, s, de, n] of L) { const o = this.cosas.get(nid)?.o; if (!o?.L || !MINERALES[t] || this.fichas.has(id)) continue; const u = this.J.obra.ficha(t, kg, V3(p)); Object.assign(u, { id, s, de, n, en: o, visto: this.J.reloj }); if (f < formasDe(t)) u.f = f; this.fichas.set(id, u); o.L.push(u) }
   }
   lugar(o, u) { return (o.riel || o.con ? this.J.tendido : this.J.obra).donde(o, u, new T.Vector3()) }
   /** 20 veces por segundo: dónde está lo que se mueve */
