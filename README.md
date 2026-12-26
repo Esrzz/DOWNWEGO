@@ -70,7 +70,7 @@ En la pausa se puede volver al galpón o traer el carro. En los dos casos el min
 
 Antes de entrar se elige quién baja: Elvira, Bruno, Nina o Anselmo. Solo cambia lo que se ve. La partida se guarda sola en el navegador; el aspecto y las opciones se conservan aunque se empiece de cero.
 
-La mina mide 64 × 64 m y tiene diez pisos, hasta 72 m de hondo. A cada uno se llega comprándolo para el elevador, y es una zona distinta: tierra, piedra, roca con musgo, pizarra, roca roja, arenisca, salina, geoda, cristal azul y roca de fuego. Cada piso tiene sus minerales, con más o menos posibilidades de encontrar cada uno (`POZOS` en `src/datos.js`). La tierra es solo lo que rodea al elevador en el primero: ahí sirve la pala. Lo demás es piedra y se saca con pico o taladro. Las partidas empezadas antes de estos pisos siguen con su mina.
+La mina es un túnel de 16 m de ancho que sigue 136 m hacia adelante del elevador, con una zona de carga atrás, debajo del galpón. Tiene diez pisos, hasta 72 m de hondo. A cada uno se llega comprándolo para el elevador, y es una zona distinta: tierra, piedra, roca con musgo, pizarra, roca roja, arenisca, salina, geoda, cristal azul y roca de fuego. Cada piso tiene sus minerales, con más o menos posibilidades de encontrar cada uno (`POZOS` en `src/datos.js`). La tierra es solo lo que rodea al elevador en el primero: ahí sirve la pala. Lo demás es piedra y se saca con pico o taladro. Las partidas empezadas antes de estos pisos siguen con su mina.
 
 Se empieza con una pala y una antorcha. Cada cinco paladas sale un montón de tierra, que se vende a $ 1; con $ 5 se compra el pico. A la mina se baja en un elevador rústico, que se mejora en motor, tamaño y pisos.
 

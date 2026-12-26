@@ -3,8 +3,9 @@ import * as T from 'three'
 import { H, TR, NX, NY, NZ, CX, CY, CZ, OX, OY, OZ, CARBON, ROCA, esMineral } from './terreno.js'
 import { hash3, lim, mix } from './ruido.js'
 import { pintaTierra } from './zonas.js'
-const NXY = NX * NY, L = TR + 1, ids = new Int32Array(L * L * L), N = [NX, NY, NZ], PASO = [1, NX, NXY], LP = [1, L, L * L]
-const ESQ = [0, 1, NX, NX + 1, NXY, NXY + 1, NXY + NX, NXY + NX + 1]
+const L = TR + 1, ids = new Int32Array(L * L * L), LP = [1, L, L * L]
+let NXY, N, PASO, ESQ // saltos en la grilla: cambian con la mina
+const medir = () => { NXY = NX * NY; N = [NX, NY, NZ]; PASO = [1, NX, NXY]; ESQ = [0, 1, NX, NX + 1, NXY, NXY + 1, NXY + NX, NXY + NX + 1] }
 const ARI = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7])
 /** Color, rugosidad, metal y brillo propio de una cara de mineral. h y q: azar de la cara. */
 const PINTA = {
@@ -76,7 +77,7 @@ export function mallar(t, c, antes) {
 }
 
 export class MallaTerreno {
-  constructor(terreno, fisica, material) { this.t = terreno; this.f = fisica; this.mat = material; this.grupo = new T.Group(); this.trozos = new Map() }
+  constructor(terreno, fisica, material) { medir(); this.t = terreno; this.f = fisica; this.mat = material; this.grupo = new T.Group(); this.trozos = new Map() }
   rehacer(c) {
     const viejo = this.trozos.get(c), r = mallar(this.t, c, viejo?.r); if (r && r === viejo?.r) return
     const col = r && r.vertices === viejo?.r.vertices ? viejo.col : null; if (viejo) { if (!col) this.f.mundo.removeCollider(viejo.col, true); viejo.malla.geometry.dispose(); if (!r) { this.grupo.remove(viejo.malla); this.trozos.delete(c); return } }

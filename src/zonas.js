@@ -1,6 +1,6 @@
 // Zonas de la mina: cómo se ve la tierra en cada lugar. Cambian con la profundidad y, cerca de la superficie, hacia los costados.
-import { ruido, lim, mix } from './ruido.js'
-import { POZOS, MUNDO } from './datos.js'
+import { ruido, lim, mix, suave } from './ruido.js'
+import { POZOS, MUNDO, SUELO } from './datos.js'
 // capas: colores de los estratos. raro: [desde qué azar de la cara, r, g, b, rugosidad, metal, brillo propio]
 export const ZONAS = {
   tierra: { nombre: 'Tierra', polvo: '#6b452a', suelo: 'tierra', capas: [[0.135, 0.088, 0.056], [0.108, 0.069, 0.047], [0.16, 0.112, 0.076], [0.088, 0.062, 0.049], [0.125, 0.077, 0.047], [0.082, 0.064, 0.056]] },
@@ -16,10 +16,12 @@ export const ZONAS = {
 }
 /** La tierra es solo lo del principio: hasta unos 5 m de hondo y a unos 9 m del elevador. Lo demás es piedra, que la pala no saca. */
 const HONDO = 5.6, LEJOS = 9, X0 = 1.6, Z0 = -4.5
+/** Cuánto bajó el piso en un lugar, por las rampas: en el túnel, solo hacia adelante. Todo lo que queda debajo del galpón está a nivel: ahí van los elevadores de carga. */
+export const bajada = (x, z) => { if (MUNDO.v < 5) return 0; const d = MUNDO.v > 5 ? -4.3 - z : Math.hypot(Math.max(0, x - 1.6, -17 - x), Math.max(0, -4.3 - z, z - 14)); let b = 0; for (let k = SUELO.cada; k < d; k += SUELO.cada) b += SUELO.baja * suave(0, SUELO.largo, d - k); return b }
 /** Qué zona es un punto. s: azar chico (m) para que el cambio no sea una línea */
 export function zonaEn(x, y, z, s = 0) {
   const n = ruido(x * 0.13, y * 0.13, z * 0.13), w = n * 2.2 + s, h = -y + w
-  if (MUNDO.v > 4) { let i = 0; const Y = y - n * 0.5 - s; while (i < POZOS.length - 1 && Y < POZOS[i].y - 1.7) i++; const q = POZOS[i].zona; return q === 'tierra' && Math.hypot(x - X0, z - Z0) > LEJOS + w ? 'piedra' : q }
+  if (MUNDO.v > 4) { let i = 0; const Y = y - n * 0.5 - s + (MUNDO.v > 5 ? bajada(x, z) : 0) /* en el fondo del túnel el piso ya bajó más de 2 m */; while (i < POZOS.length - 1 && Y < POZOS[i].y - 1.7) i++; const q = POZOS[i].zona; return q === 'tierra' && Math.hypot(x - X0, z - Z0) > LEJOS + w ? 'piedra' : q }
   // La mina de las partidas viejas: zonas a los costados y en lo hondo
   if (h > 57.5) return 'brasa'; if (h > 39) return 'cristal'
   if (x < -20.8 + w) return 'arcilla'; if (x > 20.8 + w) return 'arenisca'; if (z < -31.4 + w) return 'raices'; if (h > 16.5) return 'pizarra'; return h > HONDO || Math.hypot(x - X0, z - Z0) > LEJOS + w ? 'piedra' : 'tierra'
