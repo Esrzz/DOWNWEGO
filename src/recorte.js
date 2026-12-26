@@ -9,25 +9,41 @@ export const BAJO = -0.4
 /** Sombra de una luz de punto que solo dibuja las caras que se ven y, en cada una, lo que está entre la luz y lo que se ve.
     Las cosas dibujadas de a muchas llevan su caja en `caja` (ver `Cajas`); `arriba` es lo que está entero sobre el piso del galpón. */
 export class SombraPunto extends new T.PointLight().shadow.constructor {
-  constructor(cam) { super(); this.cam = cam; this.caras = []; this.vista = new T.Frustum(); this.esq = Array.from({ length: 8 }, () => new T.Vector3()); this.o = new T.Vector3(); const F = this._frustum, toca = F.intersectsObject; F.intersectsObject = (o) => this.sirve(o) && toca.call(F, o) }
+  constructor(cam) { super(); this.cam = cam; this.caras = []; this.vista = new T.Frustum(); this.esq = Array.from({ length: 8 }, () => new T.Vector3()); this.o = new T.Vector3(); this.bolsa = []; this.raiz = null; const F = this._frustum, toca = F.intersectsObject; F.intersectsObject = (o) => (o.caja ? F.intersectsBox(o.caja) : toca.call(F, o)) }
   /** three lo pide una vez por cuadro, antes de dibujar las caras: acá se elige cuáles */
   getViewportCount() {
     const c = this.cam, l = this.luz, far = l.distance, L = this.caras; L.length = 0; this.o.setFromMatrixPosition(l.matrixWorld); this.vista.setFromProjectionMatrix(M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.bajo = this.o.y < BAJO && c.matrixWorld.elements[13] < BAJO
     // Hasta donde llega la luz: más lejos no hay sombra que ver
     const hasta = V.setFromMatrixPosition(c.matrixWorld).distanceTo(this.o) + far, z = Math.min(c.far, hasta), h = Math.tan(c.fov * Math.PI / 360) / c.zoom * z, w = h * c.aspect; this.esq.forEach((e, i) => (i < 4 ? e.set(i & 1 ? w : -w, i & 2 ? h : -h, -z) : e.set(0, 0, 0)).applyMatrix4(c.matrixWorld).sub(this.o))
     for (const p of this.vista.planes) { const d = p.distanceToPoint(this.o); p.constant += MARGEN + Math.max(0, -d) } // entre la luz y lo que se ve: el plano se corre hasta incluir la luz
-    DIRS.forEach((d, i) => { for (let e = 0; e < 3; e++) { if (d[e]) { if (this.esq.every((q) => q.getComponent(e) * d[e] < -MARGEN)) return; continue } for (const s of [1, -1]) if (this.esq.every((q) => q.getComponent(e) * s > (q.x * d[0] + q.y * d[1] + q.z * d[2]) * 1.06 + MARGEN)) return } L.push(i) }); return L.length
+    DIRS.forEach((d, i) => { for (let e = 0; e < 3; e++) { if (d[e]) { if (this.esq.every((q) => q.getComponent(e) * d[e] < -MARGEN)) return; continue } for (const s of [1, -1]) if (this.esq.every((q) => q.getComponent(e) * s > (q.x * d[0] + q.y * d[1] + q.z * d[2]) * 1.06 + MARGEN)) return } L.push(i) }); if (L.length) this.reunir(); return L.length
   }
+  /** three recorre la escena entera por cada cara. Para cuando dibuja las sombras ya eligió lo que se ve, así que mientras tanto se le deja a mano solo lo que está al alcance de la luz. */
+  reunir() { this.devolver(); let r = this.luz; while (r.parent) r = r.parent; const B = this.bolsa; B.length = 0; for (const o of r.children) this.junta(o); this.raiz = r; this.hijos = r.children; r.children = B }
+  junta(o) { if (!o.visible) return; const h = o.children; if (!o.isMesh || (h.length && !o.castShadow)) { for (const q of h) this.junta(q); return } if (h.length || (o.castShadow && (!o.frustumCulled || this.sirve(o)))) this.bolsa.push(o) }
+  /** Después de cada cuadro, la escena vuelve a estar completa */
+  devolver() { if (this.raiz) { this.raiz.children = this.hijos; this.raiz = null } }
   getViewport(n) { return this._viewports[this.caras[n]] }
   updateMatrices(l, n) { super.updateMatrices(l, this.caras[n]) }
   sirve(o) {
-    if (this.bajo && o.arriba) return false; const c = o.caja; if (c) { if (c.distanceToPoint(this.o) > this.luz.distance) return false; return this.vista.intersectsBox(c) && this._frustum.intersectsBox(c) }
+    if (this.bajo && o.arriba) return false; const c = o.caja; if (c) { if (c.distanceToPoint(this.o) > this.luz.distance) return false; return this.vista.intersectsBox(c) }
     const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); return S.distanceToPoint(this.o) < this.luz.distance && this.vista.intersectsSphere(S)
   }
 }
+/** Parte una malla que no se mueve en pedazos de unos `lado` metros, cada uno con su bola: así cada cara de la sombra y cada vista dibujan solo lo que les toca. quieta: está en el origen, así que su caja vale tal cual. Los pedazos comparten los datos: se ordenan los triángulos una vez y cada uno usa un tramo. */
+export function enPartes(malla, lado, quieta) {
+  const g = malla.geometry, P = g.attributes.position.array, n = P.length / 9, por = new Map(), G = new T.Group(); for (let t = 0; t < n; t++) { const o = t * 9, k = [0, 1, 2].map((e) => Math.floor((P[o + e] + P[o + e + 3] + P[o + e + 6]) / 3 / lado)).join(); let L = por.get(k); if (!L) por.set(k, L = []); L.push(t) }
+  const orden = [...por.values()], A = {}; for (const [k, a] of Object.entries(g.attributes)) { const v = new a.array.constructor(a.array.length), w = a.itemSize * 3; let q = 0; for (const L of orden) for (const t of L) { v.set(a.array.subarray(t * w, t * w + w), q); q += w } A[k] = new T.BufferAttribute(v, a.itemSize, a.normalized); g.setAttribute(k, A[k]) }
+  let i = 0; const B = new T.Box3(), p = A.position.array; for (const L of orden) {
+    const h = new T.BufferGeometry(), fin = i + L.length * 3; for (const k in A) h.setAttribute(k, A[k]); h.setDrawRange(i, L.length * 3); B.makeEmpty(); for (let v = i * 3; v < fin * 3; v += 3) B.expandByPoint(V.set(p[v], p[v + 1], p[v + 2])); h.boundingBox = B.clone(); h.boundingSphere = B.getBoundingSphere(new T.Sphere()); i = fin
+    const m = new T.Mesh(h, malla.material); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.alto0 = B.min.y; if (quieta) m.caja = h.boundingBox; G.add(m)
+  }
+  G.geometry = g; G.soltar = () => { g.dispose(); for (const m of G.children) m.geometry.dispose() }; return G
+}
 /** Dónde están, todas juntas, las cosas que se dibujan de a muchas: así se saltean cuando no hay ninguna a la vista */
 export class Cajas {
-  constructor(escena) { this.L = []; escena.traverse((o) => { if (o.isInstancedMesh && o.castShadow) { o.caja = new T.Box3(); o.boundingSphere = new T.Sphere(); this.L.push(o) } }) }
+  constructor(escena) { this.L = []; escena.traverse((o) => { if (o.isInstancedMesh && o.castShadow) this.sumar(o) }) }
+  sumar(o) { o.caja = new T.Box3(); o.boundingSphere = new T.Sphere(); this.L.push(o) }
   medir() {
     for (const o of this.L) {
       const n = o.count, at = o.instanceMatrix, g = o.geometry; if (!n || !o.visible || (o.v0 === at.version && o.n0 === n && o.g0 === g)) continue; o.v0 = at.version; o.n0 = n; o.g0 = g; if (!g.boundingSphere) g.computeBoundingSphere()

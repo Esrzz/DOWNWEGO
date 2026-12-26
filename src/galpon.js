@@ -3,6 +3,7 @@ import * as T from 'three'
 import { OFICINA as OF, GALPON as FIJO, GALPONES, SUELOS, PLATAFORMAS, pozoDe, CELDA } from './datos.js'
 import { oficina } from './oficina.js'
 import { MAT } from './modelos.js'
+import { enPartes } from './recorte.js'
 import { azar } from './ruido.js'
 /** Medidas de ahora: cambian al ampliar el galpón o agrandar la plataforma */
 const A = { ...FIJO, ...GALPONES[0] }, E = pozoDe(0), Y = { of: 0 }, MAYOR = pozoDe(PLATAFORMAS.length - 1), BANCO = [-2.6, -2.62]
@@ -94,7 +95,7 @@ export function crearGalpon(f0, nivel = 0, plat = 0, suelo = 0, luces = 0, of = 
   for (const s of [-1, 1]) { if (s < 0 || !of) f.caja(cx + s * (W / 2 + 0.25), 1.9, cz, 0.5, 4.4, D + 1); f.caja(cx, 1.9, cz + s * (D / 2 + 0.25), W + 1, 4.4, 0.5) }
   f.caja(cx, cumbre + 0.1, cz, W + 1, 0.5, D + 1)
   f.caja(bx, 0.45, bz, 1.32, 0.9, 0.66)
-  return { malla: c.malla(), nivel, plat, suelo, luces, of, huecos: huecos.join(), escritorio, banco: new T.Vector3(bx, 1.1, bz + 0.05), medidas: { ...A }, quitar() { for (const q of cajas) f0.mundo.removeCollider(q, true); this.malla.geometry.dispose() } }
+  return { malla: enPartes(c.malla(), 9, true), nivel, plat, suelo, luces, of, huecos: huecos.join(), escritorio, banco: new T.Vector3(bx, 1.1, bz + 0.05), medidas: { ...A }, quitar() { for (const q of cajas) f0.mundo.removeCollider(q, true); this.malla.soltar() } }
 }
 export const enOficina = (p) => !!Y.of && p.x > A.x1 && p.x < OF.x1 && p.z > OF.z0 && p.z < OF.z1 && p.y > -0.3 && p.y < 3.6
 export const enGalpon = (p) => (p.x > A.x0 && p.x < A.x1 && p.z > A.z0 && p.z < A.z1 && p.y > -0.3 && p.y < 3.6) || enOficina(p)

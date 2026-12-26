@@ -7,10 +7,10 @@
 </head>
 <body>
 <div id="hud" hidden>
-  <div id="mira"></div><div id="avance"></div><div id="aire" hidden><i></i></div><div id="brujula" aria-hidden="true"></div><div id="consejo" role="status"></div>
+  <div id="mira"></div><div id="avance"></div><div id="veta" hidden><i></i><span></span></div><div id="aire" hidden><i></i></div><div id="brujula" aria-hidden="true"></div><div id="consejo" role="status"></div>
   <div id="arriba"><div id="dinero">$ 0</div><div class="dato" id="h-mochila" hidden>Mochila<b id="mochila"></b><div class="barra"><i id="mochila-barra"></i></div></div><div class="dato" id="h-carro" hidden>Carro<b id="carga"></b></div><div class="dato" id="h-hondo" hidden>Profundidad<b id="hondo"></b></div><div id="sumas"></div></div>
   <div id="aviso" role="status"></div><div id="guardo">Guardado</div><div id="indicar"></div>
-  <div id="herr"><div class="h" id="h-ant"><kbd data-t="KeyF"></kbd><span></span></div><div class="h" id="h-par" hidden><kbd data-t="KeyG"></kbd><span></span></div><div class="h" id="h-q" hidden><kbd data-t="KeyQ"></kbd><span>Dejar lo que llevás</span></div><div class="h" id="h-b" hidden><kbd data-t="KeyB"></kbd><span>Armar</span></div><div class="h"><kbd data-t="KeyI"></kbd><span>Inventario</span></div><div class="h"><kbd data-t="Tab"></kbd><span>Jugadores</span></div></div>
+  <div id="herr"><div class="h" id="h-ant"><kbd data-t="KeyF"></kbd><span></span></div><div class="h" id="h-par" hidden><kbd data-t="KeyG"></kbd><span></span></div><div class="h" id="h-luz" hidden><kbd data-t="KeyL"></kbd><span></span></div><div class="h" id="h-q" hidden><kbd data-t="KeyQ"></kbd><span>Dejar lo que llevás</span></div><div class="h" id="h-b" hidden><kbd data-t="KeyB"></kbd><span>Armar</span></div><div class="h"><kbd data-t="KeyI"></kbd><span>Inventario</span></div><div class="h"><kbd data-t="Tab"></kbd><span>Jugadores</span></div></div>
   <div id="barra"><p><b id="en-mano"></b><small id="en-modo"></small></p><div id="lugares"></div></div>
   <div id="obra" hidden><div></div><p></p></div>
   <div id="jugadores" hidden><h2>Jugadores</h2><table><thead><tr><th>Nombre</th><th>Dónde está</th><th>Distancia</th><th>Ping</th></tr></thead><tbody id="jug-filas"></tbody></table><p id="jug-nota"></p></div>
@@ -66,6 +66,7 @@
   <dt><kbd data-t="KeyW"></kbd><kbd data-t="KeyS"></kbd></dt><dd>Arriba de una vagoneta: ir hacia donde mirás, y frenar o ir para atrás</dd>
   <dt><button class="tec" data-tecla="KeyF"></button></dt><dd>Tomar la antorcha o clavarla</dd>
   <dt><button class="tec" data-tecla="KeyG"></button></dt><dd>Clavar o sacar una antorcha de pared</dd>
+  <dt><button class="tec" data-tecla="KeyL"></button></dt><dd>Apagar o prender la luz del casco</dd>
   <dt><button class="tec" data-tecla="KeyB"></button></dt><dd>Armar. En el galpón: cintas, almacenes, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos</dd>
   <dt><kbd>Esc</kbd></dt><dd>Cerrar la ventana abierta. Si no hay ninguna, pausa</dd>
   <dt><kbd>F11</kbd><kbd>F3</kbd></dt><dd>Pantalla completa y ver los FPS</dd>

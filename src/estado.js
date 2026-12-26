@@ -42,12 +42,12 @@ export class Luces {
   de(o) { return estadoDe(o, this.O, this.Mi) }
   /** Todo lo que tiene estado, con el suyo */
   todas() { const L = []; for (const o of this.O.lista) if (o.tipo !== 'ventanilla') L.push([o, this.de(o)]); for (const o of this.Mi.lista) if (o.tipo !== 'riel') L.push([o, this.de(o)]); for (const o of this.Mi.vagones) L.push([o, this.de(o)]); return L }
-  cuadro(dt, reloj) {
+  cuadro(dt, reloj, ojo) {
     if ((this.t -= dt) < 0) { this.t = 0.25; this.L = this.todas() } let n = 0, m = 0; const late = Math.sin(reloj * 7) > -0.2
-    const pon = (x, y, z, e) => { if (n >= TOPE) return; M.makeTranslation(x, y, z); this.palo.setMatrixAt(n, M); this.foco.setMatrixAt(n, M); K.set(COLOR[e]).multiplyScalar(e === FRENADA ? (late ? 3.4 : 0.25) : 1.7); this.foco.setColorAt(n++, K) }
+    const pon = (x, y, z, e) => { if (n >= TOPE || Math.abs(y - ojo.y) > 14 || Math.abs(x - ojo.x) > 60 || Math.abs(z - ojo.z) > 60) return; M.makeTranslation(x, y, z); this.palo.setMatrixAt(n, M); this.foco.setMatrixAt(n, M); K.set(COLOR[e]).multiplyScalar(e === FRENADA ? (late ? 3.4 : 0.25) : 1.7); this.foco.setColorAt(n++, K) }
     for (const [o, [e]] of this.L) {
       if (o.tipo === 'cinta' || o.tipo === 'cintamina') {
-        if (!o.filtro || m >= TOPE) continue; const a = o.tipo === 'cinta', c = a ? this.O.centro(o, V) : V.set(o.x, o.y, o.z), w = a ? 0.215 : 0.265, y = a ? 0.2 : 0.2; Q.setFromAxisAngle(EJE, -o.r * Math.PI / 2 + Math.PI / 2); K.set(MINERALES[o.filtro[0]].color).multiplyScalar(1.5)
+        if (!o.filtro || m >= TOPE || Math.abs((o.y || 0) - ojo.y) > 14) continue; const a = o.tipo === 'cinta', c = a ? this.O.centro(o, V) : V.set(o.x, o.y, o.z), w = a ? 0.215 : 0.265, y = a ? 0.2 : 0.2; Q.setFromAxisAngle(EJE, -o.r * Math.PI / 2 + Math.PI / 2); K.set(MINERALES[o.filtro[0]].color).multiplyScalar(1.5)
         for (const s of [-1, 1]) { W.set(s * w, y, 0).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(c); if (m < TOPE) { this.marca.setMatrixAt(m, M.compose(W, Q, S.set(0.2, 1, 0.12))); this.marca.setColorAt(m++, K) } } S.set(1, 1, 1); continue
       }
       if (o.tipo === 'almacen') { if (e === FRENADA) { const c = this.O.centro(o, V); pon(c.x + 0.44, 0.72 + this.O.altoDe(o), c.z + 0.44, e) } continue }

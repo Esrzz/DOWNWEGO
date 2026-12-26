@@ -34,16 +34,17 @@ let OCUPA = null, BASE = null // lo que se armó en la mina, y las alturas de la
 const CAPA = 0.5 // grosor de la capa que queda siempre debajo de una pieza (m)
 let POZO = pozoDe(0), PISOS = [POZOS[0].y], CARGAS = [] // elevadores de carga: { x, z, f: altura del piso }
 /** Qué tan adentro del aire queda un punto del pozo o de sus galerías (m) */
-const hueco = (x, y, z, P, L) => {
-  const lados = Math.min(x - P.x0 + 0.17, P.x1 + 0.17 - x); let d = Math.min(lados, z - P.z0 + 0.17, P.z1 + 0.17 - z, y - Math.min(...L) + 0.3)
-  L.forEach((f, i) => { d = Math.max(d, Math.min(lados + 0.05, (y - f + 0.03) * 0.9, f + 2.35 - y, P.z1 - z, z + 3.6)); if (i) d = Math.max(d, Math.min((1 - Math.hypot((x - 1.6) / 2, (y - f - 0.65) / 1.75, (z + 4.3) / 2.1)) * 1.75, y - f)) })
+const hueco = (x, y, z, P, L, fondo = Math.min(...L), arriba = L[0]) => {
+  const lados = Math.min(x - P.x0 + 0.17, P.x1 + 0.17 - x); let d = Math.min(lados, z - P.z0 + 0.17, P.z1 + 0.17 - z, y - fondo + 0.3)
+  L.forEach((f) => { d = Math.max(d, Math.min(lados + 0.05, (y - f + 0.03) * 0.9, f + 2.35 - y, P.z1 - z, z + 3.6)); if (f !== arriba) d = Math.max(d, Math.min((1 - Math.hypot((x - 1.6) / 2, (y - f - 0.65) / 1.75, (z + 4.3) / 2.1)) * 1.75, y - f)) })
   return d
 }
 const enPozo = (x, y, z) => { if (OCUPA?.(x, y, z)) return true; for (const q of CARGAS) if (y > q.f - 0.4 && Math.abs(x - q.x) < 0.75 && Math.abs(z - q.z) < 0.75) return true; if (x < POZO.x0 - 0.2 || x > POZO.x1 + 0.2 || z > POZO.z1 + 0.2 || z < POZO.z0 - 1.1) return false; return z > POZO.z0 - 0.2 ? y > Math.min(...PISOS) - 0.4 : PISOS.some((f) => y > f - 0.03 && y < f + 2.2) }
 
 export class Terreno {
   constructor(semilla = 7) {
-    medir(); this.v = new Float32Array(NX * NY * NZ); this.m = new Uint8Array(NX * NY * NZ)
+    medir(); this.v = new Float32Array(NX * NY * NZ); this.m = new Uint8Array(NX * NY * NZ); this.cajas = []
+    this.nuevos = new Set()   // trozos que cambiaron desde que se miró el mapa. Los que nunca pasaron por acá son macizos.
     this.sucios = new Set()   // trozos para volver a mallar
     this.tocados = new Set()  // trozos para guardar
     this.generar(semilla)
@@ -120,9 +121,13 @@ export class Terreno {
   }
   /** Abre el pozo del elevador. plat y pisos: niveles de esas mejoras. cavar: saca la tierra que ahora estorba. */
   abrirPozo(plat, pisos, cavar) {
-    const P = POZO = pozoDe(plat), L = PISOS = POZOS.slice(0, pisos + 1).map((p) => p.y); if (!cavar) return; const { v } = this
-    const i0 = Math.floor((-1 - OX) / H), i1 = Math.ceil((4.2 - OX) / H), k0 = Math.floor((-7 - OZ) / H), k1 = Math.ceil((2 - OZ) / H), j0 = Math.floor((Math.min(...L) - 0.8 - OY) / H)
-    for (let k = k0; k <= k1; k++) for (let j = j0; j < NY; j++) for (let i = i0; i <= i1; i++) { const x = OX + i * H, y = OY + j * H, z = OZ + k * H, a = hueco(x, y, z, P, L), d = lim(a + ruido(x * 1.9, y * 1.9, z * 1.9) * (z > P.z0 - 0.9 ? 0.02 : 0.1), -TOPE, TOPE), n = i + NX * j + NXY * k; if (d > v[n] && (d > 0 || v[n] > -TOPE)) { v[n] = d; this.tocar(n) } }
+    const P = POZO = pozoDe(plat), L = PISOS = POZOS.slice(0, pisos + 1).map((p) => p.y), fondo = Math.min(...L); if (!cavar) return; const { v } = this
+    const i0 = Math.floor((-1 - OX) / H), i1 = Math.ceil((4.2 - OX) / H), k0 = Math.floor((-7 - OZ) / H), k1 = Math.ceil((2 - OZ) / H), j0 = Math.floor((fondo - 0.8 - OY) / H)
+    for (let j = j0; j < NY; j++) { const y = OY + j * H, Lj = L.filter((f) => y - f > -1 && y - f < 3.4) // a los demás pisos no les toca nada de esta altura
+      for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+        const x = OX + i * H, z = OZ + k * H, n = i + NX * j + NXY * k, antes = v[n]; if (antes >= TOPE) continue; const a = hueco(x, y, z, P, Lj, fondo, L[0]), c = z > P.z0 - 0.9 ? 0.02 : 0.1, mas = a + c; if (mas <= antes || (mas <= 0 && antes <= -TOPE)) continue
+        const d = lim(a + ruido(x * 1.9, y * 1.9, z * 1.9) * c, -TOPE, TOPE); if (d > antes && (d > 0 || antes > -TOPE)) { v[n] = d; this.tocar(n) }
+      } }
   }
   set ocupa(f) { OCUPA = f }
   set base(f) { BASE = f }
@@ -145,7 +150,8 @@ export class Terreno {
   vaciar(x0, x1, y0, y1, z0, z1) {
     const { v } = this, a = (p, o) => Math.floor((p - o) / H) - 2, b = (p, o, n) => Math.min(n - 1, Math.ceil((p - o) / H) + 2)
     for (let k = a(z0, OZ); k <= b(z1, OZ, NZ); k++) for (let j = Math.max(0, a(y0, OY)); j <= b(y1, OY, NY); j++) for (let i = a(x0, OX); i <= b(x1, OX, NX); i++) {
-      const x = OX + i * H, y = OY + j * H, z = OZ + k * H, l = Math.min(x - x0, x1 - x, z - z0, z1 - z, y1 - y), d = lim(Math.min(l + ruido(x * 1.9, y * 1.9, z * 1.9) * 0.09, (y - y0) * 0.9), -TOPE, TOPE), n = i + NX * j + NXY * k; if (d > v[n] && (d > 0 || v[n] > -TOPE)) { v[n] = d; this.tocar(n) }
+      const x = OX + i * H, y = OY + j * H, z = OZ + k * H, l = Math.min(x - x0, x1 - x, z - z0, z1 - z, y1 - y), n = i + NX * j + NXY * k, antes = v[n], mas = Math.min(l + 0.091, (y - y0) * 0.9, TOPE); if (mas <= antes || (mas <= 0 && antes <= -TOPE)) continue // ni con el ruido a favor saca algo: no hace falta pedirlo
+      const d = lim(Math.min(l + ruido(x * 1.9, y * 1.9, z * 1.9) * 0.09, (y - y0) * 0.9), -TOPE, TOPE); if (d > v[n] && (d > 0 || v[n] > -TOPE)) { v[n] = d; this.tocar(n) }
     }
   }
   /** Cava el pozo de un elevador de carga, un claro alrededor abajo y una galería hasta la del elevador principal que esquiva a los demás */
@@ -174,13 +180,14 @@ export class Terreno {
   }
   /** Una muestra cambió: hay que rehacer los trozos que la usan */
   tocar(n) {
-    this.vez = (this.vez || 0) + 1 /* para saber si algo cambió */; const q = this.zonaTocada, i = n % NX, j = ((n / NX) | 0) % NY, k = (n / NXY) | 0, x0 = Math.max(0, (i - 1) >> 4), x1 = Math.min(CX - 1, (i + 1) >> 4), y0 = Math.max(0, (j - 1) >> 4), y1 = Math.min(CY - 1, (j + 1) >> 4), z0 = Math.max(0, (k - 1) >> 4), z1 = Math.min(CZ - 1, (k + 1) >> 4)
-    if (q) { if (i < q[0]) q[0] = i; if (i > q[1]) q[1] = i; if (k < q[2]) q[2] = k; if (k > q[3]) q[3] = k } else this.zonaTocada = [i, i, k, k]
-    const c = (i >> 4) + CX * ((j >> 4) + CY * (k >> 4)); this.tocados.add(c); this.avisa?.add(c) // avisa: los que faltan mandar, jugando con otros
+    this.vez = (this.vez || 0) + 1 /* para saber si algo cambió */; let q = this.zonaTocada; const i = n % NX, j = ((n / NX) | 0) % NY, k = (n / NXY) | 0, x0 = Math.max(0, (i - 1) >> 4), x1 = Math.min(CX - 1, (i + 1) >> 4), y0 = Math.max(0, (j - 1) >> 4), y1 = Math.min(CY - 1, (j + 1) >> 4), z0 = Math.max(0, (k - 1) >> 4), z1 = Math.min(CZ - 1, (k + 1) >> 4)
+    if (q && (i < q[0] - 24 || i > q[1] + 24 || j < q[2] - 24 || j > q[3] + 24 || k < q[4] - 24 || k > q[5] + 24)) { this.cajas.push(q); q = null } // cambió otro lugar: va aparte
+    if (q) { if (i < q[0]) q[0] = i; if (i > q[1]) q[1] = i; if (j < q[2]) q[2] = j; if (j > q[3]) q[3] = j; if (k < q[4]) q[4] = k; if (k > q[5]) q[5] = k } else this.zonaTocada = [i, i, j, j, k, k]
+    const c = (i >> 4) + CX * ((j >> 4) + CY * (k >> 4)); if (this.leyendo?.has(c)) this.leer1(c); this.tocados.add(c); this.nuevos.add(c); this.avisa?.add(c) // avisa: los que faltan mandar, jugando con otros
     for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.sucios.add(x + CX * (y + CY * z))
   }
-  /** El rectángulo (x0, x1, z0, z1) que cambió desde la última vez que se preguntó, o null */
-  cambiado() { const q = this.zonaTocada; this.zonaTocada = null; return q && [OX + q[0] * H, OX + q[1] * H, OZ + q[2] * H, OZ + q[3] * H] }
+  /** Las cajas [x0, x1, y0, y1, z0, z1] que cambiaron desde la última vez que se preguntó */
+  cambiado() { const L = this.cajas; if (this.zonaTocada) L.push(this.zonaTocada); this.zonaTocada = null; this.cajas = []; return L.map((q) => [OX + q[0] * H, OX + q[1] * H, OY + q[2] * H, OY + q[3] * H, OZ + q[4] * H, OZ + q[5] * H]) }
   /** Valor interpolado en un punto */
   valor(x, y, z) {
     if (y > 0) return TOPE
@@ -319,12 +326,17 @@ export class Terreno {
     })
     for (let i = 0; i < nuevos.length; i += 2) { const n = nuevos[i]; if (v[n] >= 0 && nuevos[i + 1] < 0) m[n] = TIERRA; v[n] = nuevos[i + 1]; this.tocar(n) }
   }
+  /** Lee muchos trozos de a poco, para guardarlos sin que se trabe el juego. Lo que esté por cambiar antes de que le toque se lee en ese momento: así todos son de cuando empezó. */
+  async leerTrozos(L) {
+    const S = this.leyendo = new Set(L), R = this.leidos = []; let t = performance.now(); for (const c of S) { this.leer1(c); if (performance.now() - t > 1.5) { await new Promise((ok) => setTimeout(ok, 8)); t = performance.now() } } if (this.leyendo === S) this.leyendo = null; return R
+  }
+  leer1(c) { this.leyendo.delete(c); this.leidos.push([c, this.leerTrozo(c)]) }
   /** Un trozo comprimido a 8 bits por muestra, para guardar */
   leerTrozo(c) { const q = new Uint8Array(TR ** 3 * 2), { v, m } = this, n0 = (c % CX) * TR + NX * ((((c / CX) | 0) % CY) * TR) + NXY * (((c / (CX * CY)) | 0) * TR); let a = 0; for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let n = n0 + NX * j + NXY * k, e = n + TR; n < e; n++, a++) { q[a] = Math.round((v[n] / TOPE) * 127) + 128; q[a + TR ** 3] = m[n] } return q }
   /** desde: filas de abajo que no se pisan (las partidas viejas tenían ahí el fondo de roca). viejo: donde había borde de roca y ahora la mina sigue, queda lo nuevo. */
   ponerTrozo(c, q, desde = 0, viejo = false) { this.porTrozo(c, (n, a) => { if (((a >> 4) & 15) < desde || (viejo && q[a + TR ** 3] === ROCA && this.m[n] !== ROCA)) return; this.v[n] = ((q[a] - 128) / 127) * TOPE; this.m[n] = q[a + TR ** 3] }) }
   /** Rehacer un trozo entero y los de al lado, que comparten el borde */
-  ensuciar(c) { const x = c % CX, y = ((c / CX) | 0) % CY, z = (c / (CX * CY)) | 0; for (let k = Math.max(0, z - 1); k <= Math.min(CZ - 1, z + 1); k++) for (let j = Math.max(0, y - 1); j <= Math.min(CY - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(CX - 1, x + 1); i++) this.sucios.add(i + CX * (j + CY * k)) }
+  ensuciar(c) { this.nuevos.add(c); const x = c % CX, y = ((c / CX) | 0) % CY, z = (c / (CX * CY)) | 0; for (let k = Math.max(0, z - 1); k <= Math.min(CZ - 1, z + 1); k++) for (let j = Math.max(0, y - 1); j <= Math.min(CY - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(CX - 1, x + 1); i++) this.sucios.add(i + CX * (j + CY * k)) }
   /** ¿Está un punto a menos de d metros de un trozo? */
   junto(c, p, d) { const x = OX + (c % CX) * TR * H, y = OY + (((c / CX) | 0) % CY) * TR * H, z = OZ + ((c / (CX * CY)) | 0) * TR * H, L = TR * H; return p.x > x - d && p.x < x + L + d && p.y > y - d && p.y < y + L + d && p.z > z - d && p.z < z + L + d }
   porTrozo(c, f) { const x = (c % CX) * TR, y = (((c / CX) | 0) % CY) * TR, z = ((c / (CX * CY)) | 0) * TR; let a = 0; for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let i = 0; i < TR; i++) f(x + i + NX * (y + j) + NXY * (z + k), a++) }

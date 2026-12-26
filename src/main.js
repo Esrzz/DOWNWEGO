@@ -78,13 +78,13 @@ class Juego {
   async armarTodo(n, otra) {
     const r = this.r, baja = this.baja; this.ranura = n; this.guardado = otra ? otra.guardado : new Guardado(n); await this.guardado.abrir(); const partida = await this.guardado.leer(), s = partida?.estado
     this.dev = DEV && !otra; this.ui.desarrollo(); this.e = { ...nueva(), ...s?.e }; this.llevo = []; const antes3 = s && s.version < 3; if (antes3) { const e = this.e; delete e.escalera; e.pico++; e.almacen ||= 1; e.cinta ||= 1; e.venta ||= 1 } // antes todos tenían pico, y las cintas y almacenes estaban abiertos
-    const es = this.escena; es.background = new T.Color('#020202'); es.fog = new T.FogExp2('#060403', 0.05); es.add(this.cam)
+    const es = this.escena; es.background = new T.Color('#060403') /* el color de la niebla: así no se nota dónde se deja de dibujar */; es.fog = new T.FogExp2('#060403', 0.05); es.add(this.cam)
     this.cielo = new T.HemisphereLight('#6a7ea6', '#4a3a2c', 0.62); es.add(this.cielo); const v = this.ojos = new T.PointLight('#929aa6', 0.32, 5, 1.6); v.position.set(0, 0.1, 0.1); this.cam.add(v) // vista acostumbrada a la oscuridad
     if (s) mundoViejo(s.version < 5 ? 4 : s.mundo); if (this.e.rastra !== undefined) { this.devuelve = [0, 45, 245][this.e.rastra] || 0; this.e.dinero += this.devuelve; delete this.e.rastra } // la rastra ya no existe: se devuelve lo pagado
     this.terreno = new Terreno(7); const vieja = s && s.version < 2, chica = s && s.version < 4, pasados = []; if (partida) for (const [c, q] of partida.trozos) { const d = chica ? trozo3(vieja ? trozoViejo(c) : c) : c; this.terreno.ponerTrozo(d, q, vieja && ((c / 12) | 0) % 6 === 0 ? 4 : 0, chica); this.terreno.ensuciar(d); if (chica) pasados.push(d) }
     const rampa = (p) => antes3 && p && p[1] < -0.1 && p[1] > -3.6 && p[0] > 0.1 && p[0] < 3.5 && p[2] > -3.8 && p[2] < 2.1; if (antes3) this.terreno.sinEscalera(new Terreno(7)); this.terreno.abrirPozo(this.e.plataforma, this.e.pozo, false); const cambiados = [...this.terreno.tocados]
     if (antes3) { if (rampa(s.jug.p)) s.jug.p = undefined; if (rampa(s.ant.p)) { s.ant.p = [0, 1, 0]; s.ant.enMano = true } if (rampa(s.carro?.p)) { s.carro.p = LUGAR_CARRO; s.carro.q = [0, 0, 0, 1] } if (s.mano === 'pico' && !this.e.pico) s.mano = 'pala' }
-    const [f] = await baja; this.f = f; this.mallas = new MallaTerreno(this.terreno, f, TERRENO); this.mallas.actualizar(); es.add(this.mallas.grupo)
+    const [f] = await baja; this.f = f; this.mallas = new MallaTerreno(this.terreno, f, TERRENO); this.mallas.empezar() /* todavía no hay nadie: queda todo anotado y se arma lo que se vea */; es.add(this.mallas.grupo)
     this.galpon = this.hacerGalpon(); es.add(this.galpon.malla); this.elev = new Elevador(f, es); this.elev.cargar(s?.elev); this.elev.armar(this.e.plataforma, this.e.motor, this.e.pozo); this.elev.seguir()
     this.jug = new Jugador(f, this.terreno, this.cam, s?.jug?.p); this.jug.elev = this.elev; if (s?.jug) { this.jug.giro = s.jug.giro; this.jug.cabeceo = s.jug.cabeceo; if (s.jug.agachado) { this.jug.agachar(true); this.jug.baja = 0.62 } } this.manos = new Manos(this.cam); this.partes = partesDe(s?.partes); this.inv = new Inventario(s?.inv, s?.mano); this.inv.ordenar((t) => this.tiene(t)); this.tomar()
     this.carbon = new Carbon(f, this.terreno, es); this.part = new Particulas(es, this.terreno); this.ant = new Antorcha(es, this.cam, this.terreno); this.pared = new Paredes(es, this.terreno); this.pared.cupo(this.e.antorchas); for (const q of s?.pared || []) this.pared.poner(new T.Vector3(...q.p), { x: q.n[0], y: q.n[1], z: q.n[2] })
@@ -94,14 +94,14 @@ class Juego {
     if (s?.carro) this.ponerCarro(s.carro.nivel, new T.Vector3(...s.carro.p), new T.Quaternion(...s.carro.q))
     this.mochila = (s?.mochila || []).map((q) => (typeof q === 'number' ? { kg: q, t: 1 } : q)); for (const p of s?.piezas || []) { const q = this.carbon.crear(p.kg, new T.Vector3(...p.p), null, new T.Quaternion(...p.q), p.t || 1, p.f); if (p.l && this.carro) { this.carbon.meter(q, this.carro); q.vuelo = 0 } }
     this.obra = new Obra(f, es); this.obra.mejorar(this.e); this.efectos(); this.obra.alCaer = (p) => this.son.aca(p, () => this.son.guarda(0.8)); this.tendido = new Tendido(f, es, this.terreno, this.obra); this.tendido.libre = () => this.libre(); this.tendido.alAndamio = (p) => { const q = this.jug?.pies; if (q && Math.abs(q.x - p.x) < 0.64 && Math.abs(q.z - p.z) < 0.64 && q.y > p.y - 1.3 && q.y < p.y) this.jug.mover({ x: q.x, y: p.y + ALTO / 2 + 0.04, z: q.z }) }; this.tendido.fuentes(this.elev.L, this.elev.P); this.estados = new Luces(es, this.obra, this.tendido); this.caja = new Caja(); if (s?.obra) { this.obra.cargar(s.obra); this.ponerCargas(); this.tendido.cargar(s.tendido) } else this.obra.poner('ventanilla', -3, -6, 0); this.cu = { sacos: {}, logros: {}, ...s?.cu }; this.trofeos = new T.InstancedMesh(copa(Carpintero), MAT, LOGROS.length); this.trofeos.frustumCulled = false; es.add(this.trofeos); this.luzOf = new T.PointLight('#ffd3a0', 0, 6, 1.4); this.luzOf.position.set(4.6, 1.95, 2.02); es.add(this.luzOf); this.conectar(); this.efectos(); const el = this.elev; el.alSalir = () => this.son.tope(this.lugarElev(), 0.6); el.alLlegar = () => { this.son.tope(this.lugarElev()); this.sucio = true } // la primera viene con el galpón
-    this.carbon.demas = (pon) => { const a = this.acum / PASO; this.obra.dibujar(a, this.dt, pon); this.tendido.dibujar(a, this.dt, pon, this.cam.position) }; this.rumbo = 0; this.parte = 'cinta'; this.aire = 1
+    this.carbon.demas = (pon) => { const a = this.acum / PASO; this.obra.dibujar(a, this.dt, pon, this.lejosDelGalpon() ? this.cam.position : null); this.tendido.dibujar(a, this.dt, pon, this.cam.position) }; this.rumbo = 0; this.parte = 'cinta'; this.aire = 1
     this.modificados = new Set(partida?.trozos.map((q) => q[0])); this.invitados = { ...s?.gente }; this.golpes = []; this.ent = { x: 0, z: 0 }; this.tecla.clear(); this.acum = 0; this.reloj = 0; this.mdx = this.mdy = 0; this.dt = 0; this.sugerido = { ...s?.sugerido }
-    this.vLleva = new T.Vector3(); this.qLleva = new T.Quaternion(); this.vLocal = new T.Vector3(); this.modos = { cavar: 0, rellenar: s?.version > 4 ? s.modos?.rellenar || 0 : 0 }; this.guia = this.crearGuia(); es.add(this.guia)
+    this.vLleva = new T.Vector3(); this.qLleva = new T.Quaternion(); this.vLocal = new T.Vector3(); this.modos = { cavar: 0, rellenar: s?.version > 4 ? s.modos?.rellenar || 0 : 0, sinCasco: !!s?.modos?.sinCasco }; this.luzCasco(); this.guia = this.crearGuia(); es.add(this.guia)
     const son = this.son; this.jug.alPisar = (k) => son.paso(k, this.suelo()); this.jug.alCaer = (k) => son.aterriza(k, this.suelo()); this.jug.alSaltar = () => son.salto()
     this.carbon.alMeter = (p) => son.caida(this.carro.pose.p, 0.45, true); this.carbon.alRebalsar = () => this.avisoLleno(); this.carbon.alChocar = (p, k) => son.caida(p.pose.p, k, p.pose.p.y > -0.3)
     // Silueta del jugador: no se ve, pero hace sombra cuando la antorcha queda clavada
     this.sombra = new Sombra(es); this.vestir(this.aspecto)
-    this.mapa = new Mapa(this, document.querySelector('#plano'), document.querySelector('#brujula')); this.mirarLogros(!s?.cu); this.aplicar(); if (otra) { this.juntos = otra; otra.montar() } this.f.mundo.step(); this.avanzar(1 / 60); completar(es); this.cajas = new Cajas(es); r.compile(es, this.cam); this.dibujar('juego')
+    this.mapa = new Mapa(this, document.querySelector('#plano'), document.querySelector('#brujula')); this.mirarLogros(!s?.cu); this.aplicar(); if (otra) { this.juntos = otra; otra.montar() } const yo = [this.jug], suelto = [], M_ = this.mallas; M_.caminan = () => this.gente || yo; M_.sueltos = () => { const L = this.juntos?.invitado ? suelto : this.carbon.lista; return this.carro ? [this.carro, ...L] : L }; M_.cercar(); this.f.mundo.step(); this.avanzar(1 / 60); this.verMina(true); this.fijar(es); completar(es); this.cajas = new Cajas(es); this.obra.alSector = (m) => this.cajas.sumar(m); r.compile(es, this.cam); this.dibujar('juego')
     if (!this.guardado.db && !otra) this.ui.aviso('Este navegador no permite guardar: la partida se pierde al cerrar'); this.terreno.tocados.clear(); for (const c of cambiados) this.terreno.tocados.add(c); if (chica) { this.convertir = true; for (const c of pasados) this.terreno.tocados.add(c) } this.alargarCargas(); /* partida de antes: se vuelve a guardar entera en los lugares nuevos */ this.ultimo = performance.now(); this.pantalla = 'espera'
   }
   /** Lo que pasa en las máquinas y los elevadores de carga: sonido, polvo y cuentas */
@@ -111,7 +111,7 @@ class Juego {
     O.alHacer = (u, o) => { const c = this.cu; o.tipo === 'horno' ? (c.lingotes = (c.lingotes || 0) + 1) : o.tipo === 'pulidora' && (c.joyas = (c.joyas || 0) + 1); this.sucio = true; const p = O.centro(o).setY(0.8); if (oye(p)) son.aca(p, () => son.hecho(o.tipo)) }
     O.alMontar = (q, o) => { const p = donde(o); if (q === 'llega' && o.L.length && o.y === 0) this.cu.cargas = (this.cu.cargas || 0) + 1; if (oye(p)) son.tope(p, q === 'sale' ? 0.45 : 0.8); this.sucio = true }
     const M = this.tendido; M.alSacar = (t) => { this.cu.sacos[t] = (this.cu.sacos[t] || 0) + 1; this.cu.taladrado = (this.cu.taladrado || 0) + 1; this.sucio = true; if (!this.sugerido['m' + t] && t > 2) { this.sugerido['m' + t] = true; this.son.hallazgo(); this.ui.aviso(`Un taladro encontró ${MINERALES[t].nombre}: se vende a $ ${MINERALES[t].precio} el kilo`) } }
-    M.ocupado = () => this.mallas.ocupada; M.alCavar = (o, p, m) => { const { x, y, z } = p; this.mallas.empezar(() => this.carbon.despertar(x, y, z, 1.4)); this.revisar = 2; this.sucio = true; if (!oye(p)) return; son.aca(p, () => son.taladra(esMineral(m))); const d = this.tendido.punta(o, -0.5).sub(p).normalize(), c = esMineral(m) ? MINERALES[m].color : ZONAS[zonaEn(p.x, p.y, p.z)].polvo; this.part.astilla(p, d, c, 7, 1.3, 0.024); this.part.nube(p, d, 4, 0.25) }
+    M.alCavar = (o, p, m) => { const { x, y, z } = p; o.lote = this.mallas.empezar(() => this.carbon.despertar(x, y, z, 1.4)); this.revisar = 2; this.sucio = true; if (!oye(p)) return; son.aca(p, () => son.taladra(esMineral(m))); const d = this.tendido.punta(o, -0.5).sub(p).normalize(), c = esMineral(m) ? MINERALES[m].color : ZONAS[zonaEn(p.x, p.y, p.z)].polvo; this.part.astilla(p, d, c, 7, 1.3, 0.024); this.part.nube(p, d, 4, 0.25) }
     M.alVagon = (q, w) => { if (q !== 'junta') this.sucio = true; if (!oye(w.p)) return; q === 'junta' ? son.aca(w.p, () => son.via()) : son.tope(w.p, 0.25) }; M.alPasar = (p) => { if (oye(p)) son.aca(p, () => son.piedra(0.4)); this.sucio = true }; M.alCaer = (p) => son.aca(p, () => son.guarda(0.8))
     M.alCarro = (u) => { const p = this.carbon.crear(u.kg, u.o, null, null, u.t); if (p) this.carbon.meter(p, this.carro); this.sucio = true }
     this.carbon.alSacar = (t) => { this.cu.sacos[t] = (this.cu.sacos[t] || 0) + 1 }
@@ -146,10 +146,18 @@ class Juego {
   /** Abajo, y no arriba del elevador */
   get enMina() { return this.jug.pies.y < -1 && !this.elev.lleva(this.jug.pose.p) }
   /** Le avisa al terreno y a lo de la mina dónde están los elevadores de carga */
-  ponerCargas() { this.terreno.cargas(this.obra.cargas.map((o) => ({ ...this.obra.centro(o), f: o.fondo }))); this.tendido?.unir() }
+  ponerCargas() { this.terreno.cargas(this.obra.cargas.map((o) => ({ ...this.obra.centro(o), f: o.fondo }))); this.tendido?.unir(null, []) }
   get enMano() { return this.llevo[0] || null }
   ajustarCarro() { const c = this.carro, e = this.e; if (c) { c.liviano = engrase(e); c.alivio = aliviado(e); c.agarre = agarre(e); c.cupo = cupoCarro(e) } }
-  hacerGalpon() { const e = this.e; this.galpon = crearGalpon(this.f, e.galpon, e.plataforma, e.suelo, e.luces, e.oficina, this.huecos()); const g = this.galpon.malla.geometry; g.computeBoundingBox(); this.galpon.malla.arriba = g.boundingBox.min.y > BAJO; return this.galpon }
+  /** Deja en la escena solo lo de la mina que se puede ver. todo: al abrir, arma ya lo que falte. */
+  verMina(todo) {
+    const E = this.elev, L = this.pozos_ ||= []; L.length = 0; L.push({ x: E.cx, z: (E.P.z0 + E.P.z1) / 2, r: 14 }); if (this.obra) for (const o of this.obra.lista) if (o.tipo === 'montacargas') L.push({ x: (o.i + 1) * 0.5, z: (o.k + 1) * 0.5, r: 8 }); this.mallas.mirar(this.cam.position, L, todo); this.tendido?.mirar(this.mallas.vista)
+  }
+  /** En la mina y sin un pozo al lado por donde asomarse, el galpón no se ve */
+  lejosDelGalpon() { const p = this.cam.position; return p.y < -1.2 && !this.mallas.vista.hoyos.some((q) => q.cerca) }
+  /** Lo que nunca se mueve entero no recalcula su lugar en cada cuadro */
+  fijar(es) { es.traverse((o) => { if (o.isInstancedMesh) { o.updateMatrix(); o.matrixAutoUpdate = false } }) }
+  hacerGalpon() { const e = this.e; this.galpon = crearGalpon(this.f, e.galpon, e.plataforma, e.suelo, e.luces, e.oficina, this.huecos()); for (const m of this.galpon.malla.children) m.arriba = m.alto0 > BAJO; return this.galpon }
   /** Agujeros del piso para los elevadores de carga */
   huecos() { return (this.obra?.cargas || []).map((o) => { const x = (o.i + 1) * 0.5, z = (o.k + 1) * 0.5; return [x - 0.45, x + 0.45, z - 0.45, z + 0.45] }) }
   lugarElev() { const e = this.elev; return { x: e.cx, y: e.y + 0.4, z: 0 } }
@@ -161,8 +169,8 @@ class Juego {
   pisoDe() { const p = this.jug.pies; return this.terreno.cual(p.x, p.z, p.y) }
   /** Cuánto del piso ya está abierto, en texto. La cuenta recorre todo el piso, así que se rehace cada 3 s y solo si cambió la mina. */
   cavado() {
-    const n = this.pisoDe(), q = this.hecho ||= { n: -1 }, t = this.terreno; if (q.n !== n || (q.v !== t.vez && Math.abs(this.reloj - q.t) > 3)) Object.assign(q, { n, v: t.vez, t: this.reloj, k: t.cavado(n) })
-    return (q.k * 100).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %'
+    const n = this.pisoDe(), q = this.hecho ||= { n: -1 }, t = this.terreno; if (q.n !== n || (q.v !== t.vez && Math.abs(this.reloj - q.t) > 3)) Object.assign(q, { n, v: t.vez, t: this.reloj, dice: (t.cavado(n) * 100).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' })
+    return q.dice
   }
   /** Qué se pisa, para el sonido. Depende de la zona. */
   suelo() { return this.pisoMadera() ? 'madera' : ZONAS[this.zona].suelo }
@@ -210,7 +218,7 @@ class Juego {
     addEventListener('wheel', (e) => { if (e.ctrlKey) no(e) }, { passive: false }); for (const n of ['mousedown', 'mouseup', 'auxclick']) addEventListener(n, (e) => { if (e.button === 1 || e.button > 2) no(e) }, true); addEventListener('dragstart', no)
     d.addEventListener('fullscreenchange', () => { const si = !!d.fullscreenElement; si ? navigator.keyboard?.lock?.(TRABADAS).catch(() => {}) : navigator.keyboard?.unlock?.(); if (!si && this.jugando && !this.enBanco && !this.recien()) this.pausar() })
     // En ventana, Ctrl+W no se puede trabar: guarda y pide confirmar antes de cerrar
-    addEventListener('beforeunload', (e) => { if (!this.jugando || this.borrando) return; this.guardar(); no(e); e.returnValue = '' })
+    addEventListener('beforeunload', (e) => { if (!this.jugando || this.borrando) return; this.guardar(true); no(e); e.returnValue = '' })
   }
   activo() { return this.jugando && !this.enBanco && (this.sinCaptura || document.pointerLockElement === this.r.domElement) }
   /** Pide el mouse. Después de Escape el navegador lo niega por un segundo: reintenta y, si no hay caso, pide un clic. */
@@ -228,7 +236,7 @@ class Juego {
   pulsar(c) {
     if (this.guion && ['KeyR', 'KeyE'].includes(c)) { if (c === 'KeyE') return; if (this.guion.fijar()) return this.son.boton(); if (this.guion.celdas.length > 1) return this.son.no() }
     if (c === 'KeyM') return this.abrirBanco('mapa'); if (c === 'Tab') return /* mientras se la tiene apretada, `Interfaz.jugadores` */; if (c === 'KeyI') { this.sugerido.inv = true; return this.abrirBanco('inventario') } if (c === 'KeyC') this.gacho = !this.gacho
-    if (c === 'KeyB') return this.armar(!this.armando || this.conParte)
+    if (c === 'KeyB') return this.armar(!this.armando || this.conParte); if (c === 'KeyL') return this.usarLinterna()
     if (this.conParte) { if (c === 'KeyR') { this.rumbo = (this.rumbo + 1) % 4; return this.son.boton() } } else if (this.armando) { if (c === 'KeyE') return this.mover(); if (this.mueve && c.startsWith('Digit')) return this.dejarMover(); const i = this.abiertas[+c.slice(5) - 1]; if (c.startsWith('Digit') && i) { this.parte = i; this.trazo = null; this.son.boton() } if (c === 'KeyR') { if (this.parte === 'montacargas') return; if (this.mueve ? !GIRA.includes(this.parte) : ['vagoneta', 'foco'].includes(this.parte)) return; this.rumbo = (this.rumbo + 1) % 4; this.trazo = null; this.son.boton() } if (c !== 'KeyF') return }
     if (this.viaja) { if (c === 'KeyW' || c === 'KeyS') return this.manejar(c === 'KeyW'); if (c === 'KeyR') return }
     if (c === 'KeyR' && this.mira?.o && this.mira.o.tipo !== 'ventanilla' && this.mira.tipo !== 'desvio') { this.retirar(this.mira.o); this.repetir = 0.3 }
@@ -363,6 +371,14 @@ class Juego {
     const { o, d } = this.ojo(), r = this.f.rayo(o, d, 1.2, G.FIJO | G.CARRO), L = Math.max(0.35, (r ? r.d : 1.1) - 0.2), w = this.jug.vel, c = this.cam.matrixWorld.elements
     for (let i = 0, n = porVez(this.e); i < n && this.propio(); i++) { const [a, b, e] = PUÑADO[i], p = { x: o.x + d.x * (L + e * 0.5) + c[0] * a + c[4] * b, y: o.y + d.y * (L + e * 0.5) + c[1] * a + c[5] * b, z: o.z + d.z * (L + e * 0.5) + c[2] * a + c[6] * b }, u = this.propio(); if (!this.carbon.crear(u.kg, p, { x: d.x * 0.8 + w.x, y: d.y * 0.8, z: d.z * 0.8 + w.z }, null, u.t)) break; this.saco(u); if (!i) this.son.piedra(0.5) }
   }
+  /** Prende o apaga la luz del casco. Es de cada jugador: en una sala no pasa por el anfitrión. */
+  usarLinterna() { if (!this.e.casco) { this.son.no(); return this.ui.aviso('Todavía no tenés luz en el casco: se compra en el banco', true) } this.modos.sinCasco = !this.modos.sinCasco; this.luzCasco(); this.son.boton(); this.sucio = true }
+  luzCasco() { this.casco.intensity = this.modos?.sinCasco ? 0 : CASCOS[this.e.casco].luz || 0 }
+  /** El mineral que está justo en la mira, en la pared o suelto, aunque quede lejos para agarrarlo. null: nada, o ya lo dice el cartel de abajo */
+  mineralMirado() {
+    const m = this.mira; if (this.guion || (m && m.tipo !== 'elevador') || this.cam.position.y > -0.6) return null; const { o, d } = this.ojo(), r = this.f.rayo(o, d, 7, G.FIJO | G.CARRO | (this.enMano ? 0 : G.PIEZA)); if (!r) return null
+    const h = r.col.handle, p = this.carbon.porCol.get(h); if (p) return p.tipo; if (r.col.parent() || this.tendido.porCol.has(h) || this.obra.porCol.has(h)) return null; const q = this.terreno.material(r.p.x + d.x * 0.04, r.p.y + d.y * 0.04, r.p.z + d.z * 0.04); return esMineral(q) ? q : null
+  }
   usarAntorcha() {
     const a = this.ant; if (!a.enMano) { const L = a.pos.distanceTo(this.jug.pose.p); if (this.mira?.tipo === 'antorcha' || L < 1.6) { a.enMano = true; this.son.antorcha(); this.sugerido.antorcha = true } else { this.son.no(); this.ui.aviso(L < 4 ? 'Acercate a la antorcha para tomarla' : `La antorcha está a ${Math.round(L)} m. Acercate para tomarla`, true) } return }
     const q = this.apoyo(); if (!q) return; a.clavar(q.p, q.n); this.antN = [q.n.x, q.n.y, q.n.z]; this.son.clavar()
@@ -386,7 +402,7 @@ class Juego {
   }
   caerAntorcha() {
     const a = this.ant; if (a.enMano || a.pos.y > -0.3) return; const n = this.antN, q = a.pos; if (this.terreno.valor(q.x - n[0] * 0.12, q.y - n[1] * 0.12, q.z - n[2] * 0.12) < 0.1 && this.terreno.valor(q.x, q.y + 0.3, q.z) > 0) return
-    const r = this.f.rayo({ x: q.x + n[0] * 0.15, y: q.y + 0.25, z: q.z + n[2] * 0.15 }, { x: 0, y: -1, z: 0 }, 15, G.FIJO); if (r) { a.clavar(new T.Vector3(r.p.x, r.p.y - 0.06, r.p.z), { x: 0, y: 1, z: 0 }); this.antN = [0, 1, 0] } else a.enMano = true
+    const o = { x: q.x + n[0] * 0.15, y: q.y + 0.25, z: q.z + n[2] * 0.15 }, d = { x: 0, y: -1, z: 0 }, t = this.terreno.rayo(o, d, 15) /* lejos del jugador el terreno no tiene choque */, f = this.f.rayo(o, d, t ? t.d : 15, G.FIJO), r = f || t; if (r) { a.clavar(new T.Vector3(r.p.x, r.p.y - 0.06, r.p.z), { x: 0, y: 1, z: 0 }); this.antN = [0, 1, 0] } else a.enMano = true
   }
   libre() { return (x, y, z) => { let d = Math.min(this.jug.distancia(x, y, z), this.carro ? this.carro.distancia(x, y, z) : 9); if (this.gente) for (const j of this.gente) d = Math.min(d, j.distancia(x, y, z)); return d } }
 
@@ -503,7 +519,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     if (!piso || this.terreno.quitado > 0.0006) return false; this.son.rasca(); const arriba = p.y > piso(p.x, p.z) + 1.5, k = arriba ? 'techoTope' : 'bajarPiso'
     if (!this.sugerido[k]) { this.sugerido[k] = true; this.ui.aviso(arriba ? 'Hasta acá llega el techo de este piso. Más arriba solo salen las vetas.' : 'El piso no se cava: siempre queda liso. Para ir más hondo, comprá otro piso del elevador.') } return true
   }
-  mallasTiene(col) { for (const q of this.mallas.trozos.values()) if (q.col.handle === col.handle) return true; return false }
+  mallasTiene(col) { for (const q of this.mallas.trozos.values()) if (q.col?.handle === col.handle) return true; return false }
   cambio(p, r) { this.mallas.actualizar(); this.carbon.despertar(p.x, p.y, p.z, r + 1); if (this.carro && this.carro.distancia(p.x, p.y, p.z) < r + 0.8) this.carro.cuerpo.wakeUp(); this.revisar = 2; this.sucio = true; this.pintarGrietas() }
   pintarGrietas() { const L = [...this.golpes].sort((a, b) => b.d / b.max - a.d / a.max); GRIETAS.value.forEach((v, i) => { const g = L[i]; g ? v.set(g.x, g.y, g.z, lim(g.d / g.max)) : v.set(0, 0, 0, 0) }) }
 
@@ -738,7 +754,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   /** Clic derecho apretado: sigue sacando lo que sea igual a lo primero */
   seguirSacando(q) { if (q?.tipo !== this.borra || this.tendido.vagones.some((w) => w.riel === q)) return; const o = this.armando === 'mina' ? this.sacarMina(q) : this.sacarParte(q); if (o && this.cuenta) { this.cuenta.n++; this.cuenta.plata += this.vuelve(o) } }
   /** Al abrir un pozo o agrandar la plataforma, lo que quedó en el medio vuelve al inventario, o se devuelve su plata */
-  limpiarMina() { const M = this.tendido; if (!M) return; M.unir(); const L = M.chocan(this.elev.P); for (const o of L) this.sacarMina(o, true); if (L.length) this.ui?.aviso('Lo que estaba en el lugar del elevador se desarmó: lo tenés en el inventario') }
+  limpiarMina() { const M = this.tendido; if (!M) return; M.unir(null, []); const L = M.chocan(this.elev.P); for (const o of L) this.sacarMina(o, true); if (L.length) this.ui?.aviso('Lo que estaba en el lugar del elevador se desarmó: lo tenés en el inventario') }
   pasoArmarMina() {
     if (!this.enMina) return this.armar(false); if (this.trazo) this.colocarMina(false); const M = this.tendido, L = this.abiertas; this.pasoSacar(); if (this.mueve) { if (!M.lista.includes(this.mueve) && !M.vagones.includes(this.mueve)) this.dejarMover() } else { if (!L.length) return this.armar(false); if (!L.includes(this.parte)) this.parte = L[0] }
     if (this.parte !== 'foco') M.senalar(null); if (this.guion) { this.apuntada = null; this.puede = ''; M.previa(null); return this.pasoGuion() }
@@ -793,7 +809,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   efectos() {
     this.rehacerGalpon()
     const e = this.e, m = this.manos; this.ant.potencia(alumbra(e)); this.ajustarCarro(); this.obra?.mejorar(e); this.elev.D = elevDe(e); this.tendido?.mejorar(e); this.pared.cupo(e.antorchas); this.cielo.intensity = 0.62 * vision(e); this.ojos.intensity = 0.32 * vision(e)
-    const c = CASCOS[e.casco], u = this.casco, g = this.galpon.medidas; u.intensity = c.luz || 0; if (c.luz) { u.distance = c.largo; u.angle = c.abre; u.color.set(c.color) } this.lampara.position.set(Math.max(-3, (g.x0 + g.x1) / 2), 2.05, (g.z0 + g.z1) / 2); this.lampara.distance = 12 + e.galpon * 2.5; this.lampara.color.set(e.luces > 2 ? '#fff0d8' : '#ffc78c')
+    const c = CASCOS[e.casco], u = this.casco, g = this.galpon.medidas; this.luzCasco(); if (c.luz) { u.distance = c.largo; u.angle = c.abre; u.color.set(c.color) } this.lampara.position.set(Math.max(-3, (g.x0 + g.x1) / 2), 2.05, (g.z0 + g.z1) / 2); this.lampara.distance = 12 + e.galpon * 2.5; this.lampara.color.set(e.luces > 2 ? '#fff0d8' : '#ffc78c')
     this.inv.ordenar((t) => this.tiene(t)); const t = this.inv.tipo; if (m.tipo !== t) { if (!m.ocupada || !this.tiene(m.tipo)) m.poner(t, t && herramienta(e, t)) } else if (t) m.d = herramienta(e, t)
   }
   /** Cambia el carro por el del nivel n (0: ninguno). La carga pasa al nuevo; si no hay, queda en el piso. */
@@ -810,7 +826,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
 
   // ---------- Tiempo ----------
   paso() {
-    const T_ = this.tecla, a = this.activo(), e = this.ent; e.x = a ? T_.has('KeyD') - T_.has('KeyA') : 0; e.z = a ? T_.has('KeyS') - T_.has('KeyW') : 0; e.correr = T_.has('ShiftLeft') !== this.op.correr && !this.agotado; e.corrida = corrida(this.e); e.saltar = a && T_.has('Space'); if (e.saltar) this.gacho = false; e.agachar = this.op.agacha ? !!this.gacho : a ? T_.has('KeyC') : this.jug.agachado
+    this.mallas.cercar(); const T_ = this.tecla, a = this.activo(), e = this.ent; e.x = a ? T_.has('KeyD') - T_.has('KeyA') : 0; e.z = a ? T_.has('KeyS') - T_.has('KeyW') : 0; e.correr = T_.has('ShiftLeft') !== this.op.correr && !this.agotado; e.corrida = corrida(this.e); e.saltar = a && T_.has('Space'); if (e.saltar) this.gacho = false; e.agachar = this.op.agacha ? !!this.gacho : a ? T_.has('KeyC') : this.jug.agachado
     const casa = this.enCasa ? this.e.suelo : 0; this.jug.andar = andar(this.e) * (1 + 0.06 * casa); if (this.carro) this.carro.suelo = this.carroEnGalpon() ? FRENO_SUELO[this.e.suelo] : this.carroEnRiel() ? 0.35 : 1
     this.elev.paso(this.jug, this.carro, this.carbon); if (!this.viaja) this.jug.paso(e, this.carro); this.respirar(this.viaja ? { x: 0, z: 0 } : e); this.carro?.paso(this.jug)
     if (this.enMano) this.llevarPiezas(); this.juntos?.paso(); const llevan = this.juntos ? this.juntos.llevados : this.llevo
@@ -833,7 +849,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   }
   avanzar(dt) {
     this.dt = dt; this.reloj += dt; if (this.quiere && !this.manos.ocupada) this.tomar(); this.acum = Math.min(this.acum + dt, PASO * 5); while (this.acum >= PASO) { this.acum -= PASO; this.paso() }
-    const a = this.acum / PASO, j = this.jug; j.camara(a, dt); this.cam.updateMatrixWorld(); this.acomodar()
+    const a = this.acum / PASO, j = this.jug; j.camara(a, dt); this.cam.updateMatrixWorld(); this.verMina(); this.acomodar()
     const act = this.activo(); this.mira = act ? this.mirarA() : null; if (act) { this.llevarParte(); this.pasoArmar() }
     if (act && (!this.armando || this.conParte)) { if (this.apreta && !this.enMano && !this.armando) this.golpear(); this.vaciar(dt)
       if (this.tecla.has('KeyE') && capacidad(this.e) && this.mira?.tipo === 'pieza' && (this.repetir -= dt) < 0 && this.mochilaKg + this.mira.p.kg <= capacidad(this.e)) { this.repetir = 0.13; this.juntar(this.mira.p) }
@@ -841,10 +857,10 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     this.manos.actualizar(dt, !!this.enMano || !!this.armando, this.mdx, this.mdy, j.balanceo, j.andado, !this.ant.enMano); this.mdx = this.mdy = 0;
     if (this.verModo > 0) this.verModo -= dt; this.verGuia(); let lleva = this.enMano?.pose.en(a, this.vLleva, this.qLleva) || (this.enMano && this.vLleva); const muestra = this.manos.tener(!lleva && !this.armando && !this.viaja ? this.tengo : null, dt, j.balanceo, j.andado); if (muestra) lleva = this.cam.localToWorld(this.vLleva.copy(muestra)); this.manos.llevar(lleva ? this.cam.worldToLocal(this.vLocal.copy(lleva)) : null, !this.ant.enMano && !muestra, 0.075 + 0.075 * (this.enMano?.esc || 0) + (this.llevo.length > 1 ? 0.17 : 0), dt)
     this.sombra.actualizar({ ver: !this.ant.enMano, jug: j, cam: this.cam, manos: this.manos, carga: lleva, soga: this.carro?.tirando ? this.carro.mano(j) : null })
-    this.carro?.dibujar(a, j.ojoY - j.ojo.y, this.cam); this.carbon.dibujar(a); this.ant.actualizar(dt, lim(j.rapidez / 5 || 0)); this.pared.actualizar(dt, alumbra(this.e)); this.estados.cuadro(dt, this.reloj); this.elev.dibujar(a, dt); this.lampara.intensity = [0, 4.5, 7.5, 13][this.e.luces] * suave(-2.4, -0.3, this.cam.position.y); this.luzOf.intensity = (this.e.oficina ? 5 : 0) * suave(-2, -0.3, this.cam.position.y) * suave(9, 6, this.cam.position.distanceTo(this.luzOf.position)); this.part.actualizar(dt, this.cam.position, this.ant.luz.position, this.alto)
+    this.carro?.dibujar(a, j.ojoY - j.ojo.y, this.cam); this.carbon.dibujar(a); this.ant.actualizar(dt, lim(j.rapidez / 5 || 0)); this.pared.actualizar(dt, alumbra(this.e)); this.estados.cuadro(dt, this.reloj, this.cam.position); this.elev.dibujar(a, dt); this.lampara.intensity = [0, 4.5, 7.5, 13][this.e.luces] * suave(-2.4, -0.3, this.cam.position.y); this.luzOf.intensity = (this.e.oficina ? 5 : 0) * suave(-2, -0.3, this.cam.position.y) * suave(9, 6, this.cam.position.distanceTo(this.luzOf.position)); this.part.actualizar(dt, this.cam.position, this.ant.luz.position, this.alto)
     const c = this.carro, dist = this.ant.boca.distanceTo(this.cam.position); this.son.cuadro(dt, this.oir(c, dist))
     this.juntos?.cuadro(dt, a)
-    if (this.jugando) { this.ui.hud(); if (this.op.brujula) this.mapa.brujula(); this.indicaciones(); this.consejos(dt) }
+    if (this.jugando) { this.ui.hud(); if (this.op.brujula) this.mapa.brujula(); this.indicaciones(); this.ui.veta(act ? this.mineralMirado() : null); this.consejos(dt) }
     if ((this.tGuardar = (this.tGuardar || 0) + dt) > 20) { this.tGuardar = 0; if (this.jugando || this.juntos) { const cambio = this.sucio; this.sucio = false; this.guardar().then((si) => { if (cambio || !si) this.ui.guardo(si) }) } }
   }
   /** La llama que más se oye: la antorcha o una de pared */
@@ -915,7 +931,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   cuadro(t) {
     if (this.manual) return; const lt = +this.op.limite; if (lt) { if (t < (this.prox || 0) - 1) return; this.prox = Math.max((this.prox || t) + 1000 / lt, t) } const dt = Math.max(0, Math.min(0.1, (t - this.ultimo) / 1000)) /* tras una carga larga, el primer cuadro puede venir con hora vieja */; this.ultimo = t; if (this.pantalla === 'carga') return; const a = performance.now(); if (this.pantalla === 'menu') this.vest.actualizar(dt); if (this.jugando || this.juntos) this.avanzar(dt) /* en una sala, la pausa de uno no frena a los demás */; const b = performance.now(); this.dibujar(); const c = performance.now(); this.contar(dt, b - a, c - b)
   }
-  dibujar(cual = this.pantalla) { const p = this.post.c.passes[0], m = cual === 'menu'; if (!m) this.cajas.medir(); p.scene = m ? this.vest.escena : this.escena; p.camera = m ? this.vest.cam : this.cam; this.r.info.reset(); this.post.final.uniforms.t.value = this.reloj % 7; this.post.c.render() }
+  dibujar(cual = this.pantalla) { const p = this.post.c.passes[0], m = cual === 'menu'; if (!m) this.cajas.medir(); p.scene = m ? this.vest.escena : this.escena; p.camera = m ? this.vest.cam : this.cam; this.r.info.reset(); this.post.final.uniforms.t.value = this.reloj % 7; try { this.post.c.render() } finally { this.ant?.luz.shadow.devolver() } }
   contar(dt, logica, dibujo) {
     const q = this.q ||= { n: 0, t: 0, l: 0, d: 0, peor: 0, lento: 0 }; q.n++; q.t += dt; q.l += logica; q.d += dibujo; q.peor = Math.max(q.peor, dt); if (q.t < 0.5) return
     const f = q.n / q.t; this.medida = { fps: f, peor: q.peor * 1000, logica: q.l / q.n, dibujo: q.d / q.n, llamadas: this.r.info.render.calls, tri: this.r.info.render.triangles, escala: this.escala }
@@ -930,9 +946,11 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     this.juntos?.anotar?.(); const v = (q) => [q.x, q.y, q.z], w = (q) => [q.x, q.y, q.z, q.w], b = this.viaja && this.bajada(this.viaja), p = b ? { x: b.x, y: b.y - ALTO / 2, z: b.z } : this.jug.pies
     return { version: 6, mundo: MUNDO.v, fecha: Date.now(), elev: this.elev.datos(), pared: this.pared.lista.map((q) => ({ p: v(q.p), n: q.n })), e: { ...this.e }, cu: this.cu, inv: this.inv.datos(), partes: { ...this.partes }, sugerido: this.sugerido, modos: this.modos, obra: this.obra.datos(), tendido: this.tendido.datos(), mochila: [...this.mochila], jug: { p: [p.x, p.y + 0.02, p.z], giro: this.jug.giro, cabeceo: this.jug.cabeceo, agachado: this.jug.agachado }, ant: { enMano: this.ant.enMano, p: v(this.ant.pos), n: this.antN }, carro: this.carro && { nivel: this.carro.nivel, p: v(this.carro.pose.p), q: w(this.carro.pose.q) }, piezas: this.carbon.lista.map((p) => (p.carro ? { kg: p.kg, t: p.tipo, l: 1, p: v(p.local), q: w(p.localQ) } : { kg: p.kg, t: p.tipo, p: v(p.pose.p), q: w(p.pose.q) })), ...(Object.keys(this.invitados).length && { gente: this.invitados }) }
   }
-  async guardar() {
-    if (this.borrando || !this.jug || this.pantalla === 'carga') return false; const L = [...this.terreno.tocados], lim_ = this.convertir, e = this.foto(); this.terreno.tocados.clear(); for (const c of L) this.modificados.add(c)
-    try { const ok = await this.guardado.guardar(e, L.map((c) => [c, this.terreno.leerTrozo(c)]), lim_); if (ok && lim_) this.convertir = false; return ok } catch (x) { for (const c of L) this.terreno.tocados.add(c); console.warn('No se pudo guardar', x); return false }
+  /** ya: sin esperar nada, porque se está por cerrar la página. Si no, los trozos de la mina se leen de a poco. */
+  async guardar(ya = document.hidden) {
+    if (this.borrando || !this.jug || this.pantalla === 'carga') return false; if (!ya) while (this.guardando) { await this.guardando.fin; if (this.borrando) return false }
+    const t = this.terreno, L = [...new Set([...t.tocados, ...(this.guardando?.L || [])])], lim_ = this.convertir, e = this.foto(); t.tocados.clear(); for (const c of L) this.modificados.add(c); let fin; const G_ = ya ? null : this.guardando = { L, fin: new Promise((ok) => (fin = ok)) }
+    try { const Z = ya ? L.map((c) => [c, t.leerTrozo(c)]) : await t.leerTrozos(L), ok = await this.guardado.guardar(e, Z, lim_); if (ok && lim_) this.convertir = false; return ok } catch (x) { for (const c of L) this.terreno.tocados.add(c); console.warn('No se pudo guardar', x); return false } finally { if (G_) { this.guardando = null; fin() } }
   }
 }
 /** De los carteles de una máquina quedan grandes las dos acciones que más se usan ahí; las otras van juntas en un renglón chico */

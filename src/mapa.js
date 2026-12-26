@@ -1,5 +1,5 @@
 // Mapa de lo cavado, visto desde arriba, y brújula. El norte es -z.
-import { H, NX, NY, NZ, OX, OY, OZ } from './terreno.js'
+import { H, NX, NY, NZ, OX, OY, OZ, TR, CX, CY } from './terreno.js'
 import { MUNDO, TUNEL } from './datos.js'
 import { lim } from './ruido.js'
 const CERCA = 2.2, G = 180 / Math.PI
@@ -26,12 +26,21 @@ export class Mapa {
     }
   }
   abrir() { const p = this.j.jug.pose.p; this.cx = p.x; this.cz = p.z; this.leer(); this.dibujar() }
+  /** Cuántas muestras abiertas tiene cada columna de cada trozo. Se cuenta de nuevo solo donde cambió la mina. */
+  contar() {
+    const t = this.j.terreno, v = t.v, F = this.F ||= new Uint8Array(NX * CY * NZ), NXY = NX * NY
+    for (const c of t.nuevos) { const x = (c % CX) * TR, y = ((c / CX) | 0) % CY, z = ((c / (CX * CY)) | 0) * TR; for (let k = z; k < z + TR; k++) for (let i = x; i < x + TR; i++) { let s = 0; for (let q = y * TR, h = Math.min(NY - 1, q + TR), n = i + NX * q + NXY * k; q < h; q++, n += NX) if (v[n] > 0) s++; F[i + NX * (y + CY * k)] = s } }
+    t.nuevos.clear(); return F
+  }
   /** Mira cada columna de la mina: qué hay abierto cerca de la altura del jugador y qué más arriba o más abajo */
   leer() {
     const v = this.j.terreno.v, y0 = this.j.jug.pies.y, x = this.capa.getContext('2d'), im = x.createImageData(NX, NZ), D = im.data, a = Math.max(0, Math.round((y0 - CERCA - OY) / H)), b = Math.round((y0 + 1.6 + CERCA - OY) / H)
-    const NXY = NX * NY, A = new Uint16Array(NX * 3) // por columna: abajo, acá, arriba
+    const NXY = NX * NY, A = new Uint16Array(NX * 3), F = this.contar() // por columna: abajo, acá, arriba
     for (let k = 0; k < NZ; k++) {
-      A.fill(0); for (let q = 0; q < NY - 1; q++) { const e = q < a ? 0 : q > b ? 2 : 1; for (let i = 0, n = NX * q + NXY * k; i < NX; i++, n++) if (v[n] > 0) A[i * 3 + e]++ }
+      A.fill(0); for (let j = 0; j < CY; j++) {
+        const q0 = j * TR, q1 = Math.min(NY - 2, q0 + TR - 1), e = q1 < a ? 0 : q0 > b ? 2 : -1; if (e >= 0) { for (let i = 0, n = NX * (j + CY * k); i < NX; i++, n++) A[i * 3 + e] += F[n]; continue }
+        for (let q = q0; q <= q1; q++) { const e = q < a ? 0 : q > b ? 2 : 1; for (let i = 0, n = NX * q + NXY * k; i < NX; i++, n++) if (v[n] > 0) A[i * 3 + e]++ }
+      }
       for (let i = 0; i < NX; i++) { const t = (i + NX * k) * 4, c = A[i * 3 + 1] > 1 ? [214, 164, 100, 255] : A[i * 3] > 1 ? [74, 92, 120, 235] : A[i * 3 + 2] > 1 ? [96, 72, 52, 235] : null; if (c) { D[t] = c[0]; D[t + 1] = c[1]; D[t + 2] = c[2]; D[t + 3] = c[3] } }
     }
     x.putImageData(im, 0, 0)

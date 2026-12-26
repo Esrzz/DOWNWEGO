@@ -3,6 +3,7 @@ import * as T from 'three'
 import { H, TR, NX, NY, NZ, CX, CY, CZ, OX, OY, OZ, CARBON, ROCA, esMineral } from './terreno.js'
 import { hash3, lim, mix } from './ruido.js'
 import { pintaTierra } from './zonas.js'
+import { Vista } from './vista.js'
 const L = TR + 1, ids = new Int32Array(L * L * L), LP = [1, L, L * L]
 let NXY, N, PASO, ESQ // saltos en la grilla: cambian con la mina
 const medir = () => { NXY = NX * NY; N = [NX, NY, NZ]; PASO = [1, NX, NXY]; ESQ = [0, 1, NX, NX + 1, NXY, NXY + 1, NXY + NX, NXY + NX + 1] }
@@ -27,8 +28,10 @@ const PINTA = {
 /** Los dos triángulos de una cara, según para dónde mira y qué diagonal es más corta */
 const TA = [0, 1, 2, 0, 2, 3], TB = [0, 1, 3, 1, 2, 3], TC = [0, 2, 1, 0, 3, 2], TD = [0, 3, 1, 1, 3, 2], Q4 = new Int32Array(4)
 const MAX = L * L * L, P = new Float64Array(MAX * 3), GRA = new Float64Array(MAX * 3), CARB = new Float64Array(MAX), CUAL = new Uint8Array(MAX), LUZ = new Float32Array(MAX), CEL = new Int32Array(MAX), w = new Float32Array(8), IND = new Uint32Array(MAX * 18), CARA = new Float64Array(MAX * 12), P32 = new Float32Array(MAX * 3), S3 = [0, 0, 0] // borradores: se usan de nuevo en cada trozo
-const igual = (a, b, n) => { if (a.length !== n) return false; for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false; return true }
-/** antes: lo que devolvió la vez anterior. Si no cambió nada (pasa en uno de cada tres: solo cambió tierra que no se ve), devuelve lo mismo; si cambiaron solo los colores, conserva `vertices` e `indices`. */
+const F64 = new Float64Array(1), U64 = new Uint32Array(F64.buffer)
+/** Resume una lista en un número de 53 bits: comparar resúmenes evita guardar las listas */
+const resumen = (L, n, h = 7) => { let a = h | 0, b = (h / 7) | 0; for (let i = 0; i < n; i++) { F64[0] = L[i]; const q = U64[0] ^ Math.imul(U64[1], 0x9e3779b1); a = Math.imul(a ^ q, 0x01000193); a ^= a >>> 15; b = Math.imul(b + q, 0x5bd1e995); b ^= b >>> 13 } return (a >>> 0) * 0x200000 + ((b >>> 0) & 0x1fffff) }
+/** antes: lo que devolvió la vez anterior. Si no cambió nada (pasa en uno de cada tres: solo cambió tierra que no se ve), devuelve lo mismo; si cambiaron solo los colores, conserva los `vertices` e `indices` de antes (null si ya los tiene la física). `forma` y `pinta` resumen cómo quedó. */
 export function mallar(t, c, antes) {
   const v = t.v, m = t.m, o = [(c % CX) * TR, (((c / CX) | 0) % CY) * TR, ((c / (CX * CY)) | 0) * TR]; let nv = 0, ni = 0, nc = 0
   ids.fill(-1)
@@ -59,7 +62,7 @@ export function mallar(t, c, antes) {
     }
   }
   if (!ni) return null
-  for (let i = nv * 3; i--;) P32[i] = P[i]; const quieto = antes && igual(antes.vertices, P32, nv * 3) && igual(antes.indices, IND, ni); if (quieto && igual(antes.luz, LUZ, nv) && igual(antes.carb, CARB, nv) && igual(antes.cual, CUAL, nv) && igual(antes.cara, CARA, nc)) return antes
+  for (let i = nv * 3; i--;) P32[i] = P[i]; const forma = resumen(IND, ni, resumen(P32, nv * 3)), pinta = resumen(CARA, nc, resumen(CUAL, nv, resumen(CARB, nv, resumen(LUZ, nv)))), quieto = antes?.forma === forma; if (quieto && antes.pinta === pinta) return antes
   const ind = IND, nt = ni, pos = new Float32Array(nt * 3), nor = new Float32Array(nt * 3), col = new Float32Array(nt * 3), inf = new Float32Array(nt * 3)
   for (let f = 0; f < nt; f += 3) {
     const a = ind[f] * 3, b = ind[f + 1] * 3, d = ind[f + 2] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, wx = P[d] - ax, wy = P[d + 1] - ay, wz = P[d + 2] - az
@@ -73,32 +76,90 @@ export function mallar(t, c, antes) {
     for (let e = 0; e < 3; e++) { const i = (f + e) * 3, q = ind[f + e], y = LUZ[q]; pos[i] = P[q * 3]; pos[i + 1] = P[q * 3 + 1]; pos[i + 2] = P[q * 3 + 2]; nor[i] = nx; nor[i + 1] = ny; nor[i + 2] = nz; col[i] = r * y; col[i + 1] = g * y; col[i + 2] = z * y; inf[i] = rug; inf[i + 1] = met; inf[i + 2] = bri }
   }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('info', new T.BufferAttribute(inf, 3)); geo.computeBoundingSphere()
-  return { geo, vertices: quieto ? antes.vertices : P32.slice(0, nv * 3), indices: quieto ? antes.indices : IND.slice(0, ni), luz: LUZ.slice(0, nv), carb: CARB.slice(0, nv), cual: CUAL.slice(0, nv), cara: CARA.slice(0, nc) }
+  return { geo, forma, pinta, vertices: quieto ? antes.vertices : P32.slice(0, nv * 3), indices: quieto ? antes.indices : IND.slice(0, ni) }
 }
 
+/** Lo que se tarda por paso en preparar lo que cambió (ms) */
+const RATO = 1.6
+/** Los trozos que se ven tienen dibujo; los que tienen algo que se mueve cerca, también choque. Lo que cambia lejos (un taladro en otro piso) queda anotado en `lejos` y se arma recién cuando alguien se acerca.
+    Cada trozo: { malla, r: lo que devolvió `mallar`, col: su choque o null }. */
 export class MallaTerreno {
-  constructor(terreno, fisica, material) { medir(); this.t = terreno; this.f = fisica; this.mat = material; this.grupo = new T.Group(); this.trozos = new Map(); this.pend = new Set(); this.hecho = new Map(); this.luego = []; this.pasos = 0 }
+  constructor(terreno, fisica, material) {
+    medir(); Object.assign(this, { t: terreno, f: fisica, mat: material, trozos: new Map(), lejos: new Set(), lotes: [], tocan: new Set(), van: [], vez: 0, n: 0, vista: new Vista(), turno: 0, sueltos: () => [], caminan: () => [], cerca: [] })
+    this.grupo = new T.Group(); this.grupo.matrixAutoUpdate = false; this.lado = TR * H
+    // Lo que está por verse se manda antes a la placa: con un material invisible three sube los datos y no dibuja nada
+    const nada = new T.MeshBasicMaterial({ visible: false }); this.suben = [0, 1].map(() => { const m = new T.Mesh(new T.BufferGeometry(), nada); m.frustumCulled = m.matrixAutoUpdate = false; m.parent = this.grupo; return m }); this.faltan = []
+  }
+  centro(c) { const L = this.lado; return [OX + (c % CX + 0.5) * L, OY + (((c / CX) | 0) % CY + 0.5) * L, OZ + (((c / (CX * CY)) | 0) + 0.5) * L] }
+  /** 2: a la vista; 1: por verse; 0: no */
+  seVe(c) { const [x, y, z] = this.centro(c); return this.vista.de(x, y, z, 1.6) }
+  choque(r, activa) { const q = this.f.malla(r.vertices, r.indices, activa); r.vertices = r.indices = q._shape = null; /* la física ya tiene su copia */ return q }
   /** Arma un trozo sin mostrarlo: el choque nuevo queda apagado. undefined: no cambió nada */
   preparar(c) {
     const viejo = this.trozos.get(c), r = mallar(this.t, c, viejo?.r); if (r === (viejo?.r || null)) return
-    return { r, col: !r ? null : r.vertices === viejo?.r.vertices ? viejo.col : this.f.malla(r.vertices, r.indices, false) }
+    return { r, col: !r ? null : r.forma === viejo?.r.forma ? viejo.col : this.tocan.has(c) ? this.choque(r, false) : null }
   }
   /** Pone un trozo preparado: el dibujo y el choque cambian a la vez */
   poner(c, q) {
-    const viejo = this.trozos.get(c), { r, col } = q; if (viejo) { if (viejo.col !== col) this.f.mundo.removeCollider(viejo.col, true); viejo.malla.geometry.dispose(); if (!r) { this.grupo.remove(viejo.malla); this.trozos.delete(c); return } }
-    if (!r) return; if (viejo?.col !== col) col.setEnabled(true)
-    let malla = viejo?.malla; if (malla) malla.geometry = r.geo; else { malla = new T.Mesh(r.geo, this.mat); malla.castShadow = malla.receiveShadow = true; malla.matrixAutoUpdate = false; this.grupo.add(malla) }
-    this.trozos.set(c, { malla, r, col })
+    const viejo = this.trozos.get(c), { r, col } = q; if (viejo) { if (viejo.col && viejo.col !== col) this.f.mundo.removeCollider(viejo.col, true); viejo.malla.geometry.dispose() } if (!r) { this.trozos.delete(c); this.vez++; return }
+    if (col && viejo?.col !== col) col.setEnabled(true)
+    let malla = viejo?.malla; if (malla) malla.geometry = r.geo; else { malla = new T.Mesh(r.geo, this.mat); malla.castShadow = malla.receiveShadow = true; malla.matrixAutoUpdate = false; malla.parent = this.grupo; this.vez++ }
+    malla.subida = false; this.trozos.set(c, { malla, r, col })
   }
-  rehacer(c) { const q = this.preparar(c); if (q) this.poner(c, q) }
-  /** Rehace ya lo que cambió. Si toca algo que se venía preparando, eso también se termina ahora. */
-  actualizar() { const S = this.t.sucios; if (!S.size) return false; for (const c of S) if (this.pend.has(c) || this.hecho.has(c)) { this.empezar(); this.terminar(); return true } for (const c of S) this.rehacer(c); S.clear(); return true }
-  /** Lo que cambió se prepara de a poco (`avanzar`) y aparece todo junto: hasta entonces siguen el dibujo y el choque de antes, así nunca difieren ni queda una grieta. luego: qué hacer cuando ya está. */
-  empezar(luego) { for (const c of this.t.sucios) { this.tirar(c); this.pend.add(c) } this.t.sucios.clear(); if (luego) this.luego.push(luego) }
-  tirar(c) { const q = this.hecho.get(c); if (!q) return; this.hecho.delete(c); if (q.r) { q.r.geo.dispose(); if (q.col !== this.trozos.get(c)?.col) this.f.mundo.removeCollider(q.col, false) } }
-  get ocupada() { return this.pend.size + this.hecho.size + this.luego.length > 0 }
-  /** Un paso: prepara trozos durante 1,5 ms (al menos uno) y, si no falta ninguno, los pone */
-  avanzar() { if (!this.ocupada) return; const t = performance.now(); if (++this.pasos > 40) return this.terminar(); for (const c of this.pend) { this.uno(c); if (performance.now() - t > 1.5) break } if (!this.pend.size) this.terminar() }
-  uno(c) { this.pend.delete(c); const q = this.preparar(c); if (q) this.hecho.set(c, q) }
-  terminar() { for (const c of this.pend) this.uno(c); for (const [c, q] of this.hecho) this.poner(c, q); this.hecho.clear(); this.pasos = 0; const L = this.luego; this.luego = []; for (const f of L) f() }
+  tirar(c, q) { if (q.r) { q.r.geo.dispose(); if (q.col && q.col !== this.trozos.get(c)?.col) this.f.mundo.removeCollider(q.col, false) } }
+  /** Un trozo se va a rehacer: lo que hubiera pendiente de él ya no sirve */
+  olvidar(c) { this.lejos.delete(c); for (const l of this.lotes) { l.pend.delete(c); const q = l.hecho.get(c); if (q) { l.hecho.delete(c); this.tirar(c, q) } } }
+  rehacer(c) { this.olvidar(c); const q = this.preparar(c); if (q) this.poner(c, q) }
+  /** ¿Está a menos de d metros de alguien que camina? */
+  aMano(c, d) { for (const q of this.caminan()) if (this.t.junto(c, q.pose.p, d)) return true; return false }
+  /** Rehace lo que cambió: ya mismo lo que está a mano, y lo demás de a poco */
+  actualizar() { const S = this.t.sucios; if (!S.size) return false; for (const c of S) if (this.aMano(c, 7)) { S.delete(c); this.rehacer(c) } if (S.size) this.empezar(); return true }
+  /** Lo que cambió se prepara de a poco (`avanzar`) y aparece todo junto: hasta entonces siguen el dibujo y el choque de antes, así nunca difieren ni queda una grieta. luego: qué hacer cuando ya está. Devuelve el lote, con `listo`. */
+  empezar(luego) {
+    const l = { pend: new Set(), hecho: new Map(), luego, listo: false }; for (const c of this.t.sucios) { this.olvidar(c); if (this.tocan.has(c) || this.seVe(c) === 2) l.pend.add(c); else this.lejos.add(c) } this.t.sucios.clear()
+    if (l.pend.size) this.lotes.push(l); else { l.listo = true; luego?.() } return l
+  }
+  get ocupada() { return this.lotes.length > 0 }
+  /** Un paso: un rato de trabajo. Primero lo que cambió a la vista, y después lo que se está por ver. */
+  avanzar() {
+    this.cercar(); if (this.van.length) this.asegurar(this.van.pop()); const hasta = performance.now() + RATO
+    while (this.lotes.length) { const l = this.lotes[0]; for (const c of l.pend) { l.pend.delete(c); const q = this.preparar(c); if (q) l.hecho.set(c, q); if (performance.now() > hasta) break } if (l.pend.size) return; this.lotes.shift(); this.cerrar(l); if (performance.now() > hasta) return }
+    if (this.n % 2) while (this.cerca.length && performance.now() < hasta - 0.6) { const c = this.cerca.pop(); if (this.lejos.has(c)) this.rehacer(c) }
+  }
+  cerrar(l) { for (const [c, q] of l.hecho) this.poner(c, q); l.hecho.clear(); l.listo = true; l.luego?.() }
+
+  // ---------- Choque ----------
+  /** Un trozo tiene que tener choque: hay algo al lado */
+  asegurar(c) {
+    if (this.tocan.has(c)) return; this.tocan.add(c); if (this.lejos.has(c)) this.rehacer(c); const q = this.trozos.get(c); if (!q || q.col) return
+    if (!q.r.vertices) { const r = mallar(this.t, c); if (!r) return; r.geo.dispose(); if (r.forma !== q.r.forma) return this.rehacer(c); q.r.vertices = r.vertices; q.r.indices = r.indices } q.col = this.choque(q.r, true)
+  }
+  /** Todo lo que se mueve tiene suelo y paredes: mira a quién le hace falta. Lo que camina, además, los va pidiendo desde antes. */
+  cercar() {
+    const L = this.lado, NX_ = CX, por = (x, y, z, a, b, f) => { const i0 = Math.max(0, Math.floor((x - a - OX) / L)), i1 = Math.min(CX - 1, Math.floor((x + a - OX) / L)), j0 = Math.max(0, Math.floor((y - b - OY) / L)), j1 = Math.min(CY - 1, Math.floor((y + b - OY) / L)), k0 = Math.max(0, Math.floor((z - a - OZ) / L)), k1 = Math.min(CZ - 1, Math.floor((z + a - OZ) / L)); for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(i + NX_ * (j + CY * k)) }
+    const mira = (o, camina) => {
+      const p = o.pose.p, u = o.suelo_ ||= { x: 1e9, y: 0, z: 0, q: 0 }; if (Math.abs(p.x - u.x) + Math.abs(p.y - u.y) + Math.abs(p.z - u.z) < 0.4) return; u.x = p.x; u.y = p.y; u.z = p.z; por(p.x, p.y, p.z, 1.2, 1.6, (c) => this.asegurar(c))
+      if (!camina) return; const c = Math.floor((p.x - OX) / 1.6) + 1000 * Math.floor((p.y - OY) / 1.6) + 1e6 * Math.floor((p.z - OZ) / 1.6); if (c === u.q) return; u.q = c; const F = []; por(p.x, p.y, p.z, 7, 4.5, (c) => { if (!this.tocan.has(c)) { const [x, y, z] = this.centro(c); F.push([Math.hypot(x - p.x, y - p.y, z - p.z), c]) } }); F.sort((a, b) => b[0] - a[0]); this.van = F.map((q) => q[1])
+    }
+    for (const o of this.caminan()) mira(o, true); for (const o of this.sueltos()) if (o.cuerpo) mira(o, false)
+    if (++this.n % 240 === 0) this.soltar()
+  }
+  /** Saca el choque de donde ya no hay nadie: la física anda más liviana */
+  soltar() {
+    const Q = [...this.caminan().map((o) => [o.pose.p, 16]), ...this.sueltos().filter((o) => o.cuerpo).map((o) => [o.pose.p, 5])]; for (const c of this.tocan) { const [x, y, z] = this.centro(c); if (Q.some(([p, d]) => Math.abs(p.x - x) < d && Math.abs(p.y - y) < d && Math.abs(p.z - z) < d) || this.lotes.some((l) => l.pend.has(c) || l.hecho.has(c))) continue; this.tocan.delete(c); const q = this.trozos.get(c); if (q?.col) { this.f.mundo.removeCollider(q.col, false); q.col = null } }
+  }
+
+  // ---------- Dibujo ----------
+  /** Una vez por cuadro: deja en el grupo solo lo que se puede ver, y va subiendo a la placa lo que sigue. todo: arma ya lo que falte a la vista (al abrir la partida). */
+  mirar(ojo, pozos, todo) {
+    const anduvo = this.vista.mover(ojo, pozos); if (anduvo || todo || (this.lejos.size && ++this.turno % 30 === 0)) {
+      const q = []; for (const c of this.lejos) { const e = this.seVe(c); if (e) q.push([this.distancia(c) + (e === 2 ? 0 : 1e3), c]) } q.sort((a, b) => b[0] - a[0]); this.cerca = q.map((a) => a[1])
+      if (todo) { for (const [d, c] of q) if (d < 1e3) this.rehacer(c) } else if (q.length) for (let i = q.length - 1; i >= 0 && q[i][0] < 6; i--) this.rehacer(q[i][1]) // al lado no puede faltar
+    }
+    if (anduvo || this.vez !== this.antes) {
+      this.antes = this.vez; const G = [], S = []; for (const [c, u] of this.trozos) { const e = this.seVe(c); if (e === 2) G.push(u.malla); else if (e && !u.malla.subida) S.push(u.malla) } this.grupo.children = G; this.faltan = S
+    }
+    const G = this.grupo.children; while (G.at(-1) === this.suben[0] || G.at(-1) === this.suben[1]) G.pop(); for (const m of this.suben) { let u; while ((u = this.faltan.pop()) && u.subida); if (!u) break; u.subida = true; m.geometry = u.geometry; G.push(m) }
+  }
+  distancia(c) { const [x, y, z] = this.centro(c), v = this.vista; return Math.hypot(x - v.x, y - v.y, z - v.z) }
 }

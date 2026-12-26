@@ -23,10 +23,10 @@ const curva = (tramo, a) => { const c = new Carpintero(3), A = DIR[a]; tramo(c, 
 
 export class Tendido {
   constructor(f, escena, terreno, obra) {
-    Object.assign(this, { f, escena, t: terreno, obra }); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.bases = new Map(); this.flojos = new Set(); this.sectores = new Map(); this.sucios = new Set(); this.n = 0; this.ultCorte = -9; this.fase = 0; this.hay = false; this.D = taladroDe({}); this.luces = Array.from({ length: LUCES }, () => { const l = new T.PointLight('#ffdfae', 0, 10, 1.5); l.foco = null; l.k = 0; escena.add(l); return l }); /* siempre todas: ver material.js */ this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1 }; this.ojo = new T.Vector3()
+    Object.assign(this, { f, escena, t: terreno, obra }); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.bases = new Map(); this.flojos = new Set(); this.sectores = new Map(); this.sucios = new Set(); this.fijos = new T.Group(); this.fijos.matrixAutoUpdate = false; escena.add(this.fijos); this.vezF = 0; this.n = 0; this.ultCorte = -9; this.fase = 0; this.hay = false; this.D = taladroDe({}); this.luces = Array.from({ length: LUCES }, () => { const l = new T.PointLight('#ffdfae', 0, 10, 1.5); l.foco = null; l.k = 0; escena.add(l); return l }); /* siempre todas: ver material.js */ this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1 }; this.ojo = new T.Vector3()
     const inst = (g, max, mat = MAT) => { const m = new T.InstancedMesh(g, mat, max); m.count = 0; m.visible = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; escena.add(m); return m }, geo = (c) => c.malla().geometry
-    this.mod = { vagoneta: inst(geo(modeloVagoneta()), 80), broca: inst(geo(modeloBroca()), 80), varilla: inst(new Carpintero(5).tabla(0, 0, -0.5, 0.07, 0.07, 1, '#7d8086', { info: [0.35, 0.8, 0], torcido: 0 }).malla().geometry, 80), foco: inst(geo(modeloFoco()), 300), caja: inst(geo(modeloCaja()), 20), liston: inst(new Carpintero(9).tabla(0, 0, 0, 0.42, 0.018, 0.1, '#3a302a', { torcido: 0.3, info: [0.8, 0.1, 0] }).malla().geometry, 2400) }
-    this.vidrio = new T.InstancedMesh(new T.IcosahedronGeometry(0.052, 1), new T.MeshBasicMaterial({ color: '#fff', fog: false }), 300); this.vidrio.count = 0; this.vidrio.frustumCulled = false; escena.add(this.vidrio)
+    this.mod = { vagoneta: inst(geo(modeloVagoneta()), 80), broca: inst(geo(modeloBroca()), 80), varilla: inst(new Carpintero(5).tabla(0, 0, -0.5, 0.07, 0.07, 1, '#7d8086', { info: [0.35, 0.8, 0], torcido: 0 }).malla().geometry, 80), foco: inst(geo(modeloFoco()), 1500), caja: inst(geo(modeloCaja()), 20), liston: inst(new Carpintero(9).tabla(0, 0, 0, 0.42, 0.018, 0.1, '#3a302a', { torcido: 0.3, info: [0.8, 0.1, 0] }).malla().geometry, 2400) }
+    this.vidrio = new T.InstancedMesh(new T.IcosahedronGeometry(0.052, 1), new T.MeshBasicMaterial({ color: '#fff', fog: false }), 1500); this.vidrio.count = 0; this.vidrio.frustumCulled = false; escena.add(this.vidrio)
     this.cable = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ color: '#15110f', roughness: 0.7 })); this.cable.frustumCulled = false; escena.add(this.cable)
     // Vista previa
     this.matFan = new T.MeshBasicMaterial({ color: '#8fd07a', transparent: true, opacity: 0.45, depthWrite: false, fog: false }); this.fan = new T.Group(); this.fanM = {}; const p0 = { x: 0, z: 0, y: 0, r: 0 }
@@ -62,7 +62,12 @@ export class Tendido {
     const recta = b === op(a), g = recta ? Math.atan((yb - ya) / C) : 0; Q.setFromAxisAngle(V.set(B[1], 0, -B[0]), recta ? -g : 0); const q = this.f.mundo.createCollider(R.ColliderDesc.cuboid(A[0] ? 0.4 / Math.cos(g) : 0.4, 0.05, A[1] ? 0.4 / Math.cos(g) : 0.4).setTranslation(p.x, (ya + yb) / 4 + p.y / 2 - 0.05, p.z).setRotation(Q).setFriction(0.8).setCollisionGroups(GR.fijo)); p.cols.push(q); this.porCol.set(q.handle, p); if (nuevo) this.alAndamio?.(p)
   }
   /** Donde cambió el terreno, revisa qué sostiene a cada riel */
-  reapoyar() { const q = this.t.cambiado(); if (q) for (const p of this.lista) if (p.tipo === 'riel' && p.x > q[0] - 0.6 && p.x < q[1] + 0.6 && p.z > q[2] - 0.6 && p.z < q[3] + 0.6) this.apoyar(p) }
+  reapoyar() {
+    for (const q of this.t.cambiado()) {
+      const va = (p) => { if (p.tipo === 'riel' && p.x > q[0] - 0.6 && p.x < q[1] + 0.6 && p.z > q[4] - 0.6 && p.z < q[5] + 0.6 && p.y > q[2] - 0.6 && p.y < q[3] + HONDO + 0.6) this.apoyar(p) }, i0 = Math.floor((q[0] - 0.6) / C), i1 = Math.floor((q[1] + 0.6) / C), k0 = Math.floor((q[4] - 0.6) / C), k1 = Math.floor((q[5] + 0.6) / C)
+      if ((i1 - i0 + 1) * (k1 - k0 + 1) > this.lista.length) this.lista.forEach(va); else for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) this.celdas.get(i + ',' + k)?.forEach(va)
+    }
+  }
   /** El elevador de carga que toma lo que se le entrega desde un punto, o null */
   monta(x, z, y, m) { return this.obra.cargas.find((o) => this.obra.pisoEn(o, y, 1) >= 0 && Math.abs((o.i + 1) * 0.5 - x) < m && Math.abs((o.k + 1) * 0.5 - z) < m) || null }
   /** Dónde y a qué altura iría una pieza: { i, k, x, y, z, no }. no: por qué no se puede. antes: la pieza que se viene trazando. */
@@ -109,7 +114,7 @@ export class Tendido {
   }
   quitar(p) {
     if (p.tipo === 'foco') { this.focos.splice(this.focos.indexOf(p), 1); this.recablear(); return } if (p.tipo === 'vagoneta') { this.vagones.splice(this.vagones.indexOf(p), 1); this.porCol.delete(p.cols[0].handle); this.f.mundo.removeRigidBody(p.cuerpo); return }
-    this.lista.splice(this.lista.indexOf(p), 1); const c = p.i + ',' + p.k, L = this.celdas.get(c).filter((q) => q !== p); L.length ? this.celdas.set(c, L) : this.celdas.delete(c); for (const q of p.cols) { this.porCol.delete(q.handle); this.f.mundo.removeCollider(q, true) }
+    this.lista.splice(this.lista.indexOf(p), 1); p.fuera = true; const c = p.i + ',' + p.k, L = this.celdas.get(c).filter((q) => q !== p); L.length ? this.celdas.set(c, L) : this.celdas.delete(c); for (const q of p.cols) { this.porCol.delete(q.handle); this.f.mundo.removeCollider(q, true) }
     if (p.clave) this.flojos.add(this.sectorBase(p)); if (p.tipo === 'riel') for (const d of p.con) this.vecino(p, d)?.con.delete(op(d)); this.unir(p); if (p.tipo === 'taladro' && !this.carga) { const nv = this.t.nivel(p.x, p.z, p.y); if (nv && Math.abs(nv.y - p.y) < 0.3) this.t.emparejar(p.x, p.z, 1, nv.f, this.libre?.() || (() => 9)) } // donde estuvo apoyado queda como el resto del piso
   }
   /** Une dos rieles vecinos. Con tres uniones un riel es un desvío, y con cuatro, un cruce. */
@@ -118,7 +123,7 @@ export class Tendido {
   ponerTramo(tipo, L, r, precio) {
     const solo = L.length === 1, P = []; this.carga = true; try {
       L.forEach((q, n) => { const d = n ? q.d : L[1]?.d ?? r, a = P[n - 1], p = q.en || (q.ya ? P.find((u) => u.i === q.i && u.k === q.k) : this.poner(tipo, q.i, q.k, q.y, d, precio)); P.push(p); if (!a) return; if (tipo === 'riel') this.enlazar(a, p); else if (!(L[n - 1].ya && q.ya && p.r === op(d) && p.va === a)) this.girar(a, d) /* recorrer una cinta a contramano no la da vuelta */ })
-    } finally { this.carga = false } this.unir(); if (tipo === 'riel' && !L[0].ya) this.enlazarSolo(P[0], solo); return P.at(-1)
+    } finally { this.carga = false } this.unir(null, P); if (tipo === 'riel' && !L[0].ya) this.enlazarSolo(P[0], solo); return P.at(-1)
   }
   /** Muestra un tramo antes de construirlo (null: nada) */
   verTramo(tipo, R, r) { for (const k in this.previos) { if (k === tipo && R) (this.hechos[k] ||= this.previos[k]()).ver(R, r); else this.hechos[k]?.ver(null) } }
@@ -144,12 +149,12 @@ export class Tendido {
     const A = DIR[a], B = DIR[b], ya = this.borde(p, a), yb = this.borde(p, b), y = s < 0.5 ? ya + (p.y - ya) * s * 2 : p.y + (yb - p.y) * (s * 2 - 1); if (b === op(a)) return out.set(p.x + B[0] * M2 * (2 * s - 1), y, p.z + B[1] * M2 * (2 * s - 1))
     const f = s * Math.PI / 2, u = Math.cos(f), w = Math.sin(f); return out.set(p.x + M2 * (A[0] * (1 - w) + B[0] * (1 - u)), y, p.z + M2 * (A[1] * (1 - w) + B[1] * (1 - u)))
   }
-  /** Después de un cambio: a dónde entrega cada pieza y qué vías son una sola */
-  unir(p) {
+  /** Después de un cambio: a dónde entrega cada pieza y qué vías son una sola. L: las piezas que cambiaron, para no medir de nuevo el apoyo de todas las vías; si no se dice, todas. */
+  unir(p, L = p ? [p] : this.lista) {
     if (p) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) this.sucios.add(this.sector(p.i + a, p.k + b, p.y)); if (this.carga) return
     for (const q of this.lista) { q.entra = 0; q.dan = []; q.comp = null; q.atrasDe = false } for (const q of this.lista) if (q.tipo === 'cintamina') { const n = this.vecino(q, q.r, 0.6); q.va = n && n.tipo !== 'taladro' && !(n.tipo === 'cintamina' && n.r === op(q.r)) ? n : null; if (q.va) { q.va.entra++; q.va.dan.push(q); if (q.va.r === q.r) q.va.atrasDe = true } q.baja = q.va ? null : this.monta(q.x + DIR[q.r][0] * C, q.z + DIR[q.r][1] * C, q.y, 0.95) }
     for (const q of this.lista) if (q.tipo === 'cintamina') { q.lados = []; if (q.filtro) for (const d of [(q.r + 3) % 4, (q.r + 1) % 4]) { const n = this.vecino(q, d, 0.6); if (n && (n.tipo === 'riel' || (n.tipo === 'cintamina' && n.r !== op(d)))) { q.lados.push([n, op(d)]); n.entra++; n.dan.push(q); if (n.r === d) n.atrasDe = true } } }
-    for (const w of this.vagones) this.acomodar(w); for (const q of this.lista) if (q.tipo === 'riel' && (!p || (Math.abs(q.i - p.i) < 2 && Math.abs(q.k - p.k) < 2))) this.apoyar(q); this.desvios = this.lista.filter((q) => q.tipo === 'riel' && q.con.size === 3)
+    for (const w of this.vagones) this.acomodar(w); const S = new Set(L); if (L !== this.lista) for (const u of L) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of this.celdas.get(u.i + a + ',' + (u.k + b)) || []) S.add(q); for (const q of S) if (q.tipo === 'riel' && !q.fuera) this.apoyar(q); this.desvios = this.lista.filter((q) => q.tipo === 'riel' && q.con.size === 3)
     for (const q of this.lista) if (q.tipo === 'taladro') { q.salidas = this.alcanza(q); for (const [n] of q.salidas) { n.entra++; if (n.tipo === 'riel') n.dan.push(q) } q.baja = this.monta(q.x, q.z, q.y, 1.75) }
     for (const q of this.lista) if (q.tipo === 'riel') q.baja = this.monta(q.x, q.z, q.y, 1.75)
     for (const q of this.lista) if (q.tipo === 'riel' && !q.comp) { const c = { L: [], ciclo: true, bajan: 0, suben: 0 }, pila = [q]; q.comp = c; while (pila.length) { const a = pila.pop(); c.L.push(a); if (a.con.size < 2) c.ciclo = false; if (a.entra) c.suben++; for (const d of a.con) { const n = this.vecino(a, d); if (n && !n.comp) { n.comp = c; pila.push(n) } } } }
@@ -251,11 +256,17 @@ export class Tendido {
   perforar(p) {
     const { D } = this; p.anda = false; for (const [n, lado] of p.salidas || []) if (p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.cabe(n)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.obra.recibe(p.baja, p.y)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
     if (p.L.length >= D.cupo) return (p.dice = 'lleno: vacialo o ponele una vía o una cinta al lado'); if (p.avance >= D.largo) return (p.dice = 'llegó a su largo: agarralo y ponelo más adelante'); if (p.dice === 'roca') return
-    p.anda = true; p.dice = ''; p.t += PASO; if (p.t < D.cada || ((this.n - this.ultCorte < 3 || this.ocupado?.()) && p.t < D.cada + 0.3)) return; this.ultCorte = this.n; p.t = Math.max(0, p.t - D.cada - PASO); /* de a uno, para que no se junten en un cuadro; lo que esperó no lo pierde */ const a = this.punta(p, 0.12), d = { x: DIR[p.r][0], y: 0, z: DIR[p.r][1] }
+    p.anda = true; p.dice = ''; p.t = Math.min(p.t + PASO, 4); const cada = Math.ceil(D.cada / PASO - 1e-6) * PASO
+    if (p.t < cada - 1e-6 || this.ultCorte === this.n || p.lote?.listo === false) return; this.ultCorte = this.n // de a uno por paso, y recién cuando se ve su corte anterior: lo que esperó lo cava junto, así avanza lo mismo
+    let q = null; for (let i = 0; i < 8 && p.t >= cada - 1e-6; i++) { p.t = Math.max(0, p.t - cada); const c = this.corta(p); if (!c) break; q = c; if (p.L.length >= D.cupo || p.avance >= D.largo) break } if (q) this.alCavar?.(p, q[0], q[1])
+  }
+  /** Un golpe de un taladro. Devuelve [dónde, qué mineral], o null si no cavó. */
+  corta(p) {
+    const { D } = this, a = this.punta(p, 0.12), d = { x: DIR[p.r][0], y: 0, z: DIR[p.r][1] }
     const m = this.t.material(a.x, a.y, a.z), fondo = this.fondoTunel(p), y0 = fondo(a.x, a.z), libre = [0.3, 0.9, 1.6].every((h) => this.t.valor(a.x, y0 + h, a.z) > 0.15), a1 = 1.04 + p.avance, { s, queda, roca } = this.t.tunel(p.x, p.y, p.z, d.x, d.z, a1 - 0.75, a1, 1.3, 0.05 * D.fuerza, this.libre?.() || (() => 9), fondo), punta = a.clone()
-    if (roca) { p.dice = 'roca'; p.anda = false; return } if (!queda || ++p.golpes > 30) { p.golpes = 0; p.avance = Math.min(D.largo, p.avance + 0.3); if (libre) { p.t += D.cada * 0.7; return } }
+    if (roca) { p.dice = 'roca'; p.anda = false; return null } if (!queda || ++p.golpes > 30) { p.golpes = 0; p.avance = Math.min(D.largo, p.avance + 0.3); if (libre) { p.t += D.cada * 0.7; return [punta, m] } }
     for (const t in s) { const min = +t > 4 && +t !== 22 ? 0.8 : 2; p.resto[t] = (p.resto[t] || 0) + kgDe(s[t]); while (p.resto[t] >= min && p.L.length < D.cupo) { const kg = Math.round(Math.min(p.resto[t], min * (1 + Math.random())) * 10) / 10; p.resto[t] = Math.max(0, p.resto[t] - kg); const u = this.ficha(+t, kg, punta); p.L.push(u); this.alSacar?.(+t) } }
-    this.alCavar?.(p, punta, m)
+    return [punta, m]
   }
 
   // ---------- Luz ----------
@@ -313,19 +324,27 @@ export class Tendido {
   /** Los andamios van aparte y en partes más chicas: al cavar debajo de una vía solo se rehace lo que la sostiene */
   sectorBase(p) { return `${Math.floor(p.i / 4)},${Math.floor(p.k / 4)},${Math.floor(p.y / 6)}` }
   rehacerBases() {
-    if (!this.flojos.size) return; const por = new Map([...this.flojos].map((s) => [s, []])); for (const s of this.flojos) { const m = this.bases.get(s); if (m) { this.escena.remove(m); m.geometry.dispose(); this.bases.delete(s) } } for (const p of this.lista) if (p.tipo === 'riel' && p.alto) por.get(this.sectorBase(p))?.push(p); this.flojos.clear()
-    for (const [s, L] of por) if (L.length) { const c = new Carpintero(1); for (const p of L) { if (p.hecho?.k !== p.clave) { const h = p.hecho = new Carpintero(p.i * 31 + p.k * 17 + 9); h.k = p.clave; for (const [a, b] of this.rutas(p).slice(0, p.con.size > 2 ? 2 : 1)) { const N = b === op(a) ? 2 : 5; andamio(h, Array.from({ length: N + 1 }, (_, i) => this.traza(p, a, b, i / N, new T.Vector3())), p.pies, p.patas) } h.cerrar() } c.sumar(p.hecho) } const m = c.malla(); m.geometry.computeBoundingSphere(); this.escena.add(m); this.bases.set(s, m) }
+    if (!this.flojos.size) return; const por = new Map([...this.flojos].map((s) => [s, []])); for (const s of this.flojos) { const m = this.bases.get(s); if (m) { this.vezF++; m.geometry.dispose(); this.bases.delete(s) } } for (const p of this.lista) if (p.tipo === 'riel' && p.alto) por.get(this.sectorBase(p))?.push(p); this.flojos.clear()
+    for (const [s, L] of por) if (L.length) { const c = new Carpintero(1); for (const p of L) { if (p.hecho?.k !== p.clave) { const h = p.hecho = new Carpintero(p.i * 31 + p.k * 17 + 9); h.k = p.clave; for (const [a, b] of this.rutas(p).slice(0, p.con.size > 2 ? 2 : 1)) { const N = b === op(a) ? 2 : 5; andamio(h, Array.from({ length: N + 1 }, (_, i) => this.traza(p, a, b, i / N, new T.Vector3())), p.pies, p.patas) } h.cerrar() } c.sumar(p.hecho) } const m = c.malla(); this.entra(m, L); this.bases.set(s, m) }
+  }
+  /** Un dibujo fijo nuevo: anota dónde está, para mostrarlo solo cuando se puede ver */
+  entra(m, L) { m.geometry.computeBoundingSphere(); m.parent = this.fijos; m.matrixAutoUpdate = false; m.pisos = [...new Set(L.map((p) => this.t.cual(p.x, p.z, p.y)))]; this.vezF++ }
+  /** Deja solo lo que se puede ver (ver `Vista`) */
+  mirar(vista) {
+    if (vista.vez === this.vezV && this.vezF === this.antesF) return; this.vista = vista; this.vezV = vista.vez; this.antesF = this.vezF; const G = []
+    for (const Z of [this.sectores, this.bases]) for (const m of Z.values()) { const { center: c, radius: r } = m.geometry.boundingSphere; if (m.pisos.some((n) => vista.de(c.x, c.y, c.z, r, n) === 2)) G.push(m) } this.fijos.children = G
   }
   /** Rehace los dibujos fijos (vías, armazones) de las partes que cambiaron */
   rehacer() {
+    if (this.sucios.size || this.flojos.size) this.quieto = 0; else if (++this.quieto === 900) for (const p of this.lista) p.arm = p.hecho = null // hace rato que no se arma nada: las piezas sueltas ya están en los dibujos y ocupan mucha memoria
     this.rehacerBases()
-    const abierta = this.abierta; this.abierta = true; if (!this.sucios.size) return; const sacar = (s) => { const m = this.sectores.get(s); if (m) { this.escena.remove(m); m.geometry.dispose(); this.sectores.delete(s) } }, por = new Map(); for (const p of this.lista) { const s = this.sector(p.i, p.k, p.y); if (this.sucios.has(s)) por.has(s) ? por.get(s).push(p) : por.set(s, [p]) } for (const s of this.sucios) if (!por.has(s)) sacar(s); this.sucios.clear()
+    const abierta = this.abierta; this.abierta = true; if (!this.sucios.size) return; const sacar = (s) => { const m = this.sectores.get(s); if (m) { this.vezF++; m.geometry.dispose(); this.sectores.delete(s) } }, por = new Map(); for (const p of this.lista) { const s = this.sector(p.i, p.k, p.y); if (this.sucios.has(s)) por.has(s) ? por.get(s).push(p) : por.set(s, [p]) } for (const s of this.sucios) if (!por.has(s)) sacar(s); this.sucios.clear()
     // Lo recién puesto se arma de a poco (un tramo largo son muchas piezas); hasta que un sector está completo sigue el dibujo de antes. Al abrir la partida, todo junto.
     const hasta = abierta ? performance.now() + 3 : Infinity
     for (const [s, L] of por) {
       if (L.some((p) => { if (p === this.salvo && p.tipo === 'taladro') return false; const h = p.arm; return this.armada(p) !== h && performance.now() > hasta /* se corta solo después de armar una: así siempre avanza */ })) { this.sucios.add(s); continue }
       sacar(s); const c = new Carpintero(700), H = L.filter((p) => p !== this.salvo || p.tipo !== 'taladro').map((p) => this.armada(p)); c.lugar(H.reduce((n, h) => n + h.n, 0)); for (const h of H) c.sumar(h)
-      const m = c.malla(); m.castShadow = true; m.geometry.computeBoundingSphere(); this.escena.add(m); this.sectores.set(s, m)
+      const m = c.malla(); m.castShadow = true; this.entra(m, L); this.sectores.set(s, m)
     }
   }
   /** La geometría de una pieza. Queda guardada en ella (`arm`), y se arma de nuevo solo si cambió algo de lo que la define (`k`): así, tocar una no rehace las de al lado. */
@@ -338,7 +357,7 @@ export class Tendido {
   }
   ladoEntra(p) { for (let d = 0; d < 4; d++) { const q = this.vecino(p, d, 0.6); if (q && d !== p.r && ((q.tipo === 'cintamina' && q.va === p) || (q.tipo === 'taladro' && q.salidas?.some((s) => s[0] === p)))) return d } return op(p.r) }
   dibujar(a, dt, pon, cam) {
-    this.rehacer(); this.ojo.copy(cam); const mas = this.pasa * a, lejos = (p) => Math.abs(p.x - cam.x) > VER || Math.abs(p.z - cam.z) > VER || Math.abs(p.y - cam.y) > 9, m = this.mod, n = { vagoneta: 0, broca: 0, varilla: 0, liston: 0 }
+    this.rehacer(); if (this.vista) this.mirar(this.vista); this.ojo.copy(cam); const mas = this.pasa * a, lejos = (p) => Math.abs(p.x - cam.x) > VER || Math.abs(p.z - cam.z) > VER || Math.abs(p.y - cam.y) > 9, m = this.mod, n = { vagoneta: 0, broca: 0, varilla: 0, liston: 0 }
     const poner = (o) => { for (const u of o.L) { this.donde(o, u, V, mas); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v); V.lerpVectors(u.o, W.copy(V), k); V.y += Math.sin(u.v * Math.PI) * 0.16 } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e))) } }, vuela = (o) => { for (const u of o.L) if (u.v < 1) u.v = Math.min(1, u.v + dt / VUELO) }
     const f = (this.fase + mas) * LISTONES % 1
     for (const p of this.lista) {

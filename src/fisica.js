@@ -12,7 +12,7 @@ export const GR = {
 }
 export class Fisica {
   static async crear() { await R.init(); return new Fisica() }
-  constructor() { this.mundo = new R.World({ x: 0, y: -9.81, z: 0 }); this.mundo.timestep = PASO; this.mundo.numSolverIterations = 6; this.mundo.integrationParameters.contact_natural_frequency = 50 }
+  constructor() { this.mundo = new R.World({ x: 0, y: -9.81, z: 0 }); this.mundo.timestep = PASO; this.mundo.numSolverIterations = 6; this.mundo.mapNewSoftBodies = () => {} /* después de cada paso Rapier recorre todos los choques por si nacieron cuerpos blandos: acá no hay */; this.mundo.integrationParameters.contact_natural_frequency = 50 }
   malla(v, i, activa = true) { return this.mundo.createCollider(R.ColliderDesc.trimesh(v, i, R.TriMeshFlags.FIX_INTERNAL_EDGES).setEnabled(activa).setFriction(0.9).setCollisionGroups(GR.fijo)) }
   caja(x, y, z, w, h, d, q) { const c = R.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z).setFriction(0.7).setCollisionGroups(GR.fijo); if (q) c.setRotation(q); return this.mundo.createCollider(c) }
   /** Rayo contra objetos y paredes. choca: qué grupos ve. */
