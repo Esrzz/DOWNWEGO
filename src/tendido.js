@@ -3,7 +3,7 @@
 // Los minerales de adentro son fichas, como en el galpón (`obra.js`), y los dibuja Carbon.
 import * as T from 'three'
 import { R, GR, PASO } from './fisica.js'
-import { TRAMO as C, MINA, VAGONETAS, CINTAS_MINA, taladroDe, FOCOS, CABLE, toca } from './datos.js'
+import { TRAMO as C, MINA, VAGONETAS, CINTAS_MINA, taladroDe, apretado, FOCOS, CABLE, toca } from './datos.js'
 import { MAT } from './modelos.js'
 import { Carpintero } from './galpon.js'
 import { hash3, lim } from './ruido.js'
@@ -15,7 +15,7 @@ import { modeloVagoneta, tramoRiel, tramoCinta, cuerpoTaladro, palanca, modeloBr
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
 /** Cuánto puede subir o bajar un riel respecto del anterior (m) */
 export const SUBE = 0.28
-const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, GAP = 0.25, LISTONES = 6, VUELO = 0.25, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17, ROJO = '#e0604a', LUZ = '#ffd37a'
+const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, LISTONES = 6, VUELO = 0.25, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17, ROJO = '#e0604a', LUZ = '#ffd37a'
 const V = new T.Vector3(), W = new T.Vector3(), U = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), FRENTE = new T.Vector3(0, 0, -1), GIRO = new T.Quaternion()
 const op = (d) => (d + 2) % 4, facil = (t) => t * t * (3 - 2 * t)
 /** Una curva que entra por el lado a y sale hacia -z, para mostrarla antes de ponerla */
@@ -42,7 +42,7 @@ export class Tendido {
     terreno.ocupa = (x, y, z) => { const L = this.celdas.get(Math.floor(x / C) + ',' + Math.floor(z / C)); return !!L && L.some((p) => y > p.y - 0.03 && y < p.y + 1.05) }
   }
   mejorar(e) {
-    const n = this.nivel; for (const k in n) n[k] = Math.max(1, e[k] || 0); this.D = taladroDe(e); this.pasa = CINTAS_MINA[n.cintamina].rapidez / C * PASO
+    const n = this.nivel; for (const k in n) n[k] = Math.max(1, e[k] || 0); this.D = taladroDe(e); this.gap = 0.25 / apretado(e); this.pasa = CINTAS_MINA[n.cintamina].rapidez / C * PASO
     const hay = !!e.luzmina; if (this.hay !== hay) { this.hay = hay; this.recablear() }
     for (const l of this.luces) l.distance = FOCOS[n.luzmina].largo
   }
@@ -182,7 +182,7 @@ export class Tendido {
   tope(p) { return p.tipo === 'vagoneta' ? VAGONETAS[this.nivel.vagonetas].cupo : p.tipo === 'taladro' ? this.D.cupo : 1 }
   /** El vagón parado que junta en un riel, o null */
   junta(p) { return this.vagones.find((w) => w.riel === p && !w.anda && (w.modo === 'llenar' || w.carga) && w.L.length < this.tope(w)) || null }
-  cabe(p) { if (p.tipo === 'vagoneta') return !w_lleno(this, p) && !p.anda; if (p.tipo === 'cintamina') return !p.L.length || p.L.at(-1).s >= GAP; if (p.tipo === 'riel') return !!this.junta(p); return false }
+  cabe(p) { if (p.tipo === 'vagoneta') return !w_lleno(this, p) && !p.anda; if (p.tipo === 'cintamina') return !p.L.length || p.L.at(-1).s >= this.gap; if (p.tipo === 'riel') return !!this.junta(p); return false }
   meter(p, u, lado) { if (p.tipo === 'riel') p = this.junta(p); if (!p || !this.cabe(p)) return false; if (p.tipo === 'cintamina') { u.s = 0; u.de = lado === undefined || lado === p.r ? op(p.r) : lado; u.mov = true } p.L.push(u); return true }
   alElevador(o, u) { if (!this.obra.cabe(o, true)) return false; return this.obra.meter(o, u, 0, true) }
   proximo(p) { return p.tipo === 'vagoneta' && p.anda ? null : (p.tipo === 'cintamina' ? p.L[0] : p.L.at(-1)) || null }
@@ -265,7 +265,7 @@ export class Tendido {
     const { D } = this, a = this.punta(p, 0.12), d = { x: DIR[p.r][0], y: 0, z: DIR[p.r][1] }
     const m = this.t.material(a.x, a.y, a.z), fondo = this.fondoTunel(p), y0 = fondo(a.x, a.z), libre = [0.3, 0.9, 1.6].every((h) => this.t.valor(a.x, y0 + h, a.z) > 0.15), a1 = 1.04 + p.avance, { s, queda, roca } = this.t.tunel(p.x, p.y, p.z, d.x, d.z, a1 - 0.75, a1, 1.3, 0.05 * D.fuerza, this.libre?.() || (() => 9), fondo), punta = a.clone()
     if (roca) { p.dice = 'roca'; p.anda = false; return null } if (!queda || ++p.golpes > 30) { p.golpes = 0; p.avance = Math.min(D.largo, p.avance + 0.3); if (libre) { p.t += D.cada * 0.7; return [punta, m] } }
-    for (const t in s) { const min = +t > 4 && +t !== 22 ? 0.8 : 2; p.resto[t] = (p.resto[t] || 0) + kgDe(s[t]); while (p.resto[t] >= min && p.L.length < D.cupo) { const kg = Math.round(Math.min(p.resto[t], min * (1 + Math.random())) * 10) / 10; p.resto[t] = Math.max(0, p.resto[t] - kg); const u = this.ficha(+t, kg, punta); p.L.push(u); this.alSacar?.(+t) } }
+    for (const t in s) { const min = +t > 4 && +t !== 22 ? 0.8 : 2; p.resto[t] = (p.resto[t] || 0) + kgDe(s[t]) * D.rinde; while (p.resto[t] >= min && p.L.length < D.cupo) { const kg = Math.round(Math.min(p.resto[t], min * (1 + Math.random())) * 10) / 10; p.resto[t] = Math.max(0, p.resto[t] - kg); const u = this.ficha(+t, kg, punta); p.L.push(u); this.alSacar?.(+t) } }
     return [punta, m]
   }
 
@@ -303,7 +303,7 @@ export class Tendido {
     for (let i = 0; i < N; i++) {
       const p = this.lista[al ? i : N - 1 - i]; if (p.tipo === 'taladro') { if (p !== this.salvo) this.perforar(p); continue } if (p.tipo !== 'cintamina') continue; const F = p.L; if (!F.length) continue
       const va = p.filtro && p.lados.length && p.filtro.includes(F[0].t) // se aparta por el costado
-      for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - GAP : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + this.pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
+      for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - this.gap : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + this.pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
       const u = F[0], punta = () => { u.o = this.donde(p, u, new T.Vector3()); u.v = 0; F.shift() }; if (va) { const q = u.s >= 0.5 && p.lados.find((q) => this.cabe(q[0])); if (q) { punta(); this.meter(q[0], u, q[1]) } continue } if (u.s < 1) continue
       if (p.va) { if (!this.cabe(p.va)) continue; if (p.va.tipo === 'cintamina') F.shift(); else punta(); this.meter(p.va, u, op(p.r)) } else if (p.baja) { if (this.obra.recibe(p.baja, p.y)) { punta(); this.alElevador(p.baja, u); this.alPasar?.(u.o) } }
       else if (carro && !carro.lleno && Math.abs(carro.pose.p.y - p.y) < 0.6 && carro.distancia(p.x + DIR[p.r][0] * 0.75, p.y + 0.3, p.z + DIR[p.r][1] * 0.75) < 0.12) { punta(); this.alCarro?.(u) }

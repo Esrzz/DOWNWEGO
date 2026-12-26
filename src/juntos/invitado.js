@@ -17,7 +17,7 @@ import { M, EN_MANO, ACCIONES, FASE, empacar, desempacar } from './protocolo.js'
 import { ponerPose, leerPose, poseDe } from './pose.js'
 import { Compa, latir } from './gente.js'
 import { marcas } from './puerta.js'
-const nada = () => {}, espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), KIN = R.RigidBodyType.KinematicPositionBased, V = new T.Vector3(), Q = new T.Quaternion(), V3 = (a) => new T.Vector3(...a), Q4 = (a) => new T.Quaternion(...a).normalize(), GAP = { cinta: 0.5, cintamina: 0.25 }
+const nada = () => {}, espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), KIN = R.RigidBodyType.KinematicPositionBased, V = new T.Vector3(), Q = new T.Quaternion(), V3 = (a) => new T.Vector3(...a), Q4 = (a) => new T.Quaternion(...a).normalize()
 const SONIDOS = new Set(['pala', 'tierra', 'pica', 'carbon', 'quiebre', 'roca', 'madera', 'pison', 'rasca', 'martillo', 'desarma', 'clavar', 'antorcha', 'agarrar', 'guarda', 'piedra', 'sogaToma', 'sogaSuelta', 'palanca', 'prende', 'compra', 'no', 'boton', 'llena', 'hallazgo', 'tope', 'sogaCorta', 'campana'])
 /** Quién es uno para las salas en las que entra: así el anfitrión le guarda la mochila. Es un número al azar. */
 const quien = () => { let id; try { id = localStorage.getItem('downwego.yo'); if (!id) localStorage.setItem('downwego.yo', id = crypto.randomUUID()) } catch { id = crypto.randomUUID() } return id }
@@ -253,7 +253,7 @@ export class Invitado {
   }
   /** Las cintas siguen solas; lo que llega a la punta pasa a la que sigue si es otra cinta, y si no, espera */
   correr(o, sis, pasa) {
-    const L = o.L, G = GAP[o.tipo], va = L.length && o.filtro && o.lados?.length && o.filtro.includes(L[0].t); for (let j = 0; j < L.length; j++) { const u = L[j], m = j ? L[j - 1].s - G : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
+    const L = o.L, G = sis.gap, va = L.length && o.filtro && o.lados?.length && o.filtro.includes(L[0].t); for (let j = 0; j < L.length; j++) { const u = L[j], m = j ? L[j - 1].s - G : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
     const u = L[0]; if (!u || va || u.s < 1 || o.va?.tipo !== o.tipo || !sis.cabe(o.va)) return; L.shift(); sis === this.J.obra ? sis.meter(o.va, u, o.r) : sis.meter(o.va, u, (o.r + 2) % 4); u.en = o.va
   }
   pasoObra() {

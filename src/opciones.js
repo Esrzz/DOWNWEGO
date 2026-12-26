@@ -17,6 +17,8 @@ export const OPCIONES = [
   { g: 'Juego', k: 'vaiven', et: 'Vaivén de la cámara', def: true },
   { g: 'Juego', k: 'guia', et: 'Guía de las herramientas', nota: 'El aro que muestra dónde vas a cavar o rellenar', def: true },
   { g: 'Juego', k: 'consejos', et: 'Consejos al empezar', def: true },
+  { g: 'Juego', k: 'nombres', et: 'Nombres a través de las paredes', nota: 'Jugando con otros, ves dónde está cada uno aunque haya roca en el medio', def: true },
+  { g: 'Juego', k: 'nombresO', et: 'Opacidad de esos nombres', min: 0.1, max: 1, paso: 0.05, def: 0.55, ver: pct },
   { g: 'Juego', k: 'hud', et: 'Tamaño de los textos en juego', min: 0.8, max: 1.5, paso: 0.05, def: 1, ver: pct },
   { g: 'Sonido', k: 'vol', et: 'Volumen general', min: 0, max: 1, paso: 0.05, def: 0.75, ver: pct },
   { g: 'Sonido', k: 'volM', et: 'Música', nota: 'Baja sola al entrar en la mina', min: 0, max: 1, paso: 0.05, def: 0.7, ver: pct },

@@ -2,7 +2,7 @@
 // Adentro, los minerales no son cuerpos físicos: son fichas { t, kg } que pasan de una pieza a otra a paso fijo.
 import * as T from 'three'
 import { R, GR, PASO } from './fisica.js'
-import { OBRA, CELDA as C, MINERALES, VENTAS, ALMACENES, CINTAS, MAQUINAS, RECETAS, ENTRA, cargaDe, obraDe, trato } from './datos.js'
+import { OBRA, CELDA as C, MINERALES, VENTAS, ALMACENES, CINTAS, MAQUINAS, RECETAS, ENTRA, cargaDe, obraDe, apretado, trato, lavado } from './datos.js'
 import { MAT, hecho, geometria } from './modelos.js'
 import { Carpintero, limites } from './galpon.js'
 import { hash3 } from './ruido.js'
@@ -13,7 +13,7 @@ import { modeloHorno, modeloPrensa, modeloPulidora, modeloBrasa, modeloCabezal, 
 import { andar, crearJaula, crearPolea, alturas, ABAJO, ARRIBA, SUBE, BAJA, ESCALA } from './montacargas.js'
 /** Rumbos: 0 es -z y siguen en el sentido del reloj, vistos desde arriba */
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
-const LUGAR = 16 /* celdas de un sector */, GAP = 0.5, LISTONES = 4, ALTO = { cinta: 0.3, almacen: 0.74, ventanilla: 0.88, horno: 1.02, prensa: 0.56, pulidora: 0.56, montacargas: 2.3 }, VUELO = 0.3
+const LUGAR = 16 /* celdas de un sector */, LISTONES = 4, ALTO = { cinta: 0.3, almacen: 0.74, ventanilla: 0.88, horno: 1.02, prensa: 0.56, pulidora: 0.56, montacargas: 2.3 }, VUELO = 0.3
 /** De acá puede sacar una cinta que nazca pegada */
 const DA = new Set(['almacen', 'montacargas', ...Object.keys(MAQUINAS)]), MODELO = { horno: modeloHorno, prensa: modeloPrensa, pulidora: modeloPulidora }
 export const esMaquina = (o) => o.tipo in MAQUINAS
@@ -43,7 +43,7 @@ export class Obra {
 
   /** Lleva las mejoras a lo armado: ritmo de venta, cupo y alto de los almacenes, rapidez de las cintas */
   mejorar(e) {
-    this.D = obraDe(e)
+    this.D = obraDe(e); this.gap = 0.5 / apretado(e) // cuánto dejan entre uno y otro en las cintas, en celdas
     const n = this.nivel = { venta: e.venta, almacen: Math.max(1, e.almacen), cinta: Math.max(1, e.cinta), pozo: e.pozo || 0 }, antes = this.maq || {}; this.maq = {}; for (const t in MAQUINAS) { n[t] = Math.max(1, e[t]); this.maq[t] = n[t]; if (antes[t] !== n[t] && (antes[t] || n[t] > 1)) { this.mod[t].geometry.dispose(); this.fanM[t].geometry = this.mod[t].geometry = MODELO[t](n[t]).malla().geometry } } this.pasa = CINTAS[n.cinta].rapidez / C * PASO; const alto = altoAlmacen(n.almacen); if (Math.abs(alto - ALTO.almacen) < 0.001) return this.cajones(e)
     ALTO.almacen = alto; const m = this.mod.almacen; m.geometry.dispose(); this.fanM.almacen.geometry = m.geometry = modeloAlmacen(n.almacen).malla().geometry
     for (const o of this.lista) if (o.tipo === 'almacen') { for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } o.cols = []; this.chocar(o) } this.cajones(e)
@@ -130,9 +130,9 @@ export class Obra {
   acepta(o, t) { return !esMaquina(o) || t in RECETAS[o.tipo] }
   hueco(o) { const m = esMaquina(o), u = new Set(o.L.map((q) => (m && !q.fin ? -1 : q.n))); let n = 0; while (u.has(n)) n++; return n }
   /** ¿Hay lugar para uno más? El elevador de carga solo recibe a mano, y abajo. */
-  cabe(o, mano = false) { if (o.tipo === 'montacargas') return mano && o.est === ABAJO && !o.manda && o.L.length < this.monta.cupo; if (esMaquina(o)) return this.esperan(o) < ENTRA; return o.tipo === 'cinta' ? !o.L.length || o.L.at(-1).s >= GAP : o.L.length < this.tope(o) }
+  cabe(o, mano = false) { if (o.tipo === 'montacargas') return mano && o.est === ABAJO && !o.manda && o.L.length < this.monta.cupo; if (esMaquina(o)) return this.esperan(o) < ENTRA; return o.tipo === 'cinta' ? !o.L.length || o.L.at(-1).s >= this.gap : o.L.length < this.tope(o) }
   /** Mete una ficha. de: rumbo con el que llega a una cinta. */
-  meter(o, u, de = o.r, mano = false) { if (!this.cabe(o, mano)) return false; u.fin = false; u.nm = -1; if (o.tipo === 'cinta') { u.s = 0; u.de = de; u.mov = true } if (o.tipo === 'almacen' || o.tipo === 'montacargas') u.n = this.hueco(o); if (esMaquina(o)) u.k = this.esperan(o); if (o.tipo === 'ventanilla') u.x = undefined; o.L.push(u); return true }
+  meter(o, u, de = o.r, mano = false) { if (!this.cabe(o, mano)) return false; u.fin = false; u.nm = -1; if (o.tipo === 'cinta') { u.s = 0; u.de = de; u.mov = true } if (o.tipo === 'almacen' || o.tipo === 'montacargas') u.n = this.hueco(o); if (esMaquina(o)) u.k = this.esperan(o); if (o.tipo === 'ventanilla') { u.x = undefined; u.lav = !mano && !!u.cin } u.cin = o.tipo === 'cinta'; o.L.push(u); return true }
   /** Lo próximo que se puede sacar: de un cajón, lo de más arriba; de una máquina, lo terminado. O null. */
   proximo(o, mano = false) { if (o.tipo === 'montacargas' && o.est !== ARRIBA && !(mano && o.est === ABAJO && !o.manda)) return null; const m = esMaquina(o); let a = null; for (const q of o.L) if ((!m || q.fin) && (!a || q.n > a.n)) a = q; return a }
   sacar(o, mano) { const u = this.proximo(o, mano); if (u) o.L.splice(o.L.indexOf(u), 1); return u }
@@ -159,7 +159,7 @@ export class Obra {
     for (let i = 0; i < N; i++) {
       const o = L[al ? i : N - 1 - i], F = o.L
       const va = F.length && o.filtro && o.lados.length && o.filtro.includes(F[0].t) // se aparta por el costado
-      for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - GAP : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + PASA, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
+      for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - this.gap : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + PASA, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
       const u = F[0]; if (va) { const q = u.s >= 0.5 && o.lados.find((q) => this.cabe(q[0]) && this.acepta(q[0], u.t)); if (q) { u.o = this.donde(o, u, new T.Vector3()); u.v = 0; F.shift(); this.meter(q[0], u, q[1]) } continue }
       if (u && u.s >= 1 && o.va && this.cabe(o.va)) { F.shift(); if (o.va.tipo !== 'cinta') { u.o = this.punta(o); u.v = 0 } this.meter(o.va, u, o.r) }
     }
@@ -189,10 +189,10 @@ export class Obra {
   // ---------- Dibujo ----------
   /** pon(tipo, forma, matriz): agrega un mineral a los que dibuja Carbon. lejos: desde dónde se mira, si es en la mina y el galpón no se ve. */
   dibujar(a, dt, pon, lejos = null) {
-    const mas = this.pasa * a; this.alfa = a; this.partes(dt); const fijo = this.nivel.almacen * 1e4
+    const mas = this.pasa * a; this.alfa = a; this.partes(dt); const fijo = this.nivel.almacen * 1e4, ve = ALMACENES[this.nivel.almacen].cupo
     for (const o of this.lista) for (const u of o.L) {
       if (lejos && (o.tipo !== 'montacargas' || Math.abs(o.y - lejos.y) > 12)) { if (u.v < 1) u.v = Math.min(1, u.v + dt / VUELO); continue }
-      if (u.v >= 1 && o.tipo === 'almacen') { if (this.tapada(o, u)) continue; if (u.nm !== fijo + u.n) { u.nm = fijo + u.n; (u.m ||= new T.Matrix4()).compose(this.donde(o, u, V), u.q, S.setScalar(u.e)) } pon(u.t, u.f, u.m); continue } // en un almacén no se mueven: la cuenta se hace una vez
+      if (u.v >= 1 && o.tipo === 'almacen') { if (u.n >= ve) continue; if (u.nm !== fijo + u.n) { u.nm = fijo + u.n; (u.m ||= new T.Matrix4()).compose(this.donde(o, u, V), u.q, S.setScalar(u.e)) } pon(u.t, u.f, u.m); continue } // en un almacén no se mueven: la cuenta se hace una vez
       u.nm = -1; this.donde(o, u, V, mas); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v), y = V.y; V.lerpVectors(u.o, V, k); V.y += Math.sin(u.v * Math.PI) * (0.12 + Math.abs(y - u.o.y) * 0.35) } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e)))
     }
     for (let i = this.salen.length - 1; i >= 0; i--) { const u = this.salen[i]; u.sale += dt / 0.4; if (u.sale >= 1) { this.salen.splice(i, 1); continue } if (lejos) continue; V.lerpVectors(u.a, u.b, facil(u.sale)); V.y += Math.sin(u.sale * Math.PI) * 0.1; pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e * (1 - u.sale * u.sale * 0.8)))) }
@@ -227,4 +227,4 @@ export class Obra {
   cargar(D) { for (const [t, i, k, r, p, L, mas] of D) if (OBRA[t]) this.poner(t, i, k, r, p, L, mas) }
 }
 /** e: las mejoras de la partida */
-export const valorDe = (u, e) => u.kg * MINERALES[u.t].precio * trato(e)
+export const valorDe = (u, e) => u.kg * MINERALES[u.t].precio * trato(e) * (u.lav ? lavado(e) : 1)

@@ -57,8 +57,17 @@ export class Compa {
     if (A.enMano) { M.multiplyMatrices(this.cam.matrixWorld, EN); if (ver && s.min) { const g = s.d.set(0, 0.1, 0).applyMatrix4(M), h = s.min.huesos, o = h.brazoI.getWorldPosition(W), max = (h.anteI.position.length() + h.manoI.position.length()) * s.g.scale.x * 0.94, d = g.distanceTo(o); if (d > max) { o.sub(g).multiplyScalar(1 - max / d); M.elements[12] += o.x; M.elements[13] += o.y; M.elements[14] += o.z; g.add(o) } s.tender('I', 1, g); s.g.updateMatrixWorld(true) } } else M.compose(A.p, A.q, UNO)
     this.palo.matrix.copy(M); this.palo.matrixWorldNeedsUpdate = true; this.palo.visible = this.fuego.g.visible = A.enMano ? ver : A.p.distanceTo(J.cam.position) < CERCA; A.boca.set(0, 0.52, 0).applyMatrix4(M); if (this.palo.visible) this.fuego.mover(this.reloj, A.boca); this.fuego.g.quaternion.identity().slerp(Q.setFromRotationMatrix(M), 0.75)
     const f = alumbra(J.e); this.luz.distance = 15 * f; this.luz.intensity = (A.enMano ? 6.6 : 9.5) * f * this.fuego.brillo(this.reloj); this.luz.position.copy(A.boca).y += 0.14; if (J.terreno.valor(this.luz.position.x, this.luz.position.y, this.luz.position.z) < 0.1) this.luz.position.copy(this.cam.position)
-    this.cartel.visible = ver && L < 22; this.cartel.position.set(p.x, p.y - ALTO / 2 + 1.86 - j.baja, p.z); this.cartel.material.opacity = lim((22 - L) / 6) * (L < 1.2 ? 0.25 : 0.92)
+    this.nombrar(p, L, ver)
   }
+  /** El nombre arriba de la cabeza. Con la opción puesta también se ve detrás de la roca, a cualquier distancia y siempre del mismo tamaño, con la opacidad elegida. */
+  nombrar(p, L, ver) {
+    const c = this.cartel, o = this.J.op, cam = this.J.cam.position, P = c.position.set(p.x, p.y - ALTO / 2 + 1.86 - this.jug.baja, p.z), a = lim((22 - L) / 6) * (L < 1.2 ? 0.25 : 0.92); c.escala ||= c.scale.clone(); c.material.depthTest = !o.nombres; c.renderOrder = o.nombres ? 6 : 0
+    if (!o.nombres) { c.visible = ver && L < 22; c.scale.copy(c.escala); c.material.opacity = a; return }
+    c.visible = L > 0.45 && this.rastro.L.length > 0; if (!c.visible) return; if (!(this.nVe-- > 0)) { this.nVe = 8; this.tapado = this.oculto(cam, P) } // mirar si hay algo en el medio en cada cuadro no hace falta
+    const f = this.tapado ? o.nombresO : Math.max(a, L > 3 ? o.nombresO : 0), D = P.distanceTo(cam), M = Math.min(D, 35); if (D > 35) P.sub(cam).multiplyScalar(35 / D).add(cam) // más lejos la cámara no dibuja
+    c.scale.copy(c.escala).multiplyScalar(Math.max(1, D / 3.5) * M / D); c.material.opacity = f
+  }
+  oculto(a, b) { if (a.y > -0.3 !== b.y > -0.3) return true; const d = W.copy(b).sub(a), l = d.length() || 1; d.divideScalar(l); return a.y < -0.3 && !!this.J.terreno.rayo(a, d, l) }
 }
 
 /** Con la pestaña tapada el navegador deja de pedir cuadros, y la sala no puede frenar: un reloj aparte la sigue moviendo sin dibujar. */
