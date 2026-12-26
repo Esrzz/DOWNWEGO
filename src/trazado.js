@@ -60,7 +60,9 @@ const alCargar = (o, d) => (o.tipo === 'cintamina' ? (o.r === op(d) ? 'La vía q
 export function revisarGalpon(O, t, estorba, precio, dinero) {
   const L = [], R = { L, falla: -1, no: '', llega: '', n: 0, plata: 0 }, hay = new Set(), centro = ([i, k]) => ({ i, k, x: (i + 0.5) * 0.5, y: 0, z: (k + 0.5) * 0.5, alto: 0 })
   for (const [n, c] of t.celdas.entries()) {
-    const d = n ? rumboA(t.celdas[n - 1], c) : -1, en = O.en(...c), no = en ? (en.tipo === 'cinta' ? '' : n ? 'x' : `Ahí hay ${conNombre(en)}`) : hay.has(c.join()) ? 'La cinta se cruza con ella misma' : O.traba('cinta', ...c, 0, estorba)
+    const d = n ? rumboA(t.celdas[n - 1], c) : -1, en = O.en(...c)
+    if (n && en?.forma) { if (d === (en.forma === 'izq' ? (en.r + 1) % 4 : en.forma === 'der' ? (en.r + 3) % 4 : en.r)) R.llega = 'La cinta quedó conectada: entra en la pieza'; else { R.falla = L.length; R.no = 'Esa pieza solo recibe por su boca' } break }
+    const no = en ? (en.tipo === 'cinta' ? '' : n ? 'x' : `Ahí hay ${conNombre(en)}`) : hay.has(c.join()) ? 'La cinta se cruza con ella misma' : O.traba('cinta', ...c, 0, estorba)
     if (no === 'x' && en.tipo !== 'montacargas') { R.llega = `La cinta quedó conectada: entrega en ${conNombre(en).replace(/^un /, 'el ').replace(/^una /, 'la ')}`; break }
     if (no) { R.falla = L.length; R.no = no === 'x' ? 'Al elevador de carga se lo llena abajo, en la mina: acá las cintas solo sacan' : no; break } L.push({ ...centro(c), d, ya: !!en, en }); hay.add(c.join()); if (!en) R.n++
   }
