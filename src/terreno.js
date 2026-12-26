@@ -303,7 +303,7 @@ export class Terreno {
     for (let i = 0; i < nuevos.length; i += 2) { const n = nuevos[i]; if (v[n] >= 0 && nuevos[i + 1] < 0) m[n] = TIERRA; v[n] = nuevos[i + 1]; this.tocar(n) }
   }
   /** Un trozo comprimido a 8 bits por muestra, para guardar */
-  leerTrozo(c) { const q = new Uint8Array(TR ** 3 * 2); this.porTrozo(c, (n, a) => { q[a] = Math.round((this.v[n] / TOPE) * 127) + 128; q[a + TR ** 3] = this.m[n] }); return q }
+  leerTrozo(c) { const q = new Uint8Array(TR ** 3 * 2), { v, m } = this, n0 = (c % CX) * TR + NX * ((((c / CX) | 0) % CY) * TR) + NXY * (((c / (CX * CY)) | 0) * TR); let a = 0; for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let n = n0 + NX * j + NXY * k, e = n + TR; n < e; n++, a++) { q[a] = Math.round((v[n] / TOPE) * 127) + 128; q[a + TR ** 3] = m[n] } return q }
   /** desde: filas de abajo que no se pisan (las partidas viejas tenían ahí el fondo de roca). viejo: donde había borde de roca y ahora la mina sigue, queda lo nuevo. */
   ponerTrozo(c, q, desde = 0, viejo = false) { this.porTrozo(c, (n, a) => { if (((a >> 4) & 15) < desde || (viejo && q[a + TR ** 3] === ROCA && this.m[n] !== ROCA)) return; this.v[n] = ((q[a] - 128) / 127) * TOPE; this.m[n] = q[a + TR ** 3] }) }
   /** Rehacer un trozo entero y los de al lado, que comparten el borde */

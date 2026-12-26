@@ -54,8 +54,9 @@ const DEV = import.meta.env.DEV || new URLSearchParams(location.search).has('dev
 class Juego {
   async iniciar() {
     const r = this.r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); r.toneMapping = T.NoToneMapping; r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.info.autoReset = false; document.body.prepend(r.domElement); const calentar = preparar(r)
+    const baja = Promise.all([Fisica.crear(), cargarModelos(), cargarPersonaje(leerAspecto())]); baja.catch(() => {}) // mientras, se entra a la sala y se arma la mina
     const otra = await entrarSala(this); this.guardado = otra ? otra.guardado : new Guardado(); await this.guardado.abrir()
-    const baja = Promise.all([Fisica.crear(), cargarModelos(), cargarPersonaje(leerAspecto())]); baja.catch(() => {}); const partida = await this.guardado.leer().catch(() => null) /* la mina se arma mientras baja lo demás */, s = partida?.estado
+    const partida = await this.guardado.leer().catch(() => null) /* la mina se arma mientras baja lo demás */, s = partida?.estado
     this.op = leerOpciones(); this.aspecto = leerAspecto(); this.pantalla = 'menu'
     this.dev = DEV && !otra; this.e = { dinero: 0, ...Object.fromEntries(Object.keys(RED).map((k) => [k, 0])), ...s?.e }; this.llevo = []; const antes3 = s && s.version < 3; if (antes3) { const e = this.e; delete e.escalera; e.pico++; e.almacen ||= 1; e.cinta ||= 1; e.venta ||= 1 } // antes todos tenían pico, y las cintas y almacenes estaban abiertos
     const es = this.escena = new T.Scene(); es.background = new T.Color('#020202'); es.fog = new T.FogExp2('#060403', 0.05); this.cam = new T.PerspectiveCamera(74, 1, 0.03, 60); es.add(this.cam)
