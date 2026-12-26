@@ -2,7 +2,7 @@
 import { piezas, hecho } from './modelos.js'
 const LARGO = 0.8
 /** Suma un punto a un Carpintero */
-const punto = (c, x, y, z, q, i, k, inf) => { c.p.push(x, y, z); c.c.push(q.C[i] * k, q.C[i + 1] * k, q.C[i + 2] * k); c.f.push(inf[0], inf[1], inf[2]) }
+const punto = (c, x, y, z, q, i, k, inf) => c.punto(x, y, z, q.C[i] * k, q.C[i + 1] * k, q.C[i + 2] * k, inf[0], inf[1], inf[2])
 /** Pone un modelo parado en un lugar. g: giro; si(nombre): qué partes */
 function poner(c, n, x, y, z, g, si) { const co = Math.cos(g), se = Math.sin(g); for (const q of piezas(n, si)) for (let i = 0; i < q.P.length; i += 3) punto(c, x + q.P[i] * co + q.P[i + 2] * se, y + q.P[i + 1], z - q.P[i] * se + q.P[i + 2] * co, q, i, 1, q.inf) }
 /** Dobla un tramo derecho (de z = 0,4 a z = -0,4) por un camino de puntos. En las puntas queda a escuadra, así empalma con el siguiente. */
