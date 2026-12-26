@@ -935,8 +935,10 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     this.ui.indicar(L)
   }
   cuadro(t) {
-    if (this.manual) return; const lt = +this.op.limite; if (lt) { if (t < (this.prox || 0) - 1) return; this.prox = Math.max((this.prox || t) + 1000 / lt, t) } const dt = Math.max(0, Math.min(0.1, (t - this.ultimo) / 1000)) /* tras una carga larga, el primer cuadro puede venir con hora vieja */; this.ultimo = t; if (this.pantalla === 'carga') return; const a = performance.now(); if (this.pantalla === 'menu') this.vest.actualizar(dt); if (this.jugando || this.juntos) this.avanzar(dt) /* en una sala, la pausa de uno no frena a los demás */; const b = performance.now(); this.dibujar(); const c = performance.now(); this.contar(dt, b - a, c - b)
+    if (this.manual) return; const lt = +this.op.limite; if (lt) { if (t < (this.prox || 0) - 1) return; this.prox = Math.max((this.prox || t) + 1000 / lt, t) } const dt = Math.max(0, Math.min(0.1, (t - this.ultimo) / 1000)) /* tras una carga larga, el primer cuadro puede venir con hora vieja */; this.ultimo = t; if (this.pantalla === 'carga') return; const a = performance.now(); if (this.pantalla === 'menu') this.vest.actualizar(dt); if (this.jugando || this.juntos) this.sinCortar(() => this.avanzar(dt)) /* en una sala, la pausa de uno no frena a los demás */; const b = performance.now(); this.sinCortar(() => this.dibujar()); const c = performance.now(); this.contar(dt, b - a, c - b)
   }
+  /** Three pide el cuadro siguiente recién al terminar este: un error suelto dejaría la imagen congelada hasta recargar */
+  sinCortar(f) { try { f() } catch (e) { if ((this.fallos = (this.fallos || 0) + 1) <= 20) console.error(e) } }
   dibujar(cual = this.pantalla) { const p = this.post.c.passes[0], m = cual === 'menu'; if (!m) this.cajas.medir(); p.scene = m ? this.vest.escena : this.escena; p.camera = m ? this.vest.cam : this.cam; this.r.info.reset(); this.post.final.uniforms.t.value = this.reloj % 7; try { this.post.c.render() } finally { this.ant?.luz.shadow.devolver() } }
   contar(dt, logica, dibujo) {
     const q = this.q ||= { n: 0, t: 0, l: 0, d: 0, peor: 0, lento: 0 }; q.n++; q.t += dt; q.l += logica; q.d += dibujo; q.peor = Math.max(q.peor, dt); if (q.t < 0.5) return
