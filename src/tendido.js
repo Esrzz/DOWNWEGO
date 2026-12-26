@@ -321,7 +321,7 @@ export class Tendido {
     // Lo recién puesto se arma de a poco (un tramo largo son muchas piezas); hasta que un sector está completo sigue el dibujo de antes. Al abrir la partida, todo junto.
     const hasta = this.sectores.size ? performance.now() + 3 : Infinity
     for (const [s, L] of por) {
-      if (L.some((p) => { if (performance.now() > hasta) return true; if (p !== this.salvo || p.tipo !== 'taladro') this.armada(p) })) { this.sucios.add(s); continue }
+      if (L.some((p) => { if (p === this.salvo && p.tipo === 'taladro') return false; const h = p.arm; return this.armada(p) !== h && performance.now() > hasta /* se corta solo después de armar una: así siempre avanza */ })) { this.sucios.add(s); continue }
       sacar(s); const c = new Carpintero(700), H = L.filter((p) => p !== this.salvo || p.tipo !== 'taladro').map((p) => this.armada(p)); c.lugar(H.reduce((n, h) => n + h.n, 0)); for (const h of H) c.sumar(h)
       const m = c.malla(); m.castShadow = true; m.geometry.computeBoundingSphere(); this.escena.add(m); this.sectores.set(s, m)
     }
