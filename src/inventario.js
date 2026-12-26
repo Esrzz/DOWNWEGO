@@ -1,30 +1,39 @@
 // Inventario: qué hay en cada número de la barra y en la mochila. Las herramientas y los minerales van en cualquier lugar.
-import { HERRAMIENTAS, MINERALES, RECETAS, OBRA, capacidad } from './datos.js'
+import { HERRAMIENTAS, MINERALES, RECETAS, OBRA, MINA, PIEZAS, capacidad } from './datos.js'
 import { dibujo, dibujoMineral } from './iconos.js'
+const DIBUJO = { riel: 'rieles' } // las demás piezas se llaman igual que su ícono
+export const esPieza = (t) => PIEZAS.includes(t)
+/** Cuántas piezas de cada clase se llevan, limpio de cualquier cosa rara: { taladro: 2, riel: 14 } */
+export const partesDe = (d) => Object.fromEntries(PIEZAS.map((t) => [t, Math.min(9999, Math.max(0, Math.floor(+d?.[t]) || 0))]))
+/** Cómo se llama lo que hay en un lugar */
+export const rotulo = (t, e) => (typeof t === 'number' ? mayus(MINERALES[t].nombre) : esPieza(t) ? (MINA[t] || OBRA[t]).nombre : HERRAMIENTAS[t].L[e[t]].nombre)
 /** El dibujo de una herramienta en su nivel. La pala es la única que se tiene desde el nivel 0. */
-export const dibujoDe = (t, e) => (typeof t === 'number' ? dibujoMineral(t) : dibujo(t, e[t] + (HERRAMIENTAS[t].L[0].metal ? 1 : 0)))
+export const dibujoDe = (t, e) => (typeof t === 'number' ? dibujoMineral(t) : esPieza(t) ? dibujo(DIBUJO[t] || t) : dibujo(t, e[t] + (HERRAMIENTAS[t].L[0].metal ? 1 : 0)))
 export const BARRA = 6, BOLSO = 18
 const TOPE = 60 // lugares de la mochila: crece de a una fila si se juntan muchos minerales distintos
 const $ = (q) => document.querySelector(q), num = (n, d = 1) => n.toLocaleString('es-AR', { maximumFractionDigits: d })
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
-const esMineral = (t) => typeof t === 'number', vale = (t) => (esMineral(t) ? Object.hasOwn(MINERALES, t) : typeof t === 'string' && Object.hasOwn(HERRAMIENTAS, t)), mayus = (t) => t[0].toUpperCase() + t.slice(1)
+const esMineral = (t) => typeof t === 'number', vale = (t) => (esMineral(t) ? Object.hasOwn(MINERALES, t) : typeof t === 'string' && (Object.hasOwn(HERRAMIENTAS, t) || esPieza(t))), mayus = (t) => t[0].toUpperCase() + t.slice(1)
 /** Kilos, pedazos y precio de cada mineral que se lleva: Map(tipo → { kg, n, $ }) */
 export function pilas(mochila) { const P = new Map(); for (const u of mochila) { const p = P.get(u.t) || { kg: 0, n: 0, $: 0 }; p.kg += u.kg; p.n++; p.$ += u.kg * MINERALES[u.t].precio; P.set(u.t, p) } return P }
 
-/** Los lugares. En cada uno va una herramienta (su nombre) o todo lo que se lleva de un mineral (su número): cada cosa está una sola vez. Los kilos están en `juego.mochila`. */
+/** Los lugares. En cada uno va una herramienta (su nombre), todas las piezas de una clase (`PIEZAS`) o todo lo que se lleva de un mineral (su número): cada cosa está una sola vez. Los kilos están en `juego.mochila` y las piezas, en `juego.partes`. */
 export class Inventario {
   /** d: lo guardado en la partida. mano: herramienta en mano de las partidas de antes, sin inventario */
   constructor(d, mano) {
     const L = (a, n) => Array.from({ length: n }, (_, i) => (vale(a?.[i]) ? a[i] : null)); this.barra = L(d?.barra, BARRA); this.bolso = L(d?.bolso, Math.min(TOPE, Math.max(BOLSO, Math.ceil((d?.bolso?.length || 0) / 6) * 6))); this.sel = d ? Math.min(BARRA - 1, Math.max(0, d.sel | 0)) : Math.max(0, Object.keys(HERRAMIENTAS).indexOf(mano)); this.casa = new Map()
   }
   /** La herramienta que va en la mano, o null */
-  get tipo() { const t = this.barra[this.sel]; return esMineral(t) ? null : t }
+  get tipo() { const t = this.barra[this.sel]; return esMineral(t) || esPieza(t) ? null : t }
+  /** La pieza que se va a colocar, o null */
+  get pieza() { const t = this.barra[this.sel]; return esPieza(t) ? t : null }
   /** El mineral que va en la mano, o null */
   get mineral() { const t = this.barra[this.sel]; return esMineral(t) ? t : null }
   /** Saca las herramientas que ya no se tienen y acomoda las nuevas en el primer número libre. Con `lleva` (los minerales de la mochila), también los minerales: uno que vuelve va al lugar que tenía. */
   ordenar(tiene, lleva) {
-    const visto = new Set(); for (const z of ['barra', 'bolso']) this[z].forEach((t, i) => { if (t === null) return; if (visto.has(t) || (esMineral(t) ? lleva && !lleva.has(t) : !tiene(t))) { if (esMineral(t)) this.casa.set(t, [z, i]); this[z][i] = null } else visto.add(t) })
+    const visto = new Set(); for (const z of ['barra', 'bolso']) this[z].forEach((t, i) => { if (t === null) return; if (visto.has(t) || (esMineral(t) ? lleva && !lleva.has(t) : !tiene(t))) { if (esMineral(t) || esPieza(t)) this.casa.set(t, [z, i]); this[z][i] = null } else visto.add(t) })
     Object.keys(HERRAMIENTAS).forEach((t, n) => { if (!tiene(t) || visto.has(t)) return; const i = this.barra[n] !== null ? this.barra.indexOf(null) : n; if (i >= 0) this.barra[i] = t; else this.bolso[this.libre()] = t })
+    for (const t of PIEZAS) if (tiene(t) && !visto.has(t)) { const [z, i] = this.casa.get(t) || [], b = this.barra.indexOf(null); if (z && this[z][i] === null) this[z][i] = t; else if (b >= 0) this.barra[b] = t; else this.bolso[this.libre()] = t }
     if (!lleva) return; for (const t of lleva) if (!visto.has(t)) { const [z, i] = this.casa.get(t) || []; if (z && this[z][i] === null) this[z][i] = t; else this.bolso[this.libre()] = t }
     while (this.bolso.length > BOLSO && this.bolso.slice(-6).every((t) => t === null)) this.bolso.length -= 6
   }
@@ -57,7 +66,7 @@ export class Ventana {
   sigue(v) { return this.j.inv[v.z][v.i] === v.t }
   dejar(c) { const v = this.lleva, { z, i } = c.dataset; if ((v.z !== z || v.i !== +i) && this.sigue(v)) { this.j.inv.mover(v.z, v.i, z, +i); this.cambio() } this.soltar(); this.contar(this.celda(z, i)) }
   /** Afuera de la ventana: el mineral se tira al piso; las herramientas no se pierden */
-  afuera() { const v = this.lleva; this.soltar(); if (!this.sigue(v)) return; if (!esMineral(v.t)) { this.j.son.no(); return this.decir('Las herramientas no se tiran', 'Guardala en la mochila si no la querés en la barra.') } this.j.tirarPila(v.t); this.pintar(); this.contar(null) }
+  afuera() { const v = this.lleva; this.soltar(); if (!this.sigue(v)) return; if (!esMineral(v.t)) { this.j.son.no(); return esPieza(v.t) ? this.decir('Las piezas no se tiran', 'Se arman: ponelas en la barra y elegilas.') : this.decir('Las herramientas no se tiran', 'Guardala en la mochila si no la querés en la barra.') } this.j.tirarPila(v.t); this.pintar(); this.contar(null) }
   /** Mayúsculas y clic: de la barra a la mochila, o al revés */
   rapido(c) { const { z, i } = c.dataset, I = this.j.inv, a = z === 'barra' ? 'bolso' : 'barra', k = z === 'barra' ? I.libre() : I.barra.indexOf(null); if (k < 0) return this.j.son.no(); I.mover(z, +i, a, k); this.cambio(); this.pintar() }
   /** Tecla de número: lo que se lleva o se señala va a ese lugar de la barra */
@@ -67,12 +76,13 @@ export class Ventana {
   decir(t, d = '') { $('#inv-dice').replaceChildren(crear('b', '', t), crear('span', '', d)) }
   contar(c) {
     const j = this.j, t = c?.dataset.cosa && j.inv[c.dataset.z]?.[c.dataset.i]; if (t === null || t === undefined || t === '') return this.decir('Todo va en cualquier lugar', 'Arrastralo, o señalalo y apretá un número para ponerlo en la barra. El mineral que tengas en la mano es el único que se deja. Para tirarlo, arrastralo afuera.')
+    if (esPieza(t)) return this.decir(`${rotulo(t)}: ${j.partes[t]}`, `Con un número de la barra la tenés en la mano y la colocás con un clic, ${t in MINA ? 'adentro de la mina' : 'en el galpón'}, sin pagarla de nuevo.`)
     if (!esMineral(t)) { const { L, dice } = HERRAMIENTAS[t]; return this.decir(L[j.e[t]].nombre, dice) } const p = pilas(j.mochila).get(t), q = MINERALES[t], maq = Object.keys(RECETAS).find((k) => RECETAS[k][t]); if (!p) return this.decir(mayus(q.nombre))
     this.decir(mayus(q.nombre), `${num(p.kg)} kg en ${p.n} ${p.n > 1 ? 'pedazos' : 'pedazo'}: $ ${num(p.$, 0)}, a $ ${num(q.precio)} el kilo.${maq ? ` ${OBRA[maq].nombre}: sale ${MINERALES[RECETAS[maq][t]].nombre}, que vale $ ${num(MINERALES[RECETAS[maq][t]].precio)} el kilo.` : ''}`)
   }
   pintar() {
     const j = this.j; j.acomodar(true); const { inv, mochila, e } = j, v = this.lleva, foco = document.activeElement?.dataset, volver = foco?.z && [foco.z, foco.i], P = pilas(mochila)
-    const pon = (id, z) => { const d = $(id); d.innerHTML = ''; inv[z].forEach((t, i) => { const c = crear('button', 'celda' + (v && v.z === z && v.i === i ? ' va' : '') + (z === 'barra' && i === inv.sel ? ' activa' : '')); c.dataset.z = z; c.dataset.i = i; if (z === 'barra') c.append(crear('kbd', '', i + 1)); if (t !== null) { c.dataset.cosa = t; const g = crear('img'); g.src = dibujoDe(t, e); g.alt = esMineral(t) ? MINERALES[t].nombre : HERRAMIENTAS[t].L[e[t]].nombre; g.draggable = false; c.append(g); if (esMineral(t)) c.append(crear('span', '', num(P.get(t)?.kg || 0) + ' kg')) } else c.setAttribute('aria-label', 'Lugar vacío'); d.append(c) }) }
+    const pon = (id, z) => { const d = $(id); d.innerHTML = ''; inv[z].forEach((t, i) => { const c = crear('button', 'celda' + (v && v.z === z && v.i === i ? ' va' : '') + (z === 'barra' && i === inv.sel ? ' activa' : '')); c.dataset.z = z; c.dataset.i = i; if (z === 'barra') c.append(crear('kbd', '', i + 1)); if (t !== null) { c.dataset.cosa = t; const g = crear('img'); g.src = dibujoDe(t, e); g.alt = rotulo(t, e); g.draggable = false; c.append(g); if (esMineral(t)) c.append(crear('span', '', num(P.get(t)?.kg || 0) + ' kg')); if (esPieza(t)) c.append(crear('span', '', '× ' + j.partes[t])) } else c.setAttribute('aria-label', 'Lugar vacío'); d.append(c) }) }
     pon('#inv-bolso', 'bolso'); pon('#inv-barra', 'barra'); let kg = 0, $$ = 0; for (const p of P.values()) { kg += p.kg; $$ += p.$ } const cap = capacidad(e); $('#inv-kg').textContent = cap ? `${num(kg)} de ${cap} kg` : 'Sin mochila ni bolsillos: el mineral se lleva de a uno'; $('#inv-vale').textContent = $$ ? `$ ${num($$, 0)}` : ''; const b = $('#inv-peso'); b.style.transform = `scaleX(${cap ? Math.min(1, kg / cap) : 0})`; b.classList.toggle('lleno', cap > 0 && kg / cap > 0.95)
     if (volver) this.celda(...volver)?.focus({ preventScroll: true })
   }

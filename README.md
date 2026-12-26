@@ -64,7 +64,7 @@ No van en ningún archivo del repo.
 
 Las teclas de letras, Shift y Espacio se cambian en Controles.
 
-Con la pala y el pico se cava derecho: el piso queda siempre liso y no se puede romper. Al alejarse del elevador baja 40 cm en una rampa corta cada 20 metros. Para arriba se cava hasta unos 3 metros. Lo único que deja pozos son las vetas que están en el suelo: el pisón los tapa, o se les pasa un riel por arriba.
+Con la pala y el pico se cava derecho: el piso queda siempre liso y no se puede romper. Al alejarse del elevador baja 40 cm en una rampa corta cada 12 metros. Para arriba se cava hasta unos 3 metros. Lo único que deja pozos son las vetas que están en el suelo: el pisón los tapa, o se les pasa un riel por arriba.
 
 En la pausa se puede volver al galpón o traer el carro. En los dos casos el mineral queda donde estaba.
 
@@ -81,6 +81,8 @@ El banco abre el árbol de mejoras, con tres líneas: Personal, Superficie y Min
 En el galpón se arma el circuito: lo que se guarda en un almacén sale por las cintas que nacen en él, y cada ventanilla de venta despacha de a un mineral. Los almacenes, las cintas y las ventanillas extra se abren en el árbol. Una cinta también puede llevar a otro almacén o cerrarse sobre sí misma.
 
 El horno hace lingotes. Las gemas pasan por la prensa y después por la pulidora, y salen como joyas. Las cintas les llevan y les sacan solas.
+
+Los taladros, los rieles y las cintas que se sacan van al inventario, no devuelven plata: con uno elegido en la barra se lo coloca con un clic. Entran cuatro taladros por piso. Arriba a la derecha, y en el mapa, se ve qué porcentaje del piso está cavado.
 
 En la mina las vías llevan vagonetas que descargan en los elevadores de carga o en una cinta pegada a la vía, los taladros abren túneles de piso liso, a la altura de los pies o de la vía de al lado, y cargan solos las vagonetas: si una pasa con lugar, para, carga y sigue y los focos se cablean de uno a otro desde la caja del elevador. Una vía que llega a otra se empalma: con tres uniones es un desvío y con cuatro, un cruce. Un elevador de carga para en todos los pisos: va solo adonde hay carga esperando, sube cuando se llena y baja cuando se vacía; con E se lo llama. Se pueden tener hasta cinco. Tres vías que se juntan hacen un desvío; cuatro, un cruce. Debajo de cada pieza queda siempre una capa que no se puede cavar.
 

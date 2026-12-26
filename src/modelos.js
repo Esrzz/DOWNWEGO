@@ -5,12 +5,12 @@ import { construir, ubicar } from './nucleo/modelo.js'
 import { leerMalla, leerPixel } from './nucleo/malla.js'
 import { crearMaterial } from './material.js'
 import { hash3 } from './ruido.js'
-import { PALAS, PICOS, PISONES, CARROS, ALMACENES, HORNOS, PRENSAS, PULIDORAS, TALADROS } from './datos.js'
+import { PALAS, PICOS, PISONES, CARROS, ALMACENES, HORNOS, PRENSAS, PULIDORAS, TALADROS, MONTA } from './datos.js'
 
 export const MAT = crearMaterial(), MAT_MANO = crearMaterial({ mano: true })
 const por = (k, n) => Array.from({ length: n }, (_, i) => `${k}-${i + 1}`)
 /** Todo lo que se carga al empezar. Los personajes van aparte: ver minero.js */
-const DE_MINA = ['riel', 'riel-tope', 'palanca', 'cinta-mina', 'vagoneta-mina', ...por('taladro', TALADROS.length - 1), 'broca', 'foco', 'caja-corriente'], DE_GALPON = ['cinta', 'cinta-izquierda', 'cinta-derecha', ...por('almacen', ALMACENES.length - 1), 'ventanilla', ...por('horno', HORNOS.length - 1), 'brasa', ...por('prensa', PRENSAS.length - 1), 'cabezal', ...por('pulidora', PULIDORAS.length - 1), 'rueda', ...['arriba', 'abajo', 'forro', 'cajon', 'polea'].map((k) => 'montacargas-' + k)]
+const DE_MINA = ['riel', 'riel-tope', 'palanca', 'cinta-mina', 'vagoneta-mina', ...por('taladro', TALADROS.length - 1), 'broca', 'foco', 'caja-corriente'], DE_GALPON = ['cinta', 'cinta-izquierda', 'cinta-derecha', ...por('almacen', ALMACENES.length - 1), 'ventanilla', ...por('horno', HORNOS.length - 1), 'brasa', ...por('prensa', PRENSAS.length - 1), 'cabezal', ...por('pulidora', PULIDORAS.length - 1), 'rueda', ...['arriba', 'abajo', 'forro', 'polea'].map((k) => 'montacargas-' + k), ...por('montacargas-cajon', MONTA.cajones.length)]
 export const LISTA = [...por('pala', PALAS.length), ...por('pico', PICOS.length - 1), ...por('pison', PISONES.length - 1), 'antorcha', ...CARROS.map((c) => c.modelo), ...DE_MINA, ...DE_GALPON]
 const datos = new Map(), hechas = new Map()
 

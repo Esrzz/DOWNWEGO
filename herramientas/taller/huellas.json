@@ -46,7 +46,7 @@
  "montacargas-arriba": "ff1156ce426bd949",
  "montacargas-abajo": "7a59e54302204d3c",
  "montacargas-forro": "ac1f59e96aa72ada",
- "montacargas-cajon": "7dc2b33145b86928",
+ "montacargas-cajon-1": "3643a4828a67da5a",
  "montacargas-polea": "be202365eeade2b2",
  "minero-elvira": "bd18d18ceac4506a",
  "manos-elvira": "5e7ba1c42f8283ac",
@@ -55,5 +55,12 @@
  "minero-nina": "5fa12dad3d0bb46a",
  "manos-nina": "41fd284f293eed10",
  "minero-anselmo": "37efa52f969b724d",
- "manos-anselmo": "853bda23fd841d2b"
+ "manos-anselmo": "853bda23fd841d2b",
+ "taladro-4": "377622122f749ce4",
+ "taladro-5": "c3437eec31723a56",
+ "almacen-4": "1e1d88e90bd42827",
+ "almacen-5": "5585a7923fc79069",
+ "montacargas-cajon-2": "9dae684366c02804",
+ "montacargas-cajon-3": "55ca15bcb0da4452",
+ "montacargas-cajon-4": "bc68661d12e56413"
 }

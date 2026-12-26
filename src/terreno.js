@@ -8,7 +8,7 @@ export const H = 0.2, TR = 16
 /** Medidas de la grilla. Dependen de la mina con que se juega: las pone `medir` al armar el terreno, así que nadie puede guardarse una cuenta hecha con ellas al cargar la página. */
 export let NX, NY, NZ, CX, CY, CZ, OX, OY, OZ
 let NXY
-function medir() { if (MUNDO.v > 5) { NX = 160; NZ = 768; OX = -20; OZ = -138.2 } else { NX = NZ = 320; OX = -32; OZ = -42.8 } NY = 384; OY = -76.6; CX = NX / TR; CY = NY / TR; CZ = NZ / TR; NXY = NX * NY }
+function medir() { if (MUNDO.v > 5) { NX = 160; NZ = 768; OX = -20; OZ = -138.2 } else { NX = NZ = 320; OX = -32; OZ = -42.8 } const honda = MUNDO.v > 6 /* con más bajada, el fondo del piso 10 queda más abajo */; NY = honda ? 400 : 384; OY = honda ? -79.8 : -76.6; CX = NX / TR; CY = NY / TR; CZ = NZ / TR; NXY = NX * NY }
 medir()
 /** Cuánto falta para la pared de roca madre en la mina de ahora (m). Negativo: ya es roca. */
 export const adentro = (x, z) => { const { x0, x1, fondo, xc, zc, za, zb } = TUNEL, k = lim((z - zb) / (za - zb)); return Math.min(x - (x0 + (xc - x0) * k), x1 - x, z - fondo, zc - z) }
@@ -23,6 +23,9 @@ export const esMineral = (m) => m === CARBON || m > ROCA
 export const trozoViejo = (c) => { const x = c % 12, y = ((c / 12) | 0) % 6, z = (c / 72) | 0; return x + 12 * (y + 6 + 12 * z) }
 /** De esa grilla de 12 (versiones 2 y 3) a la de ahora */
 export const trozo3 = (c) => c % 12 + 4 + CX * (((c / 12) | 0) % 12 + 12 + CY * (((c / 144) | 0) + 4))
+/** El túnel de un taladro: a qué altura empieza el arco del techo (m), que sube 0,72 más. Tiene que entrar alguien parado arriba de una cinta. */
+const ARCO = 1.75
+export const ALTO_TUNEL = ARCO + 0.72
 const TOPE = 0.4, VISTO = new Uint8Array(29 ** 3), PILA = new Int32Array(29 ** 3)
 const volumen = (v) => lim(0.5 - v / H) * H * H * H
 
@@ -45,8 +48,16 @@ export class Terreno {
     this.tocados = new Set()  // trozos para guardar
     this.generar(semilla)
   }
+  /** Número del piso más cercano a una altura, contando lo que bajó por las rampas */
+  cual(x, z, y) { const b = bajada(x, z) + 0.03; let m = 0; POZOS.forEach((p, i) => { if (Math.abs(p.y - b - y) < Math.abs(POZOS[m].y - b - y)) m = i }); return m }
+  /** Qué parte de un piso está abierta, de 0 a 1: de cada 40 cm de su superficie, si hay lugar a un metro del suelo */
+  cavado(n) {
+    const { v } = this, viejo = MUNDO.v < 6, Y = POZOS[n].y + 1; let si = 0, no = 0
+    for (let k = 5; k < NZ - 5; k += 2) { const z = OZ + k * H; for (let i = 5; i < NX - 5; i += 2) { const x = OX + i * H; if (!viejo && adentro(x, z) < 0) continue; v[i + NX * Math.round((Y - bajada(x, z) - OY) / H) + NXY * k] > 0 ? si++ : no++ } }
+    return si / (si + no)
+  }
   /** El piso de la mina en un lugar: el del nivel más cercano a esa altura. y: su altura ahí; f(x, z): en cualquier otro. null en las partidas viejas, donde vale la altura de los pies. */
-  nivel(x, z, y) { if (MUNDO.v < 5) return null; const b = bajada(x, z) + 0.03; let m = 0; POZOS.forEach((p, i) => { if (Math.abs(p.y - b - y) < Math.abs(POZOS[m].y - b - y)) m = i }); const Y = POZOS[m].y - 0.03; return { n: m, y: Y - bajada(x, z), f: (X, Z) => Y - bajada(X, Z) } }
+  nivel(x, z, y) { if (MUNDO.v < 5) return null; const m = this.cual(x, z, y), Y = POZOS[m].y - 0.03; return { n: m, y: Y - bajada(x, z), f: (X, Z) => Y - bajada(X, Z) } }
   /** Cuánto sube (o baja) el piso desde q hasta otro lugar */
   corre(x, z, q) { return bajada(q.x, q.z) - bajada(x, z) }
   /** Las vetas de cada piso, a la altura en que se cava: una de cada cuatro queda en el suelo */
@@ -141,7 +152,7 @@ export class Terreno {
   galeria(x, z, f) {
     this.vaciar(x - 1.35, x + 1.35, f - 0.03, f + 2.2, z - 1.35, z + 1.35)
     const S = 0.5, W = 60, ni = Math.round(x / S), nk = Math.round(z / S), fin = [3, -9], id = (i, k) => i + 40 + W * (k + 24), de = new Map([[id(ni, nk), null]]), cola = [[ni, nk]]
-    const no = (i, k) => { const a = i * S, b = k * S; return i < -34 || i > 9 || k < -12 || k > 26 || (a > POZO.x0 - 0.6 && a < POZO.x1 + 0.6 && b > POZO.z0 - 1 && b < POZO.z1 + 0.6) || CARGAS.some((q) => (q.x !== x || q.z !== z) && Math.abs(q.x - a) < 0.98 && Math.abs(q.z - b) < 0.98) }
+    const no = (i, k) => { const a = i * S, b = k * S; return i < -37 || i > 9 || k < -12 || k > 29 || (a > POZO.x0 - 0.6 && a < POZO.x1 + 0.6 && b > POZO.z0 - 1 && b < POZO.z1 + 0.6) || CARGAS.some((q) => (q.x !== x || q.z !== z) && Math.abs(q.x - a) < 0.98 && Math.abs(q.z - b) < 0.98) }
     while (cola.length) { const [i, k] = cola.shift(); if (i === fin[0] && k === fin[1]) break; for (const [a, b] of [[0, -1], [1, 0], [-1, 0], [0, 1]]) { const q = id(i + a, k + b); if (de.has(q) || no(i + a, k + b)) continue; de.set(q, [i, k]); cola.push([i + a, k + b]) } }
     let p = de.has(id(...fin)) ? fin : null; while (p) { const a = p[0] * S, b = p[1] * S; this.vaciar(a - 0.65, a + 0.65, f - 0.03, f + 2.1, b - 0.65, b + 0.65); p = de.get(id(...p)) }
   }
@@ -155,7 +166,7 @@ export class Terreno {
   }
   /** Una muestra cambió: hay que rehacer los trozos que la usan */
   tocar(n) {
-    const q = this.zonaTocada, i = n % NX, j = ((n / NX) | 0) % NY, k = (n / NXY) | 0, x0 = Math.max(0, (i - 1) >> 4), x1 = Math.min(CX - 1, (i + 1) >> 4), y0 = Math.max(0, (j - 1) >> 4), y1 = Math.min(CY - 1, (j + 1) >> 4), z0 = Math.max(0, (k - 1) >> 4), z1 = Math.min(CZ - 1, (k + 1) >> 4)
+    this.vez = (this.vez || 0) + 1 /* para saber si algo cambió */; const q = this.zonaTocada, i = n % NX, j = ((n / NX) | 0) % NY, k = (n / NXY) | 0, x0 = Math.max(0, (i - 1) >> 4), x1 = Math.min(CX - 1, (i + 1) >> 4), y0 = Math.max(0, (j - 1) >> 4), y1 = Math.min(CY - 1, (j + 1) >> 4), z0 = Math.max(0, (k - 1) >> 4), z1 = Math.min(CZ - 1, (k + 1) >> 4)
     if (q) { if (i < q[0]) q[0] = i; if (i > q[1]) q[1] = i; if (k < q[2]) q[2] = k; if (k > q[3]) q[3] = k } else this.zonaTocada = [i, i, k, k]
     const c = (i >> 4) + CX * ((j >> 4) + CY * (k >> 4)); this.tocados.add(c); this.avisa?.add(c) // avisa: los que faltan mandar, jugando con otros
     for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.sucios.add(x + CX * (y + CY * z))
@@ -248,16 +259,16 @@ export class Terreno {
       const h = Y - piso(X, Z); if (v[n] < (h < 0.5 ? -0.36 : -0.17)) return; const b = Math.min(ancho - Math.abs(x * dz - z * dx), alto - h, h, TOPE); if (b > v[n] && !this.firme(n, X, Y, Z)) { v[n] = b; this.tocar(n) }
     })
   }
-  /** Abre un tramo de túnel de 1,2 m de ancho y 1,95 de alto, con el techo curvo: se pasa caminando. (x, y, z): de dónde sale, al nivel del piso. (dx, dz): rumbo. a0 y a1: desde y hasta dónde. boca: hasta ahí es más ancho. mineral: cuánto se hunde una veta. El piso sale liso, a la altura y (o alto(x, z)): rebaja lo que sobra y tapa los pozos que cruza.
+  /** Abre un tramo de túnel de 1,2 m de ancho y `ALTO_TUNEL` de alto, con el techo curvo: se pasa caminando, también arriba de una cinta. (x, y, z): de dónde sale, al nivel del piso. (dx, dz): rumbo. a0 y a1: desde y hasta dónde. boca: hasta ahí es más ancho. mineral: cuánto se hunde una veta. El piso sale liso, a la altura y (o alto(x, z)): rebaja lo que sobra y tapa los pozos que cruza.
       Devuelve { s: lo sacado de cada mineral, queda: muestras sin terminar, roca }. */
   tunel(x, y, z, dx, dz, a0, a1, boca, mineral, libre, alto = () => y) {
-    const { v, m } = this, s = {}, r = { s, queda: 0, roca: false }, c = (a0 + a1) / 2; this.zona(x + dx * c, y + 0.95, z + dz * c, 1.5, (n, X, Y, Z) => {
+    const { v, m } = this, s = {}, r = { s, queda: 0, roca: false }, c = (a0 + a1) / 2, piso = alto(x + dx * c, z + dz * c) /* en un túnel largo el piso ya no está a la altura del taladro */; this.zona(x + dx * c, piso + 1.15, z + dz * c, 1.7, (n, X, Y, Z) => {
       const a = (X - x) * dx + (Z - z) * dz, l = Math.abs((X - x) * dz - (Z - z) * dx), h = Y - alto(X, Z); if (a < a0 - 0.2 || a > a1 + 0.3) return; const W = a < boca ? 1.05 : 0.62
-      const e = Math.min(h > 1.25 ? W - Math.hypot(l, (h - 1.25) * W / 0.72) : W - l, h * 0.95, a1 - a, TOPE) + (h > 0.3 ? ruido(X * 2.3, Y * 2.3, Z * 2.3) * 0.05 : 0), antes = v[n]
+      const e = Math.min(h > ARCO ? W - Math.hypot(l, (h - ARCO) * W / 0.72) : W - l, h * 0.95, a1 - a, TOPE) + (h > 0.3 ? ruido(X * 2.3, Y * 2.3, Z * 2.3) * 0.05 : 0), antes = v[n]
       if (m[n] === ROCA) { if (antes < 0 && e > 0.05 && l < 0.4 && h > 0.2) r.roca = true; return } const b = Math.min(TOPE, Math.max(antes, Math.min(e, antes + (esMineral(m[n]) ? mineral : 9))))
       if (b !== antes) { if (antes < 0 && this.sosten(X, Y, Z)) return; v[n] = b; this.tocar(n); if (esMineral(m[n])) s[m[n]] = (s[m[n]] || 0) + volumen(antes) - volumen(b) } if (e > 0.02 && b < 0) r.queda++
     })
-    this.quitarSueltos(x + dx * a1, y + 1, z + dz * a1, 1, s)
+    this.quitarSueltos(x + dx * a1, piso + 1, z + dz * a1, 1, s)
     this.emparejar(x + dx * c, z + dz * c, 1.5, alto, libre, 0.8, 0.5, (X, Z) => { const a = (X - x) * dx + (Z - z) * dz; return a > a0 - 0.4 && a < a1 + 0.1 && Math.abs((X - x) * dz - (Z - z) * dx) < (a < boca ? 1.05 : 0.72) }, true); return r
   }
   /** Los pedacitos que quedaron flotando se desprenden: lo sólido que no llega al borde de la zona */

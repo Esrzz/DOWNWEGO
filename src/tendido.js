@@ -3,13 +3,13 @@
 // Los minerales de adentro son fichas, como en el galpón (`obra.js`), y los dibuja Carbon.
 import * as T from 'three'
 import { R, GR, PASO } from './fisica.js'
-import { TRAMO as C, MINA, VAGONETAS, CINTAS_MINA, TALADROS, FOCOS, CABLE, toca } from './datos.js'
+import { TRAMO as C, MINA, VAGONETAS, CINTAS_MINA, taladroDe, FOCOS, CABLE, toca } from './datos.js'
 import { MAT } from './modelos.js'
 import { Carpintero } from './galpon.js'
 import { hash3, lim } from './ruido.js'
 import { andamio } from './andamio.js'
 import { kgDe } from './carbon.js'
-import { esMineral } from './terreno.js'
+import { esMineral, ALTO_TUNEL } from './terreno.js'
 import { Fantasma } from './trazado.js'
 import { modeloVagoneta, tramoRiel, tramoCinta, cuerpoTaladro, palanca, modeloBroca, modeloFoco, modeloCaja } from './modelos-mina.js'
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
@@ -23,7 +23,7 @@ const curva = (tramo, a) => { const c = new Carpintero(3), A = DIR[a]; tramo(c, 
 
 export class Tendido {
   constructor(f, escena, terreno, obra) {
-    Object.assign(this, { f, escena, t: terreno, obra }); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.bases = new Map(); this.flojos = new Set(); this.sectores = new Map(); this.sucios = new Set(); this.n = 0; this.fase = 0; this.hay = false; this.luces = Array.from({ length: LUCES }, () => { const l = new T.PointLight('#ffdfae', 0, 10, 1.5); l.foco = null; l.k = 0; escena.add(l); return l }); /* siempre todas: ver material.js */ this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1 }; this.ojo = new T.Vector3()
+    Object.assign(this, { f, escena, t: terreno, obra }); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.bases = new Map(); this.flojos = new Set(); this.sectores = new Map(); this.sucios = new Set(); this.n = 0; this.fase = 0; this.hay = false; this.D = taladroDe({}); this.luces = Array.from({ length: LUCES }, () => { const l = new T.PointLight('#ffdfae', 0, 10, 1.5); l.foco = null; l.k = 0; escena.add(l); return l }); /* siempre todas: ver material.js */ this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1 }; this.ojo = new T.Vector3()
     const inst = (g, max, mat = MAT) => { const m = new T.InstancedMesh(g, mat, max); m.count = 0; m.visible = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; escena.add(m); return m }, geo = (c) => c.malla().geometry
     this.mod = { vagoneta: inst(geo(modeloVagoneta()), 80), broca: inst(geo(modeloBroca()), 80), varilla: inst(new Carpintero(5).tabla(0, 0, -0.5, 0.07, 0.07, 1, '#7d8086', { info: [0.35, 0.8, 0], torcido: 0 }).malla().geometry, 80), foco: inst(geo(modeloFoco()), 300), caja: inst(geo(modeloCaja()), 20), liston: inst(new Carpintero(9).tabla(0, 0, 0, 0.42, 0.018, 0.1, '#3a302a', { torcido: 0.3, info: [0.8, 0.1, 0] }).malla().geometry, 2400) }
     this.vidrio = new T.InstancedMesh(new T.IcosahedronGeometry(0.052, 1), new T.MeshBasicMaterial({ color: '#fff', fog: false }), 300); this.vidrio.count = 0; this.vidrio.frustumCulled = false; escena.add(this.vidrio)
@@ -37,12 +37,12 @@ export class Tendido {
     this.aros = new T.InstancedMesh(new T.RingGeometry(0.2, 0.25, 28), new T.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthTest: false, fog: false, side: T.DoubleSide }), 40); this.aros.count = 0; this.aros.visible = this.aros.frustumCulled = false; this.aros.renderOrder = 7; escena.add(this.aros)
     this.fanCorte = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: ROJO, fog: false, transparent: true, opacity: 0.9, depthTest: false })); this.fanCorte.visible = this.fanCorte.frustumCulled = false; this.fanCorte.renderOrder = 6; escena.add(this.fanCorte)
     // El túnel que va a cavar un taladro: se ve a través de la pared
-    const caja = new T.BoxGeometry(1.24, 1.95, 1).translate(0, 0.975, -0.5); this.tunel = new T.Group(); this.tunel.add(new T.Mesh(caja, new T.MeshBasicMaterial({ color: '#8fd07a', transparent: true, opacity: 0.1, depthTest: false, depthWrite: false, fog: false, side: T.DoubleSide })), new T.LineSegments(new T.EdgesGeometry(caja), new T.LineBasicMaterial({ color: '#c9f5b4', transparent: true, opacity: 0.85, depthTest: false, fog: false }))); this.tunel.visible = false; for (const m of this.tunel.children) m.renderOrder = 5; escena.add(this.tunel)
+    const caja = new T.BoxGeometry(1.24, ALTO_TUNEL, 1).translate(0, ALTO_TUNEL / 2, -0.5); this.tunel = new T.Group(); this.tunel.add(new T.Mesh(caja, new T.MeshBasicMaterial({ color: '#8fd07a', transparent: true, opacity: 0.1, depthTest: false, depthWrite: false, fog: false, side: T.DoubleSide })), new T.LineSegments(new T.EdgesGeometry(caja), new T.LineBasicMaterial({ color: '#c9f5b4', transparent: true, opacity: 0.85, depthTest: false, fog: false }))); this.tunel.visible = false; for (const m of this.tunel.children) m.renderOrder = 5; escena.add(this.tunel)
     terreno.base = (x, z) => { const L = this.celdas.get(Math.floor(x / C) + ',' + Math.floor(z / C)); return L && L.some((p) => p.tipo !== 'riel') ? L.filter((p) => p.tipo !== 'riel') : undefined } // debajo de un riel se puede cavar: lo sostiene un andamio
     terreno.ocupa = (x, y, z) => { const L = this.celdas.get(Math.floor(x / C) + ',' + Math.floor(z / C)); return !!L && L.some((p) => y > p.y - 0.03 && y < p.y + 1.05) }
   }
   mejorar(e) {
-    const n = this.nivel; for (const k in n) n[k] = Math.max(1, e[k] || 0); this.pasa = CINTAS_MINA[n.cintamina].rapidez / C * PASO
+    const n = this.nivel; for (const k in n) n[k] = Math.max(1, e[k] || 0); this.D = taladroDe(e); this.pasa = CINTAS_MINA[n.cintamina].rapidez / C * PASO
     const hay = !!e.luzmina; if (this.hay !== hay) { this.hay = hay; this.recablear() }
     for (const l of this.luces) l.distance = FOCOS[n.luzmina].largo
   }
@@ -174,7 +174,7 @@ export class Tendido {
 
   // ---------- Fichas ----------
   ficha(t, kg, desde) { const u = this.obra.ficha(t, kg, desde); u.s = 0; return u }
-  tope(p) { return p.tipo === 'vagoneta' ? VAGONETAS[this.nivel.vagonetas].cupo : p.tipo === 'taladro' ? TALADROS[this.nivel.taladro].cupo : 1 }
+  tope(p) { return p.tipo === 'vagoneta' ? VAGONETAS[this.nivel.vagonetas].cupo : p.tipo === 'taladro' ? this.D.cupo : 1 }
   /** El vagón parado que junta en un riel, o null */
   junta(p) { return this.vagones.find((w) => w.riel === p && !w.anda && (w.modo === 'llenar' || w.carga) && w.L.length < this.tope(w)) || null }
   cabe(p) { if (p.tipo === 'vagoneta') return !w_lleno(this, p) && !p.anda; if (p.tipo === 'cintamina') return !p.L.length || p.L.at(-1).s >= GAP; if (p.tipo === 'riel') return !!this.junta(p); return false }
@@ -240,17 +240,19 @@ export class Tendido {
   }
 
   // ---------- Taladros ----------
+  /** Cuántos taladros hay en el mismo piso que un punto */
+  taladrosEn({ x, y, z }) { const n = this.t.cual(x, z, y); return this.lista.filter((p) => p.tipo === 'taladro' && this.t.cual(p.x, p.z, p.y) === n).length }
   /** Hasta dónde llegaría el túnel de un taladro antes de dar con roca madre (m) */
-  alcance(x, y, z, r) { const D = TALADROS[this.nivel.taladro].largo, d = DIR[r]; for (let a = 0.7; a < D + 0.9; a += 0.2) if (this.t.material(x + d[0] * a, y + 0.9, z + d[1] * a) === 2) return Math.max(0, a - 0.9); return D }
+  alcance(x, y, z, r) { const D = this.D.largo, d = DIR[r]; for (let a = 0.7; a < D + 0.9; a += 0.2) if (this.t.material(x + d[0] * a, y + 0.9 + this.t.corre(x + d[0] * a, z + d[1] * a, { x, y, z }), z + d[1] * a) === 2) return Math.max(0, a - 0.9); return D }
   /** Altura del piso que deja un taladro: la del piso de la mina, con sus rampas. Si está apoyado más arriba o más abajo, llega a ese nivel en los primeros 2 m. */
   fondoTunel(p) { const nv = this.t.nivel(p.x, p.z, p.y), dif = nv ? p.y - nv.y : 0; return !nv ? () => p.y : Math.abs(dif) > 0.6 ? (X, Z) => p.y + this.t.corre(X, Z, p) : (X, Z) => nv.f(X, Z) + dif * Math.max(0, 1 - Math.max(0, Math.hypot(X - p.x, Z - p.z) - 0.5) / 2) }
   /** Punta de la broca, en el mundo */
   punta(p, mas = 0, out = new T.Vector3()) { const d = DIR[p.r], l = 0.62 + p.avance + mas, x = p.x + d[0] * l, z = p.z + d[1] * l; return out.set(x, p.y + 0.6 + this.t.corre(x, z, p), z) }
   perforar(p) {
-    const D = TALADROS[this.nivel.taladro]; p.anda = false; for (const [n, lado] of p.salidas || []) if (p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.cabe(n)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.obra.recibe(p.baja, p.y)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
+    const { D } = this; p.anda = false; for (const [n, lado] of p.salidas || []) if (p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.cabe(n)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.obra.recibe(p.baja, p.y)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
     if (p.L.length >= D.cupo) return (p.dice = 'lleno: vacialo o ponele una vía o una cinta al lado'); if (p.avance >= D.largo) return (p.dice = 'llegó a su largo: agarralo y ponelo más adelante'); if (p.dice === 'roca') return
     p.anda = true; p.dice = ''; p.t += PASO; if (p.t < D.cada) return; p.t = 0; const a = this.punta(p, 0.12), d = { x: DIR[p.r][0], y: 0, z: DIR[p.r][1] }
-    const m = this.t.material(a.x, a.y, a.z), libre = [0.3, 0.9, 1.6].every((h) => this.t.valor(a.x, p.y + h, a.z) > 0.15), a1 = 1.04 + p.avance, { s, queda, roca } = this.t.tunel(p.x, p.y, p.z, d.x, d.z, a1 - 0.75, a1, 1.3, 0.05 * D.fuerza, this.libre?.() || (() => 9), this.fondoTunel(p)), punta = a.clone()
+    const m = this.t.material(a.x, a.y, a.z), fondo = this.fondoTunel(p), y0 = fondo(a.x, a.z), libre = [0.3, 0.9, 1.6].every((h) => this.t.valor(a.x, y0 + h, a.z) > 0.15), a1 = 1.04 + p.avance, { s, queda, roca } = this.t.tunel(p.x, p.y, p.z, d.x, d.z, a1 - 0.75, a1, 1.3, 0.05 * D.fuerza, this.libre?.() || (() => 9), fondo), punta = a.clone()
     if (roca) { p.dice = 'roca'; p.anda = false; return } if (!queda || ++p.golpes > 30) { p.golpes = 0; p.avance = Math.min(D.largo, p.avance + 0.3); if (libre) { p.t = D.cada * 0.7; return } }
     for (const t in s) { const min = +t > 4 && +t !== 22 ? 0.8 : 2; p.resto[t] = (p.resto[t] || 0) + kgDe(s[t]); while (p.resto[t] >= min && p.L.length < D.cupo) { const kg = Math.round(Math.min(p.resto[t], min * (1 + Math.random())) * 10) / 10; p.resto[t] = Math.max(0, p.resto[t] - kg); const u = this.ficha(+t, kg, punta); p.L.push(u); this.alSacar?.(+t) } }
     this.alCavar?.(p, punta, m)

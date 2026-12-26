@@ -2,7 +2,7 @@
 // Lo que pide un invitado corre con los mismos métodos del juego: `como` pone por un momento sus manos, su mochila y su mirada en lugar de las propias.
 import * as T from 'three'
 import { MINERALES, OBRA, MINA, RED, nivelDe, precioDe, herramienta } from '../datos.js'
-import { Inventario } from '../inventario.js'
+import { Inventario, partesDe } from '../inventario.js'
 import { Pose, PASO } from '../fisica.js'
 import { ALTO } from '../jugador.js'
 import { enGalpon } from '../galpon.js'
@@ -17,7 +17,7 @@ import { ponerPose, leerPose, poseDe } from './pose.js'
 import { Compa, latir } from './gente.js'
 import { marcas } from './puerta.js'
 /** Lo que es de cada jugador y no de la partida */
-const PROPIO = ['jug', 'cam', 'manos', 'inv', 'mochila', 'fijo', 'llevo', 'mira', 'armando', 'parte', 'rumbo', 'guion', 'tramo', 'trazo', 'cuenta', 'mueve', 'borra', 'saca', 'salidas', 'tE', 'apuntada', 'agarro', 'antesParte', 'falta', 'puede', 'dondeV', 'dondeC', 'dondeT', 'largoT', 'viaja', 'rumboW', 'plano', 'ultPlano', 'cava', 'modos', 'gacho', 'apreta', 'apreta2', 'avisoMochila', 'avisoRoca', 'tLleno', 'tTope', 'tPiedra', 'verModo', 'repetir', 'ui', 'ant', 'antN', 'op', 'enBanco', 'jugando', 'sinCaptura', 'tecla']
+const PROPIO = ['jug', 'cam', 'manos', 'inv', 'mochila', 'partes', 'conParte', 'fijo', 'llevo', 'mira', 'armando', 'parte', 'rumbo', 'guion', 'tramo', 'trazo', 'cuenta', 'mueve', 'borra', 'saca', 'salidas', 'tE', 'apuntada', 'antesParte', 'falta', 'puede', 'dondeV', 'dondeC', 'dondeT', 'largoT', 'viaja', 'rumboW', 'plano', 'ultPlano', 'cava', 'modos', 'gacho', 'apreta', 'apreta2', 'avisoMochila', 'avisoRoca', 'tLleno', 'tTope', 'tPiedra', 'verModo', 'repetir', 'ui', 'ant', 'antN', 'op', 'enBanco', 'jugando', 'sinCaptura', 'tecla']
 /** Ruidos de una acción que también oyen los que están cerca, y los que son solo para quien la hizo */
 const RUIDOS = ['pala', 'tierra', 'pica', 'carbon', 'quiebre', 'roca', 'madera', 'pison', 'rasca', 'martillo', 'desarma', 'clavar', 'antorcha', 'agarrar', 'guarda', 'piedra', 'sogaToma', 'sogaSuelta', 'palanca', 'prende'], SUYOS = ['compra', 'no', 'boton', 'llena', 'hallazgo', 'tope', 'sogaCorta'], OYE = 18, VE = 26, GUARDADOS = 12
 const r3 = (n) => Math.round(n * 1000) / 1000, v3 = (p) => [r3(p.x), r3(p.y), r3(p.z)], q4 = (q) => [r3(q.x), r3(q.y), r3(q.z), r3(q.w)], corto = (a) => a.map((v) => (typeof v === 'number' ? r3(v) : v && typeof v === 'object' ? { x: r3(v.x), y: r3(v.y), z: r3(v.z) } : v)), nada = () => {}
@@ -81,10 +81,10 @@ export class Anfitrion {
   /** Ya hay conexión y dijo quién es: se le arma lo suyo y se le manda la partida entera */
   async recibir(g, m) {
     if (g.s) return; const J = this.J, d = J.invitados[g.id], j0 = d?.jug, compa = g.compa = new Compa(J, g.n, g.nombre, revisar(m.aspecto), (p) => { g.irA = v3(p) }), jug = g.jug = compa.jug
-    let p = j0 && punto(j0.p); if (!p) { let x, z; for (const [u, w] of [[-0.3, 1.7], [-1.4, 1.7], [0.7, 2.6], [-1, 0.6], [-0.3, 1.7]]) { [x, z] = J.sitio(u, w, 0.3, 0.3); if (J.gente.every((q) => q.pose.p.y < -1 || Math.hypot(q.pose.p.x - x, q.pose.p.z - z) > 0.9)) break } p = new T.Vector3(x, 0.05, z) } jug.pose = new Pose({ x: p.x, y: p.y + ALTO / 2, z: p.z }); const inv = new Inventario(d?.inv); inv.ordenar((t) => J.tiene(t)); const ant = { enMano: d?.ant ? !!d.ant.enMano : true, p: (d?.ant && punto(d.ant.p)) || new T.Vector3(0, 1, 0), n: (d?.ant && punto(d.ant.n)) || new T.Vector3(0, 1, 0) }; if (ant.n.lengthSq() < 0.1) ant.n.set(0, 1, 0); compa.antorcha(ant.enMano, ant.p, ant.n); g.antorcha = ant
-    const di = (t, ya) => g.fx.push(['a', String(t), !!ya]); g.s = { jug, cam: compa.cam, manos: { tipo: null, d: null, ocupada: false, poner: nada, golpear: nada }, inv, mochila: (d?.mochila || []).map((u) => ({ kg: u.kg, t: u.t })), llevo: [], armando: false, parte: 'cinta', rumbo: 0, alza: 0, modos: { cavar: 0, rellenar: 0 }, ui: new Proxy({}, { get: (_, k) => (k === 'aviso' ? di : k === 'avance' ? (v) => g.fx.push(['v', r3(v)]) : nada) }), ant: { enMano: true }, antN: [0, 1, 0], op: { teclas: {} }, enBanco: false, jugando: true, sinCaptura: true, tecla: new Set() }; this.teclas(g, m.teclas)
+    let p = j0 && punto(j0.p); if (!p) { let x, z; for (const [u, w] of [[-0.3, 1.7], [-1.4, 1.7], [0.7, 2.6], [-1, 0.6], [-0.3, 1.7]]) { [x, z] = J.sitio(u, w, 0.3, 0.3); if (J.gente.every((q) => q.pose.p.y < -1 || Math.hypot(q.pose.p.x - x, q.pose.p.z - z) > 0.9)) break } p = new T.Vector3(x, 0.05, z) } jug.pose = new Pose({ x: p.x, y: p.y + ALTO / 2, z: p.z }); const partes = partesDe(d?.partes), inv = new Inventario(d?.inv); inv.ordenar((t) => J.tiene(t, partes)); const ant = { enMano: d?.ant ? !!d.ant.enMano : true, p: (d?.ant && punto(d.ant.p)) || new T.Vector3(0, 1, 0), n: (d?.ant && punto(d.ant.n)) || new T.Vector3(0, 1, 0) }; if (ant.n.lengthSq() < 0.1) ant.n.set(0, 1, 0); compa.antorcha(ant.enMano, ant.p, ant.n); g.antorcha = ant
+    const di = (t, ya) => g.fx.push(['a', String(t), !!ya]); g.s = { jug, cam: compa.cam, manos: { tipo: null, d: null, ocupada: false, poner: nada, golpear: nada }, inv, mochila: (d?.mochila || []).map((u) => ({ kg: u.kg, t: u.t })), partes, conParte: false, llevo: [], armando: false, parte: 'cinta', rumbo: 0, alza: 0, modos: { cavar: 0, rellenar: 0 }, ui: new Proxy({}, { get: (_, k) => (k === 'aviso' ? di : k === 'avance' ? (v) => g.fx.push(['v', r3(v)]) : nada) }), ant: { enMano: true }, antN: [0, 1, 0], op: { teclas: {} }, enBanco: false, jugando: true, sinCaptura: true, tecla: new Set() }; this.teclas(g, m.teclas)
     this.cambios(true); const foto = J.foto(), ids = { obra: J.obra.lista.map((o) => o.nid), P: J.tendido.lista.map((o) => o.nid), V: J.tendido.vagones.map((o) => o.nid), F: J.tendido.focos.map((o) => o.nid), pared: J.pared.lista.map((o) => o.nid), piezas: J.carbon.lista.map((o) => o.nid) }; delete foto.gente; foto.piezas = foto.piezas.map((q, i) => { const u = J.carbon.lista[i]; return { ...q, f: u.forma, g: u.carro ? u.lugar : undefined } })
-    Object.assign(foto, { mochila: g.s.mochila, inv: inv.datos(), sugerido: {}, modos: g.s.modos, jug: { p: v3(p), giro: j0?.giro || 0, cabeceo: j0?.cabeceo || -0.05, agachado: !!j0?.agachado }, ant: { enMano: ant.enMano, p: v3(ant.p), n: v3(ant.n) } })
+    Object.assign(foto, { mochila: g.s.mochila, partes, inv: inv.datos(), sugerido: {}, modos: g.s.modos, jug: { p: v3(p), giro: j0?.giro || 0, cabeceo: j0?.cabeceo || -0.05, agachado: !!j0?.agachado }, ant: { enMano: ant.enMano, p: v3(ant.p), n: v3(ant.n) } })
     const w = new Pluma(1 << 20), json = new TextEncoder().encode(JSON.stringify({ estado: foto, ids, n: g.n, reloj: J.reloj })); w.u32(json.length); w.bytes(json); for (const c of new Set([...J.modificados, ...J.terreno.tocados])) { w.u16(c); w.bytes(J.terreno.leerTrozo(c)) }
     g.cola = []; g.hasta = performance.now() + 60000; const z = await comprimir(w.fin), b = new Uint8Array(z.length + 1); b[0] = M.FOTO; b.set(z, 1); if (g.fuera) return; g.lazo.seguro(b); for (const q of g.cola) g.lazo.seguro(q); g.cola = null; g.mandada = true
   }
@@ -97,7 +97,7 @@ export class Anfitrion {
   /** Lo de cada invitado, para guardarlo con la partida */
   anotar() { for (const g of this.gente.values()) if (g.listo) this.anotarA(g) }
   anotarA(g) {
-    if (!g.mandada) return; const J = this.J, j = g.jug, p = j.pies, a = g.antorcha; J.invitados[g.id] = { nombre: g.nombre, mochila: g.s.mochila.map((u) => ({ kg: u.kg, t: u.t })), inv: g.s.inv.datos(), jug: { p: [p.x, p.y + 0.02, p.z], giro: j.giro, cabeceo: j.cabeceo, agachado: j.agachado }, ant: { enMano: a.enMano, p: v3(a.p), n: v3(a.n) }, visto: Date.now() }
+    if (!g.mandada) return; const J = this.J, j = g.jug, p = j.pies, a = g.antorcha; J.invitados[g.id] = { nombre: g.nombre, mochila: g.s.mochila.map((u) => ({ kg: u.kg, t: u.t })), inv: g.s.inv.datos(), partes: { ...g.s.partes }, jug: { p: [p.x, p.y + 0.02, p.z], giro: j.giro, cabeceo: j.cabeceo, agachado: j.agachado }, ant: { enMano: a.enMano, p: v3(a.p), n: v3(a.n) }, visto: Date.now() }
     const L = Object.entries(J.invitados); if (L.length > GUARDADOS) for (const [id] of L.sort((x, y) => y[1].visto - x[1].visto).slice(GUARDADOS)) delete J.invitados[id]
   }
 
@@ -145,7 +145,7 @@ export class Anfitrion {
       case 'trazar': return this.trazar(g, m)
       case 'filtrar': { const o = this.cosa(g, m.i, ['obra', 'mina'], 6), L = Array.isArray(m.v) ? [...new Set(m.v.filter((t) => Number.isInteger(t) && Object.hasOwn(MINERALES, t)))] : []; if (o && ['cinta', 'cintamina'].includes(o.tipo)) J.filtrar(o, L.length ? L : null); this.prisa = true; return }
       case 'comprar': return this.comprar(g, String(m.v))
-      case 'mio': { if (m.inv && typeof m.inv === 'object') { const v = new Inventario({ barra: [].concat(m.inv.barra), bolso: [].concat(m.inv.bolso), sel: ent(m.inv.sel, 0, 5, 0) }); v.ordenar((t) => J.tiene(t)); g.s.inv = v } const p = punto(m.ant?.p), n = punto(m.ant?.n), a = g.antorcha; if (p && n) { a.enMano = !!m.ant.e; a.p.copy(p); a.n.copy(n.lengthSq() > 0.1 ? n : n.set(0, 1, 0)); g.compa.antorcha(a.enMano, a.p, a.n); this.lista() } return }
+      case 'mio': { if (m.inv && typeof m.inv === 'object') { const v = new Inventario({ barra: [].concat(m.inv.barra), bolso: [].concat(m.inv.bolso), sel: ent(m.inv.sel, 0, 5, 0) }); v.ordenar((t) => J.tiene(t, g.s.partes)); g.s.inv = v } const p = punto(m.ant?.p), n = punto(m.ant?.n), a = g.antorcha; if (p && n) { a.enMano = !!m.ant.e; a.p.copy(p); a.n.copy(n.lengthSq() > 0.1 ? n : n.set(0, 1, 0)); g.compa.antorcha(a.enMano, a.p, a.n); this.lista() } return }
       case 'teclas': return this.teclas(g, m.v)
       case 'aspecto': g.compa.vestir(revisar(m.v)); return this.lista()
       case 'chau': return this.sacar(g)
@@ -155,13 +155,13 @@ export class Anfitrion {
     const T_ = m.t === 'mina' ? MINA : m.t === 'galpon' ? OBRA : null, tipo = String(m.k); if (!T_ || !Object.hasOwn(T_, tipo)) return; const q = this.cosas.get(m.w), mueve = m.w && q && ['obra', 'mina', 'vagon'].includes(q.k) && !q.o.fuera && q.o.tipo === tipo ? q.o : null; if (m.w && !mueve) return this.di(g, { k: 'dejo' })
     this.desde(g, m, (J) => {
       if (J.viaja || (m.t === 'galpon' ? !enGalpon(J.jug.pose.p) : !J.enMina) || (!mueve && J.sinAbrir(tipo) && m.v !== 2)) { if (!mueve && J.sinAbrir(tipo)) J.ui.aviso(J.sinAbrir(tipo), true); return }
-      g.gesto = ent(m.x, 0, 1e9); J.mira = this.mira(g, m.m); J.armando = m.t; J.parte = J.antesParte = tipo; J.rumbo = (((ent(m.r, -1e6, 1e6, 0) % 4) + 4) % 4); J.trazo = J.borra = J.cuenta = null; J.agarro = false; J.mueve = J.obra.salvo = J.tendido.salvo = mueve; if (m.v === 2 && mueve) return; if (m.v !== 2 && !mueve && TRAZABLES.includes(tipo)) return; J.clicArmar(m.v === 2 ? 2 : 0); if (mueve && !J.mueve) this.di(g, { k: 'dejo' }); J.mueve = null
+      g.gesto = ent(m.x, 0, 1e9); J.mira = this.mira(g, m.m); J.armando = m.t; J.parte = J.antesParte = tipo; J.rumbo = (((ent(m.r, -1e6, 1e6, 0) % 4) + 4) % 4); J.trazo = J.borra = J.cuenta = null; J.mueve = J.obra.salvo = J.tendido.salvo = mueve; if (m.v === 2 && mueve) return; if (m.v !== 2 && !mueve && TRAZABLES.includes(tipo)) return; J.clicArmar(m.v === 2 ? 2 : 0); if (mueve && !J.mueve) this.di(g, { k: 'dejo' }); J.mueve = null
     })
   }
   /** Un tramo entero de rieles o de cinta. Del recorrido se mira que sea posible (largo, celdas pegadas, a mano); plata, lugar y alturas los revisa `construir`, igual que para el anfitrión. */
   trazar(g, m) {
     const tipo = String(m.k), c = m.l, mina = m.t === 'mina', T_ = mina ? MINA : m.t === 'galpon' ? OBRA : null, lado = mina ? 0.8 : 0.5; if (!T_ || !TRAZABLES.includes(tipo) || !Object.hasOwn(T_, tipo) || !Array.isArray(c) || !c.length || c.length > LARGO) return
-    if (!c.every((q, n) => Array.isArray(q) && q.length === 2 && q.every((v) => Number.isInteger(v) && Math.abs(v) < 200) && (!n || rumboA(c[n - 1], q) >= 0))) return; const y = num(m.y, -80, 6, null), un = (v, a) => Math.round(num(v, a, 6) * 10) / 10; if (y === null) return
+    if (!c.every((q, n) => Array.isArray(q) && q.length === 2 && q.every((v) => Number.isInteger(v) && Math.abs(v) < 200) && (!n || rumboA(c[n - 1], q) >= 0))) return; const y = num(m.y, -84, 6, null), un = (v, a) => Math.round(num(v, a, 6) * 10) / 10; if (y === null) return
     this.desde(g, m, (J) => {
       const p = J.jug.pies, no = J.sinAbrir(tipo); if (J.viaja || (mina ? !J.enMina : !enGalpon(J.jug.pose.p)) || !c.some(([i, k]) => Math.hypot((i + 0.5) * lado - p.x, (k + 0.5) * lado - p.z) < 7) || Math.abs(y - p.y) > 14) return; if (no) return J.ui.aviso(no, true)
       J.armando = m.t; J.parte = J.antesParte = tipo; J.mueve = J.trazo = J.borra = J.saca = null; J.construir({ tipo, celdas: c, y, sube0: un(m.s, 0), sube: un(m.u, -6), r: ((ent(m.r, -1e6, 1e6, 0) % 4) + 4) % 4 })
@@ -221,7 +221,7 @@ export class Anfitrion {
   }
   /** Lo que solo le importa a él: mochila, manos, lo que está trazando */
   suyo(g) {
-    const s = g.s, d = { k: 'yo', x: g.gesto, m: s.mochila.map((u) => [u.kg, u.t]), l: s.llevo.map((p) => p.nid || 0), v: s.viaja?.nid || 0, t: s.trazo?.nid || (s.trazo && s.trazo.i !== undefined ? [s.trazo.i, s.trazo.k] : 0), c: s.cuenta || null, b: s.borra || null, f: s.falta === undefined ? 0 : r3(s.falta) }, j = JSON.stringify(d)
+    const s = g.s, d = { k: 'yo', x: g.gesto, m: s.mochila.map((u) => [u.kg, u.t]), p: s.partes, l: s.llevo.map((p) => p.nid || 0), v: s.viaja?.nid || 0, t: s.trazo?.nid || (s.trazo && s.trazo.i !== undefined ? [s.trazo.i, s.trazo.k] : 0), c: s.cuenta || null, b: s.borra || null, f: s.falta === undefined ? 0 : r3(s.falta) }, j = JSON.stringify(d)
     if (j !== g.antes) { g.antes = j; this.di(g, d) } if (g.irA) { this.di(g, { k: 'mover', p: g.irA, v: !!g.volvio }); g.irA = null; g.volvio = false }
   }
   terreno() {

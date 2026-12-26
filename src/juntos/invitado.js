@@ -1,7 +1,8 @@
 // Quien entra a la sala de otro. Juega sobre una copia de la partida del anfitrión, que nunca se guarda: la propia no se toca.
 // Camina, mira y arma por su cuenta; todo lo que cambia la partida se lo pide al anfitrión y espera a que él lo cuente. Las cintas y las máquinas se mueven solas entre aviso y aviso, sin vender ni cavar.
 import * as T from 'three'
-import { MINERALES, RECETAS, MAQUINAS, SALE, MONTA, precioDe, herramienta } from '../datos.js'
+import { partesDe } from '../inventario.js'
+import { MINERALES, RECETAS, MAQUINAS, SALE, precioDe, herramienta } from '../datos.js'
 import { R, PASO } from '../fisica.js'
 import { ALTO } from '../jugador.js'
 import { LOGROS } from '../logros.js'
@@ -64,7 +65,7 @@ export class Invitado {
     const nums = (L, ids, k) => L.forEach((o, i) => { if (ids[i]) this.anota(ids[i], o, k) }); nums(O.lista, I.obra, 'obra'); nums(Mi.lista, I.P, 'mina'); nums(Mi.vagones, I.V, 'vagon'); nums(Mi.focos, I.F, 'foco'); nums(J.pared.lista, I.pared, 'pared'); nums(C.lista, I.piezas, 'pieza')
     C.lista.forEach((p, i) => { const d = this.partida.estado.piezas[i]; if (p.carro) this.alLugar(p, d.g ?? p.lugar, d.q); else { p.cuerpo.setBodyType(KIN, true); p.rastro = new Rastro(); p.dorm = true } }); this.partida = this.ids = null; J.dev = false; J.gente = [J.jug]; if (J.carro) this.carro()
     // Lo que se pide
-    const pide = (k) => (...v) => { this.pedir(k, v) }; for (const k in ACCIONES) J[k] = pide(k)
+    const pide = (k) => (...v) => { this.pedir(k, v) }; for (const k in ACCIONES) J[k] = pide(k); J.recoger = (o) => { this.toma = o.tipo; this.pedir('recoger', [o]) }
     J.usar = () => { const m = J.mira, o = m?.o, c = J.carro; if (!J.viaja && (['antorcha', 'banco', 'oficina'].includes(m?.tipo) || (o?.tipo === 'taladro' && !J.enMano && !c?.tirando))) return P.usar.call(J); if (m || J.viaja || J.enMano || c?.tirando) this.pedir('usar', []) }
     J.poner = (sigue) => { if (sigue && !J.enMano && !J.mochila.length && !(J.receptor() && J.fuente(J.receptor()))) return; if (J.mira || J.enMano || J.mochila.length) this.pedir('poner', [!!sigue]) }
     J.volver = () => { this.pedir('volver', []); return '' }; J.llevarPiezas = () => { const f = J.tirar; J.tirar = nada; try { P.llevarPiezas.call(J) } finally { J.tirar = f } }
@@ -75,7 +76,7 @@ export class Invitado {
     J.colocar = J.colocarMina = (nuevo) => { if (nuevo) this.clic(0) }; J.clicArmar = (b) => { if (J.guion) P.clicArmar.call(J, b); else if (b === 0) { if (J.armando && !J.mueve && TRAZABLES.includes(J.parte)) (J.armando === 'mina' ? P.colocarMina : P.colocar).call(J, true); else this.clic(0) } else if (b === 2) { if (J.mueve) return J.dejarMover(); J.saca = null; J.mantener(); this.clic(2) } }
     J.construir = (t) => { const f = (v) => Math.round(v * 1000) / 1000; this.di({ a: 'trazar', t: J.armando, k: t.tipo, l: t.celdas, y: f(t.y), s: t.sube0, u: t.sube, r: J.rumbo, ...this.donde() }) } // el recorrido entero, de una vez: allá se revisa de nuevo
     J.terminarSacar = nada; const salida = J.cambiarSalida; J.cambiarSalida = (o, n) => { o.sale = n; salida(o, n) }; J.soltarArmar = (b) => { if (this.apretado === b) { this.di({ a: 'armarFin', x: this.gesto, v: b }); this.apretado = null } P.soltarArmar.call(J, b) }
-    J.armar = (si) => { if (this.apretado !== null) J.soltarArmar(this.apretado); return P.armar.call(J, si) }; J.seguirSacando = nada; J.sacarMina = (o) => { if (o) this.quitar(o) }; J.sacarParte = (o) => { if (o) this.quitar(o) }; J.limpiarMina = () => Mi.unir()
+    J.armar = (si, t) => { if (this.apretado !== null) J.soltarArmar(this.apretado); return P.armar.call(J, si, t) }; J.seguirSacando = nada; J.sacarMina = (o) => { if (o) this.quitar(o) }; J.sacarParte = (o) => { if (o) this.quitar(o) }; J.limpiarMina = () => Mi.unir()
     // Lo que decide el anfitrión
     J.guardar = async () => true; J.nueva = J.copiar = J.traerCopia = async () => false; J.mirarLogros = nada; J.cuidarAntorcha = () => J.caerAntorcha(); J.vestir = (A) => { P.vestir.call(J, A); this.di({ a: 'aspecto', v: A }) }
     J.llevar = () => { if (Mi.vagones.includes(J.viaja)) P.llevar.call(J); else J.viaja = null }; const cc = J.cambiarCarro; J.cambiarCarro = (n) => { cc.call(J, n); this.carro(); for (const p of C.lista) if (p.cuerpo && !p.rastro) this.quieta(p) }
@@ -168,7 +169,7 @@ export class Invitado {
     for (const [n, c] of this.compas) if (!hay.has(n)) { J.ui.aviso(`${c.nombre} se fue`); c.quitar(); this.compas.delete(n) } J.gente = [J.jug, ...[...this.compas.values()].map((c) => c.jug)]; this.alCambiar?.()
   }
   yo(m) {
-    const J = this.J; J.mochila = m.m.map(([kg, t]) => ({ kg, t })); if (J.enBanco && J.ui.actual === 'inventario' && !J.ui.inv.lleva) J.ui.inv.pintar()
+    const J = this.J, antes = J.partes; J.mochila = m.m.map(([kg, t]) => ({ kg, t })); J.partes = partesDe(m.p); J.acomodar(true); if (this.toma && J.partes[this.toma] > antes[this.toma]) { J.empunar(this.toma); this.toma = null } if (J.enBanco && J.ui.actual === 'inventario' && !J.ui.inv.lleva) J.ui.inv.pintar()
     const L = m.l.map((id) => this.cosa(id, 'pieza')).filter((p) => p?.cuerpo); for (const p of J.llevo) if (!L.includes(p) && !p.fuera && p.cuerpo) { p.cuerpo.setBodyType(KIN, true); p.rastro = new Rastro(); p.dorm = false } for (const p of L) if (!J.llevo.includes(p)) { p.cuerpo.setBodyType(R.RigidBodyType.Dynamic, true); p.cuerpo.setAngularDamping(8); p.dorm = false } J.llevo = L
     const w = m.v ? this.cosa(m.v, 'vagon') : null; if (w !== J.viaja) { if (w) { if (J.armando) J.armar(false); J.rumboW = undefined; J.sugerido.viaje = true } J.viaja = w }
     if (m.x !== this.gesto || this.apretado === null) return; const z = Array.isArray(m.t) ? { i: m.t[0], k: m.t[1] } : m.t ? this.cosa(m.t, 'mina', 'foco') : null; J.trazo = z; J.cuenta = m.c && m.c.tipo ? m.c : null; J.borra = m.b || null; J.falta = m.f
@@ -246,7 +247,7 @@ export class Invitado {
     for (const o of O.lista) {
       if (esMaquina(o)) { let k = 0, u = null; for (const q of o.L) if (!q.fin) { u ||= q; q.k = k++ } o.anda = !!(u && u.v >= 1 && o.L.length - k < SALE && RECETAS[o.tipo][u.t]); if (!o.anda) continue; const tarda = MAQUINAS[o.tipo][O.nivel[o.tipo]].cada; o.t = Math.min(tarda, o.t + PASO); if (O.n % 20 === 0) O.alTrabajar?.(o, o.t / tarda) }
       else if (o.tipo === 'ventanilla') o.L.forEach((u, n) => { const x = -0.44 + ((n / 2) | 0) * 0.2, z = n % 2 ? 0.12 : -0.05; if (u.x === undefined) { u.x = x; u.z = z } u.x += (x - u.x) * 0.12; u.z += (z - u.z) * 0.12 })
-      else if (o.tipo === 'montacargas' && o.est % 2) { if (o.atras) { const d = o.atras * 0.06; o.y += d; o.atras = Math.abs(o.atras) < 0.01 ? 0 : o.atras - d } const y1 = o.est === 1 ? 0 : o.para, falta = Math.abs(y1 - o.y); o.vel = Math.min(MONTA.v - Math.min(o.desde ?? 0, o.para) / 30, (o.vel || 0) + 1.6 * PASO, Math.sqrt(3.2 * falta) + 0.04); o.rumbo = Math.sign(y1 - o.y); o.y += o.rumbo * Math.min(falta, o.vel * PASO); if (falta < 1e-3) o.vel = 0 }
+      else if (o.tipo === 'montacargas' && o.est % 2) { if (o.atras) { const d = o.atras * 0.06; o.y += d; o.atras = Math.abs(o.atras) < 0.01 ? 0 : o.atras - d } const y1 = o.est === 1 ? 0 : o.para, falta = Math.abs(y1 - o.y); o.vel = Math.min(O.monta.v - Math.min(o.desde ?? 0, o.para) / 30, (o.vel || 0) + 1.6 * PASO, Math.sqrt(3.2 * falta) + 0.04); o.rumbo = Math.sign(y1 - o.y); o.y += o.rumbo * Math.min(falta, o.vel * PASO); if (falta < 1e-3) o.vel = 0 }
     }
   }
   pasoMina() {

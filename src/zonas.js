@@ -17,7 +17,7 @@ export const ZONAS = {
 /** La tierra es solo lo del principio: hasta unos 5 m de hondo y a unos 9 m del elevador. Lo demás es piedra, que la pala no saca. */
 const HONDO = 5.6, LEJOS = 9, X0 = 1.6, Z0 = -4.5
 /** Cuánto bajó el piso en un lugar, por las rampas: en el túnel, solo hacia adelante. Todo lo que queda debajo del galpón está a nivel: ahí van los elevadores de carga. */
-export const bajada = (x, z) => { if (MUNDO.v < 5) return 0; const d = MUNDO.v > 5 ? -4.3 - z : Math.hypot(Math.max(0, x - 1.6, -17 - x), Math.max(0, -4.3 - z, z - 14)); let b = 0; for (let k = SUELO.cada; k < d; k += SUELO.cada) b += SUELO.baja * suave(0, SUELO.largo, d - k); return b }
+export const bajada = (x, z) => { if (MUNDO.v < 5) return 0; const d = MUNDO.v > 5 ? -4.3 - z : Math.hypot(Math.max(0, x - 1.6, -17 - x), Math.max(0, -4.3 - z, z - 14)); const cada = MUNDO.v > 6 ? SUELO.seguido : SUELO.cada; let b = 0; for (let k = cada; k < d; k += cada) b += SUELO.baja * suave(0, SUELO.largo, d - k); return b }
 /** Qué zona es un punto. s: azar chico (m) para que el cambio no sea una línea */
 export function zonaEn(x, y, z, s = 0) {
   const n = ruido(x * 0.13, y * 0.13, z * 0.13), w = n * 2.2 + s, h = -y + w
