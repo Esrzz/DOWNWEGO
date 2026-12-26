@@ -2,7 +2,7 @@
 // Camina, mira y arma por su cuenta; todo lo que cambia la partida se lo pide al anfitrión y espera a que él lo cuente. Las cintas y las máquinas se mueven solas entre aviso y aviso, sin vender ni cavar.
 import * as T from 'three'
 import { partesDe } from '../inventario.js'
-import { MINERALES, RECETAS, MAQUINAS, SALE, precioDe, herramienta } from '../datos.js'
+import { MINERALES, RECETAS, precioDe, herramienta } from '../datos.js'
 import { R, PASO } from '../fisica.js'
 import { ALTO } from '../jugador.js'
 import { LOGROS } from '../logros.js'
@@ -187,7 +187,7 @@ export class Invitado {
         const x = this.cosa(r.u32(), 'mina'), ab = r.u8(), s = r.u8() / 200, f = r.u8(), sale = r.u8(), t = r.u16() / 100, traba = r.u8(); if (x) Object.assign(o, { riel: x, a: ab >> 2, b: ab & 3, s }); const anda = !!(f & 1); if (anda !== o.anda) M_.alVagon?.(anda ? 'sale' : 'para', o)
         Object.assign(o, { anda, manda: !!(f & 2), jinete: !!(f & 4), modo: f & 8 ? 'vaciar' : 'llenar', carga: !!(f & 16), tapan: f & 32 ? [o] : null, sale, t, traba }); if (!anda && x && !(o.rastro?.L.length && this.t - o.rastro.L.at(-1).t < 1000)) { M_.situar(o); o.p0.copy(o.p); o.cuerpo.setTranslation(o.p, true); o.cuerpo.setRotation(o.q, true) }
       }
-      const n = r.u8(), L = []; for (let i = 0; i < n; i++) L.push([r.u32(), r.u8(), r.u16() / 100, r.u8(), r.u8()]); vistos.push([o, sis, cinta, L])
+      const n = r.u16(), L = []; for (let i = 0; i < n; i++) L.push([r.u32(), r.u8(), r.u16() / 100, r.u16(), r.u8()]); vistos.push([o, sis, cinta, L])
     }
     const va = new Map(vistos.map((q) => [q[0], []])), ahora = J.reloj
     for (const [o, sis, cinta, L] of vistos) L.forEach(([id, t, kg, a, b], i) => {
@@ -245,8 +245,8 @@ export class Invitado {
   pasoObra() {
     const O = this.J.obra; O.n++; O.fase = (O.fase + O.pasa) % 1; for (const o of O.cintas) this.correr(o, O, O.pasa)
     for (const o of O.lista) {
-      if (esMaquina(o)) { let k = 0, u = null; for (const q of o.L) if (!q.fin) { u ||= q; q.k = k++ } o.anda = !!(u && u.v >= 1 && o.L.length - k < SALE && RECETAS[o.tipo][u.t]); if (!o.anda) continue; const tarda = MAQUINAS[o.tipo][O.nivel[o.tipo]].cada; o.t = Math.min(tarda, o.t + PASO); if (O.n % 20 === 0) O.alTrabajar?.(o, o.t / tarda) }
-      else if (o.tipo === 'ventanilla') o.L.forEach((u, n) => { const x = -0.44 + ((n / 2) | 0) * 0.2, z = n % 2 ? 0.12 : -0.05; if (u.x === undefined) { u.x = x; u.z = z } u.x += (x - u.x) * 0.12; u.z += (z - u.z) * 0.12 })
+      if (esMaquina(o)) { let k = 0, u = null; for (const q of o.L) if (!q.fin) { u ||= q; q.k = k++ } o.anda = !!(u && u.v >= 1 && o.L.length - k < O.D.sale && RECETAS[o.tipo][u.t]); if (!o.anda) continue; const tarda = O.tarda(o.tipo); o.t = Math.min(tarda, o.t + PASO); if (O.n % 20 === 0) O.alTrabajar?.(o, o.t / tarda) }
+      else if (o.tipo === 'ventanilla') o.L.forEach((u, n) => { O.enFila(u, n) })
       else if (o.tipo === 'montacargas' && o.est % 2) { if (o.atras) { const d = o.atras * 0.06; o.y += d; o.atras = Math.abs(o.atras) < 0.01 ? 0 : o.atras - d } const y1 = o.est === 1 ? 0 : o.para, falta = Math.abs(y1 - o.y); o.vel = Math.min(O.monta.v - Math.min(o.desde ?? 0, o.para) / 30, (o.vel || 0) + 1.6 * PASO, Math.sqrt(3.2 * falta) + 0.04); o.rumbo = Math.sign(y1 - o.y); o.y += o.rumbo * Math.min(falta, o.vel * PASO); if (falta < 1e-3) o.vel = 0 }
     }
   }

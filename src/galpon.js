@@ -54,14 +54,14 @@ export function crearGalpon(f0, nivel = 0, plat = 0, suelo = 0, luces = 0, of = 
     z += d
   }
   // Paredes: tablas verticales, tirantes y postes
-  const cumbre = H + 0.02 + D * 0.085, techo = (z) => cumbre - Math.abs(z - cz) * 0.17
+  const cumbre = H + 0.02 + D * 0.085, alto = Math.max(4.2, cumbre + 0.3), medio = alto / 2 - 0.2 /* del forro: hasta arriba del techo */, techo = (z) => cumbre - Math.abs(z - cz) * 0.17
   const pared = (eje, fijo, a, b, s) => { for (let q = a; q < b - 0.01;) { const w = Math.min(0.15 + R() * 0.09, b - q), m = q + w / 2, h = eje === 'z' ? techo(m) + 0.02 : techo(fijo) + 0.06, col = ['#46311f', '#513a26', '#3b291b', '#5b4530'][Math.floor(R() * 4)], paso = of && eje === 'z' && s > 0 && m > OF.puerta[0] && m < OF.puerta[1] ? 2.05 : 0, y = (h + paso) / 2 - 0.05
       eje === 'z' ? c.tabla(fijo + s * (0.02 + R() * 0.012), y, m, 0.035, h - paso, w - 0.006, col) : c.tabla(m, y, fijo + s * (0.02 + R() * 0.012), w - 0.006, h, 0.035, col)
       if (!paso) for (const k of [0.62, 1.78]) eje === 'z' ? c.clavo(fijo - s * 0.002, k + 0.02, m) : c.clavo(m, k + 0.02, fijo - s * 0.002)
       q += w }
     // Forro exterior: tapa la luz entre tablas
-    if (of && eje === 'z' && s > 0) { const [p, q] = OF.puerta, z0 = A.z0 - 0.15, z1 = A.z1 + 0.15; c.tabla(fijo + 0.07, 1.9, (z0 + p) / 2, 0.03, 4.2, p - z0, '#1d1510'); c.tabla(fijo + 0.07, 1.9, (z1 + q) / 2, 0.03, 4.2, z1 - q, '#1d1510'); c.tabla(fijo + 0.07, 3.03, (p + q) / 2, 0.03, 1.96, q - p, '#1d1510'); return }
-    eje === 'z' ? c.tabla(fijo + s * 0.07, 1.9, cz, 0.03, 4.2, D + 0.3, '#1d1510') : c.tabla(cx, 1.9, fijo + s * 0.07, W + 0.3, 4.2, 0.03, '#1d1510') }
+    if (of && eje === 'z' && s > 0) { const [p, q] = OF.puerta, z0 = A.z0 - 0.15, z1 = A.z1 + 0.15; c.tabla(fijo + 0.07, medio, (z0 + p) / 2, 0.03, alto, p - z0, '#1d1510'); c.tabla(fijo + 0.07, medio, (z1 + q) / 2, 0.03, alto, z1 - q, '#1d1510'); c.tabla(fijo + 0.07, (alto + 1.85) / 2, (p + q) / 2, 0.03, alto - 2.24, q - p, '#1d1510'); return }
+    eje === 'z' ? c.tabla(fijo + s * 0.07, medio, cz, 0.03, alto, D + 0.3, '#1d1510') : c.tabla(cx, medio, fijo + s * 0.07, W + 0.3, alto, 0.03, '#1d1510') }
   pared('z', A.x0, A.z0, A.z1, -1); pared('z', A.x1, A.z0, A.z1, 1); pared('x', A.z0, A.x0, A.x1, -1); pared('x', A.z1, A.x0, A.x1, 1)
   for (const x of [A.x0 + 0.05, A.x1 - 0.05]) { for (const z of [A.z0 + 0.06, cz, A.z1 - 0.06]) c.tabla(x, techo(z) / 2, z, 0.11, techo(z), 0.12, '#38271a'); c.tabla(x, 2.2, cz, 0.08, 0.13, D, '#432f1f') }
   for (const z of [A.z0 + 0.05, A.z1 - 0.05]) c.tabla(cx, 2.2, z, W, 0.13, 0.08, '#432f1f')

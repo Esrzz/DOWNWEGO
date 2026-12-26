@@ -8,7 +8,7 @@ import { imagen } from './iconos.js'
 import { PERSONAJES } from './aspecto.js'
 import { cargarPersonaje } from './minero.js'
 import { OPCIONES, CALIDADES, calidadDe, nombreTecla, cambiarTecla, sirve } from './opciones.js'
-import { MINERALES, OBRA, MINA, TIERRA, RECETAS } from './datos.js'
+import { MINERALES, OBRA, MINA, TIERRA, RECETAS, trato } from './datos.js'
 import { ZONAS } from './zonas.js'
 import { FRENADA, ANDA, nombreDe, lugarDe } from './estado.js'
 /** En una sala hay textos que vienen de otra compu: nunca van como HTML */
@@ -115,7 +115,7 @@ export class Interfaz {
 
   // ---------- Encima del juego ----------
   hud() {
-    const { e, carro, mochilaKg, manos, mochila, ant, mira, jug, reloj } = this.j, cap = capacidad(e); if (!(reloj - this.tVale < 0.25)) { this.tVale = reloj; let a = 0, b = 0; for (const q of mochila) a += q.kg * MINERALES[q.t].precio; if (carro) for (const q of carro.carga) b += q.kg * MINERALES[q.tipo].precio; this.vale = { mochila: a, carro: b } } this.txt('#dinero', plata(e.dinero)); this.clase('#mira', 'algo', mira)
+    const { e, carro, mochilaKg, manos, mochila, ant, mira, jug, reloj } = this.j, cap = capacidad(e); if (!(reloj - this.tVale < 0.25)) { this.tVale = reloj; let a = 0, b = 0; for (const q of mochila) a += q.kg * MINERALES[q.t].precio; if (carro) for (const q of carro.carga) b += q.kg * MINERALES[q.tipo].precio; const k = trato(e); this.vale = { mochila: a * k, carro: b * k } } this.txt('#dinero', plata(e.dinero)); this.clase('#mira', 'algo', mira)
     this.ver('#h-mochila', cap > 0); if (cap) { this.txt('#mochila', kg(mochilaKg) + ' / ' + cap + (this.vale.mochila ? ' · ' + plata(this.vale.mochila) : '')); const p = Math.min(1, mochilaKg / cap).toFixed(3); if (this.cache.barra !== p) { this.cache.barra = p; $('#mochila-barra').style.transform = `scaleX(${p})` } }
     this.ver('#h-carro', carro); if (carro) { const d = carro.pose.p.distanceTo(jug.pose.p); this.txt('#carga', `${carro.carga.size} / ${carro.cupo} · ` + kg(carro.kg) + (this.vale.carro ? ' · ' + plata(this.vale.carro) : '') + (d > 6 ? ` · a ${Math.round(d)} m` : '')) }
     const y = -jug.pies.y; this.ver('#h-hondo', y > 1.5); if (y > 1.5) this.txt('#hondo', Math.round(y) + ' m · ' + ZONAS[this.j.zona].nombre + (this.j.jug.pies.y < -2 ? ` · ${this.j.cavado()} cavado` : ''))

@@ -15,6 +15,8 @@ export class Elevador {
   /** Alturas donde para: el galpón y cada piso de la mina */
   get paradas() { return this.L }
   /** Arma todo según las mejoras. Lo que ya estaba en una parada sigue en la misma. */
+  /** Contrapeso y freno: ver `elevDe` */
+  D = { aguanta: 1, arranca: 1 }
   armar(plat, motor, pozo) {
     if (this.plat === plat && this.motor === motor && this.pozo === pozo) return false; const antes = this.L; this.quitar(); Object.assign(this, { plat, motor, pozo }); this.d = PLATAFORMAS[plat]; const P = this.P = pozoDe(plat), L = this.L = [0, ...POZOS.slice(0, pozo + 1).map((p) => p.y + 0.02)]
     this.cx = (P.x0 + P.x1) / 2; if (this.hacia >= L.length || (antes && antes.length > L.length && this.y < L.at(-1))) { this.hacia = L.length - 1; this.y = L[this.hacia]; this.v = 0; this.anda = false } this.destino = this.hacia ? 0 : Math.min(this.destino, L.length - 1)
@@ -29,7 +31,7 @@ export class Elevador {
     for (const x of [P.x0 - 0.05, P.x1 + 0.05]) c.tabla(x, -0.1, 0, 0.09, 0.2, l + 0.18, O); for (const z of [P.z0 - 0.05, P.z1 + 0.05]) c.tabla(cx, -0.105, z, w, 0.19, 0.08, O)
     for (const x of [P.x0 - 0.06, P.x1 + 0.055]) { for (const z of [P.z0 - 0.05, P.z1 + 0.05]) c.tabla(x, 1.33, z, 0.1, 2.68, 0.1, M, { torcido: 1.4 }); c.tabla(x, 0.93, 0, 0.07, 0.06, l, '#634730'); c.tabla(x, 0.5, 0, 0.035, 0.09, l, '#4a3322'); c.tabla(x, 2.62, 0, 0.1, 0.12, l + 0.3, O); for (const s of [-1, 1]) c.tabla(x, 2.4, s * (l / 2 - 0.2), 0.05, 0.07, 0.62, M, { rot: [s * 0.8, 0, 0] }) }
     c.tabla(cx, 0.93, P.z0 - 0.05, w, 0.06, 0.07, '#634730'); c.tabla(cx, 0.5, P.z0 - 0.05, w, 0.09, 0.035, '#4a3322'); for (const z of [-0.3, 0.3]) c.tabla(cx, 2.56, z, w + 0.2, 0.1, 0.09, O)
-    if (this.motor) { c.tabla(P.x0 + 0.17, 2.62, 0, 0.2, 0.2, 0.26, ['#5b5652', '#5b5652', '#54463a', '#7a4a2c', '#3f5a66'][this.motor], { info: [0.45, 0.75, 0] }); if (this.motor === 2 || this.motor === 3) c.tabla(P.x0 + 0.17, 2.82, 0.06, 0.07, 0.24, 0.07, '#2f2c2a', { info: HIERRO }) }
+    if (this.motor) { c.tabla(P.x0 + 0.17, 2.62, 0, 0.2, 0.2, 0.26, ['#5b5652', '#5b5652', '#54463a', '#7a4a2c', '#3f5a66', '#3c6b45', '#8a3a26'][this.motor], { info: [0.45, 0.75, 0] }); if (this.motor === 2 || this.motor === 3) c.tabla(P.x0 + 0.17, 2.82, 0.06, 0.07, 0.24, 0.07, '#2f2c2a', { info: HIERRO }) }
     this.arriba = [this.sumar(c)]; const y = 0.47; for (const x of [P.x0 - 0.06, P.x1 + 0.055]) this.caja(x, y, 0, 0.09, 0.94, l + 0.1); this.caja(cx, y, P.z0 - 0.05, w, 0.94, 0.08); for (const x of [P.x0 - 0.06, P.x1 + 0.055]) this.caja(x, 1.3, P.z1 + 0.05, 0.11, 2.6, 0.11)
     // Tambor donde se enrolla la soga
     const t = new Carpintero(22), r = 0.13, met = this.motor > 0; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; t.tabla(0, Math.cos(a) * r, Math.sin(a) * r, w * 0.5, 0.035, 0.105, met ? '#6b6560' : '#5a4029', { rot: [a, 0, 0], torcido: 0.4, info: met ? HIERRO : [0.92, 0, 0] }) } for (const s of [-1, 1]) for (let i = 0; i < 3; i++) t.tabla(s * w * 0.26, 0, 0, 0.035, 0.42, 0.1, met ? '#4a4644' : '#4a3322', { rot: [i / 3 * 3.14, 0, 0], info: met ? HIERRO : [0.92, 0, 0] })
@@ -110,7 +112,7 @@ export class Elevador {
     for (const p of this.P_) { p.cerrada = !this.esta(p.n); if (p.col.isEnabled() !== p.cerrada) p.col.setEnabled(p.cerrada) }
     if (this.anda) {
       const y1 = this.L[this.hacia], falta = Math.abs(y1 - this.y), s = Math.sign(y1 - this.y), cw = this.carroEn(carro) === 'dentro'; if (this.sale) { this.sale = false; this.kg = (cw ? carro.d.masa + carro.kg : 0); for (const p of carbon.lista) if (p.cuerpo && this.dentro(p.pose.p.x, p.pose.p.z, -0.1) && Math.abs(p.pose.p.y - this.y) < 2) { p.cuerpo.wakeUp(); this.kg += p.kg } this.alSalir?.() }
-      const tope = MOTORES[this.motor].v / (1 + this.kg / this.d.kg), a = Math.max(1, tope * 0.9); this.v = Math.min(tope, this.v + a * PASO, Math.sqrt(2 * a * falta) + 0.03); this.dy = s * Math.min(falta, this.v * PASO); if (falta < 0.002) { this.dy = y1 - this.y; this.anda = false; this.v = 0; this.destino = this.hacia ? 0 : Math.min(this.hondo || 1, this.L.length - 1); if (this.hacia) this.hondo = this.hacia; this.alLlegar?.() }
+      const { aguanta, arranca } = this.D, tope = MOTORES[this.motor].v / (1 + this.kg / (this.d.kg * aguanta)), a = Math.max(1, tope * 0.9) * arranca; this.v = Math.min(tope, this.v + a * PASO, Math.sqrt(2 * a * falta) + 0.03); this.dy = s * Math.min(falta, this.v * PASO); if (falta < 0.002) { this.dy = y1 - this.y; this.anda = false; this.v = 0; this.destino = this.hacia ? 0 : Math.min(this.hondo || 1, this.L.length - 1); if (this.hacia) this.hondo = this.hacia; this.alLlegar?.() }
       this.cuerpo.setNextKinematicTranslation({ x: this.cx, y: this.y + this.dy, z: 0 }); this.metros += Math.abs(this.dy); this.giro += this.dy / 0.15; if (cw) { carro.sube = this.dy / PASO; carro.cuerpo.wakeUp() }
       if (s < 0) this.rescatar(jug, carro, carbon)
     }

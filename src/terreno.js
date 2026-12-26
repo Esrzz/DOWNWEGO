@@ -50,6 +50,8 @@ export class Terreno {
   }
   /** Número del piso más cercano a una altura, contando lo que bajó por las rampas */
   cual(x, z, y) { const b = bajada(x, z) + 0.03; let m = 0; POZOS.forEach((p, i) => { if (Math.abs(p.y - b - y) < Math.abs(POZOS[m].y - b - y)) m = i }); return m }
+  /** ¿El pozo de un elevador de carga en ese lugar se metería en la pared de la mina? */
+  bajoRoca(x, z) { return MUNDO.v > 5 ? adentro(x, z) < 0.9 : x < OX + 3 || z > OZ + NZ * H - 3 }
   /** Qué parte de un piso está abierta, de 0 a 1: de cada 40 cm de su superficie, si hay lugar a un metro del suelo */
   cavado(n) {
     const { v } = this, viejo = MUNDO.v < 6, Y = POZOS[n].y + 1; let si = 0, no = 0

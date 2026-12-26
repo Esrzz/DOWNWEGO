@@ -1,5 +1,5 @@
 // Inventario: qué hay en cada número de la barra y en la mochila. Las herramientas y los minerales van en cualquier lugar.
-import { HERRAMIENTAS, MINERALES, RECETAS, OBRA, MINA, PIEZAS, capacidad } from './datos.js'
+import { HERRAMIENTAS, MINERALES, RECETAS, OBRA, MINA, PIEZAS, capacidad, trato } from './datos.js'
 import { dibujo, dibujoMineral } from './iconos.js'
 const DIBUJO = { riel: 'rieles' } // las demás piezas se llaman igual que su ícono
 export const esPieza = (t) => PIEZAS.includes(t)
@@ -15,7 +15,8 @@ const $ = (q) => document.querySelector(q), num = (n, d = 1) => n.toLocaleString
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
 const esMineral = (t) => typeof t === 'number', vale = (t) => (esMineral(t) ? Object.hasOwn(MINERALES, t) : typeof t === 'string' && (Object.hasOwn(HERRAMIENTAS, t) || esPieza(t))), mayus = (t) => t[0].toUpperCase() + t.slice(1)
 /** Kilos, pedazos y precio de cada mineral que se lleva: Map(tipo → { kg, n, $ }) */
-export function pilas(mochila) { const P = new Map(); for (const u of mochila) { const p = P.get(u.t) || { kg: 0, n: 0, $: 0 }; p.kg += u.kg; p.n++; p.$ += u.kg * MINERALES[u.t].precio; P.set(u.t, p) } return P }
+/** k: cuánto más pagan los compradores (`trato`) */
+export function pilas(mochila, k = 1) { const P = new Map(); for (const u of mochila) { const p = P.get(u.t) || { kg: 0, n: 0, $: 0 }; p.kg += u.kg; p.n++; p.$ += u.kg * MINERALES[u.t].precio * k; P.set(u.t, p) } return P }
 
 /** Los lugares. En cada uno va una herramienta (su nombre), todas las piezas de una clase (`PIEZAS`) o todo lo que se lleva de un mineral (su número): cada cosa está una sola vez. Los kilos están en `juego.mochila` y las piezas, en `juego.partes`. */
 export class Inventario {
@@ -77,7 +78,7 @@ export class Ventana {
   contar(c) {
     const j = this.j, t = c?.dataset.cosa && j.inv[c.dataset.z]?.[c.dataset.i]; if (t === null || t === undefined || t === '') return this.decir('Todo va en cualquier lugar', 'Arrastralo, o señalalo y apretá un número para ponerlo en la barra. El mineral que tengas en la mano es el único que se deja. Para tirarlo, arrastralo afuera.')
     if (esPieza(t)) return this.decir(`${rotulo(t)}: ${j.partes[t]}`, `Con un número de la barra la tenés en la mano y la colocás con un clic, ${t in MINA ? 'adentro de la mina' : 'en el galpón'}, sin pagarla de nuevo.`)
-    if (!esMineral(t)) { const { L, dice } = HERRAMIENTAS[t]; return this.decir(L[j.e[t]].nombre, dice) } const p = pilas(j.mochila).get(t), q = MINERALES[t], maq = Object.keys(RECETAS).find((k) => RECETAS[k][t]); if (!p) return this.decir(mayus(q.nombre))
+    if (!esMineral(t)) { const { L, dice } = HERRAMIENTAS[t]; return this.decir(L[j.e[t]].nombre, dice) } const p = pilas(j.mochila, trato(j.e)).get(t), q = MINERALES[t], maq = Object.keys(RECETAS).find((k) => RECETAS[k][t]); if (!p) return this.decir(mayus(q.nombre))
     this.decir(mayus(q.nombre), `${num(p.kg)} kg en ${p.n} ${p.n > 1 ? 'pedazos' : 'pedazo'}: $ ${num(p.$, 0)}, a $ ${num(q.precio)} el kilo.${maq ? ` ${OBRA[maq].nombre}: sale ${MINERALES[RECETAS[maq][t]].nombre}, que vale $ ${num(MINERALES[RECETAS[maq][t]].precio)} el kilo.` : ''}`)
   }
   pintar() {
