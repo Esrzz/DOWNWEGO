@@ -3,6 +3,7 @@ import * as T from 'three'
 import { Brazo } from './manos.js'
 import { modelo, MAT_MANO } from './modelos.js'
 import { RED } from './datos.js'
+import { SombraPunto } from './recorte.js'
 
 /** Llama: lenguas facetadas que se retuercen */
 export function crearLlama() {
@@ -17,7 +18,7 @@ export class Antorcha {
     this.escena = escena; this.cam = camara; this.enMano = false; this.t = 0; this.pega = 0; this.fuerza = 1
     this.clavada = modelo('antorcha', { sombra: false }); escena.add(this.clavada)
     this.mano = new T.Group(); const a = modelo('antorcha', { material: MAT_MANO, sombra: false }); this.mano.add(a); this.mano.position.set(-0.34, -0.43, -0.6); this.mano.rotation.set(-0.12, 0.12, 0.16); camara.add(this.mano); this.brazo = new Brazo(camara, -1, new T.Vector3(-0.5, -0.8, 0.1))
-    this.luz = new T.PointLight('#ffc18c', 9, 15, 1.6); this.luz.castShadow = true; this.luz.shadow.mapSize.set(1024, 1024); this.luz.shadow.bias = -0.004; this.luz.shadow.normalBias = 0.03; this.luz.shadow.radius = 3; this.luz.shadow.camera.near = 0.08; this.luz.shadow.camera.far = 15; escena.add(this.luz)
+    this.luz = new T.PointLight('#ffc18c', 9, 15, 1.6); this.luz.castShadow = true; this.luz.shadow = new SombraPunto(camara); this.luz.shadow.luz = this.luz; this.luz.shadow.mapSize.set(1024, 1024); this.luz.shadow.bias = -0.004; this.luz.shadow.normalBias = 0.03; this.luz.shadow.radius = 3; this.luz.shadow.camera.near = 0.08; this.luz.shadow.camera.far = 15; escena.add(this.luz)
     this.fuego = crearLlama(); this.llama = this.fuego.g; escena.add(this.llama)
     this.pos = new T.Vector3(); this.boca = new T.Vector3(); this.q = new T.Quaternion()
   }
