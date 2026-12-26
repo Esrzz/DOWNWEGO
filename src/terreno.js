@@ -50,8 +50,14 @@ export class Terreno {
   vetasPorPiso(semilla) {
     const { m } = this, Q = azar(semilla + 505); for (const p of POZOS) { const T = Object.entries(p.vetas), total = T.reduce((s, q) => s + q[1], 0); for (let i = 0; i < p.cuantas; i++) {
       let u = Q() * total, id = 1; for (const [k, n] of T) if ((u -= n) < 0) { id = +k; break } const [grosor, largo] = FORMA_VETA[id], r = grosor * (0.78 + Q() * 0.5); let x = OX + 1.6 + Q() * (NX * H - 3.2), z = OZ + 1.6 + Q() * (NZ * H - 3.2), y = p.y - bajada(x, z) + (Q() < 0.25 ? -0.1 - Q() * 0.3 : 0.35 + Q() * 2.4), a = Q() * 6.28
-      for (let q = 1 + Math.ceil(Q() * largo); q > 0; q--) { const g = r * (0.7 + Q() * 0.6); this.zona(x, y, z, g * 1.35, (e, X, Y, Z) => { if (m[e] !== TIERRA) return; const d = Math.hypot(X - x, (Y - y) * 1.2, Z - z); if (d < g * 1.4 && d + ruido(X * 3.1 + id * 9, Y * 3.1, Z * 3.1) * r * 0.4 < g) m[e] = id }); a += (Q() - 0.5) * 1.3; x += Math.cos(a) * r * 1.15; z += Math.sin(a) * r * 1.15; y += (Q() - 0.5) * r * 0.9 }
+      for (let q = 1 + Math.ceil(Q() * largo); q > 0; q--) { const g = r * (0.7 + Q() * 0.6); this.manchar(x, y, z, g, r, id); a += (Q() - 0.5) * 1.3; x += Math.cos(a) * r * 1.15; z += Math.sin(a) * r * 1.15; y += (Q() - 0.5) * r * 0.9 }
     } }
+  }
+  /** Un manchón de mineral de radio g y borde irregular. Da lo mismo que preguntar punto por punto con `zona`, pero el ruido, que es lo caro, se pide solo en el borde. */
+  manchar(x, y, z, g, r, id) {
+    const m = this.m, R = g * 1.35, lejos = Math.min(g * 1.4, g + r * 0.4), l2 = lejos * lejos * 1.0001, cerca = g - r * 0.4 - 1e-6, a = (p, o, n) => [Math.max(0, Math.ceil((p - R - o) / H)), Math.min(n - 1, Math.floor((p + R - o) / H))], [i0, i1] = a(x, OX, NX), [j0, j1] = a(y, OY, NY), [k0, k1] = a(z, OZ, NZ)
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) { const Y = OY + j * H, Z = OZ + k * H, dy = (Y - y) * 1.2, dz = Z - z, q = dy * dy + dz * dz; if (q > l2) continue
+      for (let i = i0, e = i0 + NX * j + NXY * k; i <= i1; i++, e++) { const X = OX + i * H, dx = X - x; if (q + dx * dx > l2 || m[e] !== TIERRA) continue; const d = Math.hypot(dx, dy, dz); if (d < g * 1.4 && (d < cerca || d + ruido(X * 3.1 + id * 9, Y * 3.1, Z * 3.1) * r * 0.4 < g)) m[e] = id } }
   }
   generar(semilla) {
     const { v, m } = this; v.fill(-TOPE); m.fill(TIERRA)
@@ -300,5 +306,7 @@ export class Terreno {
   leerTrozo(c) { const q = new Uint8Array(TR ** 3 * 2); this.porTrozo(c, (n, a) => { q[a] = Math.round((this.v[n] / TOPE) * 127) + 128; q[a + TR ** 3] = this.m[n] }); return q }
   /** desde: filas de abajo que no se pisan (las partidas viejas tenían ahí el fondo de roca). viejo: donde había borde de roca y ahora la mina sigue, queda lo nuevo. */
   ponerTrozo(c, q, desde = 0, viejo = false) { this.porTrozo(c, (n, a) => { if (((a >> 4) & 15) < desde || (viejo && q[a + TR ** 3] === ROCA && this.m[n] !== ROCA)) return; this.v[n] = ((q[a] - 128) / 127) * TOPE; this.m[n] = q[a + TR ** 3] }) }
+  /** Los trozos que tocan alguna muestra con aire: los demás son macizos y no se dibujan */
+  conAire() { const v = this.v, L = new Set(); for (let k = 0, n = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < CX; i++) { let a = 0, b = 0; for (let e = n + TR; n < e; n++) if (v[n] >= 0) { a ||= n + 1; b = n + 1 } if (a) for (const q of [a - 1, b - 1]) { const x = q % NX; for (let X = Math.max(0, x - 1) >> 4; X <= Math.min(NX - 1, x + 1) >> 4; X++) for (let y = Math.max(0, j - 1) >> 4; y <= Math.min(NY - 1, j + 1) >> 4; y++) for (let z = Math.max(0, k - 1) >> 4; z <= Math.min(NZ - 1, k + 1) >> 4; z++) L.add(X + CX * (y + CY * z)) } } return L }
   porTrozo(c, f) { const x = (c % CX) * TR, y = (((c / CX) | 0) % CY) * TR, z = ((c / (CX * CY)) | 0) * TR; let a = 0; for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let i = 0; i < TR; i++) f(x + i + NX * (y + j) + NXY * (z + k), a++) }
 }
