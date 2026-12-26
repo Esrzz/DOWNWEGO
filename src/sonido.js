@@ -18,8 +18,9 @@ export class Sonido {
   /** Música, por partes a medida que suena, y el lazo de la antorcha. Si algo no baja, el juego sigue: la antorcha queda con el fuego sintetizado. */
   traer() {
     const c = this.c, a = this.disco = new Audio(); a.preload = 'auto'; this.mus = c.createGain(); this.mus.gain.value = 0; c.createMediaElementSource(a).connect(this.mus).connect(this.vol); this.pista = 0
-    const pone = () => { a.src = `./audio/${TEMAS[this.pista]}.mp3`; a.play().catch(() => {}) }; a.onended = () => { this.pista = (this.pista + 1) % TEMAS.length; pone() }; pone(); this.tema(this.hondo, 1)
-    document.addEventListener('visibilitychange', () => (document.hidden ? a.pause() : a.play().catch(() => {})))
+    const pone = () => { a.src = `./audio/${TEMAS[this.pista]}.mp3`; if (!document.hidden) a.play().catch(() => {}) }; a.onerror = () => setTimeout(pone, 5000) /* sin red no llega `ended`: se vuelve a pedir */; a.onended = () => { this.pista = (this.pista + 1) % TEMAS.length; pone() }; pone(); this.tema(this.hondo, 1)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return a.pause(); c.resume(); a.play().catch(() => {}) })
+    c.onstatechange = () => { if (c.state !== 'running') c.resume() } // el juego nunca lo frena: si lo hizo el navegador (cambio de parlantes), sigue
     fetch('./audio/antorcha.ogg').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => c.decodeAudioData(b)).then((b) => { const s = c.createBufferSource(), L = this.L.fuego; s.buffer = b; s.loop = true; L.s.stop(); L.b.disconnect(); s.connect(L.p); s.start(0, Math.random() * b.duration); L.s = s; this.brasa = true }).catch(() => {})
   }
   /** Volumen de la música de 0 (galpón) a 1 (abajo) */
@@ -47,15 +48,16 @@ export class Sonido {
   /** Los sonidos que arranca f salen de un lugar: más bajos, opacos y a un costado según la distancia */
   aca(p, f, alcance = 14) {
     if (!this.c) return; const c = this.c, d = Math.hypot(p.x - this.oido.x, p.y - this.oido.y, p.z - this.oido.z); if (d > alcance) return; if (d < 0.7) return f()
-    const n = c.createGain(), b = c.createBiquadFilter(), s = c.createStereoPanner(); n.gain.value = (1 - d / alcance) / (1 + d * 0.22); b.frequency.value = 14000 / (1 + d * 0.7); s.pan.value = this.lado(p); b.connect(s).connect(n); n.connect(this.efe); n.connect(this.eco); this.sal = b; f(); this.sal = null
+    const n = c.createGain(), b = c.createBiquadFilter(), s = c.createStereoPanner(); n.gain.value = (1 - d / alcance) / (1 + d * 0.22); b.frequency.value = 14000 / (1 + d * 0.7); s.pan.value = this.lado(p); b.connect(s).connect(n); n.connect(this.efe); n.connect(this.eco); const u = this.sal = { b, n, voces: 0 }; f(); this.sal = null; if (!u.voces) n.disconnect()
   }
   lado(p) { const o = this.oido, x = p.x - o.x, z = p.z - o.z; return lim((x * o.dx + z * o.dz) / Math.max(1.4, Math.hypot(x, z)), -1, 1) * 0.75 }
   /** No deja repetir un sonido antes de s segundos */
   cada(k, s) { const t = this.c?.currentTime || 0; if (t - (this.ultimo[k] || -9) < s) return false; this.ultimo[k] = t; return true }
-  salir(g) { if (this.sal) return g.connect(this.sal); g.connect(this.efe); g.connect(this.eco) }
+  /** Al terminar s, la voz se desconecta: si no, el navegador sigue calculándola hasta juntar basura y, con muchas máquinas cerca, el audio entero no llega a tiempo y se corta */
+  salir(g, s) { const u = this.sal; if (u) { u.voces++; g.connect(u.b) } else { g.connect(this.efe); g.connect(this.eco) } s.onended = () => { g.disconnect(); if (u && !--u.voces) u.n.disconnect() } }
   curva(g, t, vol, dur, ataque = 0.002) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, ataque + 0.005)) }
-  ruido(f, dur, vol, { tipo = 'lowpass', q = 0.8, hasta, en = 0, ataque = 0.002, de = this.r, vel = 1 } = {}) { const c = this.c; if (!c) return; const t = c.currentTime + en, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = de; s.playbackRate.value = vel; b.type = tipo; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (hasta) b.frequency.exponentialRampToValueAtTime(hasta, t + dur); this.curva(g, t, vol, dur, ataque); s.connect(b).connect(g); this.salir(g); s.start(t, Math.random() * (de.duration - (dur + 0.05) * vel), (dur + 0.05) * vel) }
-  tono(f, dur, vol, { tipo = 'sine', hasta, en = 0, ataque = 0.002 } = {}) { const c = this.c; if (!c) return; const t = c.currentTime + en, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t + dur); this.curva(g, t, vol, dur, ataque); o.connect(g); this.salir(g); o.start(t); o.stop(t + dur + 0.02) }
+  ruido(f, dur, vol, { tipo = 'lowpass', q = 0.8, hasta, en = 0, ataque = 0.002, de = this.r, vel = 1 } = {}) { const c = this.c; if (!c) return; const t = c.currentTime + en, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = de; s.playbackRate.value = vel; b.type = tipo; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (hasta) b.frequency.exponentialRampToValueAtTime(hasta, t + dur); this.curva(g, t, vol, dur, ataque); s.connect(b).connect(g); this.salir(g, s); s.start(t, Math.random() * (de.duration - (dur + 0.05) * vel), (dur + 0.05) * vel) }
+  tono(f, dur, vol, { tipo = 'sine', hasta, en = 0, ataque = 0.002 } = {}) { const c = this.c; if (!c) return; const t = c.currentTime + en, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t + dur); this.curva(g, t, vol, dur, ataque); o.connect(g); this.salir(g, o); o.start(t); o.stop(t + dur + 0.02) }
   /** Tierra y piedritas que caen después de un golpe */
   granos(dur, vol, { en = 0, f = 2600, vel = 1 } = {}) { if (this.c) this.ruido(f, dur, vol, { de: this.gravilla, en, vel: vel * az(0.85, 1.2), ataque: 0.02, q: 0.4 }) }
   metal(f, vol, dur = 0.4, en = 0) { for (const [k, a] of [[1, 1], [2.76, 0.6], [5.4, 0.35], [8.9, 0.18]]) if (f * k < 11000) this.tono(f * k * az(0.99, 1.01), dur / Math.sqrt(k), vol * a, { en }) }
@@ -64,7 +66,7 @@ export class Sonido {
   /** Crujido: madera o soga que se queja */
   cruje(f, dur, vol, en = 0) {
     const c = this.c; if (!c) return; const t = c.currentTime + en, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(az(28, 40), t); o.frequency.linearRampToValueAtTime(az(48, 75), t + dur * 0.6); o.frequency.linearRampToValueAtTime(az(25, 40), t + dur); this.curva(g, t, vol, dur, dur * 0.35)
-    for (const [k, a] of [[1, 1], [1.73, 0.6]]) { const b = c.createBiquadFilter(), n = c.createGain(); b.type = 'bandpass'; b.frequency.setValueAtTime(f * k, t); b.frequency.linearRampToValueAtTime(f * k * az(1.05, 1.25), t + dur); b.Q.value = 9; n.gain.value = a * 3; o.connect(b).connect(n).connect(g) } this.salir(g); o.start(t); o.stop(t + dur + 0.02)
+    for (const [k, a] of [[1, 1], [1.73, 0.6]]) { const b = c.createBiquadFilter(), n = c.createGain(); b.type = 'bandpass'; b.frequency.setValueAtTime(f * k, t); b.frequency.linearRampToValueAtTime(f * k * az(1.05, 1.25), t + dur); b.Q.value = 9; n.gain.value = a * 3; o.connect(b).connect(n).connect(g) } this.salir(g, o); o.start(t); o.stop(t + dur + 0.02)
   }
 
   // ---------- Herramientas ----------
