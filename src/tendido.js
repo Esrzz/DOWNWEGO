@@ -312,16 +312,27 @@ export class Tendido {
   sectorBase(p) { return `${Math.floor(p.i / 4)},${Math.floor(p.k / 4)},${Math.floor(p.y / 6)}` }
   rehacerBases() {
     if (!this.flojos.size) return; const por = new Map([...this.flojos].map((s) => [s, []])); for (const s of this.flojos) { const m = this.bases.get(s); if (m) { this.escena.remove(m); m.geometry.dispose(); this.bases.delete(s) } } for (const p of this.lista) if (p.tipo === 'riel' && p.alto) por.get(this.sectorBase(p))?.push(p); this.flojos.clear()
-    for (const [s, L] of por) if (L.length) { const c = new Carpintero(1); for (const p of L) { if (p.hecho?.k !== p.clave) { const h = p.hecho = new Carpintero(p.i * 31 + p.k * 17 + 9); h.k = p.clave; for (const [a, b] of this.rutas(p).slice(0, p.con.size > 2 ? 2 : 1)) { const N = b === op(a) ? 2 : 5; andamio(h, Array.from({ length: N + 1 }, (_, i) => this.traza(p, a, b, i / N, new T.Vector3())), p.pies, p.patas) } } c.sumar(p.hecho) } const m = c.malla(); m.geometry.computeBoundingSphere(); this.escena.add(m); this.bases.set(s, m) }
+    for (const [s, L] of por) if (L.length) { const c = new Carpintero(1); for (const p of L) { if (p.hecho?.k !== p.clave) { const h = p.hecho = new Carpintero(p.i * 31 + p.k * 17 + 9); h.k = p.clave; for (const [a, b] of this.rutas(p).slice(0, p.con.size > 2 ? 2 : 1)) { const N = b === op(a) ? 2 : 5; andamio(h, Array.from({ length: N + 1 }, (_, i) => this.traza(p, a, b, i / N, new T.Vector3())), p.pies, p.patas) } h.cerrar() } c.sumar(p.hecho) } const m = c.malla(); m.geometry.computeBoundingSphere(); this.escena.add(m); this.bases.set(s, m) }
   }
   /** Rehace los dibujos fijos (vías, armazones) de las partes que cambiaron */
   rehacer() {
     this.rehacerBases()
-    if (!this.sucios.size) return; for (const s of this.sucios) { const m = this.sectores.get(s); if (m) { this.escena.remove(m); m.geometry.dispose(); this.sectores.delete(s) } } const por = new Map(); for (const p of this.lista) { const s = this.sector(p.i, p.k, p.y); if (this.sucios.has(s)) por.has(s) ? por.get(s).push(p) : por.set(s, [p]) } this.sucios.clear()
+    if (!this.sucios.size) return; const sacar = (s) => { const m = this.sectores.get(s); if (m) { this.escena.remove(m); m.geometry.dispose(); this.sectores.delete(s) } }, por = new Map(); for (const p of this.lista) { const s = this.sector(p.i, p.k, p.y); if (this.sucios.has(s)) por.has(s) ? por.get(s).push(p) : por.set(s, [p]) } for (const s of this.sucios) if (!por.has(s)) sacar(s); this.sucios.clear()
+    // Lo recién puesto se arma de a poco (un tramo largo son muchas piezas); hasta que un sector está completo sigue el dibujo de antes. Al abrir la partida, todo junto.
+    const hasta = this.sectores.size ? performance.now() + 3 : Infinity
     for (const [s, L] of por) {
-      const c = new Carpintero(700); for (const p of L) { c.R = semilla(p.i * 31 + p.k * 17 + 9); if (p.tipo === 'taladro') { if (p !== this.salvo) cuerpoTaladro(c, p, p.r, this.nivel.taladro); continue } if (p.con.size > 2) { const R = this.rutas(p); R.map((q) => { const N = q[1] === op(q[0]) ? 2 : 5; return Array.from({ length: N + 1 }, (_, i) => this.traza(p, q[0], q[1], i / N, new T.Vector3())) }).forEach((P, n) => tramoRiel(c, P, p.y, 2, n && R.length > 2 ? 'fuera' : n ? 'cruza' : '')); if (R.length > 2) palanca(c, p, [0, 1, 2, 3].find((d) => !p.con.has(d)), R[0]); continue } const [a, b] = p.tipo === 'riel' ? this.lados(p) : [p.entra === 1 && !p.atrasDe ? this.ladoEntra(p) : op(p.r), p.r], N = b === op(a) ? 2 : 5, P = []; for (let i = 0; i <= N; i++) P.push(this.traza(p, a, b, i / N, new T.Vector3())); p.curva = a; (p.tipo === 'riel' ? tramoRiel : tramoCinta)(c, P, p.y, p.tipo === 'riel' && p.con.size < 2 ? (p.con.has(a) ? 1 : p.con.has(b) ? -1 : 0) : 2) }
+      if (L.some((p) => { if (performance.now() > hasta) return true; if (p !== this.salvo || p.tipo !== 'taladro') this.armada(p) })) { this.sucios.add(s); continue }
+      sacar(s); const c = new Carpintero(700), H = L.filter((p) => p !== this.salvo || p.tipo !== 'taladro').map((p) => this.armada(p)); c.lugar(H.reduce((n, h) => n + h.n, 0)); for (const h of H) c.sumar(h)
       const m = c.malla(); m.castShadow = true; m.geometry.computeBoundingSphere(); this.escena.add(m); this.sectores.set(s, m)
     }
+  }
+  /** La geometría de una pieza. Queda guardada en ella (`arm`), y se arma de nuevo solo si cambió algo de lo que la define (`k`): así, tocar una no rehace las de al lado. */
+  armada(p) {
+    let k, arma; const camino = (a, b) => { const N = b === op(a) ? 2 : 5; return Array.from({ length: N + 1 }, (_, i) => this.traza(p, a, b, i / N, new T.Vector3())) }, dice = (P) => P.map((v) => `${v.x},${v.y},${v.z}`).join()
+    if (p.tipo === 'taladro') { k = [p.y, p.r, this.nivel.taladro].join(); arma = (c) => cuerpoTaladro(c, p, p.r, this.nivel.taladro) }
+    else if (p.con.size > 2) { const R = this.rutas(p), Ps = R.map((q) => camino(...q)); k = [p.y, ...R, ...Ps.map(dice)].join(); arma = (c) => { Ps.forEach((P, n) => tramoRiel(c, P, p.y, 2, n && R.length > 2 ? 'fuera' : n ? 'cruza' : '')); if (R.length > 2) palanca(c, p, [0, 1, 2, 3].find((d) => !p.con.has(d)), R[0]) } }
+    else { const [a, b] = p.tipo === 'riel' ? this.lados(p) : [p.entra === 1 && !p.atrasDe ? this.ladoEntra(p) : op(p.r), p.r], P = camino(a, b), punta = p.tipo === 'riel' && p.con.size < 2 ? (p.con.has(a) ? 1 : p.con.has(b) ? -1 : 0) : 2; p.curva = a; k = [punta, dice(P)].join(); arma = (c) => (p.tipo === 'riel' ? tramoRiel : tramoCinta)(c, P, p.y, punta) }
+    if (p.arm?.k !== k) { const c = p.arm = new Carpintero(0); c.R = semilla(p.i * 31 + p.k * 17 + 9); arma(c); c.cerrar(); c.k = k } return p.arm
   }
   ladoEntra(p) { for (let d = 0; d < 4; d++) { const q = this.vecino(p, d, 0.6); if (q && d !== p.r && ((q.tipo === 'cintamina' && q.va === p) || (q.tipo === 'taladro' && q.salidas?.some((s) => s[0] === p)))) return d } return op(p.r) }
   dibujar(a, dt, pon, cam) {
