@@ -30,7 +30,7 @@ import { Guardado } from './guardado.js'
 import { crearPost } from './post.js'
 import { MINERALES, CARROS, OBRA, MINA, TRAMO, VENTAS, PALAS, TIERRA, CASCOS, CABLE, porVez, LUGAR_CARRO, RED, SUELO, MUNDO, mundoViejo, topeDe, nivelDe, precioDe, abierto, capacidad, andar, corrida, aguante, MAQUINAS, POZOS, SALIDAS, VARIOS, FOCOS, alumbra, engrase, aliviado, agarre, cupoCarro, vision, herramienta, PIEZAS, TALADROS_PISO, FRENO_SUELO, trato, elevDe } from './datos.js'
 import { lim, suave, ruido } from './ruido.js'
-import { ZONAS, zonaEn, esPiedra } from './zonas.js'
+import { ZONAS, zonaEn, esPiedra, bajada } from './zonas.js'
 import { Vestidor } from './vestidor.js'
 import { cargarPersonaje } from './minero.js'
 import { Sombra } from './sombra.js'
@@ -80,10 +80,10 @@ class Juego {
     this.dev = DEV && !otra; this.ui.desarrollo(); this.e = { ...nueva(), ...s?.e }; this.llevo = []; const antes3 = s && s.version < 3; if (antes3) { const e = this.e; delete e.escalera; e.pico++; e.almacen ||= 1; e.cinta ||= 1; e.venta ||= 1 } // antes todos tenían pico, y las cintas y almacenes estaban abiertos
     const es = this.escena; es.background = new T.Color('#060403') /* el color de la niebla: así no se nota dónde se deja de dibujar */; es.fog = new T.FogExp2('#060403', 0.05); es.add(this.cam)
     this.cielo = new T.HemisphereLight('#6a7ea6', '#4a3a2c', 0.62); es.add(this.cielo); const v = this.ojos = new T.PointLight('#929aa6', 0.32, 5, 1.6); v.position.set(0, 0.1, 0.1); this.cam.add(v) // vista acostumbrada a la oscuridad
-    if (s) mundoViejo(s.version < 5 ? 4 : s.mundo); if (this.e.rastra !== undefined) { this.devuelve = [0, 45, 245][this.e.rastra] || 0; this.e.dinero += this.devuelve; delete this.e.rastra } // la rastra ya no existe: se devuelve lo pagado
-    this.terreno = new Terreno(7); const vieja = s && s.version < 2, chica = s && s.version < 4, pasados = []; if (partida) for (const [c, q] of partida.trozos) { const d = chica ? trozo3(vieja ? trozoViejo(c) : c) : c; this.terreno.ponerTrozo(d, q, vieja && ((c / 12) | 0) % 6 === 0 ? 4 : 0, chica); this.terreno.ensuciar(d); if (chica) pasados.push(d) }
-    const rampa = (p) => antes3 && p && p[1] < -0.1 && p[1] > -3.6 && p[0] > 0.1 && p[0] < 3.5 && p[2] > -3.8 && p[2] < 2.1; if (antes3) this.terreno.sinEscalera(new Terreno(7)); this.terreno.abrirPozo(this.e.plataforma, this.e.pozo, false); const cambiados = [...this.terreno.tocados]
-    if (antes3) { if (rampa(s.jug.p)) s.jug.p = undefined; if (rampa(s.ant.p)) { s.ant.p = [0, 1, 0]; s.ant.enMano = true } if (rampa(s.carro?.p)) { s.carro.p = LUGAR_CARRO; s.carro.q = [0, 0, 0, 1] } if (s.mano === 'pico' && !this.e.pico) s.mano = 'pala' }
+    if (s && !s.mudada) mundoViejo(s.version < 5 ? 4 : s.mundo); if (this.e.rastra !== undefined) { this.devuelve = [0, 45, 245][this.e.rastra] || 0; this.e.dinero += this.devuelve; delete this.e.rastra } // la rastra ya no existe: se devuelve lo pagado
+    this.terreno = new Terreno(7); const mudada = !!s?.mudada /* pasó recién a la mina de ahora: está sin cavar */, vieja = s && s.version < 2, chica = s && s.version < 4, pasados = []; if (partida) for (const [c, q] of partida.trozos) { const d = chica ? trozo3(vieja ? trozoViejo(c) : c) : c; this.terreno.ponerTrozo(d, q, vieja && ((c / 12) | 0) % 6 === 0 ? 4 : 0, chica); this.terreno.ensuciar(d); if (chica) pasados.push(d) }
+    const rampa = (p) => antes3 && p && p[1] < -0.1 && p[1] > -3.6 && p[0] > 0.1 && p[0] < 3.5 && p[2] > -3.8 && p[2] < 2.1; if (antes3 && !mudada) this.terreno.sinEscalera(new Terreno(7)); this.terreno.abrirPozo(this.e.plataforma, this.e.pozo, mudada); const cambiados = [...this.terreno.tocados]
+    if (antes3 && !mudada) { if (rampa(s.jug.p)) s.jug.p = undefined; if (rampa(s.ant.p)) { s.ant.p = [0, 1, 0]; s.ant.enMano = true } if (rampa(s.carro?.p)) { s.carro.p = LUGAR_CARRO; s.carro.q = [0, 0, 0, 1] } if (s.mano === 'pico' && !this.e.pico) s.mano = 'pala' }
     const [f] = await baja; this.f = f; this.mallas = new MallaTerreno(this.terreno, f, TERRENO); this.mallas.empezar() /* todavía no hay nadie: queda todo anotado y se arma lo que se vea */; es.add(this.mallas.grupo)
     this.galpon = this.hacerGalpon(); es.add(this.galpon.malla); this.elev = new Elevador(f, es); this.elev.cargar(s?.elev); this.elev.armar(this.e.plataforma, this.e.motor, this.e.pozo); this.elev.seguir()
     this.jug = new Jugador(f, this.terreno, this.cam, s?.jug?.p); this.jug.elev = this.elev; if (s?.jug) { this.jug.giro = s.jug.giro; this.jug.cabeceo = s.jug.cabeceo; if (s.jug.agachado) { this.jug.agachar(true); this.jug.baja = 0.62 } } this.manos = new Manos(this.cam); this.partes = partesDe(s?.partes); this.inv = new Inventario(s?.inv, s?.mano); this.inv.ordenar((t) => this.tiene(t)); this.tomar()
@@ -101,8 +101,8 @@ class Juego {
     this.carbon.alMeter = (p) => son.caida(this.carro.pose.p, 0.45, true); this.carbon.alRebalsar = () => this.avisoLleno(); this.carbon.alChocar = (p, k) => son.caida(p.pose.p, k, p.pose.p.y > -0.3)
     // Silueta del jugador: no se ve, pero hace sombra cuando la antorcha queda clavada
     this.sombra = new Sombra(es); this.vestir(this.aspecto)
-    this.mapa = new Mapa(this, document.querySelector('#plano'), document.querySelector('#brujula')); this.mirarLogros(!s?.cu); this.aplicar(); if (otra) { this.juntos = otra; otra.montar() } const yo = [this.jug], suelto = [], M_ = this.mallas; M_.caminan = () => this.gente || yo; M_.sueltos = () => { const L = this.juntos?.invitado ? suelto : this.carbon.lista; return this.carro ? [this.carro, ...L] : L }; M_.cercar(); this.f.mundo.step(); this.avanzar(1 / 60); this.verMina(true); this.fijar(es); completar(es); this.cajas = new Cajas(es); this.obra.alSector = (m) => this.cajas.sumar(m); r.compile(es, this.cam); this.dibujar('juego')
-    if (!this.guardado.db && !otra) this.ui.aviso('Este navegador no permite guardar: la partida se pierde al cerrar'); this.terreno.tocados.clear(); for (const c of cambiados) this.terreno.tocados.add(c); if (chica) { this.convertir = true; for (const c of pasados) this.terreno.tocados.add(c) } this.alargarCargas(); /* partida de antes: se vuelve a guardar entera en los lugares nuevos */ this.ultimo = performance.now(); this.pantalla = 'espera'
+    this.mapa = new Mapa(this, document.querySelector('#plano'), document.querySelector('#brujula')); this.mirarLogros(!s?.cu); this.aplicar(); if (otra) { this.juntos = otra; otra.montar() } const yo = [this.jug], suelto = [], M_ = this.mallas; M_.caminan = () => this.gente || yo; M_.sueltos = () => { const L = this.juntos?.invitado ? suelto : this.carbon.lista; return this.carro ? [this.carro, ...L] : L }; M_.cercar(); this.f.mundo.step(); if (mudada) this.recienMudada(s); this.avanzar(1 / 60); this.verMina(true); this.fijar(es); completar(es); this.cajas = new Cajas(es); this.obra.alSector = (m) => this.cajas.sumar(m); r.compile(es, this.cam); this.dibujar('juego')
+    if (!this.guardado.db && !otra) this.ui.aviso('Este navegador no permite guardar: la partida se pierde al cerrar'); this.terreno.tocados.clear(); for (const c of cambiados) this.terreno.tocados.add(c); if (mudada) this.convertir = this.sucio = true; if (chica) { this.convertir = true; for (const c of pasados) this.terreno.tocados.add(c) } this.alargarCargas(); /* partida de antes: se vuelve a guardar entera en los lugares nuevos */ this.ultimo = performance.now(); this.pantalla = 'espera'
   }
   /** Lo que pasa en las máquinas y los elevadores de carga: sonido, polvo y cuentas */
   conectar() {
@@ -263,7 +263,7 @@ class Juego {
 
   // ---------- Mirar y usar ----------
   /** En qué parte está alguien, en palabras. p: el centro de su cuerpo */
-  lugarDe(p, vagon) { const y = p.y - 0.78, E = this.elev, n = E.cerca(y); return E.lleva(p) ? 'En el elevador' : y > -1 ? (enGalpon(p) ? 'En el galpón' : 'Arriba') : `Piso de ${Math.round(-E.L[n])} m · ${ZONAS[zonaEn(p.x, y, p.z)].nombre}${vagon ? ', en vagoneta' : ''}` }
+  lugarDe(p, vagon) { const y = p.y - 0.78, E = this.elev, n = E.cerca(y + bajada(p.x, p.z)); return E.lleva(p) ? 'En el elevador' : y > -1 ? (enGalpon(p) ? 'En el galpón' : 'Arriba') : `Piso de ${Math.round(-E.L[n])} m · ${ZONAS[zonaEn(p.x, y, p.z)].nombre}${vagon ? ', en vagoneta' : ''}` }
   get mochilaKg() { return this.mochila.reduce((a, b) => a + b.kg, 0) }
   ojo() { return { o: this.cam.getWorldPosition(new T.Vector3()), d: this.cam.getWorldDirection(new T.Vector3()) } }
   mirarA() {
@@ -420,9 +420,12 @@ class Juego {
     this.mochila.forEach((u, n) => this.carbon.crear(u.kg, { x: p.x + ((n % 3) - 1) * 0.12, y: p.y - 0.35 + (n / 9 | 0) * 0.12, z: p.z + (((n / 3) | 0) % 3 - 1) * 0.12 }, null, null, u.t)); this.mochila = []
     const [x, z] = this.sitio(0.2, 2, 0.3, 0.3); this.jug.agachar(false); this.jug.mover({ x, y: ALTO / 2 + 0.05, z }); this.jug.agachar(false); this.gacho = false; this.jug.ojoY = undefined; this.ant.enMano = true; this.jug.giro = 0; this.jug.cabeceo = -0.05; this.ultPlano = this.plano = null; this.son.panel(true); this.sucio = true; return ''
   }
+  /** Al pasar a la mina nueva: el jugador y el carro, en un lugar libre del galpón */
+  recienMudada(s) { if (s.carroAbajo && this.carro) { this.carroAlGalpon(); this.f.mundo.step() } const [x, z] = this.sitio(-0.3, 1.7, 0.3, 0.3); this.jug.mover({ x, y: ALTO / 2 + 0.05, z }) }
   /** Trae el carro vacío al galpón. La carga queda donde estaba. */
-  traerCarro() {
-    const c = this.carro; c.soltar(); for (const q of [...c.carga]) this.carbon.sacarDelCarro(q); const [x, z] = this.sitio(LUGAR_CARRO[0], LUGAR_CARRO[2], c.d.ancho / 2 + 0.06, c.d.largo / 2 + 0.06), b = c.cuerpo
+  traerCarro() { const c = this.carro; c.soltar(); for (const q of [...c.carga]) this.carbon.sacarDelCarro(q); this.carroAlGalpon() }
+  carroAlGalpon() {
+    const c = this.carro, [x, z] = this.sitio(LUGAR_CARRO[0], LUGAR_CARRO[2], c.d.ancho / 2 + 0.06, c.d.largo / 2 + 0.06), b = c.cuerpo
     b.setTranslation({ x, y: 0.08, z }, true); b.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); c.pose.leer(b); c.pose.leer(b); c.rapidez = 0; c.chocar(false); this.sucio = true
   }
 

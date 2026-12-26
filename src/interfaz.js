@@ -4,6 +4,7 @@ import { Ventana, dibujoDe, esPieza, rotulo } from './inventario.js'
 import { Red } from './red.js'
 import { abrirSala } from './juntos/puerta.js'
 import { Guardado } from './guardado.js'
+import { enViejaMina, mudar } from './mudanza.js'
 import { LOGROS, cuentas } from './logros.js'
 import { imagen } from './iconos.js'
 import { PERSONAJES } from './aspecto.js'
@@ -14,14 +15,14 @@ import { ZONAS } from './zonas.js'
 import { FRENADA, ANDA, nombreDe, lugarDe } from './estado.js'
 /** En una sala hay textos que vienen de otra compu: nunca van como HTML */
 const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
-const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa', 'oficina', 'inventario', 'filtro'], SOBRE = ['opciones', 'controles', 'borrar', 'copias', 'sala', 'partidas']
+const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa', 'oficina', 'inventario', 'filtro'], SOBRE = ['opciones', 'controles', 'borrar', 'copias', 'sala', 'partidas', 'mudar']
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
 /** Cómo se muestra un cartel: ver `indicar` */
 export const CHICA = 1, DATO = 2, ELIGE = 3
 export class Interfaz {
   constructor(j) {
     this.j = j; this.cache = {}; this.grupo = 'Juego'; const al = (q, f) => { $(q).onclick = f }
-    al('#jugar', () => this.aJugar()); al('#no', () => this.partidas()); al('#si', async () => { const g = new Guardado(this.borra); await g.abrir(); await g.borrar(); g.db?.close(); this.partidas() }); al('#copias-volver', () => this.partidas()); al('#ir-vestidor', () => this.vestidor(false))
+    al('#jugar', () => this.aJugar()); al('#no', () => this.partidas()); al('#si', async () => { const g = new Guardado(this.borra); await g.abrir(); await g.borrar(); g.db?.close(); this.partidas() }); al('#copias-volver', () => this.partidas()); al('#mudar-no', () => this.partidas()); al('#mudar-si', () => this.mudar()); al('#ir-vestidor', () => this.vestidor(false))
     al('#listo', () => (this.entrando ? j.entrar(this.entrando) : this.salirVest())); al('#cerca', () => this.acercar(!this.deCerca)); al('#volver', () => j.jugar()); al('#al-menu', () => this.salir()); al('#cerrar', () => j.cerrarBanco()); al('#mapa-cerrar', () => j.cerrarBanco()); al('#ir-galpon', () => { const no = j.volver(); if (no) return this.txt('#guardado', no); j.jugar() }); al('#traer', () => { j.traerCarro(); this.rescate(); this.txt('#guardado', 'El carro está en el galpón') }); al('#dev-cerrar', () => j.cerrarBanco()); al('#ofi-cerrar', () => j.cerrarBanco()); al('#fil-cerrar', () => j.cerrarBanco()); for (const b of $('#ofi-solapas').children) b.onclick = () => this.solapaOfi(b.dataset.s); this.red = new Red(j); this.inv = new Ventana(j); this.desarrollo(); al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
     for (const b of document.querySelectorAll('[data-sala]')) b.onclick = () => abrirSala(j); for (const b of document.querySelectorAll('[data-ver]')) b.onclick = () => { this.ajustes(); this.sobre(b.dataset.ver) }; for (const b of document.querySelectorAll('[data-cerrar]')) b.onclick = () => this.sobre(null)
     document.addEventListener('keydown', () => { this.conTeclas = true }, true); document.addEventListener('pointerdown', () => { this.conTeclas = false }, true)
@@ -35,7 +36,7 @@ export class Interfaz {
   // ---------- Pantallas ----------
   /** null: jugando */
   pantalla(n) { for (const p of PANT) this.ver('#' + p, p === n); this.sobre(null); this.actual = n; this.ver('#hud', !n || n === 'dev' || n === 'mapa'); this.ver('#pista', n === 'vestidor'); this.j.vest.mirar(n === 'vestidor' ? 'cuerpo' : 'menu'); if (n === 'pausa') this.rescate(); if (n === 'mapa') this.j.mapa.abrir(); this.ver('#brujula', this.j.op.brujula); if (this.conTeclas && n && n !== 'banco' && n !== 'dev') $('#' + n + ' button:not([hidden])')?.focus({ preventScroll: true }) }
-  sobre(n) { const antes = this.encima; this.soltarTecla?.(); if (n && !antes) this.foco = document.activeElement; for (const p of SOBRE) this.ver('#' + p, p === n); this.encima = n; if (n) $('#' + n + (n === 'borrar' ? ' #no' : n === 'partidas' ? ' .elige' : n === 'copias' ? ' #copias-volver' : ' [data-cerrar]'))?.focus(); else if (antes) this.foco?.focus?.() }
+  sobre(n) { const antes = this.encima; this.soltarTecla?.(); if (n && !antes) this.foco = document.activeElement; for (const p of SOBRE) this.ver('#' + p, p === n); this.encima = n; if (n) $('#' + n + (n === 'borrar' ? ' #no' : n === 'partidas' ? ' .elige' : n === 'copias' ? ' #copias-volver' : n === 'mudar' ? ' #mudar-no' : ' [data-cerrar]'))?.focus(); else if (antes) this.foco?.focus?.() }
   /** Escape: cierra lo de arriba. Devuelve si había algo para cerrar. */
   atras() { if (this.encima) return this.sobre(null), true; if (this.actual === 'vestidor') return this.salirVest(), true; return false }
   /** Botones de la pausa para salir de un apuro: solo cuando sirven */
@@ -55,9 +56,15 @@ export class Interfaz {
     for (const { n, estado: s, copias } of L) {
       const d = crear('div', 'partida'), b = crear('button', n === (ult || 1) ? 'elige' : 'sec'), e = s?.e; b.append(crear('b', '', s ? `Partida ${n}` : `Partida nueva`), crear('small', '', s ? [plata(e.dinero || 0), (e.pico ? PICOS[e.pico] : PALAS[e.pala || 0])?.nombre, `${1 + (e.pozo || 0)} ${e.pozo ? 'pisos' : 'piso'}`, s.fecha && new Date(s.fecha).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ') : `Lugar ${n}, vacío`)); b.onclick = () => juega(n, !!s); d.append(b)
       if (copias) { const q = crear('button', 'sec chico', 'Copias'); q.onclick = async () => { const g = new Guardado(n); await g.abrir(); this.copias($('#copias-lista'), false, g, () => { g.db?.close(); this.sobre(null); this.j.entrar(n) }, !!s); this.sobre('copias') }; d.append(q) }
+      if (s && enViejaMina(s)) { const q = crear('button', 'sec chico', 'Mina nueva'); q.setAttribute('aria-label', `Pasar la partida ${n} a la mina nueva`); q.onclick = () => { this.muda = n; this.txt('#mudar-cual', `¿Pasar la partida ${n} a la mina nueva?`); this.txt('#mudar-copia', copias < 3 ? 'Antes se guarda una copia, por si querés volver atrás.' : 'Las tres copias de esta partida están ocupadas: no se guarda otra y no se puede deshacer.'); this.ver('#mudar-si', true); this.sobre('mudar') }; d.append(q) }
       if (s) { const q = crear('button', 'sec chico', 'Borrar'); q.setAttribute('aria-label', `Borrar la partida ${n}`); q.onclick = () => { this.borra = n; this.txt('#borrar-cual', `¿Borrar la partida ${n}?`); this.sobre('borrar') }; d.append(q) } c.append(d)
     }
     this.sobre('partidas')
+  }
+  /** Pasa la partida elegida a la mina de ahora. Si hay lugar, antes guarda una copia. */
+  async mudar() {
+    const g = new Guardado(this.muda); this.ver('#mudar-si', false); await g.abrir()
+    try { const p = await g.leer(), i = (await g.copias()).indexOf(null); if (i >= 0 && !(await g.copiar(i + 1, `${plata(p.estado.e.dinero || 0)} · mina anterior`))) throw new Error('sin copia'); await g.guardar(mudar(p.estado), [], true); this.partidas() } catch (x) { console.warn(x); this.txt('#mudar-copia', 'No se pudo pasar la partida: quedó como estaba.') } finally { g.db?.close() }
   }
   /** Las tres copias de una partida. guarda: si desde acá también se puede guardar. abre: qué hacer al traer una, si no es la que se está jugando; pisa: si hay algo que perder. */
   async copias(c, guarda, g = this.j.guardado, abre, pisa = true) {

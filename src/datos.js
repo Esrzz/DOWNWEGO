@@ -160,12 +160,12 @@ const PISOS_4 = [
   { nombre: 'Nueve pisos, hasta 66 m', y: -66, precio: 6800, nota: 'Abre una galería a 66 m, entre titanio y ópalo' },
   { nombre: 'Diez pisos, hasta 74 m', y: -74, precio: 9800, nota: 'El fondo de la mina' }
 ]
-/** v: con qué mina se juega. 4: la de las partidas de hasta la versión 4; 5: la cuadrada, de 64 m de lado; 6: un túnel largo (`TUNEL`); 7: la de ahora, el mismo túnel con más bajada */
-export const MUNDO = { v: 7 }
+/** v: con qué mina se juega. 4: la de las partidas de hasta la versión 4; 5: la cuadrada, de 64 m de lado; 6: un túnel largo (`TUNEL`); 7: el mismo túnel con más bajada; 8: la de ahora, 80 m más larga */
+export const MUNDO = { v: 8 }
 /** La mina de ahora (m). Hacia adelante (-z) es un túnel; atrás queda la zona de carga, debajo de donde puede llegar el galpón con sus elevadores de carga. x0, x1: paredes del túnel. fondo: dónde termina. xc: pared de la zona de carga del lado en que crece el galpón. zc: su pared de atrás. za, zb: entre esas dos se angosta. */
-export const TUNEL = { x0: -6.4, x1: 9.6, fondo: -137.4, xc: -18.4, zc: 14.4, za: -7, zb: -13 }
+export const TUNEL = { x0: -6.4, x1: 9.6, fondo: -217.4 /* -137.4 en la 6 y la 7 */, xc: -18.4, zc: 14.4, za: -7, zb: -13 }
 /** Pone la mina con la que se guardó una partida. Hay que llamarlo antes de armar el terreno */
-export function mundoViejo(v) { MUNDO.v = v; if (v < 5) POZOS.splice(0, POZOS.length, ...PISOS_4) }
+export function mundoViejo(v) { MUNDO.v = v; if (v < 8) TUNEL.fondo = -137.4; if (v < 5) POZOS.splice(0, POZOS.length, ...PISOS_4) }
 export const ELEV_X = 0.84
 /** El rectángulo que ocupa la plataforma */
 export const pozoDe = (n) => { const p = PLATAFORMAS[n]; return { x0: ELEV_X, x1: ELEV_X + p.w, z0: -p.l / 2, z1: p.l / 2 } }

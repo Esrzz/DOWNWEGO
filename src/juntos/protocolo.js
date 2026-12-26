@@ -1,6 +1,6 @@
 // Lo que los dos lados tienen que entender igual. Si cambia algo de acá o de los mensajes, subir PROTOCOLO.
 import { MINERALES } from '../datos.js'
-export const PROTOCOLO = 6
+export const PROTOCOLO = 7
 /** En la sala, antes de jugar: cómo viene cada uno */
 export const FASE = ['Esperando', 'Listo', 'Cargando la mina…', 'Adentro']
 /** Primer byte de un mensaje */

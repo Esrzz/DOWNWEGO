@@ -181,7 +181,7 @@ export class Anfitrion {
   /** Un tramo entero de rieles o de cinta. Del recorrido se mira que sea posible (largo, celdas pegadas, a mano); plata, lugar y alturas los revisa `construir`, igual que para el anfitrión. */
   trazar(g, m) {
     const tipo = String(m.k), c = m.l, mina = m.t === 'mina', T_ = mina ? MINA : m.t === 'galpon' ? OBRA : null, lado = mina ? 0.8 : 0.5; if (!T_ || !TRAZABLES.includes(tipo) || !Object.hasOwn(T_, tipo) || !Array.isArray(c) || !c.length || c.length > LARGO) return
-    if (!c.every((q, n) => Array.isArray(q) && q.length === 2 && q.every((v) => Number.isInteger(v) && Math.abs(v) < 200) && (!n || rumboA(c[n - 1], q) >= 0))) return; const y = num(m.y, -84, 6, null), un = (v, a) => Math.round(num(v, a, 6) * 10) / 10; if (y === null) return
+    if (!c.every((q, n) => Array.isArray(q) && q.length === 2 && q.every((v) => Number.isInteger(v) && Math.abs(v) < 300) && (!n || rumboA(c[n - 1], q) >= 0))) return; const y = num(m.y, -84, 6, null), un = (v, a) => Math.round(num(v, a, 6) * 10) / 10; if (y === null) return
     this.desde(g, m, (J) => {
       const p = J.jug.pies, no = J.sinAbrir(tipo); if (J.viaja || (mina ? !J.enMina : !enGalpon(J.jug.pose.p)) || !c.some(([i, k]) => Math.hypot((i + 0.5) * lado - p.x, (k + 0.5) * lado - p.z) < 7) || Math.abs(y - p.y) > 14) return; if (no) return J.ui.aviso(no, true)
       J.armando = m.t; J.parte = J.antesParte = tipo; J.mueve = J.trazo = J.borra = J.saca = null; J.construir({ tipo, celdas: c, y, sube0: un(m.s, 0), sube: un(m.u, -6), r: ((ent(m.r, -1e6, 1e6, 0) % 4) + 4) % 4 })

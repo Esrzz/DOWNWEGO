@@ -8,7 +8,7 @@ export const H = 0.2, TR = 16
 /** Medidas de la grilla. Dependen de la mina con que se juega: las pone `medir` al armar el terreno, así que nadie puede guardarse una cuenta hecha con ellas al cargar la página. */
 export let NX, NY, NZ, CX, CY, CZ, OX, OY, OZ
 let NXY
-function medir() { if (MUNDO.v > 5) { NX = 160; NZ = 768; OX = -20; OZ = -138.2 } else { NX = NZ = 320; OX = -32; OZ = -42.8 } const honda = MUNDO.v > 6 /* con más bajada, el fondo del piso 10 queda más abajo */; NY = honda ? 400 : 384; OY = honda ? -79.8 : -76.6; CX = NX / TR; CY = NY / TR; CZ = NZ / TR; NXY = NX * NY }
+function medir() { if (MUNDO.v > 5) { const larga = MUNDO.v > 7; NX = 160; NZ = larga ? 1168 : 768; OX = -20; OZ = larga ? -218.2 : -138.2 } else { NX = NZ = 320; OX = -32; OZ = -42.8 } [NY, OY] = MUNDO.v > 7 ? [416, -83] : MUNDO.v > 6 ? [400, -79.8] : [384, -76.6] /* cuanto más baja el piso, más abajo queda el fondo del piso 10 */; CX = NX / TR; CY = NY / TR; CZ = NZ / TR; NXY = NX * NY }
 medir()
 /** Cuánto falta para la pared de roca madre en la mina de ahora (m). Negativo: ya es roca. */
 export const adentro = (x, z) => { const { x0, x1, fondo, xc, zc, za, zb } = TUNEL, k = lim((z - zb) / (za - zb)); return Math.min(x - (x0 + (xc - x0) * k), x1 - x, z - fondo, zc - z) }
