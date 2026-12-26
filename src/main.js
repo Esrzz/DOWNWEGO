@@ -95,7 +95,7 @@ class Juego {
     O.alHacer = (u, o) => { const c = this.cu; o.tipo === 'horno' ? (c.lingotes = (c.lingotes || 0) + 1) : o.tipo === 'pulidora' && (c.joyas = (c.joyas || 0) + 1); this.sucio = true; const p = O.centro(o).setY(0.8); if (oye(p)) son.aca(p, () => son.hecho(o.tipo)) }
     O.alMontar = (q, o) => { const p = donde(o); if (q === 'llega' && o.L.length && o.y === 0) this.cu.cargas = (this.cu.cargas || 0) + 1; if (oye(p)) son.tope(p, q === 'sale' ? 0.45 : 0.8); this.sucio = true }
     const M = this.tendido; M.alSacar = (t) => { this.cu.sacos[t] = (this.cu.sacos[t] || 0) + 1; this.cu.taladrado = (this.cu.taladrado || 0) + 1; this.sucio = true; if (!this.sugerido['m' + t] && t > 2) { this.sugerido['m' + t] = true; this.son.hallazgo(); this.ui.aviso(`Un taladro encontró ${MINERALES[t].nombre}: se vende a $ ${MINERALES[t].precio} el kilo`) } }
-    M.alCavar = (o, p, m) => { this.mallas.actualizar(); this.carbon.despertar(p.x, p.y, p.z, 1.4); this.revisar = 2; this.sucio = true; if (!oye(p)) return; son.aca(p, () => son.taladra(esMineral(m))); const d = this.tendido.punta(o, -0.5).sub(p).normalize(), c = esMineral(m) ? MINERALES[m].color : ZONAS[zonaEn(p.x, p.y, p.z)].polvo; this.part.astilla(p, d, c, 7, 1.3, 0.024); this.part.nube(p, d, 4, 0.25) }
+    M.ocupado = () => this.mallas.ocupada; M.alCavar = (o, p, m) => { const { x, y, z } = p; this.mallas.empezar(() => this.carbon.despertar(x, y, z, 1.4)); this.revisar = 2; this.sucio = true; if (!oye(p)) return; son.aca(p, () => son.taladra(esMineral(m))); const d = this.tendido.punta(o, -0.5).sub(p).normalize(), c = esMineral(m) ? MINERALES[m].color : ZONAS[zonaEn(p.x, p.y, p.z)].polvo; this.part.astilla(p, d, c, 7, 1.3, 0.024); this.part.nube(p, d, 4, 0.25) }
     M.alVagon = (q, w) => { if (q !== 'junta') this.sucio = true; if (!oye(w.p)) return; q === 'junta' ? son.aca(w.p, () => son.via()) : son.tope(w.p, 0.25) }; M.alPasar = (p) => { if (oye(p)) son.aca(p, () => son.piedra(0.4)); this.sucio = true }; M.alCaer = (p) => son.aca(p, () => son.guarda(0.8))
     M.alCarro = (u) => { const p = this.carbon.crear(u.kg, u.o, null, null, u.t); if (p) this.carbon.meter(p, this.carro); this.sucio = true }
     this.carbon.alSacar = (t) => { this.cu.sacos[t] = (this.cu.sacos[t] || 0) + 1 }
@@ -777,6 +777,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     this.elev.paso(this.jug, this.carro, this.carbon); if (!this.viaja) this.jug.paso(e, this.carro); this.respirar(this.viaja ? { x: 0, z: 0 } : e); this.carro?.paso(this.jug)
     if (this.enMano) this.llevarPiezas(); this.juntos?.paso(); const llevan = this.juntos ? this.juntos.llevados : this.llevo
     this.obra.paso((u, o) => this.vendido(u, o)); this.obra.recoger(this.carbon, llevan); this.tendido.paso(this.jug, this.carro); if (this.viaja) this.llevar(); this.tendido.recoger(this.carbon, llevan)
+    this.mallas.avanzar()
     this.f.mundo.step(); this.jug.tras(); this.elev.tras(this.carro)
     if (this.carro) { const volco = this.carro.tras(this.terreno, this.jug); this.carbon.tras(this.carro, llevan); if (volco) for (const q of [...this.carro.carga]) this.carbon.sacarDelCarro(q) } else this.carbon.tras(null, llevan)
     if (this.revisar && !--this.revisar) { this.tendido.reapoyar(); this.cuidarAntorcha() }

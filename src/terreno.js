@@ -312,5 +312,7 @@ export class Terreno {
   ponerTrozo(c, q, desde = 0, viejo = false) { this.porTrozo(c, (n, a) => { if (((a >> 4) & 15) < desde || (viejo && q[a + TR ** 3] === ROCA && this.m[n] !== ROCA)) return; this.v[n] = ((q[a] - 128) / 127) * TOPE; this.m[n] = q[a + TR ** 3] }) }
   /** Rehacer un trozo entero y los de al lado, que comparten el borde */
   ensuciar(c) { const x = c % CX, y = ((c / CX) | 0) % CY, z = (c / (CX * CY)) | 0; for (let k = Math.max(0, z - 1); k <= Math.min(CZ - 1, z + 1); k++) for (let j = Math.max(0, y - 1); j <= Math.min(CY - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(CX - 1, x + 1); i++) this.sucios.add(i + CX * (j + CY * k)) }
+  /** ¿Está un punto a menos de d metros de un trozo? */
+  junto(c, p, d) { const x = OX + (c % CX) * TR * H, y = OY + (((c / CX) | 0) % CY) * TR * H, z = OZ + ((c / (CX * CY)) | 0) * TR * H, L = TR * H; return p.x > x - d && p.x < x + L + d && p.y > y - d && p.y < y + L + d && p.z > z - d && p.z < z + L + d }
   porTrozo(c, f) { const x = (c % CX) * TR, y = (((c / CX) | 0) % CY) * TR, z = ((c / (CX * CY)) | 0) * TR; let a = 0; for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let i = 0; i < TR; i++) f(x + i + NX * (y + j) + NXY * (z + k), a++) }
 }

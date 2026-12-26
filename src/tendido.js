@@ -249,9 +249,9 @@ export class Tendido {
   perforar(p) {
     const D = TALADROS[this.nivel.taladro]; p.anda = false; for (const [n, lado] of p.salidas || []) if (p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.cabe(n)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && p.L.length && p.L.at(-1).v >= 1 && this.n % 12 === 0 && this.obra.recibe(p.baja, p.y)) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
     if (p.L.length >= D.cupo) return (p.dice = 'lleno: vacialo o ponele una vía o una cinta al lado'); if (p.avance >= D.largo) return (p.dice = 'llegó a su largo: agarralo y ponelo más adelante'); if (p.dice === 'roca') return
-    p.anda = true; p.dice = ''; p.t += PASO; if (p.t < D.cada || (this.n - this.ultCorte < 3 && p.t < D.cada + 0.3)) return; this.ultCorte = this.n; p.t = Math.max(0, p.t - D.cada - PASO); /* de a uno, para que no se junten en un cuadro; lo que esperó no lo pierde */ const a = this.punta(p, 0.12), d = { x: DIR[p.r][0], y: 0, z: DIR[p.r][1] }
+    p.anda = true; p.dice = ''; p.t += PASO; if (p.t < D.cada || ((this.n - this.ultCorte < 3 || this.ocupado?.()) && p.t < D.cada + 0.3)) return; this.ultCorte = this.n; p.t = Math.max(0, p.t - D.cada - PASO); /* de a uno, para que no se junten en un cuadro; lo que esperó no lo pierde */ const a = this.punta(p, 0.12), d = { x: DIR[p.r][0], y: 0, z: DIR[p.r][1] }
     const m = this.t.material(a.x, a.y, a.z), libre = [0.3, 0.9, 1.6].every((h) => this.t.valor(a.x, p.y + h, a.z) > 0.15), a1 = 1.04 + p.avance, { s, queda, roca } = this.t.tunel(p.x, p.y, p.z, d.x, d.z, a1 - 0.75, a1, 1.3, 0.05 * D.fuerza, this.libre?.() || (() => 9), this.fondoTunel(p)), punta = a.clone()
-    if (roca) { p.dice = 'roca'; p.anda = false; return } if (!queda || ++p.golpes > 30) { p.golpes = 0; p.avance = Math.min(D.largo, p.avance + 0.3); if (libre) { p.t = D.cada * 0.7; return } }
+    if (roca) { p.dice = 'roca'; p.anda = false; return } if (!queda || ++p.golpes > 30) { p.golpes = 0; p.avance = Math.min(D.largo, p.avance + 0.3); if (libre) { p.t += D.cada * 0.7; return } }
     for (const t in s) { const min = +t > 4 && +t !== 22 ? 0.8 : 2; p.resto[t] = (p.resto[t] || 0) + kgDe(s[t]); while (p.resto[t] >= min && p.L.length < D.cupo) { const kg = Math.round(Math.min(p.resto[t], min * (1 + Math.random())) * 10) / 10; p.resto[t] = Math.max(0, p.resto[t] - kg); const u = this.ficha(+t, kg, punta); p.L.push(u); this.alSacar?.(+t) } }
     this.alCavar?.(p, punta, m)
   }
@@ -317,9 +317,9 @@ export class Tendido {
   /** Rehace los dibujos fijos (vías, armazones) de las partes que cambiaron */
   rehacer() {
     this.rehacerBases()
-    if (!this.sucios.size) return; const sacar = (s) => { const m = this.sectores.get(s); if (m) { this.escena.remove(m); m.geometry.dispose(); this.sectores.delete(s) } }, por = new Map(); for (const p of this.lista) { const s = this.sector(p.i, p.k, p.y); if (this.sucios.has(s)) por.has(s) ? por.get(s).push(p) : por.set(s, [p]) } for (const s of this.sucios) if (!por.has(s)) sacar(s); this.sucios.clear()
+    const abierta = this.abierta; this.abierta = true; if (!this.sucios.size) return; const sacar = (s) => { const m = this.sectores.get(s); if (m) { this.escena.remove(m); m.geometry.dispose(); this.sectores.delete(s) } }, por = new Map(); for (const p of this.lista) { const s = this.sector(p.i, p.k, p.y); if (this.sucios.has(s)) por.has(s) ? por.get(s).push(p) : por.set(s, [p]) } for (const s of this.sucios) if (!por.has(s)) sacar(s); this.sucios.clear()
     // Lo recién puesto se arma de a poco (un tramo largo son muchas piezas); hasta que un sector está completo sigue el dibujo de antes. Al abrir la partida, todo junto.
-    const hasta = this.sectores.size ? performance.now() + 3 : Infinity
+    const hasta = abierta ? performance.now() + 3 : Infinity
     for (const [s, L] of por) {
       if (L.some((p) => { if (p === this.salvo && p.tipo === 'taladro') return false; const h = p.arm; return this.armada(p) !== h && performance.now() > hasta /* se corta solo después de armar una: así siempre avanza */ })) { this.sucios.add(s); continue }
       sacar(s); const c = new Carpintero(700), H = L.filter((p) => p !== this.salvo || p.tipo !== 'taladro').map((p) => this.armada(p)); c.lugar(H.reduce((n, h) => n + h.n, 0)); for (const h of H) c.sumar(h)

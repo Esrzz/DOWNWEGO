@@ -77,13 +77,28 @@ export function mallar(t, c, antes) {
 }
 
 export class MallaTerreno {
-  constructor(terreno, fisica, material) { medir(); this.t = terreno; this.f = fisica; this.mat = material; this.grupo = new T.Group(); this.trozos = new Map() }
-  rehacer(c) {
-    const viejo = this.trozos.get(c), r = mallar(this.t, c, viejo?.r); if (r && r === viejo?.r) return
-    const col = r && r.vertices === viejo?.r.vertices ? viejo.col : null; if (viejo) { if (!col) this.f.mundo.removeCollider(viejo.col, true); viejo.malla.geometry.dispose(); if (!r) { this.grupo.remove(viejo.malla); this.trozos.delete(c); return } }
-    if (!r) return
-    let malla = viejo?.malla; if (malla) malla.geometry = r.geo; else { malla = new T.Mesh(r.geo, this.mat); malla.castShadow = malla.receiveShadow = true; malla.matrixAutoUpdate = false; this.grupo.add(malla) }
-    this.trozos.set(c, { malla, r, col: col || this.f.malla(r.vertices, r.indices) })
+  constructor(terreno, fisica, material) { medir(); this.t = terreno; this.f = fisica; this.mat = material; this.grupo = new T.Group(); this.trozos = new Map(); this.pend = new Set(); this.hecho = new Map(); this.luego = []; this.pasos = 0 }
+  /** Arma un trozo sin mostrarlo: el choque nuevo queda apagado. undefined: no cambió nada */
+  preparar(c) {
+    const viejo = this.trozos.get(c), r = mallar(this.t, c, viejo?.r); if (r === (viejo?.r || null)) return
+    return { r, col: !r ? null : r.vertices === viejo?.r.vertices ? viejo.col : this.f.malla(r.vertices, r.indices, false) }
   }
-  actualizar() { if (!this.t.sucios.size) return false; for (const c of this.t.sucios) this.rehacer(c); this.t.sucios.clear(); return true }
+  /** Pone un trozo preparado: el dibujo y el choque cambian a la vez */
+  poner(c, q) {
+    const viejo = this.trozos.get(c), { r, col } = q; if (viejo) { if (viejo.col !== col) this.f.mundo.removeCollider(viejo.col, true); viejo.malla.geometry.dispose(); if (!r) { this.grupo.remove(viejo.malla); this.trozos.delete(c); return } }
+    if (!r) return; if (viejo?.col !== col) col.setEnabled(true)
+    let malla = viejo?.malla; if (malla) malla.geometry = r.geo; else { malla = new T.Mesh(r.geo, this.mat); malla.castShadow = malla.receiveShadow = true; malla.matrixAutoUpdate = false; this.grupo.add(malla) }
+    this.trozos.set(c, { malla, r, col })
+  }
+  rehacer(c) { const q = this.preparar(c); if (q) this.poner(c, q) }
+  /** Rehace ya lo que cambió. Si toca algo que se venía preparando, eso también se termina ahora. */
+  actualizar() { const S = this.t.sucios; if (!S.size) return false; for (const c of S) if (this.pend.has(c) || this.hecho.has(c)) { this.empezar(); this.terminar(); return true } for (const c of S) this.rehacer(c); S.clear(); return true }
+  /** Lo que cambió se prepara de a poco (`avanzar`) y aparece todo junto: hasta entonces siguen el dibujo y el choque de antes, así nunca difieren ni queda una grieta. luego: qué hacer cuando ya está. */
+  empezar(luego) { for (const c of this.t.sucios) { this.tirar(c); this.pend.add(c) } this.t.sucios.clear(); if (luego) this.luego.push(luego) }
+  tirar(c) { const q = this.hecho.get(c); if (!q) return; this.hecho.delete(c); if (q.r) { q.r.geo.dispose(); if (q.col !== this.trozos.get(c)?.col) this.f.mundo.removeCollider(q.col, false) } }
+  get ocupada() { return this.pend.size + this.hecho.size + this.luego.length > 0 }
+  /** Un paso: prepara trozos durante 1,5 ms (al menos uno) y, si no falta ninguno, los pone */
+  avanzar() { if (!this.ocupada) return; const t = performance.now(); if (++this.pasos > 40) return this.terminar(); for (const c of this.pend) { this.uno(c); if (performance.now() - t > 1.5) break } if (!this.pend.size) this.terminar() }
+  uno(c) { this.pend.delete(c); const q = this.preparar(c); if (q) this.hecho.set(c, q) }
+  terminar() { for (const c of this.pend) this.uno(c); for (const [c, q] of this.hecho) this.poner(c, q); this.hecho.clear(); this.pasos = 0; const L = this.luego; this.luego = []; for (const f of L) f() }
 }
