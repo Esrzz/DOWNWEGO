@@ -71,3 +71,5 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff3d8;outline-offse
 #partidas .caja{width:min(94vw,600px)}.partida{display:flex;gap:8px;margin-top:10px}.partida button:first-child{flex:1;text-align:left}.partida small{display:block;font-weight:400;font-size:14px;margin-top:2px}.partida .chico{padding:8px 12px;font-size:14px}
 /* En la sala de otro no hay partida propia que copiar */
 .invitado [data-s=copias],.invitado #ofi-dice{display:none}
+/* El manual: una hoja de papel */
+.caja.hoja{width:min(94vw,600px);background:#e4d2ac;color:#3a2a17;border-color:#b79a6a;border-top-color:#8a5f34}.hoja h2{color:#3a2a17}.caja.hoja p{color:#6a5334;margin:0 0 10px}.hoja table{width:100%;border-collapse:collapse;text-align:left}.hoja th,.hoja td{padding:2px 6px;border-bottom:1px solid #b79a6a80;white-space:nowrap}.hoja thead th{font-size:13px;color:#6a5334}.hoja tbody th::first-letter{text-transform:uppercase}.hoja tbody th{display:table-cell}.hoja td img{width:30px;height:30px;margin-right:8px;vertical-align:middle}.hoja .no{color:#8d7650}.hoja .sombra{color:#8d7650}.hoja .sombra img{filter:brightness(0);opacity:.35}

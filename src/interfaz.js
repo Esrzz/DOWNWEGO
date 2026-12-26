@@ -15,7 +15,8 @@ import { ZONAS } from './zonas.js'
 import { FRENADA, ANDA, nombreDe, lugarDe } from './estado.js'
 /** En una sala hay textos que vienen de otra compu: nunca van como HTML */
 const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
-const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa', 'oficina', 'inventario', 'filtro'], SOBRE = ['opciones', 'controles', 'borrar', 'copias', 'sala', 'partidas', 'mudar']
+import { pintarManual } from './manual.js'
+const $ = (q) => document.querySelector(q), kg = (n) => (Math.round(n * 10) / 10).toLocaleString('es-AR') + ' kg', plata = (n) => '$ ' + Math.floor(n + 1e-6).toLocaleString('es-AR'), PANT = ['menu', 'vestidor', 'pausa', 'banco', 'dev', 'mapa', 'oficina', 'inventario', 'filtro', 'manual'], SOBRE = ['opciones', 'controles', 'borrar', 'copias', 'sala', 'partidas', 'mudar']
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
 /** Cómo se muestra un cartel: ver `indicar` */
 export const CHICA = 1, DATO = 2, ELIGE = 3
@@ -23,7 +24,7 @@ export class Interfaz {
   constructor(j) {
     this.j = j; this.cache = {}; this.grupo = 'Juego'; const al = (q, f) => { $(q).onclick = f }
     al('#jugar', () => this.aJugar()); al('#no', () => this.partidas()); al('#si', async () => { const g = new Guardado(this.borra); await g.abrir(); await g.borrar(); g.db?.close(); this.partidas() }); al('#copias-volver', () => this.partidas()); al('#mudar-no', () => this.partidas()); al('#mudar-si', () => this.mudar()); al('#ir-vestidor', () => this.vestidor(false))
-    al('#listo', () => (this.entrando ? j.entrar(this.entrando) : this.salirVest())); al('#cerca', () => this.acercar(!this.deCerca)); al('#volver', () => j.jugar()); al('#al-menu', () => this.salir()); al('#cerrar', () => j.cerrarBanco()); al('#mapa-cerrar', () => j.cerrarBanco()); al('#ir-galpon', () => { const no = j.volver(); if (no) return this.txt('#guardado', no); j.jugar() }); al('#traer', () => { j.traerCarro(); this.rescate(); this.txt('#guardado', 'El carro está en el galpón') }); al('#dev-cerrar', () => j.cerrarBanco()); al('#ofi-cerrar', () => j.cerrarBanco()); al('#fil-cerrar', () => j.cerrarBanco()); for (const b of $('#ofi-solapas').children) b.onclick = () => this.solapaOfi(b.dataset.s); this.red = new Red(j); this.inv = new Ventana(j); this.desarrollo(); al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
+    al('#listo', () => (this.entrando ? j.entrar(this.entrando) : this.salirVest())); al('#cerca', () => this.acercar(!this.deCerca)); al('#volver', () => j.jugar()); al('#al-menu', () => this.salir()); al('#cerrar', () => j.cerrarBanco()); al('#man-cerrar', () => j.cerrarBanco()); al('#mapa-cerrar', () => j.cerrarBanco()); al('#ir-galpon', () => { const no = j.volver(); if (no) return this.txt('#guardado', no); j.jugar() }); al('#traer', () => { j.traerCarro(); this.rescate(); this.txt('#guardado', 'El carro está en el galpón') }); al('#dev-cerrar', () => j.cerrarBanco()); al('#ofi-cerrar', () => j.cerrarBanco()); al('#fil-cerrar', () => j.cerrarBanco()); for (const b of $('#ofi-solapas').children) b.onclick = () => this.solapaOfi(b.dataset.s); this.red = new Red(j); this.inv = new Ventana(j); this.desarrollo(); al('#fabrica', () => { for (const o of OPCIONES) j.op[o.k] = o.def; j.aplicar(); this.ajustes() })
     for (const b of document.querySelectorAll('[data-sala]')) b.onclick = () => abrirSala(j); for (const b of document.querySelectorAll('[data-ver]')) b.onclick = () => { this.ajustes(); this.sobre(b.dataset.ver) }; for (const b of document.querySelectorAll('[data-cerrar]')) b.onclick = () => this.sobre(null)
     document.addEventListener('keydown', () => { this.conTeclas = true }, true); document.addEventListener('pointerdown', () => { this.conTeclas = false }, true)
     document.addEventListener('click', (e) => { if (e.target.closest?.('button')) j.son.boton() }); this.armarVestidor(); this.cola = []; $('#aviso').addEventListener('animationend', () => { this.dice = null; this.seguir() }); this.armarTeclas()
@@ -192,6 +193,7 @@ export class Interfaz {
   banco() { requestAnimationFrame(() => this.red.abrir()) }
   mapa() { const J = this.j, y = J.jug.pies.y, n = J.pisoDe(); this.txt('#mapa h2', y < -2 ? `Mapa · Piso ${n + 1}: ${J.cavado()} cavado` : 'Mapa') }
   inventario() { this.inv.abrir() }
+  manual() { pintarManual(this.j) }
   /** Entró plata con el banco abierto */
   cobro() { if (this.actual === 'banco') this.red.pintar(); else this.txt('#dev-dinero', plata(this.j.e.dinero)) }
   dev() { this.red.dev() }
