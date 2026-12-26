@@ -42,7 +42,7 @@ const MANTENER = 1
 /** Cómo trabaja cada herramienta: [nombre, sentido de la pendiente; null: sin guía]. La pala y el pico comparten el modo. */
 const CAVAR = [['a nivel', 0]], RELLENAR = [['a nivel', 0], ['libre', null], ['alisar', null]], MODOS = { pala: CAVAR, pico: CAVAR, pison: RELLENAR }
 /** Cómo se acomodan los minerales que van en las manos: derecha, arriba, adelante (m) */
-const PUÑADO = [[0, 0, 0], [0.19, 0.01, 0.04], [-0.19, 0.01, 0.04], [0.09, 0.17, 0.02], [-0.1, 0.17, 0.03], [0, 0.02, 0.2]]
+const PUÑADO = [[0, 0, 0], [0.19, 0.01, 0.04], [-0.19, 0.01, 0.04], [0.09, 0.17, 0.02], [-0.1, 0.17, 0.03], [0, 0.02, 0.2], [0.19, 0.03, 0.23], [-0.19, 0.03, 0.23]] // uno por cada mineral que se puede llevar en la mano: tantos como `porVez` con «Manos grandes» al máximo
 /** Lo que se puede cambiar de lugar con todo adentro, y lo que tiene sentido girar antes de ponerlo */
 const MUEVE = ['almacen', 'ventanilla', 'horno', 'prensa', 'pulidora', 'montacargas', 'vagoneta'], GIRA = ['cinta', 'ventanilla', 'horno', 'prensa', 'pulidora', 'riel', 'cintamina', 'taladro']
 const m1 = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 1 }), PARTES = Object.keys(OBRA), PARTES_MINA = Object.keys(MINA)
