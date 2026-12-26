@@ -2,7 +2,7 @@
 // Adentro, los minerales no son cuerpos físicos: son fichas { t, kg } que pasan de una pieza a otra a paso fijo.
 import * as T from 'three'
 import { R, GR, PASO } from './fisica.js'
-import { OBRA, CELDA as C, MINERALES, VENTAS, ALMACENES, CINTAS, MAQUINAS, RECETAS, ENTRA, cargaDe, obraDe, apretado, trato, lavado } from './datos.js'
+import { OBRA, CELDA as C, MINERALES, VENTAS, ALMACENES, CINTAS, MAQUINAS, RECETAS, ENTRA, MONTA, cargaDe, obraDe, apretado, trato, lavado } from './datos.js'
 import { MAT, hecho, geometria } from './modelos.js'
 import { Carpintero, limites } from './galpon.js'
 import { hash3 } from './ruido.js'
@@ -193,6 +193,7 @@ export class Obra {
     for (const o of this.lista) for (const u of o.L) {
       if (lejos && (o.tipo !== 'montacargas' || Math.abs(o.y - lejos.y) > 12)) { if (u.v < 1) u.v = Math.min(1, u.v + dt / VUELO); continue }
       if (u.v >= 1 && o.tipo === 'almacen') { if (u.n >= ve) continue; if (u.nm !== fijo + u.n) { u.nm = fijo + u.n; (u.m ||= new T.Matrix4()).compose(this.donde(o, u, V), u.q, S.setScalar(u.e)) } pon(u.t, u.f, u.m); continue } // en un almacén no se mueven: la cuenta se hace una vez
+      if (u.v >= 1 && o.tipo === 'montacargas' && u.n >= MONTA.cajones[this.monta.cajon]) continue // lo de la tolva de acopio va adentro
       u.nm = -1; this.donde(o, u, V, mas); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v), y = V.y; V.lerpVectors(u.o, V, k); V.y += Math.sin(u.v * Math.PI) * (0.12 + Math.abs(y - u.o.y) * 0.35) } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e)))
     }
     for (let i = this.salen.length - 1; i >= 0; i--) { const u = this.salen[i]; u.sale += dt / 0.4; if (u.sale >= 1) { this.salen.splice(i, 1); continue } if (lejos) continue; V.lerpVectors(u.a, u.b, facil(u.sale)); V.y += Math.sin(u.sale * Math.PI) * 0.1; pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e * (1 - u.sale * u.sale * 0.8)))) }

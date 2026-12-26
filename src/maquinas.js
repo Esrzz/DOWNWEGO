@@ -9,7 +9,7 @@ export const SITIO = {
   pulidora: (u) => (u.fin ? bandeja(u.n, 5, 0.18, 0.15, 0.1, 0.64, 0.24) : u.k ? [-0.4, 0.62, -0.4 + u.k * 0.15] : [0, 0.74, 0.07])
 }
 
-const nivel = (k) => (n = 1) => hecho(`${k}-${n}`)
+const nivel = (k) => (n = 1) => hecho(`${k}-${Math.min(3, n)}`) // de ahí en más cambia lo rápido que trabaja, no el modelo
 export const modeloHorno = nivel('horno'), modeloPrensa = nivel('prensa'), modeloPulidora = nivel('pulidora')
 /** Fuego en la boca del horno, solo mientras funde; tornillo y plato que bajan; piedra que gira */
 export const modeloBrasa = () => hecho('brasa'), modeloCabezal = () => hecho('cabezal'), modeloRueda = () => hecho('rueda')
