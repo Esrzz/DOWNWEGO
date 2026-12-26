@@ -1,12 +1,12 @@
 // Cómo viajan los datos: números en binario, poses que llegan salteadas y lo que se revisa antes de creerle a la red.
 import * as T from 'three'
-/** Posiciones: 1/400 m alcanza y sobra, y entran en 16 bits en toda la mina */
-const E = 400
+/** Posiciones: 1/400 m alcanza y sobra, y entran en 16 bits en toda la mina. A lo largo (z) van a 1/200, porque el túnel tiene más de 130 m. */
+const E = 400, EZ = 200
 export class Pluma {
   constructor(n = 1024) { this.b = new Uint8Array(n); this.v = new DataView(this.b.buffer); this.i = 0 }
   hay(n) { if (this.i + n <= this.b.length) return; const b = new Uint8Array(Math.max(this.b.length * 2, this.i + n)); b.set(this.b); this.b = b; this.v = new DataView(b.buffer) }
   u8(n) { this.hay(1); this.b[this.i++] = n } u16(n) { this.hay(2); this.v.setUint16(this.i, Math.max(0, Math.min(65535, n))); this.i += 2 } i16(n) { this.hay(2); this.v.setInt16(this.i, Math.max(-32768, Math.min(32767, Math.round(n)))); this.i += 2 } u32(n) { this.hay(4); this.v.setUint32(this.i, n); this.i += 4 }
-  pos(p) { this.i16(p.x * E); this.i16(p.y * E); this.i16(p.z * E) } giro(q) { this.i16(q.x * 32000); this.i16(q.y * 32000); this.i16(q.z * 32000); this.i16(q.w * 32000) }
+  pos(p) { this.i16(p.x * E); this.i16(p.y * E); this.i16(p.z * EZ) } giro(q) { this.i16(q.x * 32000); this.i16(q.y * 32000); this.i16(q.z * 32000); this.i16(q.w * 32000) }
   bytes(a) { this.hay(a.length); this.b.set(a, this.i); this.i += a.length } texto(s) { const a = new TextEncoder().encode(s).slice(0, 255); this.u8(a.length); this.bytes(a) }
   get fin() { return this.b.slice(0, this.i) }
 }
@@ -14,7 +14,7 @@ export class Lector {
   constructor(b) { this.b = b; this.v = new DataView(b.buffer, b.byteOffset, b.byteLength); this.i = 0 }
   get queda() { return this.b.length - this.i }
   u8() { return this.v.getUint8(this.i++) } u16() { this.i += 2; return this.v.getUint16(this.i - 2) } i16() { this.i += 2; return this.v.getInt16(this.i - 2) } u32() { this.i += 4; return this.v.getUint32(this.i - 4) }
-  pos() { return new T.Vector3(this.i16() / E, this.i16() / E, this.i16() / E) } giro() { return new T.Quaternion(this.i16(), this.i16(), this.i16(), this.i16()).normalize() }
+  pos() { return new T.Vector3(this.i16() / E, this.i16() / E, this.i16() / EZ) } giro() { return new T.Quaternion(this.i16(), this.i16(), this.i16(), this.i16()).normalize() }
   texto() { const n = this.u8(); this.i += n; return limpio(new TextDecoder().decode(this.b.subarray(this.i - n, this.i))) }
 }
 
@@ -39,7 +39,7 @@ export class Rastro {
 
 // ---------- Desconfiar ----------
 export const num = (v, a, b, def = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : def), ent = (v, a, b, def = a) => (Number.isInteger(v) && v >= a && v <= b ? v : def)
-export const punto = (p) => (Array.isArray(p) && p.length === 3 && p.every(Number.isFinite) ? new T.Vector3(num(p[0], -80, 80), num(p[1], -81, 6), num(p[2], -80, 80)) : null)
+export const punto = (p) => (Array.isArray(p) && p.length === 3 && p.every(Number.isFinite) ? new T.Vector3(num(p[0], -80, 80), num(p[1], -81, 6), num(p[2], -140, 80)) : null)
 export const nombreOk = (s) => String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16)
 /** Lo que manda el anfitrión puede terminar en la interfaz: sin nada que se lea como HTML */
 export const limpio = (v) => (typeof v === 'string' ? v.replace(/[<>&"'`]/g, '') : Array.isArray(v) ? v.map(limpio) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== '__proto__' && !/[<>&"'`]/.test(k)).map(([k, q]) => [k, limpio(q)])) : v)

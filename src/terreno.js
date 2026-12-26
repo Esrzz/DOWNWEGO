@@ -1,13 +1,19 @@
 /* Terreno: un campo de valores en una grilla. v > 0 es aire, v < 0 es sólido y v = 0 es la superficie.
    Cavar, partir carbón, rellenar y alisar son cambios chicos en esos valores: por eso no se ven bloques. */
 import { ruido, azar, lim, suave } from './ruido.js'
-import { MINERALES, NUEVAS, POZOS, MUNDO, SUELO, FORMA_VETA, pozoDe } from './datos.js'
-import { zonaEn, esPiedra } from './zonas.js'
+import { MINERALES, NUEVAS, POZOS, MUNDO, TUNEL, FORMA_VETA, pozoDe } from './datos.js'
+import { esPiedra, zonaEn, bajada } from './zonas.js'
 
 export const H = 0.2, TR = 16
-export const NX = 320, NY = 384, NZ = 320
-export const CX = NX / TR, CY = NY / TR, CZ = NZ / TR
-export const OX = -32, OY = -76.6, OZ = -42.8
+/** Medidas de la grilla. Dependen de la mina con que se juega: las pone `medir` al armar el terreno, así que nadie puede guardarse una cuenta hecha con ellas al cargar la página. */
+export let NX, NY, NZ, CX, CY, CZ, OX, OY, OZ
+let NXY
+function medir() { if (MUNDO.v > 5) { NX = 160; NZ = 768; OX = -20; OZ = -138.2 } else { NX = NZ = 320; OX = -32; OZ = -42.8 } NY = 384; OY = -76.6; CX = NX / TR; CY = NY / TR; CZ = NZ / TR; NXY = NX * NY }
+medir()
+/** Cuánto falta para la pared de roca madre en la mina de ahora (m). Negativo: ya es roca. */
+export const adentro = (x, z) => { const { x0, x1, fondo, xc, zc, za, zb } = TUNEL, k = lim((z - zb) / (za - zb)); return Math.min(x - (x0 + (xc - x0) * k), x1 - x, z - fondo, zc - z) }
+/** Las vetas de POZOS están contadas para la mina cuadrada, de 60,8 m de lado. Acá van las que le tocan a esta por superficie, así sigue habiendo las mismas por metro. */
+const PARTE = ({ x0, x1, fondo, xc, zc, za, zb }) => ((x1 - x0) * (zb - fondo) + (x1 - xc) * (zc - za) + (x1 - (x0 + xc) / 2) * (za - zb)) / 60.8 ** 2
 /** La mina de antes de la versión 4: 38,4 m de lado. Sigue en el mismo lugar y con las mismas vetas. */
 const X3 = -19.2, Z3 = -30, L3 = 38.4
 export const TIERRA = 0, CARBON = 1, ROCA = 2
@@ -17,7 +23,7 @@ export const esMineral = (m) => m === CARBON || m > ROCA
 export const trozoViejo = (c) => { const x = c % 12, y = ((c / 12) | 0) % 6, z = (c / 72) | 0; return x + 12 * (y + 6 + 12 * z) }
 /** De esa grilla de 12 (versiones 2 y 3) a la de ahora */
 export const trozo3 = (c) => c % 12 + 4 + CX * (((c / 12) | 0) % 12 + 12 + CY * (((c / 144) | 0) + 4))
-const TOPE = 0.4, NXY = NX * NY, VISTO = new Uint8Array(29 ** 3), PILA = new Int32Array(29 ** 3)
+const TOPE = 0.4, VISTO = new Uint8Array(29 ** 3), PILA = new Int32Array(29 ** 3)
 const volumen = (v) => lim(0.5 - v / H) * H * H * H
 
 /** Lo que ocupa el elevador ahora: rectángulo y alturas de los pisos. Ahí no se puede rellenar. */
@@ -32,12 +38,9 @@ const hueco = (x, y, z, P, L) => {
 }
 const enPozo = (x, y, z) => { if (OCUPA?.(x, y, z)) return true; for (const q of CARGAS) if (y > q.f - 0.4 && Math.abs(x - q.x) < 0.75 && Math.abs(z - q.z) < 0.75) return true; if (x < POZO.x0 - 0.2 || x > POZO.x1 + 0.2 || z > POZO.z1 + 0.2 || z < POZO.z0 - 1.1) return false; return z > POZO.z0 - 0.2 ? y > Math.min(...PISOS) - 0.4 : PISOS.some((f) => y > f - 0.03 && y < f + 2.2) }
 
-/** Cuánto bajó el piso en un lugar, por las rampas. Todo lo que queda debajo del galpón está a nivel: ahí van los elevadores de carga. */
-const bajada = (x, z) => { if (MUNDO.v < 5) return 0; const d = Math.hypot(Math.max(0, x - 1.6, -17 - x), Math.max(0, -4.3 - z, z - 14)); let b = 0; for (let k = SUELO.cada; k < d; k += SUELO.cada) b += SUELO.baja * suave(0, SUELO.largo, d - k); return b }
-
 export class Terreno {
   constructor(semilla = 7) {
-    this.v = new Float32Array(NX * NY * NZ); this.m = new Uint8Array(NX * NY * NZ)
+    medir(); this.v = new Float32Array(NX * NY * NZ); this.m = new Uint8Array(NX * NY * NZ)
     this.sucios = new Set()   // trozos para volver a mallar
     this.tocados = new Set()  // trozos para guardar
     this.generar(semilla)
@@ -48,8 +51,8 @@ export class Terreno {
   corre(x, z, q) { return bajada(q.x, q.z) - bajada(x, z) }
   /** Las vetas de cada piso, a la altura en que se cava: una de cada cuatro queda en el suelo */
   vetasPorPiso(semilla) {
-    const { m } = this, Q = azar(semilla + 505); for (const p of POZOS) { const T = Object.entries(p.vetas), total = T.reduce((s, q) => s + q[1], 0); for (let i = 0; i < p.cuantas; i++) {
-      let u = Q() * total, id = 1; for (const [k, n] of T) if ((u -= n) < 0) { id = +k; break } const [grosor, largo] = FORMA_VETA[id], r = grosor * (0.78 + Q() * 0.5); let x = OX + 1.6 + Q() * (NX * H - 3.2), z = OZ + 1.6 + Q() * (NZ * H - 3.2), y = p.y - bajada(x, z) + (Q() < 0.25 ? -0.1 - Q() * 0.3 : 0.35 + Q() * 2.4), a = Q() * 6.28
+    const { m } = this, Q = azar(semilla + 505); for (const p of POZOS) { const T = Object.entries(p.vetas), total = T.reduce((s, q) => s + q[1], 0); const largo_ = MUNDO.v > 5, cuantas = largo_ ? Math.round(p.cuantas * PARTE(TUNEL)) : p.cuantas; for (let i = 0; i < cuantas; i++) {
+      let u = Q() * total, id = 1; for (const [k, n] of T) if ((u -= n) < 0) { id = +k; break } const [grosor, largo] = FORMA_VETA[id], r = grosor * (0.78 + Q() * 0.5); let x = OX + 1.6 + Q() * (NX * H - 3.2), z = OZ + 1.6 + Q() * (NZ * H - 3.2); while (largo_ && adentro(x, z) < 0.8) { x = OX + 1.6 + Q() * (NX * H - 3.2); z = OZ + 1.6 + Q() * (NZ * H - 3.2) } let y = p.y - bajada(x, z) + (Q() < 0.25 ? -0.1 - Q() * 0.3 : 0.35 + Q() * 2.4), a = Q() * 6.28
       for (let q = 1 + Math.ceil(Q() * largo); q > 0; q--) { const g = r * (0.7 + Q() * 0.6); this.zona(x, y, z, g * 1.35, (e, X, Y, Z) => { if (m[e] !== TIERRA) return; const d = Math.hypot(X - x, (Y - y) * 1.2, Z - z); if (d < g * 1.4 && d + ruido(X * 3.1 + id * 9, Y * 3.1, Z * 3.1) * r * 0.4 < g) m[e] = id }); a += (Q() - 0.5) * 1.3; x += Math.cos(a) * r * 1.15; z += Math.sin(a) * r * 1.15; y += (Q() - 0.5) * r * 0.9 }
     } }
   }
@@ -94,6 +97,7 @@ export class Terreno {
     // Borde de roca madre: es el límite del mapa y sostiene el galpón
     for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) { const t = NY - 1 - j, c = Math.min(j, k, NZ - 1 - k), n0 = NX * j + NXY * k, entera = c < 4 || t < 3
       for (let i = 0; i < NX; i++) { if (!entera && i === 4) i = NX - 4; const n = n0 + i, b = Math.min(c, i, NX - 1 - i); if (b < 4) { m[n] = ROCA; v[n] = -TOPE } else if (t < 3 && v[n] < TOPE) m[n] = ROCA } }
+    if (MUNDO.v > 5) for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) if (adentro(OX + i * H, OZ + k * H) < 0) for (let n = i + NXY * k, e = n + NXY; n < e; n += NX) { m[n] = ROCA; v[n] = -TOPE }
   }
   /** Abre el pozo del elevador. plat y pisos: niveles de esas mejoras. cavar: saca la tierra que ahora estorba. */
   abrirPozo(plat, pisos, cavar) {
