@@ -129,12 +129,12 @@ export class Invitado {
     if (cambio.length) { if (cambio.includes('carro') && (J.carro ? J.carro.nivel + 1 : 0) !== e.carro) J.cambiarCarro(e.carro); const t = J.manos.tipo; if (t && cambio.includes(t) && J.tiene(t)) J.manos.poner(t, herramienta(J.e, t)); J.efectos(); for (const c of this.compas.values()) c.tomar(c.tipo) } if (J.enBanco) J.ui.cobro()
   }
   terreno(r) {
-    const t = this.J.terreno, N = 4096; r.u8(); let hubo = false
+    const t = this.J.terreno, N = 4096, M = this.J.mallas, yo = this.J.jug.pose.p; r.u8(); let hubo = false, cerca = false
     while (r.queda) {
       const c = r.u16(), a = t.leerTrozo(c), q = a.slice(); if (!r.u8()) q.set(soltar(r, N * 2)); else for (let n = r.u16(); n > 0; n--) { const i = r.u16(), l = r.u8(); q.set(r.b.subarray(r.i, r.i += l), i); q.set(r.b.subarray(r.i, r.i += l), i + N) }
-      t.ponerTrozo(c, q); t.porTrozo(c, (n, i) => { if (q[i] !== a[i] || q[i + N] !== a[i + N]) { t.tocar(n); hubo = true } })
+      t.ponerTrozo(c, q); t.porTrozo(c, (n, i) => { if (q[i] !== a[i] || q[i + N] !== a[i + N]) { t.tocar(n); hubo = true; cerca ||= t.junto(c, yo, 3) } })
     }
-    if (!hubo) return; t.tocados.clear(); this.J.mallas.actualizar(); this.J.revisar = 2
+    if (!hubo) return; t.tocados.clear(); cerca ? M.actualizar() : M.empezar() /* lo que cavó a mano se ve ya; lo de lejos, de a poco */; this.J.revisar = 2
   }
   quitar(o) {
     const J = this.J, M_ = J.tendido, k = this.cosas.get(o.nid)?.k; if (!k) return; this.cosas.delete(o.nid); if (J.viaja === o) J.viaja = null

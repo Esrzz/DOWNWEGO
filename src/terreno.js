@@ -64,8 +64,14 @@ export class Terreno {
   vetasPorPiso(semilla) {
     const { m } = this, Q = azar(semilla + 505); for (const p of POZOS) { const T = Object.entries(p.vetas), total = T.reduce((s, q) => s + q[1], 0); const largo_ = MUNDO.v > 5, cuantas = largo_ ? Math.round(p.cuantas * PARTE(TUNEL)) : p.cuantas; for (let i = 0; i < cuantas; i++) {
       let u = Q() * total, id = 1; for (const [k, n] of T) if ((u -= n) < 0) { id = +k; break } const [grosor, largo] = FORMA_VETA[id], r = grosor * (0.78 + Q() * 0.5); let x = OX + 1.6 + Q() * (NX * H - 3.2), z = OZ + 1.6 + Q() * (NZ * H - 3.2); while (largo_ && adentro(x, z) < 0.8) { x = OX + 1.6 + Q() * (NX * H - 3.2); z = OZ + 1.6 + Q() * (NZ * H - 3.2) } let y = p.y - bajada(x, z) + (Q() < 0.25 ? -0.1 - Q() * 0.3 : 0.35 + Q() * 2.4), a = Q() * 6.28
-      for (let q = 1 + Math.ceil(Q() * largo); q > 0; q--) { const g = r * (0.7 + Q() * 0.6); this.zona(x, y, z, g * 1.35, (e, X, Y, Z) => { if (m[e] !== TIERRA) return; const d = Math.hypot(X - x, (Y - y) * 1.2, Z - z); if (d < g * 1.4 && d + ruido(X * 3.1 + id * 9, Y * 3.1, Z * 3.1) * r * 0.4 < g) m[e] = id }); a += (Q() - 0.5) * 1.3; x += Math.cos(a) * r * 1.15; z += Math.sin(a) * r * 1.15; y += (Q() - 0.5) * r * 0.9 }
+      for (let q = 1 + Math.ceil(Q() * largo); q > 0; q--) { const g = r * (0.7 + Q() * 0.6); this.manchar(x, y, z, g, r, id); a += (Q() - 0.5) * 1.3; x += Math.cos(a) * r * 1.15; z += Math.sin(a) * r * 1.15; y += (Q() - 0.5) * r * 0.9 }
     } }
+  }
+  /** Un manchón de mineral de radio g y borde irregular. Da lo mismo que preguntar punto por punto con `zona`, pero el ruido, que es lo caro, se pide solo en el borde. */
+  manchar(x, y, z, g, r, id) {
+    const m = this.m, R = g * 1.35, lejos = Math.min(g * 1.4, g + r * 0.4), l2 = lejos * lejos * 1.0001, cerca = g - r * 0.4 - 1e-6, a = (p, o, n) => [Math.max(0, Math.ceil((p - R - o) / H)), Math.min(n - 1, Math.floor((p + R - o) / H))], [i0, i1] = a(x, OX, NX), [j0, j1] = a(y, OY, NY), [k0, k1] = a(z, OZ, NZ)
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) { const Y = OY + j * H, Z = OZ + k * H, dy = (Y - y) * 1.2, dz = Z - z, q = dy * dy + dz * dz; if (q > l2) continue
+      for (let i = i0, e = i0 + NX * j + NXY * k; i <= i1; i++, e++) { const X = OX + i * H, dx = X - x; if (q + dx * dx > l2 || m[e] !== TIERRA) continue; const d = Math.hypot(dx, dy, dz); if (d < g * 1.4 && (d < cerca || d + ruido(X * 3.1 + id * 9, Y * 3.1, Z * 3.1) * r * 0.4 < g)) m[e] = id } }
   }
   generar(semilla) {
     const { v, m } = this; v.fill(-TOPE); m.fill(TIERRA)
@@ -96,15 +102,15 @@ export class Terreno {
     }
     }
     // Hueco inicial: el pozo del elevador y una mina diminuta
-    const P0 = pozoDe(0), L0 = [POZOS[0].y]; for (let k = 0; k < NZ; k++) { const z = OZ + k * H; if (z < -9 || z > 3) continue
+    const P0 = pozoDe(0), L0 = [POZOS[0].y], aire = new Set(); for (let k = 0; k < NZ; k++) { const z = OZ + k * H; if (z < -9 || z > 3) continue
       for (let j = 0; j < NY; j++) { const y = OY + j * H; if (y < F0 - 1.6) continue
         for (let i = 0; i < NX; i++) { const x = OX + i * H; if (x < -3 || x > 6) continue
           const a = hueco(x, y, z, P0, L0), q = 1 - Math.hypot((x - 1.5) / 2, (y - F0 - 0.65) / 1.75, (z + 5) / 2.15), b = Math.min(q * 1.75, y - L0[0])
           const n = i + NX * j + NXY * k
           let d = Math.max(a, b) + (ruido(x * 1.9, y * 1.9, z * 1.9) * 0.1 + ruido(x * 4.3 + 9, y * 4.3, z * 4.3) * 0.05) * (z > P0.z0 - 0.9 ? 0.2 : 1)
           if (m[n] === CARBON && z < -3) d -= 0.13
-          v[n] = lim(d, -TOPE, TOPE)
-        } } }
+          v[n] = lim(d, -TOPE, TOPE); if (d >= 0) aire.add((i >> 4) + CX * ((j >> 4) + CY * (k >> 4)))
+        } } } for (const c of aire) this.ensuciar(c) // lo demás es macizo: al abrir el juego se dibujan solo los trozos con aire
     // Borde de roca madre: es el límite del mapa y sostiene el galpón
     for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) { const t = NY - 1 - j, c = Math.min(j, k, NZ - 1 - k), n0 = NX * j + NXY * k, entera = c < 4 || t < 3
       for (let i = 0; i < NX; i++) { if (!entera && i === 4) i = NX - 4; const n = n0 + i, b = Math.min(c, i, NX - 1 - i); if (b < 4) { m[n] = ROCA; v[n] = -TOPE } else if (t < 3 && v[n] < TOPE) m[n] = ROCA } }
@@ -179,8 +185,8 @@ export class Terreno {
     let i = (x - OX) / H, j = (y - OY) / H, k = (z - OZ) / H
     if (i < 0 || j < 0 || k < 0 || i >= NX - 1 || j >= NY || k >= NZ - 1) return -TOPE
     const I = i | 0, J = Math.min(j | 0, NY - 2), K = k | 0; i -= I; j -= J; k -= K
-    const v = this.v, n = I + NX * J + NXY * K, l = (o) => { const a = v[o] + (v[o + 1] - v[o]) * i, b = v[o + NX] + (v[o + NX + 1] - v[o + NX]) * i; return a + (b - a) * j }
-    const a = l(n), b = l(n + NXY); return a + (b - a) * k
+    const v = this.v, n = I + NX * J + NXY * K, q = n + NXY, a0 = v[n] + (v[n + 1] - v[n]) * i, a1 = v[n + NX] + (v[n + NX + 1] - v[n + NX]) * i, b0 = v[q] + (v[q + 1] - v[q]) * i, b1 = v[q + NX] + (v[q + NX + 1] - v[q + NX]) * i
+    const a = a0 + (a1 - a0) * j, b = b0 + (b1 - b0) * j; return a + (b - a) * k
   }
   normal(x, y, z) { const e = 0.12, a = this.valor(x + e, y, z) - this.valor(x - e, y, z), b = this.valor(x, y + e, z) - this.valor(x, y - e, z), c = this.valor(x, y, z + e) - this.valor(x, y, z - e), l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l] }
   /** Material sólido más cercano a un punto */
@@ -312,10 +318,12 @@ export class Terreno {
     for (let i = 0; i < nuevos.length; i += 2) { const n = nuevos[i]; if (v[n] >= 0 && nuevos[i + 1] < 0) m[n] = TIERRA; v[n] = nuevos[i + 1]; this.tocar(n) }
   }
   /** Un trozo comprimido a 8 bits por muestra, para guardar */
-  leerTrozo(c) { const q = new Uint8Array(TR ** 3 * 2); this.porTrozo(c, (n, a) => { q[a] = Math.round((this.v[n] / TOPE) * 127) + 128; q[a + TR ** 3] = this.m[n] }); return q }
+  leerTrozo(c) { const q = new Uint8Array(TR ** 3 * 2), { v, m } = this, n0 = (c % CX) * TR + NX * ((((c / CX) | 0) % CY) * TR) + NXY * (((c / (CX * CY)) | 0) * TR); let a = 0; for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let n = n0 + NX * j + NXY * k, e = n + TR; n < e; n++, a++) { q[a] = Math.round((v[n] / TOPE) * 127) + 128; q[a + TR ** 3] = m[n] } return q }
   /** desde: filas de abajo que no se pisan (las partidas viejas tenían ahí el fondo de roca). viejo: donde había borde de roca y ahora la mina sigue, queda lo nuevo. */
   ponerTrozo(c, q, desde = 0, viejo = false) { this.porTrozo(c, (n, a) => { if (((a >> 4) & 15) < desde || (viejo && q[a + TR ** 3] === ROCA && this.m[n] !== ROCA)) return; this.v[n] = ((q[a] - 128) / 127) * TOPE; this.m[n] = q[a + TR ** 3] }) }
-  /** ¿Pasa la superficie por este trozo? Descarta rápido lo macizo, que es casi toda la mina. */
-  conAire(c) { const x = (c % CX) * TR, y = (((c / CX) | 0) % CY) * TR, z = ((c / (CX * CY)) | 0) * TR, v = this.v; for (let k = Math.max(0, z - 1); k <= Math.min(NZ - 1, z + TR); k++) for (let j = Math.max(0, y - 1); j <= Math.min(NY - 1, y + TR); j++) for (let n = Math.max(0, x - 1) + NX * j + NXY * k, e = Math.min(NX - 1, x + TR) + NX * j + NXY * k; n <= e; n++) if (v[n] >= 0) return true; return false }
+  /** Rehacer un trozo entero y los de al lado, que comparten el borde */
+  ensuciar(c) { const x = c % CX, y = ((c / CX) | 0) % CY, z = (c / (CX * CY)) | 0; for (let k = Math.max(0, z - 1); k <= Math.min(CZ - 1, z + 1); k++) for (let j = Math.max(0, y - 1); j <= Math.min(CY - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(CX - 1, x + 1); i++) this.sucios.add(i + CX * (j + CY * k)) }
+  /** ¿Está un punto a menos de d metros de un trozo? */
+  junto(c, p, d) { const x = OX + (c % CX) * TR * H, y = OY + (((c / CX) | 0) % CY) * TR * H, z = OZ + ((c / (CX * CY)) | 0) * TR * H, L = TR * H; return p.x > x - d && p.x < x + L + d && p.y > y - d && p.y < y + L + d && p.z > z - d && p.z < z + L + d }
   porTrozo(c, f) { const x = (c % CX) * TR, y = (((c / CX) | 0) % CY) * TR, z = ((c / (CX * CY)) | 0) * TR; let a = 0; for (let k = 0; k < TR; k++) for (let j = 0; j < TR; j++) for (let i = 0; i < TR; i++) f(x + i + NX * (y + j) + NXY * (z + k), a++) }
 }

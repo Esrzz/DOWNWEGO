@@ -1,7 +1,8 @@
 // Los personajes: carga sus modelos (public/modelos/minero-<id> y manos-<id>) y arma el cuerpo con huesos y las manos en primera persona. Frente +z, su izquierda +x.
 import * as T from 'three'
 import { expandir, pesosAutomaticos } from './nucleo/esqueleto.js'
-import { MAT, MAT_MANO, piezasDe, normalesDe, traer } from './modelos.js'
+import { MAT, MAT_MANO, piezasDe, normalesDe } from './modelos.js'
+import { traer } from './paquete.js'
 import { PERSONAJES, personaje } from './aspecto.js'
 /** Huesos del juego: [nombre, padre, lugar]. Se usan si el archivo no trae los suyos. */
 const HUESOS = [['cadera', null, [0, 0.96, 0]], ['pecho', 'cadera', [0, 1.14, 0]], ['cabeza', 'pecho', [0, 1.5, -0.006]]]

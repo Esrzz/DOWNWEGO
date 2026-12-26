@@ -7,25 +7,37 @@ import { azar } from './ruido.js'
 /** Medidas de ahora: cambian al ampliar el galpón o agrandar la plataforma */
 const A = { ...FIJO, ...GALPONES[0] }, E = pozoDe(0), Y = { of: 0 }, MAYOR = pozoDe(PLATAFORMAS.length - 1), BANCO = [-2.6, -2.62]
 
+const COLOR = new Map(), lineal = (c) => { let q = COLOR.get(c); if (!q) { const k = new T.Color(c); COLOR.set(c, q = [k.r, k.g, k.b]) } return q }, PT = new Float64Array(7 * 8 * 3), LADO = [0, 0, 0], CENTRO = new T.Vector3(), UNO = new T.Vector3(1, 1, 1), GIRO = new T.Quaternion(), EUL = new T.Euler(), MAT4 = new T.Matrix4()
+/** Arma geometrías por código. Los puntos van a listas que se agrandan solas: `n` es cuántos números lleva cada una y `m`, hasta dónde están las normales. */
 export class Carpintero {
-  constructor(s) { this.R = azar(s); this.p = []; this.c = []; this.f = [] }
-  tri(a, b, c, col, inf) { for (const q of [a, b, c]) { this.p.push(q.x, q.y, q.z); this.c.push(col[0], col[1], col[2]); this.f.push(...inf) } }
+  constructor(s) { this.R = azar(s); this.n = this.m = 0; this.lugar(1536) }
+  /** Asegura que entren k números en total */
+  lugar(k) { if (this.p && k <= this.p.length) return; const t = Math.max(k, (this.p?.length || 0) * 2); for (const q of ['p', 'c', 'f', 'nor']) { const a = new Float32Array(t); if (this[q]) a.set(this[q].subarray(0, this.n)); this[q] = a } }
+  punto(x, y, z, r, g, b, rug, met, bri) { const n = this.n; if (n + 3 > this.p.length) this.lugar(n + 3); const { p, c, f } = this; p[n] = x; p[n + 1] = y; p[n + 2] = z; c[n] = r; c[n + 1] = g; c[n + 2] = b; f[n] = rug; f[n + 1] = met; f[n + 2] = bri; this.n = n + 3 }
   /** Una tabla con cantos rebajados, algo torcida. Se recorre por su lado más largo. */
   tabla(x, y, z, w, h, d, color = '#4d3625', { rot, info = [0.92, 0, 0], torcido = 1, canto } = {}) {
     const R = this.R, t = [w, h, d], e = t.indexOf(Math.max(...t)), u = (e + 1) % 3, v = (e + 2) % 3, L = t[e], a = t[u] / 2, b = t[v] / 2, c = canto ?? Math.min(0.014, Math.min(a, b) * 0.4), N = Math.max(1, Math.min(6, Math.round(L / 0.6)))
-    const co = new T.Color(color), br = 0.8 + R() * 0.4, tin = [co.r * br * (0.97 + R() * 0.06), co.g * br, co.b * br * (0.92 + R() * 0.16)]
-    const M = new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(...(rot || [0, 0, 0]))), new T.Vector3(1, 1, 1))
-    const perfil = [[a - c, -b], [a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b]], an = []
-    for (let i = 0; i <= N; i++) { const j = Math.min(0.012, Math.min(a, b) * 0.2) * torcido, du = (R() - 0.5) * j, dv = (R() - 0.5) * j; an.push(perfil.map(([p, q]) => { const o = [0, 0, 0]; o[e] = (i / N - 0.5) * L + (i && i < N ? (R() - 0.5) * 0.08 : (R() - 0.5) * 0.012 * torcido); o[u] = p + du + (R() - 0.5) * j * 0.5; o[v] = q + dv + (R() - 0.5) * j * 0.5; return new T.Vector3(...o).applyMatrix4(M) })) }
-    const tono = (k) => tin.map((q) => q * k)
-    for (let i = 0; i < N; i++) for (let k = 0; k < 8; k++) { const q = (k + 1) % 8, col = tono(k % 2 ? 0.86 + R() * 0.28 : 1.5 + R() * 0.3); this.tri(an[i][k], an[i][q], an[i + 1][q], col, info); this.tri(an[i][k], an[i + 1][q], an[i + 1][k], col, info) }
-    for (const [i, s] of [[0, 1], [N, 0]]) for (let k = 1; k < 7; k++) { const col = tono(1.15); s ? this.tri(an[i][0], an[i][k + 1], an[i][k], col, info) : this.tri(an[i][0], an[i][k], an[i][k + 1], col, info) }
+    const co = lineal(color), br = 0.8 + R() * 0.4, tr = co[0] * br * (0.97 + R() * 0.06), tg = co[1] * br, tb = co[2] * br * (0.92 + R() * 0.16), E = MAT4.compose(CENTRO.set(x, y, z), rot ? GIRO.setFromEuler(EUL.set(...rot)) : GIRO.identity(), UNO).elements, o = LADO
+    const perfil = [a - c, -b, a, -b + c, a, b - c, a - c, b, -a + c, b, -a, b - c, -a, -b + c, -a + c, -b], j = Math.min(0.012, Math.min(a, b) * 0.2) * torcido
+    for (let i = 0, q = 0; i <= N; i++) { const du = (R() - 0.5) * j, dv = (R() - 0.5) * j; for (let k = 0; k < 16; k += 2) { o[e] = (i / N - 0.5) * L + (i && i < N ? (R() - 0.5) * 0.08 : (R() - 0.5) * 0.012 * torcido); o[u] = perfil[k] + du + (R() - 0.5) * j * 0.5; o[v] = perfil[k + 1] + dv + (R() - 0.5) * j * 0.5; const [X, Y, Z] = o; PT[q++] = E[0] * X + E[4] * Y + E[8] * Z + E[12]; PT[q++] = E[1] * X + E[5] * Y + E[9] * Z + E[13]; PT[q++] = E[2] * X + E[6] * Y + E[10] * Z + E[14] } }
+    this.lugar(this.n + N * 144 + 108); const [rug, met, bri] = info, tri = (a, b, c, t) => { for (const q of [a, b, c]) this.punto(PT[q * 3], PT[q * 3 + 1], PT[q * 3 + 2], tr * t, tg * t, tb * t, rug, met, bri) }
+    for (let i = 0; i < N * 8; i += 8) for (let k = 0; k < 8; k++) { const q = (k + 1) % 8, t = k % 2 ? 0.86 + R() * 0.28 : 1.5 + R() * 0.3; tri(i + k, i + q, i + 8 + q, t); tri(i + k, i + 8 + q, i + 8 + k, t) }
+    for (let k = 1; k < 7; k++) tri(0, k + 1, k, 1.15); for (let k = 1, i = N * 8; k < 7; k++) tri(i, i + k, i + k + 1, 1.15)
     return this
   }
   clavo(x, y, z) { return this.tabla(x, y, z, 0.016, 0.016, 0.016, '#26221f', { info: [0.5, 0.8, 0] }) }
+  /** Las normales de las caras que faltan */
+  normales() {
+    const { p, nor: N } = this; for (let i = this.m; i < this.n; i += 9) {
+      const bx = p[i + 3], by = p[i + 4], bz = p[i + 5], cx = p[i + 6] - bx, cy = p[i + 7] - by, cz = p[i + 8] - bz, ax = p[i] - bx, ay = p[i + 1] - by, az = p[i + 2] - bz, x = Math.fround(cy * az - cz * ay), y = Math.fround(cz * ax - cx * az), z = Math.fround(cx * ay - cy * ax), l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1)
+      N[i] = N[i + 3] = N[i + 6] = x * l; N[i + 1] = N[i + 4] = N[i + 7] = y * l; N[i + 2] = N[i + 5] = N[i + 8] = z * l
+    } this.m = this.n
+  }
   /** Agrega lo que ya armó otro */
-  sumar(o) { for (const k of ['p', 'c', 'f']) { const A = this[k], B = o[k]; for (let i = 0; i < B.length; i++) A.push(B[i]) } }
-  malla() { const g = new T.BufferGeometry(); for (const [k, v] of [['position', this.p], ['color', this.c], ['info', this.f]]) g.setAttribute(k, new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const m = new T.Mesh(g, MAT); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; return m }
+  sumar(o) { this.normales(); o.normales(); this.lugar(this.n + o.n); for (const k of ['p', 'c', 'f', 'nor']) this[k].set(o[k].subarray(0, o.n), this.n); this.m = this.n += o.n; return this }
+  /** Suelta el lugar que sobra: para lo que se guarda armado */
+  cerrar() { this.normales(); for (const k of ['p', 'c', 'f', 'nor']) this[k] = this[k].slice(0, this.n); return this }
+  malla() { this.normales(); const g = new T.BufferGeometry(); for (const [k, v] of [['position', this.p], ['color', this.c], ['info', this.f], ['normal', this.nor]]) g.setAttribute(k, new T.BufferAttribute(v.slice(0, this.n), 3)); const m = new T.Mesh(g, MAT); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; return m }
 }
 
 /** of: si está la oficina. huecos: los de los elevadores de carga, [x0, x1, z0, z1]. nivel: tamaño del galpón. plat: tamaño de la plataforma del elevador. suelo y luces: niveles de esas mejoras. Devuelve la malla, dónde está el banco y cómo quitarlo. */

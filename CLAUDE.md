@@ -46,6 +46,12 @@ Juego de minería en primera persona. Three.js + Rapier + Vite, sin framework. C
   - En la partida del anfitrión, `gente` (opcional, no cambia `version`) guarda mochila, inventario, lugar y antorcha de cada invitado.
   - El invitado traza por su cuenta y manda el recorrido entero (`trazar`); el anfitrión lo valida y corre `construir`. Si cambian los mensajes, subir `PROTOCOLO`. Además, solo se juntan páginas del mismo armado (`__HECHO__`).
   - `juntos` es null jugando solo; en sala, `gente` son los `Jugador` de todos. La pausa no frena la sala y `latir` la mueve con la pestaña escondida.
+- Rendimiento:
+  - `src/luces.js`: la cantidad de luces es fija (`PUNTOS` y un foco) y todo programa se compila al cargar. Una luz se apaga con intensidad 0, nunca con `visible`, y no se crean ni se sacan jugando: cambiar la cantidad recompila todo (2 s). La de cada compañero sale de `luzGente`. `material.js` saltea las que no llegan.
+  - `MallaTerreno`: `actualizar()` rehace ya lo que cambió (lo que cava el jugador); `empezar(luego)` lo prepara de a poco y pone dibujo y choque juntos al final (taladros, y en el invitado lo que cambia lejos). El que cambie el terreno sin `tocar` tiene que llamar a `ensuciar(c)`. Los taladros cavan de a uno (`ultCorte`, `ocupado`).
+  - `src/recorte.js`: qué caras y objetos entran en la sombra de la antorcha, y las cajas de lo instanciado (`Cajas`).
+  - `Carpintero` arma en arreglos que crecen; una pieza que se guarda para sumarla después termina con `cerrar()`. En `tendido.js`, `armada(p)` guarda el dibujo de cada pieza con una clave: si algo nuevo cambia su forma, va en esa clave. `rehacer` reparte lo nuevo entre cuadros.
+  - `herramientas/paquete.mjs` (solo al armar el sitio) hace de los `.modelo.json`, los personajes y la física paquetes `.bin` que se piden desde el principio; `src/paquete.js` los lee y, si falta uno, usa el original. En desarrollo se leen siempre los `.modelo.json`.
 - Todo usa el material de `material.js`: color por cara y atributo `info` (rugosidad, metal, emisión).
 
 ## Probar

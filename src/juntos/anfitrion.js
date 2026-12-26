@@ -54,12 +54,12 @@ export class Anfitrion {
     cubre(S, 'aca', (f) => (...a) => { this.dentro++; try { return f(...a) } finally { this.dentro-- } }); const acaDe = (g, f) => S.aca({ ...g.jug.pose.p }, f)
     for (const k of [...RUIDOS, ...SUYOS]) cubre(S, k, (f) => (...a) => {
       if (this.dentro || this.mudo) return f(...a); const g = this.actor, para = RUIDOS.includes(k), L = ['s', k, corto(a)]; if (!g) f(...a); else { g.fx.push(L); if (para) acaDe(g, () => f(...a)) }
-      if (para) { const p = (g?.jug || J.jug).pose.p; for (const o of this.gente.values()) if (o !== g && o.jug.pose.p.distanceTo(p) < OYE) o.fx.push([...L, v3(p)]) }
+      if (para) { const p = (g?.jug || J.jug).pose.p; for (const o of this.gente.values()) if (o !== g && o.jug?.pose.p.distanceTo(p) < OYE) o.fx.push([...L, v3(p)]) }
     })
     cubre(S, 'campana', (f) => (p) => { f(p); if (!this.mudo) for (const o of this.gente.values()) o.fx.push(['s', 'campana', [{ x: p.x, y: p.y, z: p.z }]]) })
-    for (const k of ['astilla', 'chispas', 'nube']) cubre(P, k, (f) => (...a) => { f(...a); if (!this.mudo) for (const o of this.gente.values()) if (o.jug.pose.p.distanceTo(a[0]) < VE) o.fx.push(['p', k, corto(a)]) })
-    cubre(J.tendido, 'alCavar', (f) => (o, p, m) => { this.mudo = true; try { f(o, p, m) } finally { this.mudo = false } for (const g of this.gente.values()) if (g.jug.pose.p.distanceTo(p) < OYE) g.fx.push(['t', o.nid || 0, v3(p), m]) })
-    cubre(J.carbon, 'alChocar', (f) => (p, k) => { f(p, k); if (k > 0.15) for (const g of this.gente.values()) if (g.jug.pose.p.distanceTo(p.pose.p) < 12 && g.fx.length < 20) g.fx.push(['c', v3(p.pose.p), r3(k)]) })
+    for (const k of ['astilla', 'chispas', 'nube']) cubre(P, k, (f) => (...a) => { f(...a); if (!this.mudo) for (const o of this.gente.values()) if (o.jug?.pose.p.distanceTo(a[0]) < VE) o.fx.push(['p', k, corto(a)]) })
+    cubre(J.tendido, 'alCavar', (f) => (o, p, m) => { this.mudo = true; try { f(o, p, m) } finally { this.mudo = false } for (const g of this.gente.values()) if (g.jug?.pose.p.distanceTo(p) < OYE) g.fx.push(['t', o.nid || 0, v3(p), m]) })
+    cubre(J.carbon, 'alChocar', (f) => (p, k) => { f(p, k); if (k > 0.15) for (const g of this.gente.values()) if (g.jug?.pose.p.distanceTo(p.pose.p) < 12 && g.fx.length < 20) g.fx.push(['c', v3(p.pose.p), r3(k)]) })
     cubre(J, 'vendido', (f) => (u, o) => { f(u, o); const c = v3(J.obra.centro(o).setY(1)); for (const g of this.gente.values()) g.fx.push(['m', r3(valorDe(u)), c]) })
     cubre(J, 'alComprar', (f) => (k) => { f(k); for (const g of this.gente.values()) g.fx.push(['a', `${this.nombre} compró: ${RED[k].nombre}`, false]) }); cubre(J, 'nueva', (f) => async () => { await this.cerrar(); return f() }); cubre(J, 'traerCopia', (f) => async (n) => { await this.cerrar(); return f(n) }); cubre(J, 'vestir', (f) => (A) => { f(A); this.lista() })
   }
