@@ -270,7 +270,7 @@ export const TALADROS = [
   { nombre: 'Taladro de tungsteno', cada: 0.36, largo: 34, fuerza: 7.5, cupo: 56, precio: 12000, nota: 'Llega a 34 m: una décima parte del túnel de una sola vez' }
 ]
 /** Cuántos taladros pueden trabajar en cada piso */
-export const TALADROS_PISO = 4
+export const TALADROS_PISO = 6
 /** Cuántas vagonetas pueden andar en cada piso */
 export const VAGONETAS_PISO = 6
 /** Largo máximo de una línea de cintas de mina, contando todas las conectadas (tramos de 0,8 m: casi 25 m) */
