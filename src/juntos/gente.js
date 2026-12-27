@@ -7,7 +7,9 @@ import { Manos } from '../manos.js'
 import { Antorcha, crearLlama } from '../antorcha.js'
 import { modelo, MAT } from '../modelos.js'
 import { piedra } from '../carbon.js'
-import { cargarPersonaje } from '../minero.js'
+import { cargarPersonaje, listoPropio } from '../minero.js'
+import { esPropio } from '../propio.js'
+import { DE_FABRICA } from '../aspecto.js'
 import { herramienta, alumbra } from '../datos.js'
 import { ZONAS, zonaEn } from '../zonas.js'
 import { lim } from '../ruido.js'
@@ -32,7 +34,7 @@ export class Compa {
     this.sombra = new Sombra(es); this.sombra.mat = MAT; this.manos = new Manos(this.cam); this.cartel = cartel(nombre); es.add(this.cartel)
     this.ant = { enMano: true, p: new T.Vector3(), boca: new T.Vector3(), q: new T.Quaternion() }; this.palo = modelo('antorcha', { sombra: false }); this.palo.matrixAutoUpdate = false; this.fuego = crearLlama(); this.luz = juego.luzGente.pop(); es.add(this.palo, this.fuego.g); this.reloj = n * 3.7; this.vestir(aspecto)
   }
-  vestir(id) { this.aspecto = id; cargarPersonaje(id).then(() => { if (!this.fuera && this.aspecto === id) this.sombra.vestir(id) }).catch(() => {}) }
+  vestir(id) { this.aspecto = id; if (esPropio(id) && !listoPropio(id)) { if (this.sombra.min) return; return void cargarPersonaje(DE_FABRICA).then(() => { if (!this.fuera && !this.sombra.min) this.sombra.vestir(DE_FABRICA) }).catch(() => {}) } /* mientras llega el suyo */ cargarPersonaje(id).then(() => { if (!this.fuera && this.aspecto === id) this.sombra.vestir(id) }).catch(() => {}) }
   quitar() { this.fuera = true; const es = this.J.escena; if (this.gema) es.remove(this.gema); this.sombra.min?.quitar(); es.remove(this.sombra.g, this.sombra.util, this.palo, this.fuego.g, this.cartel); this.luz.intensity = 0; this.J.luzGente.push(this.luz); this.cartel.material.map.dispose(); this.cartel.material.dispose(); this.fuego.g.traverse((x) => x.geometry?.dispose()) }
   /** Dónde quedó clavada su antorcha, o que la lleva en la mano */
   antorcha(en, p, n) { const a = this.ant; a.enMano = en; if (en) return; a.p.copy(p); a.q.setFromUnitVectors(V.set(0, 1, 0), Antorcha.prototype.inclinar.call({ terreno: this.J.terreno }, a.p, n)) }

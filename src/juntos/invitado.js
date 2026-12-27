@@ -10,6 +10,7 @@ import { esMaquina, DIR } from '../obra.js'
 import { formasDe } from '../carbon.js'
 import { leerAspecto, leerOpciones } from '../opciones.js'
 import { revisar } from '../aspecto.js'
+import { Reparto } from './modelos.js'
 import { Senal, Lazo, PORQUE, PASAJERO, TOPE } from './sala.js'
 import { Pluma, Lector, Hora, Rastro, soltar, abrir, limpio, nombreOk } from './paquetes.js'
 import { TRAZABLES } from '../trazado.js'
@@ -111,7 +112,10 @@ export class Invitado {
   clic(b) { const J = this.J; if (!J.armando) return; this.apretado = b; J.trazo = J.borra = J.cuenta = null; this.di({ a: 'armar', t: J.armando, k: J.parte, r: J.rumbo, w: J.mueve?.nid || 0, v: b, x: ++this.gesto, m: this.mira(), ...this.donde() }) }
 
   // ---------- Lo que llega ----------
+  /** Los personajes cargados por los demás: se los da el anfitrión */
+  get modelos() { return this.modelos_ ||= new Reparto((_, id) => this.di({ a: 'dame', v: id }), (id) => { for (const c of this.compas.values()) if (c.aspecto === id) c.vestir(id) }) }
   oye(b) {
+    if (b[0] === M.MODELO) return this.modelos.llega(0, b)
     if (b[0] === M.TERRENO) return this.terreno(new Lector(b)); if (b[0] === M.DENTRO) return this.dentro(new Lector(b)); if (b[0] !== M.JSON) return; const J = this.J, m = limpio(desempacar(b))
     switch (m.k) {
       case 'e': return this.mejoras(m.e)
@@ -122,6 +126,7 @@ export class Invitado {
       case 'entran': return this.entran(m.L)
       case 'arranca': this.corre = true; J.ui.espera(null); return this.alArrancar()
       case 'gente': return this.gente(m.L)
+      case 'dame': if (m.v === this.J.aspecto || m.v === leerAspecto()) this.modelos.dar(m.v, this.lazo); return // el propio, y ningún otro
       case 'yo': return this.yo(m)
       case 'mover': J.viaja = null; J.jug.mover(V3(m.p)); J.jug.ojoY = undefined; J.gacho = false; if (m.v) { J.ant.enMano = true; J.jug.giro = 0; J.jug.cabeceo = -0.05; J.ultPlano = J.plano = null; J.son.panel(true) } return
       case 'dejo': if (J.mueve) J.dejarMover(); return
@@ -180,6 +185,7 @@ export class Invitado {
   gente(L) {
     const J = this.J, hay = new Set(), antes = this.jugadores; this.jugadores = L.map(([n, nombre]) => ({ n, nombre: nombreOk(nombre) || 'Minero', yo: n === this.n, jefe: !n, ms: this.ms?.get(n), via: n === 0 ? this.via : '' }))
     for (const [n, , aspecto, a] of L) { if (n === this.n || n >= TOPE) continue; hay.add(n); const no = this.jugadores.find((q) => q.n === n).nombre; let c = this.compas.get(n); if (c && c.nombre !== no) { c.quitar(); this.compas.delete(n); c = null } if (!c) { c = new Compa(J, n, no, revisar(aspecto)); this.compas.set(n, c); if (antes.length) J.ui.aviso(`${no} entró a la mina`) } if (c.aspecto !== revisar(aspecto)) c.vestir(revisar(aspecto)); c.antorcha(a[0], V3(a[1]), V3(a[2])) }
+    for (const c of this.compas.values()) this.modelos.falta(c.aspecto, 0)
     for (const q of this.jugadores) q.jug = q.yo ? J.jug : this.compas.get(q.n)?.jug
     for (const [n, c] of this.compas) if (!hay.has(n)) { J.ui.aviso(`${c.nombre} se fue`); c.quitar(); this.compas.delete(n) } J.gente = [J.jug, ...[...this.compas.values()].map((c) => c.jug)]; this.alCambiar?.()
   }
@@ -274,6 +280,7 @@ export class Invitado {
     for (const w of M_.vagones) { w.p0.copy(w.p); const r = w.rastro?.en(this.t); if (!r) continue; const [a, b, k] = r; if (this.t - b.t > 1000) continue; w.p.lerpVectors(a.p, b.p, k); w.q.slerpQuaternions(a.q, b.q, k); M_.rumbear(w); const d = w.p.distanceTo(w.p0); if (d > 2) w.p0.copy(w.p); if (!d) continue; w.cuerpo.setNextKinematicTranslation(w.p); w.cuerpo.setNextKinematicRotation(w.q); if ((w.junto = (w.junto || 0) + d) > 0.8) { w.junto = 0; M_.alVagon?.('junta', w) } }
   }
   cuadro(dt, a) {
+    this.modelos_?.cuadro(dt)
     const J = this.J; if (J.pantalla === 'menu' || J.pantalla === 'carga' || this.yendo) return; if (!this.montada) { this.montada = true; this.di({ a: 'llegue' }); J.ui.cargando('Esperando a que carguen todos…', 'Salir de la sala', () => this.salir()); this.lazo.visto = performance.now() }
     for (const b of this.cola.splice(0)) try { this.oye(b) } catch (e) { console.warn('No se entendió un aviso del anfitrión', e) } this.lazo.alMensaje = this.alLlegar ||= (b) => this.cola.push(b)
     if (performance.now() - this.lazo.visto > 12000) return this.lazo.cortar(); for (const c of this.compas.values()) c.dibujar(a, dt)

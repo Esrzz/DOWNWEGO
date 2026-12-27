@@ -4,7 +4,7 @@ export const PROTOCOLO = 9
 /** En la sala, antes de jugar: cómo viene cada uno */
 export const FASE = ['Esperando', 'Listo', 'Cargando la mina…', 'Adentro']
 /** Primer byte de un mensaje */
-export const M = { JSON: 1, FOTO: 2, TERRENO: 3, DENTRO: 4, POSES: 5, POSE: 6 }
+export const M = { JSON: 1, FOTO: 2, TERRENO: 3, DENTRO: 4, POSES: 5, POSE: 6, MODELO: 7 }
 /** Qué se tiene en la mano, por número */
 export const EN_MANO = [null, 'pala', 'pico', 'pison']
 /** Con un mineral en la mano, el número es 100 más el del mineral */

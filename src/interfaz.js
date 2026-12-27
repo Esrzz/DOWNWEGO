@@ -9,6 +9,7 @@ import { LOGROS, cuentas } from './logros.js'
 import { imagen } from './iconos.js'
 import { PERSONAJES } from './aspecto.js'
 import { cargarPersonaje } from './minero.js'
+import { fichaPropia } from './vestidor-propio.js'
 import { OPCIONES, CALIDADES, calidadDe, nombreTecla, cambiarTecla, sirve } from './opciones.js'
 import { MINERALES, OBRA, MINA, TIERRA, RECETAS, trato } from './datos.js'
 import { ZONAS } from './zonas.js'
@@ -104,10 +105,10 @@ export class Interfaz {
     const c0 = $('#gente'); PERSONAJES.forEach((p, i) => { const b = crear('button', 'persona'); b.dataset.id = p.id; b.setAttribute('role', 'radio'); b.append(crear('kbd', '', i + 1), crear('b', '', p.nombre), crear('small', '', `${p.oficio}, ${p.edad} años`), crear('span', '', p.dice)); b.onclick = () => this.elegir(i); c0.append(b) })
     addEventListener('keydown', (e) => { // flechas o 1 a 4 para elegir; Enter en un personaje confirma
       if (this.actual !== 'vestidor' || this.encima) return; const n = PERSONAJES.length, d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code], k = /^(Digit|Numpad)([1-9])$/.exec(e.code), i = PERSONAJES.findIndex((p) => p.id === this.quien); if (d) this.elegir((i + d + n) % n); else if (k && k[2] <= n) this.elegir(k[2] - 1); else if (e.code === 'Enter' && document.activeElement?.dataset.id === this.quien) $('#listo').click(); else return; e.preventDefault() })
-    let x = null; const c = document.querySelector('canvas'); c.addEventListener('pointerdown', (e) => { if (this.j.pantalla === 'menu') { x = e.clientX; c.setPointerCapture(e.pointerId) } }); c.addEventListener('pointermove', (e) => { if (x === null) return; this.j.vest.girar((e.clientX - x) * 0.009); x = e.clientX }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { x = null })
+    let x = null; const c = document.querySelector('canvas'); c.addEventListener('pointerdown', (e) => { if (this.j.pantalla === 'menu') { x = e.clientX; c.setPointerCapture(e.pointerId) } }); c.addEventListener('pointermove', (e) => { if (x === null) return; this.j.vest.girar((e.clientX - x) * 0.009); x = e.clientX }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { x = null }); fichaPropia(this)
   }
   /** entrando: el número de la partida nueva que se va a empezar; si no, solo se cambia de personaje */
-  vestidor(entrando) { this.entrando = entrando; this.txt('#listo', entrando ? 'Entrar a la mina' : 'Listo'); this.quien = this.j.aspecto; this.marcar(); this.pantalla('vestidor'); this.acercar(false); $('#gente [aria-checked=true]').focus({ preventScroll: true }); for (const p of PERSONAJES) cargarPersonaje(p.id) }
+  vestidor(entrando) { this.entrando = entrando; this.txt('#listo', entrando ? 'Entrar a la mina' : 'Listo'); this.quien = this.j.aspecto; this.marcar(); this.pantalla('vestidor'); this.acercar(false); $('#gente [aria-checked=true]')?.focus({ preventScroll: true }); for (const p of PERSONAJES) cargarPersonaje(p.id) }
   salirVest() { this.pantalla('menu'); if (this.conTeclas) $('#ir-vestidor').focus({ preventScroll: true }) }
   marcar() { for (const b of $('#gente').children) { const s = b.dataset.id === this.quien; b.setAttribute('aria-checked', s); b.tabIndex = s ? 0 : -1 } }
   /** Marca al personaje y lo muestra apenas está cargado */
