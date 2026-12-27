@@ -28,6 +28,7 @@ function flecha() { const s = new T.Shape([[-0.12, 0.1], [0, 0.2], [0.12, 0.1], 
 
 const V = new T.Vector3(), W = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), LADO = new T.Vector3(1, 0, 0), GIRO = new T.Quaternion()
 const facil = (t) => t * t * (3 - 2 * t)
+let OCUPADO = new Uint8Array(1024) // lugares tomados de un cajón, para `hueco`
 
 const DE_A_MUCHAS = { recta: 1, izq: 1, der: 1, almacen: 1 }
 export class Obra {
@@ -129,7 +130,7 @@ export class Obra {
   hechos(o) { return esMaquina(o) ? o.L.length - this.esperan(o) : o.L.length }
   /** ¿Sirve este mineral para esta pieza? */
   acepta(o, t) { return !esMaquina(o) || t in RECETAS[o.tipo] }
-  hueco(o) { const m = esMaquina(o), u = new Set(o.L.map((q) => (m && !q.fin ? -1 : q.n))); let n = 0; while (u.has(n)) n++; return n }
+  hueco(o) { const m = esMaquina(o), L = o.L, k = L.length; if (OCUPADO.length <= k) OCUPADO = new Uint8Array(k * 2); else OCUPADO.fill(0, 0, k + 1); for (const q of L) if (q.n <= k && !(m && !q.fin)) OCUPADO[q.n] = 1; let n = 0; while (OCUPADO[n]) n++; return n }
   /** ¿Hay lugar para uno más? El elevador de carga solo recibe a mano, y abajo. */
   cabe(o, mano = false) { if (o.tipo === 'montacargas') return mano && o.est === ABAJO && !o.manda && o.L.length < this.monta.cupo; if (esMaquina(o)) return this.esperan(o) < ENTRA; return o.tipo === 'cinta' ? !o.L.length || o.L.at(-1).s >= this.gap : o.L.length < this.tope(o) }
   /** Mete una ficha. de: rumbo con el que llega a una cinta. */
@@ -165,7 +166,7 @@ export class Obra {
       if (u && u.s >= 1 && o.va && this.cabe(o.va)) { F.shift(); if (o.va.tipo !== 'cinta') { u.o = this.punta(o); u.v = 0 } this.meter(o.va, u, o.r) }
     }
     for (const o of this.lista) {
-      if (o.salidas.length && this.proximo(o)) for (let i = 0; i < o.salidas.length; i++) { const c = o.salidas[(o.turno + i) % o.salidas.length]; if (!this.cabe(c)) continue; const u = this.sacar(o); o.saco = this.n; u.o = this.donde(o, u, new T.Vector3()); u.v = 0; this.meter(c, u); o.turno = (o.turno + i + 1) % o.salidas.length; break }
+      if (o.salidas.length && o.L.length && o.salidas.some((c) => this.cabe(c)) && this.proximo(o)) for (let i = 0; i < o.salidas.length; i++) { const c = o.salidas[(o.turno + i) % o.salidas.length]; if (!this.cabe(c)) continue; const u = this.sacar(o); o.saco = this.n; u.o = this.donde(o, u, new T.Vector3()); u.v = 0; this.meter(c, u); o.turno = (o.turno + i + 1) % o.salidas.length; break }
       if (o.tipo === 'montacargas') { const q = andar(o, this.n, this.monta); if (q) o.saco = this.n; if (q) this.alMontar?.(q, o) }
       if (esMaquina(o)) this.elaborar(o)
       if (o.tipo === 'ventanilla') {
