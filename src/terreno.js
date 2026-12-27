@@ -27,7 +27,9 @@ export const trozo3 = (c) => c % 12 + 4 + CX * (((c / 12) | 0) % 12 + 12 + CY * 
 const ARCO = 1.75
 export const ALTO_TUNEL = ARCO + 0.72
 const TOPE = 0.4, VISTO = new Uint8Array(29 ** 3), PILA = new Int32Array(29 ** 3)
-const KCOL = new Int32Array(512), ACOL = new Float64Array(512) // para `tunel`: la altura del piso en cada columna de la fila k
+const KCOL = new Uint8Array(512), ACOL = new Float64Array(512) // para `tunel`: en cada columna de una fila, si ya se sabe (1), si queda afuera (2) y la altura del piso
+/** De qué muestra a qué muestra va un tramo de lado 2r, en un eje */
+const tramo = (p, r, o, n) => [Math.max(0, Math.ceil((p - r - o) / H)), Math.min(n - 1, Math.floor((p + r - o) / H))]
 const volumen = (v) => lim(0.5 - v / H) * H * H * H
 
 /** Lo que ocupa el elevador ahora: rectángulo y alturas de los pisos. Ahí no se puede rellenar. */
@@ -278,14 +280,16 @@ export class Terreno {
   /** Abre un tramo de túnel de 1,2 m de ancho y `ALTO_TUNEL` de alto, con el techo curvo: se pasa caminando, también arriba de una cinta. (x, y, z): de dónde sale, al nivel del piso. (dx, dz): rumbo. a0 y a1: desde y hasta dónde. boca: hasta ahí es más ancho. mineral: cuánto se hunde una veta. El piso sale liso, a la altura y (o alto(x, z)): rebaja lo que sobra y tapa los pozos que cruza.
       Devuelve { s: lo sacado de cada mineral, queda: muestras sin terminar, roca }. */
   tunel(x, y, z, dx, dz, a0, a1, boca, mineral, libre, alto = () => y) {
-    const { v, m } = this, s = {}, r = { s, queda: 0, roca: false }, c = (a0 + a1) / 2, piso = alto(x + dx * c, z + dz * c) /* en un túnel largo el piso ya no está a la altura del taladro */; KCOL.fill(-1); this.zona(x + dx * c, piso + 1.15, z + dz * c, 1.7, (n, X, Y, Z, i, j, k) => {
-      const antes = v[n]; if (antes >= TOPE) return // ya está abierto
-      const a = (X - x) * dx + (Z - z) * dz, l = Math.abs((X - x) * dz - (Z - z) * dx); if (a < a0 - 0.2 || a > a1 + 0.3) return; const W = a < boca ? 1.05 : 0.62; if (l > W + 0.5) return /* tan al costado no cambia nada */
-      if (KCOL[i] !== k) { KCOL[i] = k; ACOL[i] = alto(X, Z) } const h = Y - ACOL[i]; if (h < -0.6) return // el piso de cada columna se calcula una vez
+    const { v, m } = this, s = {}, r = { s, queda: 0, roca: false }, c = (a0 + a1) / 2, piso = alto(x + dx * c, z + dz * c) /* en un túnel largo el piso ya no está a la altura del taladro */
+    const [i0, i1] = tramo(x + dx * c, 1.7, OX, NX), [j0, j1] = tramo(piso + 1.15, 1.7, OY, NY), [k0, k1] = tramo(z + dz * c, 1.7, OZ, NZ) // recorre lo mismo que `zona`, sin llamar a una función por muestra
+    for (let k = k0; k <= k1; k++) { KCOL.fill(0, i0, i1 + 1); const Z = OZ + k * H; for (let j = j0; j <= j1; j++) for (let i = i0, n = i0 + NX * j + NXY * k; i <= i1; i++, n++) {
+      const antes = v[n]; if (antes >= TOPE || KCOL[i] === 2) continue; const X = OX + i * H, Y = OY + j * H // lo que ya está abierto no cambia
+      const a = (X - x) * dx + (Z - z) * dz, l = Math.abs((X - x) * dz - (Z - z) * dx), W = a < boca ? 1.05 : 0.62; if (a < a0 - 0.2 || a > a1 + 0.3 || l > W + 0.5) { KCOL[i] = 2; continue } // toda la columna queda afuera
+      if (!KCOL[i]) { KCOL[i] = 1; ACOL[i] = alto(X, Z) } const h = Y - ACOL[i]; if (h < -0.6) continue // el piso de cada columna se calcula una vez
       const e = Math.min(h > ARCO ? W - Math.hypot(l, (h - ARCO) * W / 0.72) : W - l, h * 0.95, a1 - a, TOPE) + (h > 0.3 ? ruido(X * 2.3, Y * 2.3, Z * 2.3) * 0.05 : 0)
-      if (m[n] === ROCA) { if (antes < 0 && e > 0.05 && l < 0.4 && h > 0.2) r.roca = true; return } const b = Math.min(TOPE, Math.max(antes, Math.min(e, antes + (esMineral(m[n]) ? mineral : 9))))
-      if (b !== antes) { if (antes < 0 && this.sosten(X, Y, Z)) return; v[n] = b; this.tocar(n); if (esMineral(m[n])) s[m[n]] = (s[m[n]] || 0) + volumen(antes) - volumen(b) } if (e > 0.02 && b < 0) r.queda++
-    })
+      if (m[n] === ROCA) { if (antes < 0 && e > 0.05 && l < 0.4 && h > 0.2) r.roca = true; continue } const b = Math.min(TOPE, Math.max(antes, Math.min(e, antes + (esMineral(m[n]) ? mineral : 9))))
+      if (b !== antes) { if (antes < 0 && this.sosten(X, Y, Z)) continue; v[n] = b; this.tocar(n); if (esMineral(m[n])) s[m[n]] = (s[m[n]] || 0) + volumen(antes) - volumen(b) } if (e > 0.02 && b < 0) r.queda++
+    } }
     this.quitarSueltos(x + dx * a1, piso + 1, z + dz * a1, 1, s)
     this.emparejar(x + dx * c, z + dz * c, 1.5, alto, libre, 0.8, 0.5, (X, Z) => { const a = (X - x) * dx + (Z - z) * dz; return a > a0 - 0.4 && a < a1 + 0.1 && Math.abs((X - x) * dz - (Z - z) * dx) < (a < boca ? 1.05 : 0.72) }, true); return r
   }
