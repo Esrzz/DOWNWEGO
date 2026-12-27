@@ -68,7 +68,7 @@ export class Obra {
   }
   /** mas: en un elevador de carga, a qué piso va y cómo estaba; en una máquina, cuánto lleva hecho */
   poner(tipo, i, k, r, pagado = 0, fichas = [], mas = {}) {
-    const [w, h] = medidas(tipo, r), o = { tipo, i, k, r, w, h, pagado, L: [], t: 0, turno: 0, cols: [], P: alturas(this.nivel.pozo), filtro: mas.filtro || null, sale: mas.sale || 0 }; o.fondo = o.P.at(-1); this.lista.push(o); for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) this.celdas.set(i + a + ',' + (k + b), o)
+    const [w, h] = medidas(tipo, r), o = { tipo, i, k, r, w, h, pagado, L: [], t: 0, turno: 0, cols: [], P: alturas(this.nivel.pozo), filtro: mas.filtro || null, sale: mas.sale || 0 }; o.fondo = o.P.at(-1); this.lista.push(o); this.cargasL = null; for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) this.celdas.set(i + a + ',' + (k + b), o)
     this.chocar(o)
     for (const q of fichas) { const u = this.ficha(q[0], q[1]); if (tipo === 'cinta') { u.s = q[2]; u.de = q[3] } if (tipo === 'almacen' || tipo === 'montacargas') u.n = this.hueco(o); if (tipo in MAQUINAS && q[2]) { u.fin = true; u.n = this.hueco(o) } o.L.push(u) }
     if (tipo in MAQUINAS) o.t = mas.t || 0; if (tipo === 'montacargas') { o.piso = Math.min(mas.piso || 0, o.P.length - 1); o.para = o.P[o.piso]; o.pide = new Map(); o.llama = null; o.hechos = mas.hechos || 0; o.est = mas.est ?? ARRIBA; o.y = mas.y ?? 0; o.manda = !!mas.manda; o.junta = mas.junta || 0; this.jaulaDe(o) }
@@ -79,8 +79,10 @@ export class Obra {
     const J = this.jaula, g = o.g = new T.Group(), m = (geo, mat = MAT) => { const q = new T.Mesh(geo, mat); q.castShadow = q.receiveShadow = true; g.add(q); return q }; this.centro(o, g.position); g.updateMatrix(); g.matrixAutoUpdate = false; this.torreDe(o); o.cajon = m(J.cajon); o.cajon.scale.set(ESCALA, 0.95, ESCALA); o.polea = m(J.polea); o.polea.position.y = 2.18; o.soga = m(J.soga, J.matSoga); this.escena.add(g)
   }
   /** Al comprar pisos: el pozo y la jaula llegan hasta el último */
-  /** La torre llega hasta el fondo: va en partes, para dibujar solo las que se ven */
-  torreDe(o) { if (o.torre) { o.g.remove(o.torre); o.torre.soltar() } o.torre = enPartes(new T.Mesh(crearJaula(o.P), MAT), 5, false, 0.5); o.torre.matrixAutoUpdate = false; o.g.add(o.torre); o.g.matrixWorldNeedsUpdate = true /* no se mueve: el lugar se calcula una vez */ }
+  /** La torre llega hasta el fondo: va en partes, para dibujar solo las que se ven. Todos los elevadores paran en los mismos pisos, así que comparten la misma. */
+  torreDe(o) {
+    if (o.torre) o.g.remove(o.torre); const k = o.P.join(); if (this.torreK !== k) { this.torre0?.soltar(); this.torreK = k; this.torre0 = enPartes(new T.Mesh(crearJaula(o.P), MAT), 5, false, 0.5) } o.torre = this.torre0.clone(); o.torre.matrixAutoUpdate = false; o.g.add(o.torre); o.g.matrixWorldNeedsUpdate = true // no se mueve: el lugar se calcula una vez
+  }
   alargar(o) { o.P = alturas(this.nivel.pozo); o.fondo = o.P.at(-1); o.piso = Math.min(o.piso, o.P.length - 1); o.para = o.P[o.piso]; o.llama = null; if (o.est === ABAJO) o.y = o.para; this.torreDe(o); for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } o.cols = []; this.chocar(o) }
   /** En qué piso de la mina queda una altura. -1: en ninguno */
   pisoEn(o, y, m = 1.6) { return o.P.findIndex((f) => Math.abs(y - f) < m) }
@@ -90,13 +92,14 @@ export class Obra {
   aca(o, y) { return o.est === ABAJO && this.pisoEn(o, y) === o.piso }
   /** Lo que quiere descargar algo de la mina: si el cajón no está en ese piso, queda pedido */
   recibe(o, y) { if (this.aca(o, y) && this.cabe(o, true)) return true; const k = this.pisoEn(o, y); if (k >= 0) o.pide.set(k, this.n); return false }
-  get cargas() { return this.lista.filter((o) => o.tipo === 'montacargas') }
+  /** Se pregunta por cada pieza de la mina: la lista se guarda, y se rehace cuando cambia cuántas piezas hay (`poner` y `quitar` la olvidan) */
+  get cargas() { return (this.cargasL ||= this.lista.filter((o) => o.tipo === 'montacargas')) }
   chocar(o) {
     const { tipo, r } = o, c = this.centro(o), A = ALTO[tipo], caja = (x, y, z, sx, sy, sz) => { Q.setFromAxisAngle(EJE, -r * Math.PI / 2); V.set(x, y, z).applyQuaternion(Q); const q = this.f.mundo.createCollider(R.ColliderDesc.cuboid(sx / 2, sy / 2, sz / 2).setTranslation(c.x + V.x, V.y, c.z + V.z).setRotation(Q).setFriction(0.8).setCollisionGroups(GR.fijo)); o.cols.push(q); this.porCol.set(q.handle, o) }
     if (tipo === 'montacargas') return caja(0, (A + o.fondo) / 2, 0, 1.04, A - o.fondo, 1.04); if (tipo === 'prensa') caja(0, 0.95, -0.14, 0.94, 0.8, 0.3); if (tipo === 'pulidora') caja(0, 0.75, -0.2, 0.7, 0.5, 0.42); if (tipo === 'horno') caja(0, 1.6, -0.24, 0.5, 1.3, 0.44)
     caja(0, A / 2, 0, OBRA[tipo].w * C, A, OBRA[tipo].h * C - (tipo === 'ventanilla' ? 0.03 : 0)); if (tipo === 'ventanilla') caja(0, 1.5, -0.2, 1.5, 1.3, 0.1)
   }
-  quitar(o) { this.quietos?.soltar(o); this.lista.splice(this.lista.indexOf(o), 1); if (o.g) { this.escena.remove(o.g); o.torre.soltar() } for (const [k, q] of this.celdas) if (q === o) this.celdas.delete(k); for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } this.unir() }
+  quitar(o) { this.quietos?.soltar(o); this.cargasL = null; this.lista.splice(this.lista.indexOf(o), 1); if (o.g) { this.escena.remove(o.g) } for (const [k, q] of this.celdas) if (q === o) this.celdas.delete(k); for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } this.unir() }
   girar(o, r) { if (o.r === r) return; o.r = r; for (const u of o.L) if ((u.de + 2) % 4 === r) u.de = r; this.unir() }
   /** A dónde entrega una cinta */
   destino(o) { const d = DIR[o.r], n = this.en(o.i + d[0], o.k + d[1]); return n && n.tipo !== 'montacargas' && !(n.tipo === 'cinta' && (n.r + 2) % 4 === o.r) ? n : null }

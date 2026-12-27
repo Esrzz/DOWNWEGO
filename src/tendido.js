@@ -53,7 +53,7 @@ export class Tendido {
 
   // ---------- Lugar ----------
   en(i, k, y, m = 1.1) { return this.celdas.get(i + ',' + k)?.find((p) => Math.abs(p.y - y) < m) || null }
-  vecino(p, d, m = 0.5) { return this.en(p.i + DIR[d][0], p.k + DIR[d][1], p.y, m) }
+  vecino(p, d, m = 0.5) { const L = this.celdas.get((p.al ||= DIR.map(([a, b]) => p.i + a + ',' + (p.k + b)))[d]); if (L) for (const q of L) if (Math.abs(q.y - p.y) < m) return q; return null } // al: las cuatro celdas de al lado, para no armar los nombres cada vez
   /** Altura del piso en una columna, cerca de y */
   piso(x, z, y) { for (const h of [0.9, 0.45, 0.15]) if (this.t.valor(x, y + h, z) > 0.02) { const r = this.t.rayo({ x, y: y + h, z }, { x: 0, y: -1, z: 0 }, h + 1.6); if (r) return r.p.y } return null }
   /** Altura del piso debajo de un punto de una vía, por hondo que esté */
