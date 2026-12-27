@@ -9,6 +9,8 @@ import { hash3 } from './ruido.js'
 import { PALAS, PICOS, PISONES, CARROS, MONTA } from './datos.js'
 
 export const MAT = crearMaterial(), MAT_MANO = crearMaterial({ mano: true })
+/** Para los personajes que carga la gente: sus estampas y tatuajes son láminas y algunas miran para adentro. La sombra, como la de los demás. */
+export const MAT_PROPIO = Object.assign(crearMaterial(), { side: T.DoubleSide, shadowSide: T.BackSide })
 const por = (k, n) => Array.from({ length: n }, (_, i) => `${k}-${i + 1}`)
 /** Todo lo que se carga al empezar. Los personajes van aparte: ver minero.js */
 const DE_MINA = ['riel', 'riel-tope', 'palanca', 'cinta-mina', 'vagoneta-mina', ...[2, 3, 4].map((n) => `vagoneta-mina-${n}`), ...por('contenedor', 4), ...por('taladro', 5), 'broca', 'foco', 'caja-corriente'], DE_GALPON = ['cinta', 'cinta-izquierda', 'cinta-derecha', ...por('almacen', 7), ...por('compactador', 3), 'pison-compactador', 'escalera-galpon', 'cinta-pata', 'ventanilla', ...por('horno', 3), 'brasa', ...por('prensa', 3), 'cabezal', ...por('pulidora', 3), 'rueda', ...['arriba', 'abajo', 'forro', 'polea'].map((k) => 'montacargas-' + k), ...por('montacargas-cajon', MONTA.cajones.length)]

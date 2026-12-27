@@ -1,7 +1,7 @@
 // Los personajes: carga sus modelos (public/modelos/minero-<id> y manos-<id>) y arma el cuerpo con huesos y las manos en primera persona. Frente +z, su izquierda +x.
 import * as T from 'three'
 import { expandir, pesosAutomaticos } from './nucleo/esqueleto.js'
-import { MAT, MAT_MANO, piezasDe, normalesDe } from './modelos.js'
+import { MAT, MAT_MANO, MAT_PROPIO, piezasDe, normalesDe } from './modelos.js'
 import { traer } from './paquete.js'
 import { PERSONAJES, DE_FABRICA, personaje } from './aspecto.js'
 import { esPropio, buscarPaquete, abrirPaquete, prepararPropio } from './propio.js'
@@ -49,7 +49,7 @@ export const manoPropia = (id, lado, pose = 'puño') => propia(id, pose === 'pu�
 /** El personaje entero. dos: con las dos manos cerradas, para la sombra. */
 export function crearMinero(id, { dos = false } = {}) {
   const q = de(id), raiz = new T.Group(), hu = {}, pos = {}; for (const [n, pa, p] of q.def) { const b = new T.Bone(), o = pa ? pos[pa] : [0, 0, 0]; b.name = n; b.position.set(p[0] - o[0], p[1] - o[1], p[2] - o[2]); hu[n] = b; pos[n] = p; (pa ? hu[pa] : raiz).add(b) }
-  const g = (q.geos[dos ? 'dos' : 'uno'] ||= juntar(q.L.filter((x) => (x.nombre.startsWith('mano derecha cerrada') ? dos : x.nombre.startsWith('mano derecha abierta') ? !dos : !x.oculta)), true)), m = new T.SkinnedMesh(g, MAT); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; raiz.add(m); raiz.updateMatrixWorld(true); m.bind(new T.Skeleton(q.def.map((d) => hu[d[0]]), q.def.map((d) => new T.Matrix4().makeTranslation(-d[2][0], -d[2][1], -d[2][2]))), new T.Matrix4()); if (!dos) raiz.scale.setScalar(personaje(id)?.alto || 1)
+  const g = (q.geos[dos ? 'dos' : 'uno'] ||= juntar(q.L.filter((x) => (x.nombre.startsWith('mano derecha cerrada') ? dos : x.nombre.startsWith('mano derecha abierta') ? !dos : !x.oculta)), true)), m = new T.SkinnedMesh(g, q.propio ? MAT_PROPIO : MAT); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; raiz.add(m); raiz.updateMatrixWorld(true); m.bind(new T.Skeleton(q.def.map((d) => hu[d[0]]), q.def.map((d) => new T.Matrix4().makeTranslation(-d[2][0], -d[2][1], -d[2][2]))), new T.Matrix4()); if (!dos) raiz.scale.setScalar(personaje(id)?.alto || 1)
   // Cómo pasa el mango por cada puño, visto desde el hueso de la mano: p, por dónde; q, hacia dónde sube; y con x, y, z (z: hacia el antebrazo)
   const agarreDe = (lado) => { const z = new T.Vector3(Math.sin(ANG) * lado, Math.cos(ANG), 0), y = new T.Vector3(0, 0, 1), M = new T.Matrix4().makeBasis(y.clone().cross(z), y, z); return { p: new T.Vector3(...munecaDe(lado)).applyMatrix4(M).negate(), q: new T.Quaternion().setFromRotationMatrix(M) } }, X = q.agarres || { I: agarreDe(-1), D: agarreDe(1) }; if (q.propio) { hu.cadera.alto = pos.cadera[1]; for (const l of 'ID') hu['pie' + l].alto = pos['pie' + l][1] } // un personaje cargado tiene las piernas de otro largo
   return { grupo: raiz, malla: m, huesos: hu, agarre: X.I, agarreD: X.D, triangulos: g.attributes.position.count / 3, quitar() { m.skeleton.dispose(); raiz.removeFromParent() } }
