@@ -27,6 +27,7 @@ export const trozo3 = (c) => c % 12 + 4 + CX * (((c / 12) | 0) % 12 + 12 + CY * 
 const ARCO = 1.75
 export const ALTO_TUNEL = ARCO + 0.72
 const TOPE = 0.4, VISTO = new Uint8Array(29 ** 3), PILA = new Int32Array(29 ** 3)
+const KCOL = new Int32Array(512), ACOL = new Float64Array(512) // para `tunel`: la altura del piso en cada columna de la fila k
 const volumen = (v) => lim(0.5 - v / H) * H * H * H
 
 /** Lo que ocupa el elevador ahora: rectángulo y alturas de los pisos. Ahí no se puede rellenar. */
@@ -277,9 +278,11 @@ export class Terreno {
   /** Abre un tramo de túnel de 1,2 m de ancho y `ALTO_TUNEL` de alto, con el techo curvo: se pasa caminando, también arriba de una cinta. (x, y, z): de dónde sale, al nivel del piso. (dx, dz): rumbo. a0 y a1: desde y hasta dónde. boca: hasta ahí es más ancho. mineral: cuánto se hunde una veta. El piso sale liso, a la altura y (o alto(x, z)): rebaja lo que sobra y tapa los pozos que cruza.
       Devuelve { s: lo sacado de cada mineral, queda: muestras sin terminar, roca }. */
   tunel(x, y, z, dx, dz, a0, a1, boca, mineral, libre, alto = () => y) {
-    const { v, m } = this, s = {}, r = { s, queda: 0, roca: false }, c = (a0 + a1) / 2, piso = alto(x + dx * c, z + dz * c) /* en un túnel largo el piso ya no está a la altura del taladro */; this.zona(x + dx * c, piso + 1.15, z + dz * c, 1.7, (n, X, Y, Z) => {
-      const a = (X - x) * dx + (Z - z) * dz, l = Math.abs((X - x) * dz - (Z - z) * dx), h = Y - alto(X, Z); if (a < a0 - 0.2 || a > a1 + 0.3) return; const W = a < boca ? 1.05 : 0.62
-      const e = Math.min(h > ARCO ? W - Math.hypot(l, (h - ARCO) * W / 0.72) : W - l, h * 0.95, a1 - a, TOPE) + (h > 0.3 ? ruido(X * 2.3, Y * 2.3, Z * 2.3) * 0.05 : 0), antes = v[n]
+    const { v, m } = this, s = {}, r = { s, queda: 0, roca: false }, c = (a0 + a1) / 2, piso = alto(x + dx * c, z + dz * c) /* en un túnel largo el piso ya no está a la altura del taladro */; KCOL.fill(-1); this.zona(x + dx * c, piso + 1.15, z + dz * c, 1.7, (n, X, Y, Z, i, j, k) => {
+      const antes = v[n]; if (antes >= TOPE) return // ya está abierto
+      const a = (X - x) * dx + (Z - z) * dz, l = Math.abs((X - x) * dz - (Z - z) * dx); if (a < a0 - 0.2 || a > a1 + 0.3) return; const W = a < boca ? 1.05 : 0.62; if (l > W + 0.5) return /* tan al costado no cambia nada */
+      if (KCOL[i] !== k) { KCOL[i] = k; ACOL[i] = alto(X, Z) } const h = Y - ACOL[i]; if (h < -0.6) return // el piso de cada columna se calcula una vez
+      const e = Math.min(h > ARCO ? W - Math.hypot(l, (h - ARCO) * W / 0.72) : W - l, h * 0.95, a1 - a, TOPE) + (h > 0.3 ? ruido(X * 2.3, Y * 2.3, Z * 2.3) * 0.05 : 0)
       if (m[n] === ROCA) { if (antes < 0 && e > 0.05 && l < 0.4 && h > 0.2) r.roca = true; return } const b = Math.min(TOPE, Math.max(antes, Math.min(e, antes + (esMineral(m[n]) ? mineral : 9))))
       if (b !== antes) { if (antes < 0 && this.sosten(X, Y, Z)) return; v[n] = b; this.tocar(n); if (esMineral(m[n])) s[m[n]] = (s[m[n]] || 0) + volumen(antes) - volumen(b) } if (e > 0.02 && b < 0) r.queda++
     })

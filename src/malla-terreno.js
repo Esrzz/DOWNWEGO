@@ -123,7 +123,7 @@ export class MallaTerreno {
   /** Un paso: un rato de trabajo. Primero lo que cambió a la vista, y después lo que se está por ver. */
   avanzar() {
     this.cercar(); if (this.van.length) this.asegurar(this.van.pop()); const hasta = performance.now() + RATO
-    while (this.lotes.length) { const l = this.lotes[0]; for (const c of l.pend) { l.pend.delete(c); const q = this.preparar(c); if (q) l.hecho.set(c, q); if (performance.now() > hasta) break } if (l.pend.size) return; this.lotes.shift(); this.cerrar(l); if (performance.now() > hasta) return }
+    while (this.lotes.length) { const l = this.lotes[0]; for (const c of l.pend) { l.pend.delete(c); const t = performance.now(), q = this.preparar(c); if (q) l.hecho.set(c, q); const f = performance.now(); if (f + (f - t) > hasta) break /* otro como este ya no entra */ } if (l.pend.size) return; this.lotes.shift(); this.cerrar(l); if (performance.now() > hasta) return }
     if (this.n % 2) while (this.cerca.length && performance.now() < hasta - 0.6) { const c = this.cerca.pop(); if (this.lejos.has(c)) this.rehacer(c) }
   }
   cerrar(l) { for (const [c, q] of l.hecho) this.poner(c, q); l.hecho.clear(); l.listo = true; l.luego?.() }
