@@ -244,12 +244,12 @@ export const RIELES = [{ nombre: 'Sin rieles' }, { nombre: 'Rieles de mina', pre
 /** cupo: minerales. v: metros por segundo */
 export const VAGONETAS = [
   { nombre: 'Sin vagonetas' },
-  { nombre: 'Vagoneta de mina', cupo: 24, v: 1.8, precio: 140, nota: 'Anda sola por los rieles: junta 24 minerales y los descarga en un elevador de carga o en una cinta pegada a la vía' },
-  { nombre: 'Vagoneta reforzada', cupo: 36, v: 2.6, precio: 360, nota: 'Lleva 36 minerales y anda más rápido' },
-  { nombre: 'Vagoneta a motor', cupo: 48, v: 3.6, precio: 1050, nota: 'Lleva 48 minerales, al doble de velocidad' },
-  { nombre: 'Vagoneta diésel', cupo: 72, v: 4.8, precio: 6000, nota: 'Lleva 72 minerales y anda un tercio más rápido' },
-  { nombre: 'Vagoneta eléctrica', cupo: 110, v: 6, precio: 19000, nota: 'Lleva 110 minerales, a 6 metros por segundo' },
-  { nombre: 'Vagoneta blindada', cupo: 160, v: 7.5, precio: 55000, nota: 'Lleva 160 minerales, a 7,5 metros por segundo' }
+  { nombre: 'Vagoneta de mina', cupo: 48, v: 1.8, precio: 140, nota: 'Anda sola por los rieles: junta 48 minerales y los descarga en un elevador de carga o en una cinta pegada a la vía' },
+  { nombre: 'Vagoneta reforzada', cupo: 72, v: 2.6, precio: 360, nota: 'Lleva 72 minerales y anda más rápido' },
+  { nombre: 'Vagoneta a motor', cupo: 96, v: 3.6, precio: 1050, nota: 'Lleva 96 minerales, al doble de velocidad' },
+  { nombre: 'Vagoneta diésel', cupo: 144, v: 4.8, precio: 6000, nota: 'Lleva 144 minerales y anda un tercio más rápido' },
+  { nombre: 'Vagoneta eléctrica', cupo: 220, v: 6, precio: 19000, nota: 'Lleva 220 minerales, a 6 metros por segundo' },
+  { nombre: 'Vagoneta blindada', cupo: 320, v: 7.5, precio: 55000, nota: 'Lleva 320 minerales, a 7,5 metros por segundo' }
 ]
 export const CINTAS_MINA = [
   { nombre: 'Sin cintas en la mina' },
@@ -272,7 +272,7 @@ export const TALADROS = [
 /** Cuántos taladros pueden trabajar en cada piso */
 export const TALADROS_PISO = 4
 /** Cuántas vagonetas pueden andar en cada piso */
-export const VAGONETAS_PISO = 3
+export const VAGONETAS_PISO = 6
 /** Largo máximo de una línea de cintas de mina, contando todas las conectadas (tramos de 0,8 m: casi 25 m) */
 export const LINEA = 31
 /** Piedra o tierra que saca un taladro por cada 30 cm que abre (kg). No ocupa más de media tolva, así siempre hay lugar para las vetas. */
