@@ -124,7 +124,7 @@ export class Anfitrion {
   // ---------- Lo que piden ----------
   /** Corre algo con lo de un invitado puesto en lugar de lo propio */
   como(g, f) {
-    const J = this.J, A = {}, O = J.obra, M_ = J.tendido, so = O.salvo, sm = M_.salvo, antes = this.actor; for (const k of PROPIO) { A[k] = J[k]; J[k] = g.s[k] } O.salvo = M_.salvo = J.mueve || null; O.previa = M_.previa = M_.senalar = J.guardar = J.abrirBanco = nada; if (J.carro) J.carro.yo = g.jug; this.actor = g
+    const J = this.J, A = {}, O = J.obra, M_ = J.tendido, so = O.salvo, sm = M_.salvo, antes = this.actor; for (const k of PROPIO) { A[k] = J[k]; J[k] = g.s[k] } if (!antes) this.delAnfitrion = A.partes; O.salvo = M_.salvo = J.mueve || null; O.previa = M_.previa = M_.senalar = J.guardar = J.abrirBanco = nada; if (J.carro) J.carro.yo = g.jug; this.actor = g
     try { return f(J) } finally { for (const k of PROPIO) { g.s[k] = J[k]; J[k] = A[k] } O.salvo = so; M_.salvo = sm; delete O.previa; delete M_.previa; delete M_.senalar; delete J.guardar; delete J.abrirBanco; if (J.carro) J.carro.yo = J.jug; this.actor = antes; this.prisa = true }
   }
   /** Igual, pero parado donde dijo estar al pedirlo */

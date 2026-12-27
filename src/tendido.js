@@ -3,7 +3,7 @@
 // Los minerales de adentro son fichas, como en el galpón (`obra.js`), y los dibuja Carbon.
 import * as T from 'three'
 import { R, GR, PASO } from './fisica.js'
-import { TRAMO as C, MINA, VAGONETAS, VAGONETAS_PISO, CINTAS_MINA, taladroDe, tolvaDe, ESCOMBRO, TIERRA, apretado, FOCOS, CABLE, toca, velVagon } from './datos.js'
+import { TRAMO as C, MINA, VAGONETAS, VAGONETAS_MAX, CINTAS_MINA, taladroDe, tolvaDe, ESCOMBRO, TIERRA, apretado, FOCOS, CABLE, toca, velVagon } from './datos.js'
 import { MAT } from './modelos.js'
 import { Carpintero } from './galpon.js'
 import { hash3, lim } from './ruido.js'
@@ -202,7 +202,7 @@ export class Tendido {
   /** Dónde carga y dónde descarga sola una vagoneta puesta en la vía de un riel. Vacío: no tiene. */
   circuito(p) { const c = new Set(), d = new Set(); for (const q of p.comp?.L || []) { for (const o of q.dan) c.add(o.tipo); if (q.baja) d.add('montacargas'); if (q.suelta?.length) d.add('cintamina') } return { carga: [...c], baja: [...d] } }
   /** Por qué no se puede poner una vagoneta en un riel, o '' */
-  trabaVagon(p) { if (!p || p.tipo !== 'riel') return 'Las vagonetas van sobre los rieles'; if (p.comp.L.length < 2) return 'Hacé más larga la vía'; const n = this.t.cual(p.x, p.z, p.y); if (this.vagones.filter((w) => w !== this.salvo && this.t.cual(w.riel.x, w.riel.z, w.riel.y) === n).length >= VAGONETAS_PISO) return `Ya hay ${VAGONETAS_PISO} vagonetas en este piso: sacá una para ponerla acá`; const V_ = this.vagones.filter((w) => w.riel.comp === p.comp && w !== this.salvo); if (!p.comp.ciclo && V_.length) return 'En una vía con puntas anda una sola vagoneta. En círculo entran más.'; if (V_.length && V_.length + 1 > p.comp.L.length / 3) return 'No entran más vagonetas en esta vía'; return V_.some((w) => Math.hypot(w.p.x - p.x, w.p.z - p.z) < 1.3) ? 'Ya hay una vagoneta ahí' : '' }
+  trabaVagon(p) { if (!p || p.tipo !== 'riel') return 'Las vagonetas van sobre los rieles'; if (p.comp.L.length < 2) return 'Hacé más larga la vía'; if (!this.salvo && this.vagones.length >= VAGONETAS_MAX) return `Ya tenés ${VAGONETAS_MAX} vagonetas en la mina: sacá una para ponerla acá`; const V_ = this.vagones.filter((w) => w.riel.comp === p.comp && w !== this.salvo); if (!p.comp.ciclo && V_.length) return 'En una vía con puntas anda una sola vagoneta. En círculo entran más.'; if (V_.length && V_.length + 1 > p.comp.L.length / 3) return 'No entran más vagonetas en esta vía'; return V_.some((w) => Math.hypot(w.p.x - p.x, w.p.z - p.z) < 1.3) ? 'Ya hay una vagoneta ahí' : '' }
   ponerVagon(riel, pagado = 0, mas = {}) {
     const [a, b] = this.lados(riel), w = { tipo: 'vagoneta', riel, a: mas.a ?? a, b: mas.b ?? b, s: mas.s ?? 0.5, v: 0, anda: !!mas.anda, modo: mas.modo || 'llenar', manda: false, sale: mas.sale || 0, junta: mas.junta || 0, t: 0, pagado, L: (mas.L || []).map((u) => this.ficha(u[0], u[1])), p: new T.Vector3(), q: new T.Quaternion(), p0: new T.Vector3(), cols: [], n: 0 }
     this.vagones.push(w); this.situar(w); w.p0.copy(w.p); w.cuerpo = this.f.mundo.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(w.p.x, w.p.y, w.p.z).setRotation(w.q)); const c = this.f.mundo.createCollider(R.ColliderDesc.cuboid(0.27, 0.28, 0.4).setTranslation(0, 0.38, 0).setFriction(0.8).setCollisionGroups(GR.fijo), w.cuerpo); w.cols.push(c); this.porCol.set(c.handle, w); return w
@@ -283,8 +283,6 @@ export class Tendido {
   rumbear(w) { const g = 2 * Math.atan2(w.q.y, w.q.w), P = Math.PI; if (w.g !== undefined) w.rumbo = (w.rumbo || 0) + (((g - w.g + P / 2) % P) + P) % P - P / 2; w.g = g }
 
   // ---------- Taladros ----------
-  /** Cuántos taladros hay en el mismo piso que un punto */
-  taladrosEn({ x, y, z }) { const n = this.t.cual(x, z, y); return this.lista.filter((p) => p.tipo === 'taladro' && this.t.cual(p.x, p.z, p.y) === n).length }
   /** Hasta dónde llegaría el túnel de un taladro antes de dar con roca madre (m) */
   alcance(x, y, z, r) { const D = this.D.largo, d = DIR[r]; for (let a = 0.7; a < D + 0.9; a += 0.2) if (this.t.material(x + d[0] * a, y + 0.9 + this.t.corre(x + d[0] * a, z + d[1] * a, { x, y, z }), z + d[1] * a) === 2) return Math.max(0, a - 0.9); return D }
   /** Altura del piso que deja un taladro: la del piso de la mina, con sus rampas. Si está apoyado más arriba o más abajo, llega a ese nivel en los primeros 2 m. */
