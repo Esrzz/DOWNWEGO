@@ -1,6 +1,6 @@
 // Trazar rieles y cintas: se aprieta, se arrastra, se ve el tramo entero y al soltar se construye.
 // `Guion` decide por qué celdas pasa, `revisar…` qué tiene cada una y dónde falla, y `Fantasma` lo dibuja. Nada de acá cambia la partida: eso lo hace `construir` en `main.js`.
-import { LINEA } from './datos.js'
+import { LINEA, ALTO_PISO } from './datos.js'
 import * as T from 'three'
 /** Celdas que entran en un tramo */
 export const LARGO = 40
@@ -57,14 +57,15 @@ const pieza = (q) => ({ i: q.i, k: q.k, x: q.x, y: q.y, z: q.z, alto: 0, tipo: q
 /** Qué pasa donde una vía se topa con otra cosa, viniendo con rumbo d */
 const alCargar = (o, d) => (o.tipo === 'contenedor' ? 'La vía quedó conectada: las vagonetas paran al lado del container' : o.tipo === 'cintamina' ? (o.r === op(d) ? 'La vía quedó conectada: esa cinta carga acá la vagoneta' : 'La vía quedó conectada: acá la vagoneta descarga en la cinta') : o.tipo === 'taladro' && o.r !== op(d) ? 'La vía quedó conectada: ese taladro carga acá la vagoneta' : '')
 /** Lo mismo para la cinta del galpón */
-export function revisarGalpon(O, t, estorba, precio, dinero) {
-  const L = [], R = { L, falla: -1, no: '', llega: '', n: 0, plata: 0 }, hay = new Set(), centro = ([i, k]) => ({ i, k, x: (i + 0.5) * 0.5, y: 0, z: (k + 0.5) * 0.5, alto: 0 })
+export function revisarGalpon(O, t, estorba, precio, dinero, SUBE, pisoG) {
+  const L = [], R = { L, falla: -1, no: '', llega: '', n: 0, plata: 0 }, hay = new Map(), centro = ([i, k], y = L.at(-1)?.y ?? t.y + (t.sube0 || 0)) => ({ i, k, x: (i + 0.5) * 0.5, y, z: (k + 0.5) * 0.5, alto: Math.max(0, y - (y > ALTO_PISO - 0.05 ? pisoG(y) : 0)) }), dobla = (n) => n > 0 && n < t.celdas.length - 1 && rumboA(t.celdas[n - 1], t.celdas[n]) !== rumboA(t.celdas[n], t.celdas[n + 1]); let y = t.y + (t.sube0 || 0), y0 = y
   for (const [n, c] of t.celdas.entries()) {
-    const d = n ? rumboA(t.celdas[n - 1], c) : -1, en = O.en(...c), no = en ? (en.tipo === 'cinta' ? '' : n ? 'x' : `Ahí hay ${conNombre(en)}`) : hay.has(c.join()) ? 'La cinta se cruza con ella misma' : O.traba('cinta', ...c, 0, estorba)
-    if (no === 'x' && en.tipo !== 'montacargas') { R.llega = `La cinta quedó conectada: entrega en ${conNombre(en).replace(/^un /, 'el ').replace(/^una /, 'la ')}`; break }
-    if (no) { R.falla = L.length; R.no = no === 'x' ? 'Al elevador de carga se lo llena abajo, en la mina: acá las cintas solo sacan' : no; break } L.push({ ...centro(c), d, ya: !!en, en }); hay.add(c.join()); if (!en) R.n++
+    const d = n ? rumboA(t.celdas[n - 1], c) : -1, meta = y0 + (t.sube || 0); if (n && !(dobla(n) && dobla(n - 1))) y += Math.max(-SUBE, Math.min(SUBE, meta - y)); if (Math.abs(y - ALTO_PISO) < 0.02) y = ALTO_PISO; y = Math.round(y * 1000) / 1000
+    const prop = hay.get(c.join()), en = O.en(...c, y, n || t.sube0 ? 0.4 : 0.45), no = en ? (en.tipo === 'cinta' ? '' : n ? 'x' : `Ahí hay ${conNombre(en)}`) : prop?.some((q) => Math.abs(q - y) < 0.5) ? 'La cinta se cruza con ella misma. Con la rueda la subís para que pase por arriba' : O.traba('cinta', ...c, 0, estorba, y)
+    if (no === 'x' && (en.tipo !== 'montacargas')) { R.llega = `La cinta quedó conectada: entrega en ${conNombre(en).replace(/^un /, 'el ').replace(/^una /, 'la ')}`; break }
+    if (no) { R.falla = L.length; R.no = no === 'x' ? 'Al elevador de carga se lo llena abajo, en la mina: acá las cintas solo sacan' : no === 'Ya hay algo ahí' ? 'Ya hay algo ahí. Con la rueda subís la cinta para que pase por arriba' : no; break } if (en) { y = en.alt; if (!n) y0 = y } L.push({ ...centro(c, y), d, ya: !!en, en }); prop ? prop.push(y) : hay.set(c.join(), [y]); if (!en) R.n++
   }
-  return cobrar(R, t.celdas, precio, dinero, centro)
+  return cobrar(R, t.celdas, precio, dinero, (c) => centro(c))
 }
 /** Lo que cuesta, hasta dónde alcanza la plata, y las celdas que quedan en rojo */
 function cobrar(R, celdas, precio, dinero, centro) {
@@ -75,9 +76,9 @@ function cobrar(R, celdas, precio, dinero, centro) {
 const V = new T.Vector3(), Q = new T.Quaternion(), P = new T.Quaternion(), S = new T.Vector3(1, 1, 1), X = new T.Matrix4(), ARRIBA = new T.Vector3(0, 1, 0), LADO = new T.Vector3(1, 0, 0), BIEN = new T.Color('#8fd07a'), MAL = new T.Color('#e0604a'), YA = new T.Color('#f2c873')
 /** El tramo que se está por construir. geo: { recta, izq, der } con la salida hacia -z; izq y der doblan. poste: si puede ir en alto. */
 export class Fantasma {
-  constructor(escena, geo, C, { flecha = null, dy = 0 } = {}) {
+  constructor(escena, geo, C, { flecha = null, dy = 0, ancho = 0.72 } = {}) {
     const mat = new T.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false, fog: false }), inst = (g, m = mat) => { const q = new T.InstancedMesh(g, m, LARGO + 2); q.count = 0; q.frustumCulled = false; this.g.add(q); return q }
-    this.g = new T.Group(); this.g.visible = false; this.C = C; this.dy = dy; this.m = { recta: inst(geo.recta), izq: inst(geo.izq), der: inst(geo.der), poste: inst(new T.BoxGeometry(0.72, 1, 0.1).translate(0, -0.5, 0)) }; if (flecha) { this.m.flecha = inst(flecha, new T.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthTest: false, fog: false })); this.m.flecha.renderOrder = 6 } escena.add(this.g)
+    this.g = new T.Group(); this.g.visible = false; this.C = C; this.dy = dy; this.m = { recta: inst(geo.recta), izq: inst(geo.izq), der: inst(geo.der), poste: inst(new T.BoxGeometry(ancho, 1, 0.1).translate(0, -0.5, 0)) }; if (flecha) { this.m.flecha = inst(flecha, new T.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthTest: false, fog: false })); this.m.flecha.renderOrder = 6 } escena.add(this.g)
   }
   /** R: de `revisar…`. r: rumbo si es una sola pieza. null: nada */
   ver(R, r = 0) {

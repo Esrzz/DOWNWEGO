@@ -100,7 +100,7 @@ export class Elevador {
     this.salir(n); return ''
   }
   /** Los otros carros que están arriba, jugando con más de uno */
-  arriba() { return this.otros?.length ? this.otros.filter((c) => this.carroEn(c) === 'dentro') : [] }
+  conOtros() { return this.otros?.length ? this.otros.filter((c) => this.carroEn(c) === 'dentro') : [] }
   salir(n) { this.hacia = n; this.anda = true; this.sale = true }
   /** Acomoda el carro sobre la plataforma antes de salir */
   meter(c) {
@@ -113,9 +113,9 @@ export class Elevador {
     this.dy = 0; if (this.mete) this.meter(carro); if (carro) carro.sube = 0; for (const c of this.otros || []) c.sube = 0
     for (const p of this.P_) { p.cerrada = !this.esta(p.n); if (p.col.isEnabled() !== p.cerrada) p.col.setEnabled(p.cerrada) }
     if (this.anda) {
-      const y1 = this.L[this.hacia], falta = Math.abs(y1 - this.y), s = Math.sign(y1 - this.y), cw = this.carroEn(carro) === 'dentro'; if (this.sale) { this.sale = false; this.kg = (cw ? carro.d.masa + carro.kg : 0) + this.arriba().reduce((n, c) => n + c.d.masa + c.kg, 0); for (const p of carbon.lista) if (p.cuerpo && this.dentro(p.pose.p.x, p.pose.p.z, -0.1) && Math.abs(p.pose.p.y - this.y) < 2) { p.cuerpo.wakeUp(); this.kg += p.kg } this.alSalir?.() }
+      const y1 = this.L[this.hacia], falta = Math.abs(y1 - this.y), s = Math.sign(y1 - this.y), cw = this.carroEn(carro) === 'dentro'; if (this.sale) { this.sale = false; this.kg = (cw ? carro.d.masa + carro.kg : 0) + this.conOtros().reduce((n, c) => n + c.d.masa + c.kg, 0); for (const p of carbon.lista) if (p.cuerpo && this.dentro(p.pose.p.x, p.pose.p.z, -0.1) && Math.abs(p.pose.p.y - this.y) < 2) { p.cuerpo.wakeUp(); this.kg += p.kg } this.alSalir?.() }
       const { aguanta, arranca } = this.D, tope = MOTORES[this.motor].v / (1 + this.kg / (this.d.kg * aguanta)), a = Math.max(1, tope * 0.9) * arranca; this.v = Math.min(tope, this.v + a * PASO, Math.sqrt(2 * a * falta) + 0.03); this.dy = s * Math.min(falta, this.v * PASO); if (falta < 0.002) { this.dy = y1 - this.y; this.anda = false; this.v = 0; this.destino = this.hacia ? 0 : Math.min(this.hondo || 1, this.L.length - 1); if (this.hacia) this.hondo = this.hacia; this.alLlegar?.() }
-      this.cuerpo.setNextKinematicTranslation({ x: this.cx, y: this.y + this.dy, z: 0 }); this.metros += Math.abs(this.dy); this.giro += this.dy / 0.15; if (cw) { carro.sube = this.dy / PASO; carro.cuerpo.wakeUp() } for (const c of this.arriba()) { c.sube = this.dy / PASO; c.cuerpo.wakeUp() }
+      this.cuerpo.setNextKinematicTranslation({ x: this.cx, y: this.y + this.dy, z: 0 }); this.metros += Math.abs(this.dy); this.giro += this.dy / 0.15; if (cw) { carro.sube = this.dy / PASO; carro.cuerpo.wakeUp() } for (const c of this.conOtros()) { c.sube = this.dy / PASO; c.cuerpo.wakeUp() }
       if (s < 0) this.rescatar(jug, carro, carbon)
     }
   }

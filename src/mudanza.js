@@ -10,7 +10,7 @@ export function mudar(estado) {
   const vale = (t, kg) => { plata += (MINERALES[t]?.precio || 0) * (kg || 0) * k }, carga = (d) => { for (const [t, kg] of d?.L || []) vale(t, kg) }
   if (M) { for (const [t, , , , , pago, d] of M.P) { if (PIEZAS.includes(t)) P[t]++; else plata += pago || 0; if (LLENAS.includes(t)) P.cargas[t].push(d?.G || juntas(d?.L || [])); else carga(d) } for (const [, pago, d] of M.V) { plata += pago || 0; carga(d) } for (const f of M.F) plata += f[2] || 0 }
   s.piezas = (s.piezas || []).filter((p) => { if (p.l || p.p[1] > ABAJO) return true; vale(p.t || 1, p.kg); return false }); e.dinero += Math.round(plata)
-  for (const o of s.obra || []) if (o[0] === 'montacargas') o[6] = { sale: o[6]?.sale } // arriba, y con el pozo sin abrir
+  for (const o of s.obra || []) if (o[0] === 'montacargas') o[6] = { sale: o[6]?.sale, sube: o[6]?.sube } // arriba, y con el pozo sin abrir
   for (const c of [s.carro, ...(s.carros || [])]) if (c && c.p[1] < ABAJO) { s.carroAbajo = true; c.p = [c.p[0], 30, c.p[2]]; c.q = [0, 0, 0, 1] }
   s.bultos = (s.bultos || []).filter(([t, n, G, p]) => { if (p[1] > ABAJO) return true; P[t] += n; if (LLENAS.includes(t)) P.cargas[t].push(G || {}); return false })
   for (const g of Object.values(s.gente || {})) { delete g.jug; delete g.ant }

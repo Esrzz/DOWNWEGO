@@ -161,8 +161,8 @@ export class Invitado {
     for (const [k, id, d] of p) {
       let o = this.cosa(id, k)
       if (k === 'obra') {
-        const [tipo, i, c, r, pag, mas = {}] = d; if (o && (o.i !== i || o.k !== c || o.tipo !== tipo)) { this.quitar(o); o = null }
-        if (!o) { o = O.poner(tipo, i, c, r, pag, [], mas); if (tipo === 'montacargas') { o.hechos = o.P.length; pozos = true } this.anota(id, o, k) } else { o.pagado = pag; o.filtro = mas.filtro || null; o.sale = mas.sale || 0; o.r === r ? O.unir() : O.girar(o, r) }
+        const [tipo, i, c, r, pag, mas = {}] = d; if (o && (o.i !== i || o.k !== c || o.tipo !== tipo || o.alt !== (mas.alt || 0))) { this.quitar(o); o = null }
+        if (!o) { o = O.poner(tipo, i, c, r, pag, [], mas); if (tipo === 'montacargas') { o.hechos = o.P.length; pozos = true } this.anota(id, o, k) } else { o.pagado = pag; o.filtro = mas.filtro || null; o.sale = mas.sale || 0; if (tipo === 'montacargas' && o.sube !== (mas.sube || 0)) O.alPiso(o, mas.sube || 0); o.r === r ? O.unir() : O.girar(o, r) }
       } else if (k === 'mina') {
         const [tipo, i, c, y, r, pag, con, ag, filtro, sen] = d; if (o && (o.i !== i || o.k !== c || o.y !== y || o.tipo !== tipo)) { this.quitar(o); o = null }
         if (!o) { M_.carga = true; try { o = M_.poner(tipo, i, c, y, r, pag, { con, ag, filtro, sen }, false) } finally { M_.carga = false } this.anota(id, o, k) } else Object.assign(o, { r, pagado: pag, con: new Set(con), ag, filtro: filtro || null, sen }); unir.push(o)
@@ -199,7 +199,7 @@ export class Invitado {
     const J = this.J, O = J.obra, M_ = J.tendido, vistos = []; r.u8()
     while (r.u8()) {
       const id = r.u32(), q = this.cosas.get(id), o = q?.o, tipo = o?.tipo; if (!o) return /* algo que todavía no llegó: en el próximo aviso viene entero */; const cinta = tipo === 'cinta' || tipo === 'cintamina', sis = q.k === 'obra' ? O : M_
-      if (tipo === 'montacargas') { const est = r.u8(), y = r.i16() / 400, piso = r.u8(), manda = r.u8(), llama = r.u8(); r.u16(); if (est !== o.est) { O.alMontar?.(est % 2 ? 'sale' : 'llega', o); o.saco = O.n; if (est % 2) { o.desde = est === 1 ? o.para : o.y; o.vel = 0 } } o.est = est; o.piso = Math.min(piso, o.P.length - 1); o.para = o.P[o.piso]; o.manda = !!manda; o.llama = llama === 255 ? null : llama; if (!(est % 2)) o.y = est ? 0 : o.para; else o.atras = y - o.y /* se enteró tarde: lo alcanza de a poco */ }
+      if (tipo === 'montacargas') { const est = r.u8(), y = r.i16() / 400, piso = r.u8(), manda = r.u8(), llama = r.u8(); r.u16(); if (est !== o.est) { O.alMontar?.(est % 2 ? 'sale' : 'llega', o); o.saco = O.n; if (est % 2) { o.desde = est === 1 ? o.para : o.y; o.vel = 0 } } o.est = est; o.piso = Math.min(piso, o.P.length - 1); o.para = o.P[o.piso]; o.manda = !!manda; o.llama = llama === 255 ? null : llama; if (!(est % 2)) o.y = est ? o.techo : o.para; else o.atras = y - o.y /* se enteró tarde: lo alcanza de a poco */ }
       else if (q.k === 'obra' && (esMaquina(o) || tipo === 'ventanilla')) { const t = r.u16() / 1000; if (Math.abs(o.t - t) > 0.4) o.t = t }
       else if (tipo === 'contenedor') { o.G = {}; o.n = 0; for (let k = r.u8(); k > 0; k--) { const t = r.u8(), n = r.u32(), kg = r.u32() / 10; if (MINERALES[t]) { o.G[t] = [n, kg]; o.n += n } } }
       else if (tipo === 'taladro') { o.avance = r.u16() / 1000; o.anda = !!r.u8(); o.dice = r.texto() }

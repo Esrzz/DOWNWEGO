@@ -8,9 +8,9 @@ export const ABAJO = 0, SUBE = 1, ARRIBA = 2, BAJA = 3
 /** El cajón y lo que lleva entran algo más chicos que en un almacén, por los postes */
 export const ESCALA = 0.86
 
-/** Torre de arriba, forro del pozo y una jaula en cada piso, en una sola malla. P: alturas de los pisos, de arriba abajo. En los del medio la jaula no tiene tapa abajo, para que pase el cajón. */
-export function crearJaula(P) {
-  const L = [['montacargas-arriba', 0]]; let y0 = -0.08; P.forEach((f, k) => { const alto = y0 - f - 2.1, n = Math.max(0, Math.ceil(alto / 2.3 - 0.02)); for (let i = 0; i < n; i++) L.push(['montacargas-forro', y0 - alto / n * i, alto / n / 2]); L.push(['montacargas-abajo', f, 1, k < P.length - 1 ? 0.03 : undefined]); y0 = f }); return apilar(L)
+/** Torre de arriba, forro del pozo y una jaula en cada piso, en una sola malla. P: alturas de los pisos, de arriba abajo. techo: hasta dónde sube en el galpón. En los del medio la jaula no tiene tapa abajo, para que pase el cajón. */
+export function crearJaula(P, techo = 0) {
+  if (techo) P = [0, ...P]; const L = [['montacargas-arriba', techo]]; let y0 = techo - 0.08; P.forEach((f, k) => { const alto = y0 - f - 2.1, n = Math.max(0, Math.ceil(alto / 2.3 - 0.02)); for (let i = 0; i < n; i++) L.push(['montacargas-forro', y0 - alto / n * i, alto / n / 2]); L.push(['montacargas-abajo', f, 1, k < P.length - 1 ? 0.03 : undefined]); y0 = f }); return apilar(L)
 }
 export const crearPolea = () => geometria('montacargas-polea')
 
@@ -27,7 +27,7 @@ export function andar(o, n, c) {
     if (o.llama != null) return ir(o, o.llama); if (o.quieto < Math.max(QUIETO, o.espera || 0)) return ''; const k = sigue(o, n); return k >= 0 && k !== o.piso ? ir(o, k) : '' }
   if (o.est === ARRIBA) { o.vacio = o.L.length ? 0 : (o.vacio || 0) + PASO; if (o.vacio > 1) { o.vacio = 0; const k = o.llama ?? sigue(o, n); return ir(o, k < 0 ? o.piso : k) } return '' }
   if (o.est === BAJA && o.llama != null && o.llama !== o.piso) { o.vel = 0; ir(o, o.llama) } // lo llaman mientras viaja
-  const y1 = o.est === SUBE ? 0 : o.para, falta = Math.abs(y1 - o.y); o.vel = Math.min(c.v - Math.min(o.desde ?? 0, o.para) / 30, (o.vel || 0) + 1.6 * PASO, Math.sqrt(3.2 * falta) + 0.04)
+  const y1 = o.est === SUBE ? o.techo : o.para, falta = Math.abs(y1 - o.y); o.vel = Math.min(c.v - Math.min(o.desde ?? 0, o.para, 0) / 30, (o.vel || 0) + 1.6 * PASO, Math.sqrt(3.2 * falta) + 0.04)
   o.rumbo = Math.sign(y1 - o.y); o.y += o.rumbo * Math.min(falta, o.vel * PASO); if (Math.abs(y1 - o.y) > 1e-4) return ''; o.y = y1; o.vel = 0; o.est = o.est === SUBE ? ARRIBA : ABAJO; return 'llega'
 }
 /** Lo que se dice al mirarlo, según el estado */
