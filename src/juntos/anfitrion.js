@@ -9,6 +9,7 @@ import { enGalpon } from '../galpon.js'
 import { valorDe, esMaquina } from '../obra.js'
 import { TECLAS } from '../opciones.js'
 import { revisar } from '../aspecto.js'
+import { Reparto } from './modelos.js'
 import { Senal, Lazo, crearSala, PORQUE, PASAJERO, TOPE } from './sala.js'
 import { Pluma, Lector, Hora, Freno, apretar, comprimir, num, ent, punto, nombreOk } from './paquetes.js'
 import { LARGO, TRAZABLES, rumboA } from '../trazado.js'
@@ -111,7 +112,7 @@ export class Anfitrion {
     g.cola = []; g.hasta = performance.now() + 60000; const z = await comprimir(w.fin), b = new Uint8Array(z.length + 1); b[0] = M.FOTO; b.set(z, 1); if (g.fuera) return; g.lazo.seguro(b); for (const q of g.cola) g.lazo.seguro(q); g.cola = null; g.mandada = true
   }
   /** Terminó de abrir la partida y ya se mueve */
-  llego(g) { if (g.listo || !g.mandada) return; g.listo = true; this.ordenar(); this.lista(); if (this.corre) this.di(g, { k: 'arranca' }); if (!g.antes) this.J.ui.aviso(`${g.nombre} entró a la mina`); this.J.sucio = true; g.lazo.via().then((v) => { g.via = v; this.alCambiar?.() }); this.verSala(); this.revisar() }
+  llego(g) { if (g.listo || !g.mandada) return; g.listo = true; this.modelos.falta(g.compa.aspecto, g); this.ordenar(); this.lista(); if (this.corre) this.di(g, { k: 'arranca' }); if (!g.antes) this.J.ui.aviso(`${g.nombre} entró a la mina`); this.J.sucio = true; g.lazo.via().then((v) => { g.via = v; this.alCambiar?.() }); this.verSala(); this.revisar() }
   ordenar() { const L = [...this.gente.values()].filter((g) => g.listo); this.J.gente = [this.J.jug, ...L.map((g) => g.jug)]; this.J.tendido.otros = this.J.gente }
   /** Quiénes están, con su personaje y su antorcha */
   lista() { this.todos({ k: 'gente', L: [[0, this.nombre, this.J.aspecto], ...[...this.gente.values()].filter((g) => g.listo).map((g) => [g.n, g.nombre, g.compa.aspecto])], a: this.antorcha }) }
@@ -157,8 +158,10 @@ export class Anfitrion {
   seLeEscapo(j) { const g = [...this.gente.values()].find((q) => q.jug === j); if (!g) return false; g.fx.push(['s', 'sogaCorta', []], ['a', 'Se te escapó la soga', true]); return true }
   /** Lo que alguien lleva en las manos no lo puede agarrar otro */
   ajena(p) { const g = this.actor, J = this.J; if (g) { if (this.mio?.includes(p)) return true } else if (J.llevo.includes(p)) return false; for (const o of this.gente.values()) if (o !== g && o.s?.llevo.includes(p)) return true; return false }
+  /** Los personajes cargados por la gente: al anfitrión se los da cada uno, y él se los da al resto */
+  get modelos() { return this.modelos_ ||= new Reparto((g, id) => this.di(g, { k: 'dame', v: id }), (id) => { for (const g of this.gente.values()) if (g.compa?.aspecto === id) g.compa.vestir(id) }) }
   oye(g, b) {
-    if (b[0] !== M.JSON) return; const m = desempacar(b); if (!m || typeof m !== 'object') return; if (!g.freno.pasa()) return; if (m.a === 'hola') { g.hola = m; if (!this.montada) return this.verSala() } if (m.a === 'listo' && !this.montada) { g.pronto = !!m.v; if (g.hola) g.hola.aspecto = m.aspecto; return this.verSala() } if (m.a === 'hola') return void this.recibir(g, m).catch((e) => { console.warn('No se pudo mandar la partida', e); this.sacar(g) }); if (!g.s || !g.mandada) return; if (m.a === 'llegue') return this.llego(g); if (!g.listo) return
+    if (b[0] === M.MODELO) return this.modelos.llega(g, b); if (b[0] !== M.JSON) return; const m = desempacar(b); if (!m || typeof m !== 'object') return; if (!g.freno.pasa()) return; if (m.a === 'hola') { g.hola = m; if (!this.montada) return this.verSala() } if (m.a === 'listo' && !this.montada) { g.pronto = !!m.v; if (g.hola) g.hola.aspecto = m.aspecto; return this.verSala() } if (m.a === 'hola') return void this.recibir(g, m).catch((e) => { console.warn('No se pudo mandar la partida', e); this.sacar(g) }); if (!g.s || !g.mandada) return; if (m.a === 'llegue') return this.llego(g); if (!g.listo) return
     const J = this.J; this.mio = J.llevo // lo que el anfitrión tiene en las manos
     if (Object.hasOwn(ACCIONES, m.a)) return this.desde(g, m, (J) => {
       const V = ACCIONES[m.a].map((t, i) => { const v = Array.isArray(m.v) ? m.v[i] : undefined; return t === 'si' ? !!v : t === 'o' ? this.cosa(g, v, m.a === 'juntar' ? ['pieza'] : ['obra', 'mina', 'vagon']) : num(v, ...t, t[0]) }); if (V.includes(null) || (m.a === 'juntar' && !V[0].cuerpo) || (m.a === 'cambiarSalida' && !['vagoneta', 'montacargas'].includes(V[0].tipo)) || (m.a === 'manejar' && !J.viaja) || (m.a === 'bajarse' && !J.viaja) || (m.a === 'traerCarro' && !J.puedeTraer) || (m.a === 'recoger' && !PIEZAS.includes(V[0].tipo)) || (m.a === 'invertir' && V[0].tipo !== 'riel') || (m.a === 'cargar' && !J.carro)) return
@@ -173,7 +176,8 @@ export class Anfitrion {
       case 'comprar': return this.comprar(g, String(m.v))
       case 'mio': { if (m.inv && typeof m.inv === 'object') { const v = new Inventario({ barra: [].concat(m.inv.barra), bolso: [].concat(m.inv.bolso), sel: ent(m.inv.sel, 0, 5, 0) }); v.ordenar((t) => J.tiene(t, g.s.partes)); g.s.inv = v } return }
       case 'teclas': return this.teclas(g, m.v)
-      case 'aspecto': g.compa.vestir(revisar(m.v)); return this.lista()
+      case 'aspecto': g.compa.vestir(revisar(m.v)); this.modelos.falta(g.compa.aspecto, g); return this.lista()
+      case 'dame': return void this.modelos.dar(String(m.v), g.lazo)
       case 'chau': return this.sacar(g)
     }
   }
@@ -212,7 +216,7 @@ export class Anfitrion {
     this.llevados = todos
   }
   cuadro(dt, a) {
-    let hay = false; for (const g of this.gente.values()) { if (g.listo) { hay = true; g.compa.dibujar(a, dt); if (performance.now() - g.lazo.visto > 12000) this.sacar(g) } else if (g.cola !== undefined) hay = true; } if (!hay) return
+    this.modelos_?.cuadro(dt); let hay = false; for (const g of this.gente.values()) { if (g.listo) { hay = true; g.compa.dibujar(a, dt); if (performance.now() - g.lazo.visto > 12000) this.sacar(g) } else if (g.cola !== undefined) hay = true; } if (!hay) return
     if ((this.tP += dt) >= 0.05) { this.tP %= 0.05; this.poses() } this.tC += dt; if (this.tC >= 0.1 || (this.prisa && this.tC >= 0.03)) { this.tC = 0; this.prisa = false; this.cambios() } if ((this.tD += dt) >= 0.5) { this.tD = 0; this.dentroDe() } if ((this.tN += dt) >= 2) { this.tN = 0; this.cuentas(); this.pings() }
   }
   di(g, m) { this.manda(g, empacar(m)) }

@@ -22,7 +22,7 @@ export class Vestidor {
   mirar(v) { this.vista = v; if (v !== 'cuerpo') this.giro = Math.round((this.giro - 0.12) / 6.2832) * 6.2832 + 0.12 }
   pose() {
     const h = this.min.huesos, t = this.t, r = Math.sin(t * 1.5), s = Math.sin(t * 0.43)
-    h.cadera.position.y = 0.96 + r * 0.0015; h.cadera.rotation.set(0, 0.03 * s, 0.018 * s); h.pecho.rotation.set(0.015 * r, -0.05 * s, -0.02 * s); h.cabeza.rotation.set(0.02 - 0.012 * r, 0.09 * Math.sin(t * 0.31) - 0.02, 0.012 * s)
+    h.cadera.position.y = (h.cadera.alto ?? 0.96) + r * 0.0015; h.cadera.rotation.set(0, 0.03 * s, 0.018 * s); h.pecho.rotation.set(0.015 * r, -0.05 * s, -0.02 * s); h.cabeza.rotation.set(0.02 - 0.012 * r, 0.09 * Math.sin(t * 0.31) - 0.02, 0.012 * s)
     const u = this.alza, w = 1 - u; h.brazoI.rotation.set(-0.42 * u + 0.05 * w + 0.012 * r, 0.1 * u, 0.02 * u - 0.13 * w); h.anteI.rotation.set(-1.28 * u - 0.2 * w + 0.015 * r, 0.12 * u, -0.1); h.manoI.rotation.set(0.12 * u, 0, 0); h.brazoD.rotation.set(0.05, 0, 0.13 + 0.01 * r); h.anteD.rotation.set(-0.2, 0, 0.1); h.manoD.rotation.set(0.02, 0, 0.03)
     for (const [l, q] of [['I', 1], ['D', -1]]) { h['muslo' + l].rotation.set(q * 0.02, 0, q * 0.035 - 0.018 * s); h['pierna' + l].rotation.set(0.03, 0, 0); h['pie' + l].rotation.set(-0.03 - q * 0.02, 0, -q * 0.035) }
   }

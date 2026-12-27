@@ -300,8 +300,8 @@ class Juego {
   /** La vía que se mira, si es un circuito cerrado: se le ven las flechas del sentido, y X lo cambia */
   verVia(act) {
     const M = this.tendido, m = this.mira; let p = null
-    if (act && this.enMina && !this.viaja && !this.guion) { if (m?.o?.tipo === 'vagoneta') p = m.o.riel; else if (this.armando === 'mina' && ['riel', 'vagoneta'].includes(this.parte) && this.apuntada?.tipo === 'riel') p = this.apuntada; else if (!m && !this.armando) { const { o, d } = this.ojo(), t = this.terreno.rayo(o, d, 4), f = this.f.rayo(o, d, 4, G.FIJO), u = f && M.porCol.get(f.col.handle); p = u?.tipo === 'riel' ? u : t && M.en(Math.floor(t.p.x / TRAMO), Math.floor(t.p.z / TRAMO), t.p.y, 0.5) } }
-    M.marcada = p?.tipo === 'riel' && p.comp?.ciclo ? p : null; this.via = !m && !this.armando ? M.marcada : null
+    if (act && this.enMina && !this.viaja && !this.guion) { if (m?.o?.tipo === 'vagoneta') p = m.o.riel; else if (this.armando === 'mina' && ['riel', 'vagoneta'].includes(this.parte) && this.apuntada?.tipo === 'riel') p = this.apuntada; else if (!m && (!this.armando || this.conParte)) { const { o, d } = this.ojo(), t = this.terreno.rayo(o, d, 4), f = this.f.rayo(o, d, 4, G.FIJO), u = f && M.porCol.get(f.col.handle); p = u?.tipo === 'riel' ? u : t && M.en(Math.floor(t.p.x / TRAMO), Math.floor(t.p.z / TRAMO), t.p.y, 0.5) } }
+    M.marcada = p?.tipo === 'riel' && p.comp?.ciclo ? p : null; this.via = !m && (!this.armando || this.conParte) ? M.marcada : null
   }
   /** Da vuelta el circuito: todas las vagonetas pasan a ir para el otro lado */
   invertir(p) { if (!this.tendido.invertir(p)) return this.son.no(); this.son.palanca(); this.sucio = true; this.ui.aviso('Las vagonetas de este circuito ahora van para el otro lado', true) }

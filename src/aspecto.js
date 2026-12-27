@@ -10,7 +10,7 @@ export const personaje = (id) => PERSONAJES.find((p) => p.id === id)
 export const DE_FABRICA = PERSONAJES[0].id
 /** Lo guardado puede ser de antes, cuando se armaba a mano: se elige el más parecido */
 export const revisar = (a) => {
-  if (typeof a === 'string') return personaje(a) ? a : DE_FABRICA; if (!a || typeof a !== 'object') return DE_FABRICA
+  if (typeof a === 'string') return personaje(a) || /^propio:[0-9a-f]{16}$/.test(a) /* cargado por alguien: ver propio.js */ ? a : DE_FABRICA; if (!a || typeof a !== 'object') return DE_FABRICA
   const canas = ['#8c8780', '#d9d2c4'].includes(a.cPelo); if (['bigote', 'corta', 'larga', 'sombra'].includes(a.barba)) return canas || a.gorro === 'boina' || a.barba === 'bigote' ? 'anselmo' : 'bruno'
   if (['fornido', 'robusto'].includes(a.cuerpo) && a.pelo === 'pelado') return 'bruno'; return canas || ['robusto', 'fornido'].includes(a.cuerpo) || ['melena', 'rodete'].includes(a.pelo) ? 'elvira' : a.pelo === 'rulos' || ['menudo', 'curvo'].includes(a.cuerpo) ? 'nina' : DE_FABRICA
 }
