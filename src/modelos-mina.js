@@ -1,6 +1,8 @@
 // Pone los modelos de lo que se arma en la mina: dobla los tramos por su camino y gira lo que va suelto. El frente es -z.
 import { piezas, hecho } from './modelos.js'
 const LARGO = 0.8
+/** Dónde va el vidrio de la luz de estado: en el portalámpara que trae cada modelo, contado desde su origen */
+export const LUZ_VAGON = [[0.262, 0.645, 0.375]], LUZ_TALADRO = [0.243, 0.99, 0.372]
 /** Suma un punto a un Carpintero */
 const punto = (c, x, y, z, q, i, k, inf) => c.punto(x, y, z, q.C[i] * k, q.C[i + 1] * k, q.C[i + 2] * k, inf[0], inf[1], inf[2])
 /** Pone un modelo parado en un lugar. g: giro; si(nombre): qué partes */

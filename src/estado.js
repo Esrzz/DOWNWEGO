@@ -4,6 +4,8 @@ import { OBRA, MINA, MINERALES } from './datos.js'
 import { esMaquina } from './obra.js'
 import { ABAJO, ARRIBA } from './montacargas.js'
 import { MAT } from './modelos.js'
+import { LUZ } from './maquinas.js'
+import { LUZ_VAGON, LUZ_TALADRO } from './modelos-mina.js'
 import { Carpintero } from './galpon.js'
 export const ANDA = 0, ESPERA = 1, FRENADA = 2
 const COLOR = ['#5fd64a', '#f2b632', '#ff4326'], TOPE = 300, V = new T.Vector3(), W = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), K = new T.Color()
@@ -37,14 +39,16 @@ export function lugarDe(o, O, E) {
 export class Luces {
   constructor(escena, obra, mina) {
     Object.assign(this, { O: obra, Mi: mina, t: 0, L: [] }); const inst = (g, m) => { const q = new T.InstancedMesh(g, m, TOPE); q.count = 0; q.frustumCulled = false; escena.add(q); return q }
-    this.palo = inst(new Carpintero(4).tabla(0, 0.06, 0, 0.028, 0.12, 0.028, '#3a3634', { info: [0.5, 0.75, 0], torcido: 0 }).tabla(0, 0.125, 0, 0.075, 0.02, 0.075, '#3a3634', { info: [0.5, 0.75, 0], torcido: 0 }).malla().geometry, MAT); this.foco = inst(new T.IcosahedronGeometry(0.042, 1).translate(0, 0.17, 0), new T.MeshBasicMaterial({ color: '#fff', fog: false })); this.marca = inst(new T.BoxGeometry(1, 0.05, 0.16), new T.MeshBasicMaterial({ color: '#fff' }))
+    this.palo = inst(new Carpintero(4).tabla(0, 0.06, 0, 0.028, 0.12, 0.028, '#3a3634', { info: [0.5, 0.75, 0], torcido: 0 }).tabla(0, 0.125, 0, 0.075, 0.02, 0.075, '#3a3634', { info: [0.5, 0.75, 0], torcido: 0 }).malla().geometry, MAT); this.foco = inst(new T.IcosahedronGeometry(0.042, 1), new T.MeshBasicMaterial({ color: '#fff', fog: false })); this.marca = inst(new T.BoxGeometry(1, 0.05, 0.16), new T.MeshBasicMaterial({ color: '#fff' }))
   }
   de(o) { return estadoDe(o, this.O, this.Mi) }
   /** Todo lo que tiene estado, con el suyo */
   todas() { const L = []; for (const o of this.O.lista) if (o.tipo !== 'ventanilla') L.push([o, this.de(o)]); for (const o of this.Mi.lista) if (o.tipo !== 'riel') L.push([o, this.de(o)]); for (const o of this.Mi.vagones) L.push([o, this.de(o)]); return L }
   cuadro(dt, reloj, ojo) {
-    if ((this.t -= dt) < 0) { this.t = 0.25; this.L = this.todas() } let n = 0, m = 0; const late = Math.sin(reloj * 7) > -0.2
-    const pon = (x, y, z, e) => { if (n >= TOPE || Math.abs(y - ojo.y) > 14 || Math.abs(x - ojo.x) > 60 || Math.abs(z - ojo.z) > 60) return; M.makeTranslation(x, y, z); this.palo.setMatrixAt(n, M); this.foco.setMatrixAt(n, M); K.set(COLOR[e]).multiplyScalar(e === FRENADA ? (late ? 3.4 : 0.25) : 1.7); this.foco.setColorAt(n++, K) }
+    if ((this.t -= dt) < 0) { this.t = 0.25; this.L = this.todas() } let n = 0, m = 0, h = 0; const late = Math.sin(reloj * 7) > -0.2
+    // solo(): el vidrio, en el portalámpara que ya trae el modelo. pon(): con su soporte, para lo que no lo trae.
+    const solo = (x, y, z, e) => { if (n >= TOPE || Math.abs(y - ojo.y) > 14 || Math.abs(x - ojo.x) > 60 || Math.abs(z - ojo.z) > 60) return false; this.foco.setMatrixAt(n, M.makeTranslation(x, y, z)); K.set(COLOR[e]).multiplyScalar(e === FRENADA ? (late ? 3.4 : 0.25) : 1.7); this.foco.setColorAt(n++, K); return true }
+    const pon = (x, y, z, e) => { if (solo(x, y + 0.17, z, e)) this.palo.setMatrixAt(h++, M.makeTranslation(x, y, z)) }
     for (const [o, [e]] of this.L) {
       if (o.tipo === 'cinta' || o.tipo === 'cintamina') {
         if (!o.filtro || m >= TOPE || Math.abs((o.y || 0) - ojo.y) > 14) continue; const a = o.tipo === 'cinta', c = a ? this.O.centro(o, V) : V.set(o.x, o.y, o.z), w = a ? 0.215 : 0.265, y = a ? 0.2 : 0.2; Q.setFromAxisAngle(EJE, -o.r * Math.PI / 2 + Math.PI / 2); K.set(MINERALES[o.filtro[0]].color).multiplyScalar(1.5)
@@ -52,11 +56,11 @@ export class Luces {
       }
       if (o.tipo === 'almacen') { if (e === FRENADA) { const c = this.O.centro(o, V); pon(c.x + 0.44, 0.72 + this.O.altoDe(o), c.z + 0.44, e) } continue }
       if (o.tipo === 'montacargas') { const c = this.O.centro(o, V), x = c.x, z = c.z; pon(x + 0.465, 2.35, z + 0.465, e); for (const f of o.P) pon(x + 0.465, f + 2.02, z + 0.465, e); continue }
-      if (o.tipo === 'vagoneta') { W.set(0.2, 0.63, 0.33).applyQuaternion(o.q).add(o.ver || o.p); pon(W.x, W.y, W.z, e); continue }
-      if (o.tipo === 'taladro') { if (o === this.Mi.salvo) continue; W.set(0.24, 0.84, 0.3).applyAxisAngle(EJE, -o.r * Math.PI / 2); pon(o.x + W.x, o.y + W.y, o.z + W.z, e); continue }
-      W.set(0.42, this.O.altoDe(o), 0.42).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(this.O.centro(o, V)); pon(W.x, W.y, W.z, e)
+      if (o.tipo === 'vagoneta') { W.set(...LUZ_VAGON[0]).applyQuaternion(o.q).add(o.ver || o.p); solo(W.x, W.y, W.z, e); continue }
+      if (o.tipo === 'taladro') { if (o === this.Mi.salvo) continue; W.set(...LUZ_TALADRO).applyAxisAngle(EJE, -o.r * Math.PI / 2); solo(o.x + W.x, o.y + W.y, o.z + W.z, e); continue }
+      W.set(...LUZ[o.tipo]).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(this.O.centro(o, V)); solo(W.x, W.y, W.z, e)
     }
-    for (const [q, k] of [[this.palo, n], [this.foco, n], [this.marca, m]]) { q.count = k; q.visible = k > 0; if (k) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true } }
+    for (const [q, k] of [[this.palo, h], [this.foco, n], [this.marca, m]]) { q.count = k; q.visible = k > 0; if (k) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true } }
   }
 }
 

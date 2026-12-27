@@ -78,6 +78,8 @@ export class Forja {
     const lado = (L) => { for (let i = 0; i < L.length - 1; i++) { const [j, k] = L[i], [m, n] = L[i + 1], e = tono(K[j][k], 1.25); this.cuadro(P[0][m][n], P[0][j][k], P[1][j][k], P[1][m][n], e) } }, b = W.length - 1
     lado(U.map((_, i) => [0, i])); lado(W.map((_, j) => [j, a - 1])); lado(U.map((_, i) => [b, a - 1 - i])); lado(W.map((_, j) => [b - j, 0])); return this
   }
+  /** Portalámpara de hierro con su reja: el vidrio encendido lo pone el juego, a `alto` + 3 cm de `y` (ver LUZ en maquinas.js y modelos-mina.js) */
+  faro([x, y, z], alto = 0) { const N = '#3a3634'; this.en('faro', HIERRO); if (alto) this.torno([x, y, z], [[0.034, -0.004], [0.034, 0.008], [0.015, 0.014], [0.015, alto]], N, { n: 7, tapas: [0, 0] }); this.torno([x, y + alto, z], [[0.03, -0.006], [0.047, 0], [0.047, 0.016], [0.04, 0.024], [0.04, 0.032]], N, { n: 9 }); for (const g of [0.5, 0.5 + PI / 2]) { const c = Math.cos(g) * 0.046, s = Math.sin(g) * 0.046, h = y + alto; this.barra([[x - c, h + 0.018, z - s], [x - c * 0.86, h + 0.062, z - s * 0.86], [x, h + 0.083, z], [x + c * 0.86, h + 0.062, z + s * 0.86], [x + c, h + 0.018, z + s]], 0.0034, N, { n: 3, pasos: 6, tapas: [0, 0] }) } return this }
   get triangulos() { return this.partes.reduce((n, p) => n + p.P.length / 9, 0) }
   /** Las partes como las guarda el Taller. rincon: hasta dónde llega la sombra pintada (m); 0, sin sombra */
   salida({ rincon = 0.12, fuerza = 0.75, sombreado = 'facetado' } = {}) {

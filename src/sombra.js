@@ -5,29 +5,43 @@ import { modelo } from './modelos.js'
 import { OJOS } from './jugador.js'
 import { lim } from './ruido.js'
 /** El minero mide más que la altura de los ojos en primera persona */
-const ESC = OJOS / 1.625, v = () => new T.Vector3(), A = v(), B = v(), C = v(), D = v(), E = v(), F = v(), Q = new T.Quaternion(), Q2 = new T.Quaternion()
+const ESC = OJOS / 1.625, v = () => new T.Vector3(), A = v(), B = v(), C = v(), D = v(), E = v(), F = v(), Q = new T.Quaternion(), G = v(), H = v(), W = v(), X = v(), Y = v(), Z = v(), N = new T.Matrix4(), RQ = new T.Quaternion()
 
 export class Sombra {
   constructor(escena) { this.g = new T.Group(); this.g.scale.setScalar(ESC); this.util = new T.Group(); this.util.matrixAutoUpdate = false; escena.add(this.g, this.util); this.mat = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.mods = {}; this.x = v(); this.d = v(); this.i = v() }
-  vestir(aspecto) { this.min?.quitar(); const m = this.min = crearMinero(aspecto, { dos: true }); m.malla.material = this.mat; m.malla.receiveShadow = false; m.malla.frustumCulled = false; this.g.add(m.grupo) }
+  vestir(aspecto) { this.min?.quitar(); const m = this.min = crearMinero(aspecto, { dos: true }); m.malla.material = this.mat; m.malla.receiveShadow = !!this.mat.vertexColors; // el cuerpo de uno no se ve
+    m.malla.frustumCulled = false; this.g.add(m.grupo) }
   /** Lleva la mano de un brazo hasta un punto del mundo, doblando el codo hacia abajo y afuera */
   tender(l, s, p) {
     const h = this.min.huesos, b = h['brazo' + l], a = h['ante' + l], m = h['mano' + l], L1 = a.position.length(), L2 = m.position.length(), t = b.parent.worldToLocal(A.copy(p)).sub(b.position), d = lim(t.length(), 0.12, L1 + L2 - 0.004); t.normalize()
     const co = lim((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1), polo = B.set(s * 0.55, -1, -0.35); polo.addScaledVector(t, -polo.dot(t)).normalize(); const codo = C.copy(t).multiplyScalar(co * L1).addScaledVector(polo, Math.sqrt(1 - co * co) * L1)
     b.quaternion.setFromUnitVectors(D.copy(a.position).normalize(), E.copy(codo).normalize()); F.copy(t).multiplyScalar(d).sub(codo).normalize().applyQuaternion(Q.copy(b.quaternion).invert()); a.quaternion.setFromUnitVectors(D.copy(m.position).normalize(), F); m.quaternion.identity()
   }
-  /** Cuánto hay que acercar un punto para que el brazo derecho llegue */
-  acercar(p, out) { const h = this.min.huesos, o = h.brazoD.getWorldPosition(A), L = (h.anteD.position.length() + h.manoD.position.length()) * ESC * 0.94, d = out.copy(p).sub(o).length(); return out.multiplyScalar(d > L ? L / d - 1 : 0) }
-  /** ver: si hace falta (con la antorcha en la mano la luz sale de uno mismo). carga: centro de lo que lleva en las manos, o null. soga: mano que tira del carro, o null. */
-  actualizar({ ver, jug: j, cam, manos: M, carga, soga }) {
-    this.g.visible = this.util.visible = ver && !!this.min; if (!this.g.visible) return; const h = this.min.huesos, p = j.pies; this.g.position.set(cam.position.x, p.y, cam.position.z); this.g.rotation.y = j.giro + Math.PI; this.g.scale.y = ESC * (1 - j.baja / OJOS)
-    poseAndar(h, (j.andado / 1.05) * Math.PI, j.balanceo, 0); h.pecho.rotation.x += lim(-j.cabeceo, -0.3, 1.2) * 0.16; h.cabeza.rotation.x = -j.cabeceo * 0.6; this.g.updateMatrixWorld(true)
+  /** Cómo queda la mano cerrada sobre un mango: deja en W dónde va la muñeca y en RQ su giro. K: lugar del mango en el mundo; alto: por dónde se lo agarra. El puño gira alrededor del mango hasta mirar al codo. */
+  puño(l, K, alto, codo) {
+    const g = l === 'D' ? this.min.agarreD : this.min.agarre; G.set(0, alto, 0).applyMatrix4(K); Y.setFromMatrixColumn(K, 1).normalize(); Z.copy(codo).sub(G); const cae = Z.dot(Y); Z.addScaledVector(Y, -cae); const lado = Z.length(); Z.divideScalar(lado || 1)
+    const t = lim(Math.atan2(cae, lado) * 0.7, -0.4, 0.4), c = Math.cos(t), s = Math.sin(t); X.copy(Z); Z.multiplyScalar(c).addScaledVector(Y, s); Y.multiplyScalar(c).addScaledVector(X, -s) // la palma se inclina un poco sobre el mango
+    RQ.setFromRotationMatrix(N.makeBasis(X.crossVectors(Y, Z), Y, Z)).multiply(Q.copy(g.q).invert()); return W.copy(g.p).multiplyScalar(-this.g.scale.x).applyQuaternion(RQ).add(G)
+  }
+  /** Lo que mide un brazo estirado, en el mundo */
+  largo(l) { const h = this.min.huesos; return (h['ante' + l].position.length() + h['mano' + l].position.length()) * this.g.scale.x * 0.97 }
+  /** Agarra un mango con una mano: el codo y la muñeca se buscan entre sí en pocas vueltas. Devuelve cuánto le falta para llegar (m). */
+  agarrar(l, s, K, alto) {
+    const h = this.min.huesos, b = h['brazo' + l], a = h['ante' + l]; b.getWorldPosition(H); const falta = this.puño(l, K, alto, H).distanceTo(H) - this.largo(l); for (let i = 0; i < 3; i++) { this.tender(l, s, W); b.updateMatrixWorld(true); this.puño(l, K, alto, a.getWorldPosition(H)) }
+    this.tender(l, s, W); b.updateMatrixWorld(true); h['mano' + l].quaternion.copy(a.getWorldQuaternion(Q).invert()).multiply(RQ); return falta
+  }
+  /** Arrima una herramienta hasta que el brazo llegue a su mango */
+  arrimar(l, K, alto) { const o = this.min.huesos['brazo' + l].getWorldPosition(H), d = F.copy(this.puño(l, K, alto, o)).sub(o), L = d.length(), m = this.largo(l); if (L > m) { d.multiplyScalar(m / L - 1); K.elements[12] += d.x; K.elements[13] += d.y; K.elements[14] += d.z } }
+  /** ver: si hace falta (con la antorcha en la mano la luz sale de uno mismo). carga: centro de lo que lleva en las manos, o null. soga: mano que tira del carro, o null. una: lo que lleva entra en la mano derecha. otra: en la izquierda tiene otra cosa, no la herramienta. */
+  actualizar({ ver, jug: j, cam, manos: M, carga, soga, una, otra }) {
+    this.g.visible = this.util.visible = ver && !!this.min; if (!this.g.visible) return; const h = this.min.huesos, p = j.pies; this.g.position.set(cam.position.x, p.y, cam.position.z); this.g.rotation.y = j.giro + Math.PI;
+    poseAndar(h, (j.andado / 1.05) * Math.PI, j.balanceo, j.baja / ESC); h.pecho.rotation.x += lim(-j.cabeceo, -0.3, 1.2) * 0.16; h.cabeza.rotation.x = -j.cabeceo * 0.6 - Math.min(1, j.baja / 0.54) * 0.5; this.g.updateMatrixWorld(true)
     const con = M.g.visible && M.obj; this.util.visible = !!con
     if (con) {
       if (this.tipo !== M.archivo) { if (this.tipo) this.util.remove(this.mods[this.tipo]); this.tipo = M.archivo; this.util.add(this.mods[M.archivo] ||= modelo(M.archivo, { material: this.mat })) }
-      M.g.updateWorldMatrix(true, false); const [a, b] = M.agarres; M.g.localToWorld(this.d.set(0, a, 0)); M.g.localToWorld(this.i.set(0, b, 0)); const corre = this.acercar(this.d, F).clone(); this.util.matrix.copy(M.g.matrixWorld); this.util.matrix.elements[12] += corre.x; this.util.matrix.elements[13] += corre.y; this.util.matrix.elements[14] += corre.z; this.util.updateMatrixWorld(true)
-      this.tender('D', -1, this.d.add(corre)); this.tender('I', 1, this.i.add(corre))
-    } else if (carga) { const lado = this.x.setFromMatrixColumn(cam.matrixWorld, 0); this.tender('D', -1, this.d.copy(carga).addScaledVector(lado, 0.15)); this.tender('I', 1, this.i.copy(carga).addScaledVector(lado, -0.15)) }
-    if (soga && !carga) this.tender('D', -1, soga)
+      M.g.updateWorldMatrix(true, false); const [a, b] = M.agarres, K = this.util.matrix.copy(M.g.matrixWorld); this.arrimar('D', K, a); this.util.updateMatrixWorld(true); this.agarrar('D', -1, K, a)
+      if (!otra) for (let k = 1; k > 0.3; k -= 0.2) if (this.agarrar('I', 1, K, a + (b - a) * k) < 0) break // si no llega, toma el mango más abajo
+    } else if (carga) { const lado = this.x.setFromMatrixColumn(cam.matrixWorld, 0), atras = E.setFromMatrixColumn(cam.matrixWorld, 2).clone(); this.tender('D', -1, this.d.copy(carga).addScaledVector(lado, una ? 0 : 0.15).addScaledVector(atras, 0.09)); if (!una && !otra) this.tender('I', 1, this.i.copy(carga).addScaledVector(lado, -0.15).addScaledVector(atras, 0.09)) }
+    if (soga && !carga && !con) this.tender('D', -1, soga)
   }
 }
