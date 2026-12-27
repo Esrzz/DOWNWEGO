@@ -50,10 +50,10 @@ export class Cajas {
   sumar(o) { separar(o); o.caja = new T.Box3(); o.boundingSphere = new T.Sphere(); this.L.push(o) }
   medir() {
     for (const o of this.L) {
-      const n = o.count, at = o.instanceMatrix, g = o.geometry; if (!n || !o.visible || (o.v0 === at.version && o.n0 === n && o.g0 === g)) continue; o.v0 = at.version; o.n0 = n; o.g0 = g; if (!g.boundingSphere) g.computeBoundingSphere()
+      const n = o.count, at = o.instanceMatrix, g = o.geometry; if (!n || !o.visible || (o.v0 === at.version && o.a0 === at && o.n0 === n && o.g0 === g)) continue; o.v0 = at.version; o.a0 = at; o.n0 = n; o.g0 = g; if (!g.boundingSphere) g.computeBoundingSphere()
       const a = at.array, r = g.boundingSphere.radius + g.boundingSphere.center.length(); let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, s = 0
-      for (let i = 0, e = n * 16; i < e; i += 16) { const x = a[i + 12], y = a[i + 13], z = a[i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; for (let k = 0; k < 12; k += 4) { const q = a[i + k] ** 2 + a[i + k + 1] ** 2 + a[i + k + 2] ** 2; if (q > s) s = q } }
-      const m = r * Math.sqrt(s) * 1.01; o.caja.min.set(x0 - m, y0 - m, z0 - m); o.caja.max.set(x1 + m, y1 + m, z1 + m); o.caja.getBoundingSphere(o.boundingSphere); o.arriba = o.caja.min.y > BAJO; o.frustumCulled = true
+      const fijos = o.van && at === o.todas ? o.van.length : 0; for (let i = fijos * 16, e = n * 16; i < e; i += 16) { const x = a[i + 12], y = a[i + 13], z = a[i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; for (let k = 0; k < 12; k += 4) { const q = a[i + k] ** 2 + a[i + k + 1] ** 2 + a[i + k + 2] ** 2; if (q > s) s = q } }
+      const m = r * Math.sqrt(s) * 1.01; o.caja.min.set(x0 - m, y0 - m, z0 - m); o.caja.max.set(x1 + m, y1 + m, z1 + m); if (fijos) o.caja.union(o.fijos.caja) /* los que no se mueven ya están medidos: ver quietos.js */; o.caja.getBoundingSphere(o.boundingSphere); o.arriba = o.caja.min.y > BAJO; o.frustumCulled = true
     }
   }
 }

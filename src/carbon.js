@@ -4,6 +4,7 @@ import { R, GR, PASO, Pose } from './fisica.js'
 import { MAT, pintar } from './modelos.js'
 import { azar, hash3 } from './ruido.js'
 import { MINERALES, TIERRA } from './datos.js'
+import { Quietos, doble } from './quietos.js'
 const VAR = 4, MAX = 500, DIB = 512 /* para empezar: `crecer` */, VOL_KG = 0.021 / 3 // m³ de veta por kilo
 export const kgDe = (vol) => vol / VOL_KG
 
@@ -37,6 +38,7 @@ export class Carbon {
       this.formas.push(new Float32Array(a.array)); for (const t of Object.keys(MINERALES)) { if (MINERALES[t].forma) continue; const m = new T.InstancedMesh(+t === 1 ? pintar(g, c, [0.26, 0.12, 0], i + 1) : TIERRA.de.includes(+t) ? pintar(g, new T.Color(MINERALES[t].color), [0.96, 0, 0], i + 5) : veteada(g, +t, i), MAT, DIB); this.sumar(t, m, escena) }
     }
     for (const t of Object.keys(MINERALES)) { const q = MINERALES[t].forma; if (!q) continue; const g = pintar(FORMAS[q](), new T.Color(MINERALES[t].color), PULIDO[q], +t); this.sumar(t, new T.InstancedMesh(g, MAT, DIB), escena); this.hechas[t] = new Float32Array(g.attributes.position.array) }
+    this.quietos = new Quietos(this.mallas)
   }
   sumar(t, m, escena) { GEO[t] ||= m.geometry; m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; (this.mallas[t] ||= []).push(m); escena.add(m) }
   desc(p) { const v = this.hechas[p.tipo] || this.formas[p.forma], s = p.esc; return R.ColliderDesc.convexHull(v.map((q) => q * s)).setMass(p.kg).setFriction(0.85).setRestitution(0.05) }
@@ -86,12 +88,13 @@ export class Carbon {
   /** No entra más: lo que cayó encima se va para el costado */
   rebalsa(p, carro) { const s = carro.local(p.pose.p).x < 0 ? -1 : 1, d = new T.Vector3(s, 0, 0).applyQuaternion(carro.pose.q); p.cuerpo.setLinvel({ x: d.x * 1.7, y: 2.3, z: d.z * 1.7 }, true); this.alRebalsar?.() }
   /** Más lugar para dibujar un mineral: no hay tope de cuántos se ven */
-  crecer(m) { const a = m.instanceMatrix, b = new T.InstancedBufferAttribute(new Float32Array(a.array.length * 2), 16); b.array.set(a.array); b.setUsage(a.usage); b.version = a.version; m.dispose(); m.instanceMatrix = b; return m }
+  crecer(m) { const a = m.instanceMatrix, b = doble(a); m.dispose(); if (a === m.todas) { m.todas = b; m.entera = true } else if (m.van) m.sueltas = b; m.instanceMatrix = b; return m }
   dibujar(a) {
-    const n = Carbon.N ||= {}, P = Carbon.P ||= new T.Vector3(), Q = Carbon.Q ||= new T.Quaternion(), S = Carbon.S ||= new T.Vector3(), M = Carbon.M ||= new T.Matrix4()
-    for (const t in this.mallas) (n[t] ||= [0, 0, 0, 0]).fill(0)
+    const F = this.quietos, n = Carbon.N ||= {}, P = Carbon.P ||= new T.Vector3(), Q = Carbon.Q ||= new T.Quaternion(), S = Carbon.S ||= new T.Vector3(), M = Carbon.M ||= new T.Matrix4()
+    this.antes?.() // lo que está quieto se acomoda primero: va adelante
+    for (const t in this.mallas) { const k = n[t] ||= [0, 0, 0, 0], L = this.mallas[t]; for (let i = 0; i < L.length; i++) k[i] = F.cuantos(L[i]) }
     for (const p of this.lista) { if (p.carro) { P.copy(p.local).applyQuaternion(p.carro.verQ).add(p.carro.verP); Q.copy(p.carro.verQ).multiply(p.localQ); if (p.vuelo > 0) { const k = Math.min(1, 1 - (p.vuelo - a * PASO) / p.tarda), s = k * k * (3 - 2 * k), y = P.y; P.lerpVectors(p.v0, P, s); P.y = p.v0.y + (y - p.v0.y) * s + Math.sin(k * Math.PI) * (0.12 + p.tarda * 0.7); Q.slerpQuaternions(p.q0, Q, s) } } else if (p.dorm) { P.copy(p.pose.p); Q.copy(p.pose.q) } else p.pose.en(a, P, Q); this.mallas[p.tipo][p.forma].setMatrixAt(n[p.tipo][p.forma]++, M.compose(P, Q, S.setScalar(p.esc))) }
     this.demas?.((t, f, m) => { let q = this.mallas[t][f]; if (n[t][f] >= q.instanceMatrix.count) q = this.crecer(q); q.setMatrixAt(n[t][f]++, m) }) // lo que está en almacenes y cintas
-    for (const t in this.mallas) this.mallas[t].forEach((m, i) => { const q = n[t][i]; m.visible = q > 0; m.count = q; if (!q) return; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, q * 16); m.instanceMatrix.needsUpdate = true })
+    for (const t in this.mallas) this.mallas[t].forEach((m, i) => { const q = n[t][i]; m.visible = q > 0; m.count = q; if (F.subir(m, q)) m.instanceMatrix.needsUpdate = true })
   }
 }
