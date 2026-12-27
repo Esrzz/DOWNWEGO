@@ -2,11 +2,21 @@
 import * as T from 'three'
 import { MAT } from './modelos.js'
 import { crearMaterial } from './material.js'
-const LEJOS = new T.Vector3(0, 1e6, 0), S = new T.Sphere(), V = new T.Vector3(), M = new T.Matrix4(), DIRS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]] // en el orden de three
+const LEJOS = new T.Vector3(0, 1e6, 0), S = new T.Sphere(), V = new T.Vector3(), M = new T.Matrix4(), CJ = new T.Box3(), DIRS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]] // en el orden de three
 /** Lo que se aleja un punto visible del que se consulta en el mapa de sombras (corrimiento por la normal y borde difuso) */
 const MARGEN = 0.25
 /** Con la luz y los ojos por debajo de esta altura, lo que está entero por encima no puede hacerle sombra a nada de la mina: queda fuera de cualquier línea entre dos puntos de abajo */
 export const BAJO = -0.4
+
+/** El segundo piso del galpón: por dónde está abierto [x0, x1, z0, z1]. Lo llena `crearLosa`; sin huecos no hay segundo piso. */
+export const ENTREPISO = { huecos: null, y: 0, x0: 0, x1: 0, z0: 0, z1: 0 }
+/** ¿Las tablas del segundo piso tapan esta caja entera desde p? Lo del otro lado solo se ve, o hace sombra, a través de un hueco: se mira dónde corta al piso todo lo que va de p a la caja. */
+export function tapado(c, p) {
+  const { huecos, y, x0, x1, z0, z1 } = ENTREPISO; if (!huecos || (p.y > y ? c.max.y > y : c.min.y < y) || Math.abs(p.y - y) < 0.05 || p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1 || c.min.x < x0 - MARGEN || c.max.x > x1 + MARGEN || c.min.z < z0 - MARGEN || c.max.z > z1 + MARGEN) return false
+  const t = (y - p.y) / (c.min.y - p.y), s = (y - p.y) / (c.max.y - p.y), a = c.min.x - p.x, b = c.max.x - p.x, d = c.min.z - p.z, e = c.max.z - p.z, X0 = p.x + Math.min(a * t, a * s) - MARGEN, X1 = p.x + Math.max(b * t, b * s) + MARGEN, Z0 = p.z + Math.min(d * t, d * s) - MARGEN, Z1 = p.z + Math.max(e * t, e * s) + MARGEN
+  for (const h of huecos) if (h[1] > X0 && h[0] < X1 && h[3] > Z0 && h[2] < Z1) return false
+  return true
+}
 
 /** Sombra de una luz de punto que solo dibuja las caras que se ven y, en cada una, lo que está entre la luz y lo que se ve.
     Las cosas dibujadas de a muchas llevan su caja en `caja` (ver `Cajas`); `arriba` es lo que está entero sobre el piso del galpón. */
@@ -28,7 +38,7 @@ export class SombraPunto extends new T.PointLight().shadow.constructor {
   getViewport(n) { return this._viewports[this.caras[n]] }
   updateMatrices(l, n) { super.updateMatrices(l, this.caras[n]) }
   sirve(o) {
-    if (this.bajo && o.arriba) return false; const c = o.caja; if (c) { if (c.distanceToPoint(this.o) > this.luz.distance) return false; return this.vista.intersectsBox(c) }
+    if (this.bajo && o.arriba) return false; const c = o.caja; if (c) { if (c.distanceToPoint(this.o) > this.luz.distance || (o.justa && tapado(c, this.o))) return false; return this.vista.intersectsBox(c) }
     const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); return S.distanceToPoint(this.o) < this.luz.distance && this.vista.intersectsSphere(S)
   }
 }
@@ -48,12 +58,16 @@ const APARTE = {}, separar = (o) => { const k = o.isSkinnedMesh ? 'huesos' : o.i
 export class Cajas {
   constructor(escena) { this.L = []; escena.traverse((o) => { if (o.isInstancedMesh && o.castShadow) this.sumar(o); else if (o.isInstancedMesh || o.isSkinnedMesh) separar(o) }) }
   sumar(o) { separar(o); o.n0 = -1; o.caja = new T.Box3(); o.boundingSphere = new T.Sphere(); this.L.push(o) }
-  medir() {
+  /** ojo: desde dónde se mira */
+  medir(ojo) {
     for (const o of this.L) {
-      const n = o.count, at = o.instanceMatrix, g = o.geometry; if (!n) { if (o.n0) { o.n0 = 0; o.caja.min.copy(o.caja.max.copy(LEJOS)); o.boundingSphere.set(LEJOS, 0); o.arriba = o.frustumCulled = true } continue } /* vacía: que three no la prepare para nada */ if (!o.visible || (o.v0 === at.version && o.a0 === at && o.n0 === n && o.g0 === g)) continue; o.v0 = at.version; o.a0 = at; o.n0 = n; o.g0 = g; if (!g.boundingSphere) g.computeBoundingSphere()
+      const n = o.count, at = o.instanceMatrix, g = o.geometry; if (!n) { if (o.n0) { o.n0 = 0; o.caja.min.copy(o.caja.max.copy(LEJOS)); o.boundingSphere.set(LEJOS, 0); o.arriba = o.frustumCulled = true } continue } /* vacía: que three no la prepare para nada */ if (!o.visible || (o.v0 === at.version && o.a0 === at && o.n0 === n && o.g0 === g)) continue; o.v0 = at.version; o.a0 = at; o.n0 = n; o.g0 = g; if (o.justa) { this.justa(o); continue } if (!g.boundingSphere) g.computeBoundingSphere()
       const a = at.array, r = g.boundingSphere.radius + g.boundingSphere.center.length(); let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, s = 0
       const fijos = o.van && at === o.todas ? o.van.length : 0; for (let i = fijos * 16, e = n * 16; i < e; i += 16) { const x = a[i + 12], y = a[i + 13], z = a[i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; for (let k = 0; k < 12; k += 4) { const q = a[i + k] ** 2 + a[i + k + 1] ** 2 + a[i + k + 2] ** 2; if (q > s) s = q } }
       const m = r * Math.sqrt(s) * 1.01; o.caja.min.set(x0 - m, y0 - m, z0 - m); o.caja.max.set(x1 + m, y1 + m, z1 + m); if (fijos) o.caja.union(o.fijos.caja) /* los que no se mueven ya están medidos: ver quietos.js */; o.caja.getBoundingSphere(o.boundingSphere); o.arriba = o.caja.min.y > BAJO; o.frustumCulled = true
     }
+    for (const o of this.L) if (o.justa && o.n0 > 0) { const no = tapado(o.caja, ojo); if (no !== o.tapada) { o.tapada = no; no ? o.boundingSphere.set(LEJOS, 0) : o.caja.getBoundingSphere(o.boundingSphere) } }
   }
+  /** Las que son pocas y no se mueven (`justa`), con su caja exacta: así se sabe de qué lado del segundo piso están */
+  justa(o) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); o.caja.makeEmpty(); for (let i = 0; i < o.count; i++) o.caja.union(CJ.copy(g.boundingBox).applyMatrix4(M.fromArray(o.instanceMatrix.array, i * 16))); o.tapada = null; o.arriba = o.caja.min.y > BAJO; o.frustumCulled = true }
 }
