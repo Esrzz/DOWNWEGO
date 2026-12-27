@@ -143,7 +143,7 @@ export class Tendido {
   /** Por dónde sale una vagoneta que entró por el lado a */
   sale(p, a) { if (p.con.size > 3) return op(a); const [x, y] = this.lados(p); return a === x ? y : x }
   /** Mueve la aguja de un desvío a la posición que sigue */
-  desviar(p) { p.ag = (p.ag + 1) % 3; this.sucios.add(this.sector(p.i, p.k, p.y)); this.apoyar(p) }
+  desviar(p) { p.ag = (p.ag + 1) % 3; if (p.comp) p.comp.ida = null; this.sucios.add(this.sector(p.i, p.k, p.y)); this.apoyar(p) }
   /** Altura del borde de una pieza hacia un lado */
   borde(p, d) { const q = p.tipo === 'riel' ? (p.con.has(d) ? this.vecino(p, d) : null) : this.vecino(p, d); return q && q.tipo === p.tipo && (p.tipo === 'riel' || (p.r === d ? q.r !== op(d) : q.r === op(d))) ? (p.y + q.y) / 2 : p.y }
   /** Punto del recorrido de una pieza, del lado a al lado b. s: 0 a 1 */
@@ -156,7 +156,7 @@ export class Tendido {
     if (p) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) this.sucios.add(this.sector(p.i + a, p.k + b, p.y)); if (this.carga) return
     for (const q of this.lista) { q.entra = 0; q.dan = []; q.comp = null; q.atrasDe = false } for (const q of this.lista) if (q.tipo === 'cintamina') { const n = this.vecino(q, q.r, 0.6); q.va = n && n.tipo !== 'taladro' && !(n.tipo === 'cintamina' && n.r === op(q.r)) ? n : null; if (q.va) { q.va.entra++; q.va.dan.push(q); if (q.va.r === q.r) q.va.atrasDe = true } q.baja = q.va ? null : this.monta(q.x + DIR[q.r][0] * C, q.z + DIR[q.r][1] * C, q.y, 0.95) }
     for (const q of this.lista) if (q.tipo === 'cintamina') { q.lados = []; if (q.filtro) for (const d of [(q.r + 3) % 4, (q.r + 1) % 4]) { const n = this.vecino(q, d, 0.6); if (n && (n.tipo === 'riel' || (n.tipo === 'cintamina' && n.r !== op(d)))) { q.lados.push([n, op(d)]); n.entra++; n.dan.push(q); if (n.r === d) n.atrasDe = true } } }
-    for (const w of this.vagones) this.acomodar(w); const S = new Set(L); if (L !== this.lista) for (const u of L) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of this.celdas.get(u.i + a + ',' + (u.k + b)) || []) S.add(q); for (const q of S) if (q.tipo === 'riel' && !q.fuera) this.apoyar(q); this.desvios = this.lista.filter((q) => q.tipo === 'riel' && q.con.size === 3)
+    for (const w of this.vagones) { w.evita = null; this.acomodar(w) } const S = new Set(L); if (L !== this.lista) for (const u of L) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of this.celdas.get(u.i + a + ',' + (u.k + b)) || []) S.add(q); for (const q of S) if (q.tipo === 'riel' && !q.fuera) this.apoyar(q); this.desvios = this.lista.filter((q) => q.tipo === 'riel' && q.con.size === 3)
     for (const q of this.lista) if (q.tipo === 'taladro') { q.salidas = this.alcanza(q); for (const [n] of q.salidas) { n.entra++; if (n.tipo === 'riel') n.dan.push(q) } q.baja = this.monta(q.x, q.z, q.y, 1.75) }
     for (const q of this.lista) if (q.tipo === 'riel') q.baja = this.monta(q.x, q.z, q.y, 1.75)
     for (const q of this.lista) if (q.tipo === 'riel' && !q.comp) { const c = { L: [], ciclo: true, bajan: 0, suben: 0 }, pila = [q]; q.comp = c; while (pila.length) { const a = pila.pop(); c.L.push(a); if (a.con.size < 2) c.ciclo = false; if (a.entra) c.suben++; for (const d of a.con) { const n = this.vecino(a, d); if (n && !n.comp) { n.comp = c; pila.push(n) } } } }
@@ -174,8 +174,6 @@ export class Tendido {
   }
   /** ¿Lo que entrega en este riel tiene algo para dar ahora? */
   hayCarga(p) { return p.dan.some((o) => o.L.length && (o.tipo === 'taladro' || o.L[0].s >= 0.99 || (o.filtro && o.L[0].s >= 0.5 && o.filtro.includes(o.L[0].t)))) }
-  /** Una parada donde todavía puede aparecer algo: un taladro que ya terminó y está vacío no cuenta */
-  viva(p) { return p.dan.some((o) => o.tipo !== 'taladro' || o.L.length || !o.dice) }
   /** Al cambiar los elevadores: saca lo que quedó en el medio. Devuelve las piezas para reintegrar. */
   chocan(P) { const L = this.lista.filter((p) => this.obra.cargas.some((o) => p.y > o.fondo - 0.6 && Math.abs((o.i + 1) * 0.5 - p.x) < 0.92 && Math.abs((o.k + 1) * 0.5 - p.z) < 0.92) || (p.x > P.x0 - 0.45 && p.x < P.x1 + 0.45 && p.z > P.z0 - 0.95 && p.z < P.z1 + 0.5)), v = this.vagones.filter((w) => L.includes(w.riel)); return [...v, ...L] }
 
@@ -211,16 +209,26 @@ export class Tendido {
   }
   situar(w) { this.traza(w.riel, w.a, w.b, w.s, w.p); this.traza(w.riel, w.a, w.b, Math.max(0, w.s - 0.25), V); this.traza(w.riel, w.a, w.b, Math.min(1, w.s + 0.25), W); W.sub(V); if (W.lengthSq() > 1e-6) { const g = Math.atan2(-W.x, -W.z), i = Math.asin(lim(W.y / W.length(), -1, 1)); w.q.setFromEuler(EU.set(i, g, 0, 'YXZ')) } }
   vuelta(w) { [w.a, w.b] = [w.b, w.a]; w.s = 1 - w.s }
-  /** ¿Es una parada para lo que está haciendo? */
-  parada(w, p = w.riel) { return w.modo === 'vaciar' ? !!p.baja || p.suelta.length > 0 : p.entra > 0 && (this.viva(p) || !p.comp.L.some((q) => q.entra && this.viva(q))) }
+  /** Dónde se puede descargar desde un riel: el elevador de carga y las cintas pegadas */
+  destinos(p) { const L = p.suelta.map((q) => q[0]); if (p.baja) L.unshift(p.baja); return L }
+  /** ¿Es una parada para lo que está haciendo? Cargando: donde hay mineral esperando y, si ya lleva, también donde se descarga. Descargando: un destino que no acaba de encontrar lleno. */
+  parada(w, p = w.riel) { return w.modo === 'vaciar' ? this.destinos(p).some((o) => !w.evita?.has(o)) : this.hayCarga(p) || (w.L.length > 0 && this.destinos(p).length > 0) }
+  /** Hace rato que no entra nada: si hay otro destino en la vía, va para allá; si es el único, espera */
+  otroDestino(w) { const aca = this.destinos(w.riel), todos = new Set(w.riel.comp.L.flatMap((p) => this.destinos(p))); w.evita = new Set([...(w.evita || []), ...aca]); if ([...todos].every((o) => w.evita.has(o))) w.evita = new Set(aca); return [...todos].some((o) => !w.evita.has(o)) }
+  /** En círculo todas van para el mismo lado: el de la primera que arrancó */
+  alinear(w) {
+    const c = w.riel.comp; if (!c.ciclo) return
+    if (!c.ida) { const g = this.vagones.find((o) => o.riel.comp === c); let p = g.riel, a = g.a, b = g.b; c.ida = new Map(); for (let n = 0; n < c.L.length * 4; n++) { const S = c.ida.get(p) || c.ida.set(p, new Set()).get(p); if (S.has(b)) break; S.add(b); const q = this.vecino(p, b); if (!q || !p.con.has(b)) break; a = op(b); p = q; b = this.sale(q, a) } }
+    const S = c.ida.get(w.riel); if (S && !S.has(w.b) && S.has(w.a)) this.vuelta(w)
+  }
   /** A medio cargar y fuera de una parada: si en unos segundos nadie le pone más, vuelve sola a donde se carga */
   dejada(w) { if (w.eran !== w.L.length) { w.eran = w.L.length; w.sola = 0 } return (w.sola = (w.sola || 0) + PASO) > 6 }
   /** Si le cambiaron la vía de abajo, toma los lados que tiene ahora */
   acomodar(w) { const c = w.riel.con; if (!c.size || c.has(w.a) || c.has(w.b)) return; [w.a, w.b] = this.lados(w.riel); w.s = 0.5; w.v = 0; this.situar(w); w.p0.copy(w.p); w.cuerpo.setTranslation(w.p, true); w.cuerpo.setRotation(w.q, true) }
   /** Va a descargar, pero le queda lugar y acá hay algo esperando: para, lo carga y sigue */
   dePaso(w) { return w.modo === 'vaciar' && !this.parada(w) && w.riel.dan.length > 0 && !w_lleno(this, w) && this.hayCarga(w.riel) }
-  hayParada(w) { const c = w.riel.comp; return w.modo === 'vaciar' ? c.bajan > 0 : c.suben > 0 }
-  arrancar(w) { const c = w.riel.comp; if (c.L.length < 2 || (c.ciclo && !w.paseo && !this.hayParada(w))) return false; if (!w.riel.con.has(w.b)) this.vuelta(w); w.anda = true; w.t = 0; return true }
+  hayParada(w) { const c = w.riel.comp; return w.modo === 'vaciar' ? c.bajan > 0 : c.L.some((p) => this.hayCarga(p)) || (w.L.length > 0 && c.bajan > 0) }
+  arrancar(w) { const c = w.riel.comp; if (c.L.length < 2 || (c.ciclo && !w.paseo && !w.empuja && !this.hayParada(w))) return false; this.alinear(w); if (!w.riel.con.has(w.b)) this.vuelta(w); w.anda = true; w.t = 0; w.nada = 0; w.sola = 0; w.empuja = false; return true }
   /** En un círculo donde no tiene dónde parar: sin nadie arriba, se queda donde está en vez de dar vueltas para siempre */
   perdida(w) { return !w.paseo && w.riel.comp.ciclo && !this.hayParada(w) }
   /** Pasa por el medio de un riel: ¿para? */
@@ -230,13 +238,30 @@ export class Tendido {
   andarVagon(w, jug, carro) {
     w.p0.copy(w.p); w.t += PASO; const d = VAGONETAS[this.nivel.vagonetas]
     if (!w.anda) {
-      w.v = 0; w.tapan = null; if (w.paseo) return; if (w.carga) { if (w_lleno(this, w) || !this.hayCarga(w.riel)) { if ((w.nada = (w.nada || 0) + PASO) > 1.2 || w_lleno(this, w)) { w.carga = false; w.nada = 0; w.va = true } } else w.nada = 0 } else if (w.modo === 'vaciar') { if (!w.L.length) { w.modo = 'llenar'; w.t = 0; w.va = true } else if (this.parada(w)) { const P = w.riel, sube = P.baja && w.t > 0.1 && this.obra.recibe(P.baja, P.y), c = !sube && w.t > 0.1 && P.suelta.find((q) => this.cabe(q[0])); if (sube || c) { w.t = 0; for (let n = sube ? this.E.saca : 1; n > 0 && w.L.length && (c || this.obra.cabe(P.baja, true)); n--) { const u = w.L.at(-1); u.o = this.donde(w, u, new T.Vector3()); u.v = 0; w.L.pop(); sube ? this.alElevador(P.baja, u) : this.meter(c[0], u, c[1]) } this.alPasar?.(w.p) } else if (!P.baja && w.t > 8 && P.comp.bajan > 1 && P.con.size > 1) w.va = true } else if (this.hayParada(w)) w.va = true }
-      else if (toca(w, this.E.vagon, PASO) || w.manda) { if (w.L.length) { w.modo = 'vaciar'; w.t = 0; w.va = true } w.manda = false } else if (!this.parada(w) && this.hayParada(w) && (!w.L.length || w.riel.entra || this.dejada(w))) w.va = true
+      w.v = 0; w.tapan = null; if (w.paseo) return
+      if (w.carga) { if (w_lleno(this, w) || !this.hayCarga(w.riel)) { if ((w.nada = (w.nada || 0) + PASO) > 1.2 || w_lleno(this, w)) { w.carga = false; w.nada = 0; w.va = true } } else w.nada = 0 }
+      else if (w.modo === 'vaciar') {
+        const P = w.riel
+        if (!w.L.length) { w.modo = 'llenar'; w.t = 0; w.nada = 0; w.evita = null; w.va = !this.hayCarga(P) }
+        else if (this.destinos(P).length) {
+          if (w.t > 0.1) {
+            const sube = P.baja && this.obra.recibe(P.baja, P.y), c = !sube && P.suelta.find((q) => this.cabe(q[0])), antes = w.L.length
+            if (sube || c) { for (let n = sube ? this.E.saca : 1; n > 0 && w.L.length && (c || this.obra.cabe(P.baja, true)); n--) { const u = w.L.at(-1); u.o = this.donde(w, u, new T.Vector3()); u.v = 0; w.L.pop(); sube ? this.alElevador(P.baja, u) : this.meter(c[0], u, c[1]) } }
+            if (w.L.length < antes) { w.t = 0; w.va = false; w.evita = null; this.alPasar?.(w.p) } else if (w.t > 1.5 && !w.va && this.otroDestino(w)) w.va = true // lleno u ocupado: al siguiente
+          }
+        } else if (this.hayParada(w)) w.va = true
+      } else if (toca(w, this.E.vagon, PASO) || w.manda) { if (w.L.length) { w.modo = 'vaciar'; w.t = 0; w.va = !this.destinos(w.riel).length } w.manda = false }
+      else if (this.hayCarga(w.riel)) w.nada = 0
+      else if ((w.nada = (w.nada || 0) + PASO) > 1.2) { // acá ya no queda nada para cargar
+        if (w.L.length && this.destinos(w.riel).length && (w.riel.entra || this.dejada(w))) { w.modo = 'vaciar'; w.t = 0 }
+        else if (w.empuja || (this.hayParada(w) && (!w.L.length || w.riel.entra || this.dejada(w)))) w.va = true // empuja: tiene otra atrás y le deja el paso
+      }
       if (w.va && w.t > 0.6 && w.L.every((u) => u.v >= 1)) { w.va = false; if (this.arrancar(w)) this.alVagon?.('sale', w) } return
     }
-    const largo = w.b === op(w.a) ? C : M2 * Math.PI / 2; let libre = true; this.traza(w.riel, w.a, w.b, Math.min(1, w.s + 0.1), V).sub(w.p); if (V.lengthSq() < 1e-8) V.copy(FRENTE).applyQuaternion(w.q); V.setY(0).normalize(); (w.dir ||= new T.Vector3()).copy(V)
+    this.alinear(w); const largo = w.b === op(w.a) ? C : M2 * Math.PI / 2; let libre = true; this.traza(w.riel, w.a, w.b, Math.min(1, w.s + 0.1), V).sub(w.p); if (V.lengthSq() < 1e-8) V.copy(FRENTE).applyQuaternion(w.q); V.setY(0).normalize(); (w.dir ||= new T.Vector3()).copy(V)
     const cerca = (p, r, ancho = 0.3 + r * 0.7, tol = 1.5) => { const x = p.x - w.p.x, z = p.z - w.p.z, a = x * V.x + z * V.z, l = Math.abs(x * V.z - z * V.x); return Math.abs(p.y - w.p.y) < tol && a > -0.45 && a < 0.62 + r && l < ancho }
     if ((!w.jinete && cerca(jug.pose.p, 0.4)) || this.otros?.some((j) => j.vagon !== w && cerca(j.pose.p, 0.4)) || (carro && cerca(carro.pose.p, 0.75))) libre = false; const tapan = this.vagones.filter((o) => o !== w && cerca(o.p, 0.75, 0.62, 1)); w.abre = Math.max(0, (w.abre || 0) - PASO); w.volvio = Math.max(0, (w.volvio || 0) - PASO)
+    for (const o of tapan) if (!o.anda && !o.jinete) o.empuja = true
     if (tapan.length && !w.abre) {
       libre = false; const f = tapan.find((o) => o.anda && o.tapan?.includes(w) && o.dir?.dot(w.dir) < -0.5); if (f && (!w.volvio === !f.volvio ? this.vagones.indexOf(f) < this.vagones.indexOf(w) : !w.volvio)) { this.vuelta(w); w.volvio = 4; w.tapan = null; w.v = 0; return } // de frente: una da la vuelta. Si acaba de hacerlo, le toca a la otra
       if (w.traba > 0.5 && this.primera(w)) w.abre = 1.5
@@ -245,7 +270,7 @@ export class Tendido {
     // Frena antes de una parada
     let tope = d.v * (w.L.length ? 0.85 : 1); const aMedio = w.s < 0.5 ? (0.5 - w.s) * largo : 9; if (aMedio < 0.5 && ((!w.paseo && (this.parada(w) || this.dePaso(w) || this.perdida(w))) || !w.riel.con.has(w.b))) tope = Math.min(tope, Math.sqrt(2 * 2.2 * aMedio) + 0.12); w.v = libre ? Math.min(tope, w.v + 1.4 * PASO) : Math.max(0, w.v - 8 * PASO)
     const s0 = w.s; w.s += w.v * PASO / largo
-    if (s0 < 0.5 && w.s >= 0.5) { const s = w.s; w.s = 0.5; if (this.medio(w)) { w.anda = false; w.v = 0; w.t = 0; this.alVagon?.('para', w) } else w.s = w.s === 0.5 ? s : w.s }
+    if (s0 < 0.5 && w.s >= 0.5) { const s = w.s; w.s = 0.5; if (this.medio(w)) { w.anda = false; w.v = 0; w.t = 0; w.nada = 0; if (!w.paseo && w.modo === 'llenar' && w.L.length && !this.hayCarga(w.riel) && this.destinos(w.riel).length) w.modo = 'vaciar'; this.alVagon?.('para', w) } else w.s = w.s === 0.5 ? s : w.s }
     if (w.s >= 1) { const n = this.vecino(w.riel, w.b); if (!n || !w.riel.con.has(w.b)) { w.s = 1; w.anda = false } else { const a = op(w.b); w.riel = n; w.a = a; w.b = this.sale(n, a); w.s -= 1; w.n++; this.alVagon?.('junta', w) } }
     this.situar(w); w.cuerpo.setNextKinematicTranslation(w.p); w.cuerpo.setNextKinematicRotation(w.q)
   }
