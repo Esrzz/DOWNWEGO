@@ -62,6 +62,8 @@ export class Tendido {
 
   // ---------- Lugar ----------
   en(i, k, y, m = 1.1) { return this.celdas.get(i + ',' + k)?.find((p) => Math.abs(p.y - y) < m) || null }
+  /** Lo que estorba para poner algo a esa altura: un container es más alto que lo demás */
+  estorba(i, k, y, caja) { return this.celdas.get(i + ',' + k)?.find((p) => Math.abs(p.y - y) < (caja || p.tipo === 'contenedor' ? 1.55 : 1.1)) || null }
   vecino(p, d, m = 0.5) { const L = this.celdas.get((p.al ||= DIR.map(([a, b]) => p.i + a + ',' + (p.k + b)))[d]); if (L) for (const q of L) if (Math.abs(q.y - p.y) < m) return q; return null } // al: las cuatro celdas de al lado, para no armar los nombres cada vez
   /** Altura del piso en una columna, cerca de y */
   piso(x, z, y) { for (const h of [0.9, 0.45, 0.15]) if (this.t.valor(x, y + h, z) > 0.02) { const r = this.t.rayo({ x, y: y + h, z }, { x: 0, y: -1, z: 0 }, h + 1.6); if (r) return r.p.y } return null }
@@ -89,7 +91,7 @@ export class Tendido {
     const x = (i + 0.5) * C, z = (k + 0.5) * C, h = this.piso(x, z, y0); if (h === null) return { i, k, x, y: y0, z, no: 'Ahí no hay piso' }
     const L4 = DIR.map((_, d) => this.en(i + DIR[d][0], k + DIR[d][1], h, 0.5)).filter((q) => q && q !== this.salvo), u = antes || L4.find((q) => q.tipo === tipo), t = u ? null : tipo === 'taladro' ? L4[0] : L4.find((q) => q.tipo === 'taladro'), nv = (tipo === 'taladro' || tipo === 'caja') && this.t.nivel(x, z, h), y = nv && Math.abs(h - nv.y) < 0.3 ? nv.y : u ? (Math.abs(h - u.y) < 0.12 ? u.y : u.y + lim(h - u.y, -SUBE, SUBE)) : t && Math.abs(h - t.y) < 0.3 ? t.y : tipo === 'taladro' && Math.abs(h - nivel) < 0.3 ? nivel : h, // un taladro va al nivel de la mina; en las partidas viejas sigue la altura de lo que tiene al lado o, si no, la de los pies: así el túnel queda a nivel
        q = { i, k, x, y, z, no: '' }, P = elev.P, p = jug.pose.p, L = Math.hypot(p.x - x, p.z - z)
-    const hay = this.en(i, k, y); if (hay && hay !== this.salvo) q.no = 'Ya hay algo ahí'; else if (y > -1) q.no = 'Esto se arma adentro de la mina'
+    const hay = this.estorba(i, k, y, tipo === 'caja'); if (hay && hay !== this.salvo) q.no = 'Ya hay algo ahí'; else if (y > -1) q.no = 'Esto se arma adentro de la mina'
     else if (x > P.x0 - 0.45 && x < P.x1 + 0.45 && z > P.z0 - 0.95 && z < P.z1 + 0.5) q.no = 'Taparía el elevador'
     else if (this.obra.cargas.some((o) => y > o.fondo - 0.6 && Math.abs((o.i + 1) * 0.5 - x) < 0.92 && Math.abs((o.k + 1) * 0.5 - z) < 0.92)) q.no = 'Está el elevador de carga'
     else if (Math.abs(h - y) > 0.6) q.no = 'Hay mucho desnivel: emparejá antes el piso'
@@ -109,7 +111,7 @@ export class Tendido {
   /** Dónde iría un riel. No sigue al piso: queda a nivel, y lo que falte abajo lo pone el andamio. alza: cuánto más arriba del piso empieza. meta(x, z): altura a la que va la vía que se está trazando; sube y baja de a poco, y acompaña las rampas del piso. */
   lugarVia(i, k, y0, antes, { elev, jug, gente, alza = 0, meta, montar }) {
     const x = (i + 0.5) * C, z = (k + 0.5) * C, h = this.piso(x, z, y0), al = antes || alza ? null : DIR.map((_, d) => this.en(i + DIR[d][0], k + DIR[d][1], y0, 0.5)).find((q) => q && (q.tipo === 'riel' || q.tipo === 'taladro')), P = elev.P, p = jug.pies; if (h === null && !antes) return { i, k, x, y: y0, z, no: 'Ahí no hay piso' }
-    const y = antes ? antes.y + lim((meta?.(x, z) ?? antes.y) - antes.y, -SUBE, SUBE) : al && Math.abs(al.y - h) < 0.45 ? al.y : h + alza, q = { i, k, x, y, z, no: '' }, alto = q.alto = y - this.suelo(x, z, y); if (this.en(i, k, y)) q.no = 'Ya hay algo ahí'; else if (y > -1) q.no = 'Esto se arma adentro de la mina'
+    const y = antes ? antes.y + lim((meta?.(x, z) ?? antes.y) - antes.y, -SUBE, SUBE) : al && Math.abs(al.y - h) < 0.45 ? al.y : h + alza, q = { i, k, x, y, z, no: '' }, alto = q.alto = y - this.suelo(x, z, y); if (this.estorba(i, k, y)) q.no = 'Ya hay algo ahí'; else if (y > -1) q.no = 'Esto se arma adentro de la mina'
     else if (x > P.x0 - 0.45 && x < P.x1 + 0.45 && z > P.z0 - 0.95 && z < P.z1 + 0.5) q.no = 'Taparía el elevador'
     else if (this.obra.cargas.some((o) => y > o.fondo - 0.6 && Math.abs((o.i + 1) * 0.5 - x) < 0.92 && Math.abs((o.k + 1) * 0.5 - z) < 0.92)) q.no = 'Está el elevador de carga'
     else if (alto > HONDO - 0.5) q.no = 'Está demasiado alto para un andamio'

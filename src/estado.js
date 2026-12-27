@@ -27,6 +27,7 @@ export function estadoDe(o, O, Mi) {
   if (o.tipo === 'cintamina') return o.L[0]?.s >= 1 && !o.va && !o.baja ? [FRENADA, 'no lleva a ningún lado'] : o.L[0]?.s >= 1 && o.va?.tipo === 'riel' && !Mi.vagones.some((w) => w.riel.comp === o.va.comp) ? [FRENADA, 'necesita una vagoneta en esa vía'] : nada
   return nada
 }
+const ALTO_CONT = [1.15, 1.21, 1.28, 1.48] // el foco del container, según su modelo
 export const nombreDe = (o) => (OBRA[o.tipo] || MINA[o.tipo]).nombre
 
 /** Dónde queda, contado desde el elevador: «a 18 m de hondo, 12 m al norte del elevador» */
@@ -55,9 +56,9 @@ export class Luces {
         if (!o.filtro || m >= TOPE || Math.abs((o.y || 0) - ojo.y) > 14) continue; const a = o.tipo === 'cinta', c = a ? this.O.centro(o, V) : V.set(o.x, o.y, o.z), w = a ? 0.215 : 0.265, y = a ? 0.2 : 0.2; Q.setFromAxisAngle(EJE, -o.r * Math.PI / 2 + Math.PI / 2); K.set(MINERALES[o.filtro[0]].color).multiplyScalar(1.5)
         for (const s of [-1, 1]) { W.set(s * w, y, 0).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(c); if (m < TOPE) { this.marca.setMatrixAt(m, M.compose(W, Q, S.set(0.2, 1, 0.12))); this.marca.setColorAt(m++, K) } } S.set(1, 1, 1); continue
       }
-      if (o.tipo === 'almacen') { if (e === FRENADA) { const c = this.O.centro(o, V); pon(c.x + 0.44, 0.72 + this.O.altoDe(o), c.z + 0.44, e) } continue }
-      if (o.tipo === 'contenedor') { if (e === FRENADA) pon(o.x + 0.7, o.y + 1.2, o.z + 0.7, e); continue }
-      if (o.tipo === 'montacargas') { const c = this.O.centro(o, V), x = c.x, z = c.z; pon(x + 0.465, 2.35, z + 0.465, e); for (const f of o.P) pon(x + 0.465, f + 2.02, z + 0.465, e); continue }
+      if (o.tipo === 'almacen') { if (e === FRENADA) { const c = this.O.centro(o, V); pon(c.x + 0.44, c.y + 0.72 + this.O.altoDe(o), c.z + 0.44, e) } continue }
+      if (o.tipo === 'contenedor') { if (e === FRENADA) pon(o.x + 0.7, o.y + ALTO_CONT[modeloDe(this.Mi.nivel.contenedor, NIVELES.contenedor) - 1], o.z + 0.7, e); continue }
+      if (o.tipo === 'montacargas') { const c = this.O.centro(o, V), x = c.x, z = c.z; pon(x + 0.465, o.techo + 2.35, z + 0.465, e); for (const f of o.P) pon(x + 0.465, f + 2.02, z + 0.465, e); continue }
       if (o.tipo === 'vagoneta') { W.set(...LUZ_VAGON[mv]).applyQuaternion(o.q).add(o.ver || o.p); solo(W.x, W.y, W.z, e); continue }
       if (o.tipo === 'taladro') { if (o === this.Mi.salvo) continue; W.set(...LUZ_TALADRO).applyAxisAngle(EJE, -o.r * Math.PI / 2); solo(o.x + W.x, o.y + W.y, o.z + W.z, e); continue }
       W.set(...LUZ[o.tipo]).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(this.O.centro(o, V)); solo(W.x, W.y, W.z, e)

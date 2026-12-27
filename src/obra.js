@@ -22,7 +22,7 @@ export const esMaquina = (o) => o.tipo in MAQUINAS
 export const SUBE_G = 0.35
 const OCUPA = { cinta: 0.5, almacen: 1.3, ventanilla: 2.1, compactador: 1.7, horno: 2.3, prensa: 1.5, pulidora: 1.3 }, LOSA = ALTO_PISO - 0.2
 /** Desde y hasta qué altura ocupa. Una cinta que asoma por el piso de arriba lo ocupa también ahí. */
-const tramoY = (tipo, y, sube) => (tipo === 'montacargas' ? [0, (sube ? ALTO_PISO : 0) + 2.4] : [y, tipo === 'cinta' && y + 0.5 > LOSA && y < ALTO_PISO ? ALTO_PISO + 0.1 : y + OCUPA[tipo]])
+const tramoY = (tipo, y, sube) => (tipo === 'montacargas' ? [0, (sube ? ALTO_PISO : 0) + 2.4] : [y, tipo === 'cinta' && y + 0.5 > LOSA && y < ALTO_PISO ? ALTO_PISO + 0.1 : y + (tipo === 'almacen' ? Math.max(OCUPA.almacen, ALTO.almacen + 0.05) /* crece con las mejoras */ : OCUPA[tipo])])
 const medidas = (tipo, r) => { const { w, h } = OBRA[tipo]; return r % 2 ? [h, w] : [w, h] }
 
 // ---------- Modelos ----------

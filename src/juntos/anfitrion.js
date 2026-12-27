@@ -102,7 +102,7 @@ export class Anfitrion {
     g.lazo.alCorte = null; setTimeout(() => g.lazo.cortar(), calla ? 250 : 0); this.J.sucio = true; this.verSala(); this.revisar()
   }
   /** Si se va con la antorcha, queda clavada donde estaba parado */
-  dejarAntorcha(g) { const J = this.J, a = J.ant, p = g.jug.pies; if (a.lleva !== g.jug) return; J.antN = [0, 1, 0]; a.clavar(new T.Vector3(p.x, p.y + 0.02, p.z), { x: 0, y: 1, z: 0 }); J.caerAntorcha() }
+  dejarAntorcha(g) { const J = this.J, a = J.ant, p = g.jug.pies; if (a.lleva !== g.jug) return; J.antN = [0, 1, 0]; const E = J.elev, q = new T.Vector3(p.x, p.y + 0.02, p.z); if (E.lleva(g.jug.pose.p)) { const y = E.L.reduce((m, v) => (Math.abs(v - p.y) < Math.abs(m - p.y) ? v : m)); q.set((E.P.x0 + E.P.x1) / 2, y + (y < -1 ? 0.3 : 0.02), y < -1 ? E.P.z0 - 0.7 : E.P.z1 + 0.6) /* en la plataforma quedaría flotando: va afuera, en la parada más cercana */ } a.clavar(q, { x: 0, y: 1, z: 0 }); J.caerAntorcha() }
   /** Ya hay conexión y dijo quién es: se le arma lo suyo y se le manda la partida entera */
   async recibir(g, m) {
     if (g.s) return; setTimeout(() => { if (!g.listo) this.sacar(g) }, 120000); const J = this.J, d = J.invitados[g.id], j0 = d?.jug, compa = g.compa = new Compa(J, g.n, g.nombre, revisar(m.aspecto), (p) => { g.irA = v3(p) }), jug = g.jug = compa.jug

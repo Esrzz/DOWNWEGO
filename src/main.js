@@ -633,7 +633,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   cambiarSalida(o, n) { o.sale = Math.round(n); o.junta = 0; this.sugerido.salida = true; this.son.boton(); this.sucio = true }
 
   /** Qué separa una cinta por el costado. null: nada */
-  filtrar(o, L) { o.filtro = L; this.sis(o).unir(o.tipo === 'cintamina' ? o : undefined); this.sucio = true }
+  filtrar(o, L) { o.filtro = L; o.nadaU = null /* que vuelva a buscar */; this.sis(o).unir(o.tipo === 'cintamina' ? o : undefined); this.sucio = true }
 
   // ---------- Viajar en vagoneta ----------
   subirse(w) {
@@ -819,7 +819,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   construir(t) {
     const R = this.revisarTramo(t), L = R.L, p = this.precio(t.tipo), mina = t.tipo !== 'cinta'; if (R.n || L.length > 1) {
       const u = (mina ? this.tendido : this.obra).ponerTramo(t.tipo, L, t.r, p); this.e.dinero -= R.paga - this.gastar(t.tipo, R.n) * p; if (mina) { this.mallas.actualizar(); for (const q of L) if (!q.ya) this.carbon.despertar(q.x, q.y, q.z, 1.4); this.revisar = 2 } this.sucio = true; this.son.martillo(); this.subirAlTramo(t.tipo, L)
-      if (R.llega && mina && !(t.tipo === 'riel' ? u.baja || u.suelta.length || u.dan.length : u.va || u.baja)) { this.son.no(); return this.ui.aviso('Esa cinta vuelve a esta misma vía: ahí no descarga la vagoneta', true) }
+      if (R.llega && mina && !(t.tipo === 'riel' ? u.baja || u.dep || u.suelta.length || u.dan.length : u.va || u.baja)) { this.son.no(); return this.ui.aviso('Esa cinta vuelve a esta misma vía: ahí no descarga la vagoneta', true) }
     }
     if (R.falla >= 0) { this.son.no(); return this.ui.aviso(R.n || L.length > 1 ? `Quedó armado hasta donde se podía. ${R.no}` : R.no, true) } if (R.llega) { this.son.hallazgo(); this.ui.aviso(R.llega, true) }
   }
