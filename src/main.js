@@ -851,7 +851,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     this.elev.paso(this.jug, this.carro, this.carbon); if (!this.viaja) this.jug.paso(e, this.carro); this.respirar(this.viaja ? { x: 0, z: 0 } : e); this.carro?.paso(this.jug)
     if (this.enMano) this.llevarPiezas(); this.juntos?.paso(); const llevan = this.juntos ? this.juntos.llevados : this.llevo
     this.obra.paso((u, o) => this.vendido(u, o)); this.obra.recoger(this.carbon, llevan); this.tendido.paso(this.jug, this.carro); if (this.viaja) this.llevar(); this.tendido.recoger(this.carbon, llevan)
-    this.mallas.avanzar()
+    this.mallas.avanzar(); this.mapa?.contar(8)
     this.f.mundo.step(); this.jug.tras(); this.elev.tras(this.carro)
     if (this.carro) { const volco = this.carro.tras(this.terreno, this.jug); this.carbon.tras(this.carro, llevan); if (volco) for (const q of [...this.carro.carga]) this.carbon.sacarDelCarro(q) } else this.carbon.tras(null, llevan)
     if (this.revisar && !--this.revisar) { this.tendido.reapoyar(); this.cuidarAntorcha() }
