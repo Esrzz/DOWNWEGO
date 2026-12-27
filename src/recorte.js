@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { MAT } from './modelos.js'
 import { crearMaterial } from './material.js'
-const S = new T.Sphere(), V = new T.Vector3(), M = new T.Matrix4(), DIRS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]] // en el orden de three
+const LEJOS = new T.Vector3(0, 1e6, 0), S = new T.Sphere(), V = new T.Vector3(), M = new T.Matrix4(), DIRS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]] // en el orden de three
 /** Lo que se aleja un punto visible del que se consulta en el mapa de sombras (corrimiento por la normal y borde difuso) */
 const MARGEN = 0.25
 /** Con la luz y los ojos por debajo de esta altura, lo que está entero por encima no puede hacerle sombra a nada de la mina: queda fuera de cualquier línea entre dos puntos de abajo */
@@ -32,9 +32,9 @@ export class SombraPunto extends new T.PointLight().shadow.constructor {
     const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); S.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); return S.distanceToPoint(this.o) < this.luz.distance && this.vista.intersectsSphere(S)
   }
 }
-/** Parte una malla que no se mueve en pedazos de unos `lado` metros, cada uno con su bola: así cada cara de la sombra y cada vista dibujan solo lo que les toca. quieta: está en el origen, así que su caja vale tal cual. Los pedazos comparten los datos: se ordenan los triángulos una vez y cada uno usa un tramo. */
-export function enPartes(malla, lado, quieta) {
-  const g = malla.geometry, P = g.attributes.position.array, n = P.length / 9, por = new Map(), G = new T.Group(); for (let t = 0; t < n; t++) { const o = t * 9, c = (e) => Math.floor((P[o + e] + P[o + e + 3] + P[o + e + 6]) / 3 / lado) + 512, k = (c(0) * 1024 + c(1)) * 1024 + c(2); let L = por.get(k); if (!L) por.set(k, L = []); L.push(t) }
+/** Parte una malla que no se mueve en pedazos de unos `lado` metros, cada uno con su bola: así cada cara de la sombra y cada vista dibujan solo lo que les toca. quieta: está en el origen, así que su caja vale tal cual. Los pedazos comparten los datos: se ordenan los triángulos una vez y cada uno usa un tramo. corre: para que una torre angosta parada en el origen no quede cortada en cuatro a lo largo. */
+export function enPartes(malla, lado, quieta, corre = 0) {
+  const g = malla.geometry, P = g.attributes.position.array, n = P.length / 9, por = new Map(), G = new T.Group(); for (let t = 0; t < n; t++) { const o = t * 9, c = (e) => Math.floor((P[o + e] + P[o + e + 3] + P[o + e + 6]) / 3 / lado + corre) + 512, k = (c(0) * 1024 + c(1)) * 1024 + c(2); let L = por.get(k); if (!L) por.set(k, L = []); L.push(t) }
   const orden = [...por.values()], A = {}; for (const [k, a] of Object.entries(g.attributes)) { const v = new a.array.constructor(a.array.length), w = a.itemSize * 3, S0 = a.array; let q = 0; for (const L of orden) for (const t of L) for (let i = t * w, n = i + w; i < n; i++) v[q++] = S0[i]; A[k] = new T.BufferAttribute(v, a.itemSize, a.normalized); g.setAttribute(k, A[k]) }
   let i = 0; const B = new T.Box3(), p = A.position.array; for (const L of orden) {
     const h = new T.BufferGeometry(), fin = i + L.length * 3; for (const k in A) h.setAttribute(k, A[k]); h.setDrawRange(i, L.length * 3); B.makeEmpty(); for (let v = i * 3; v < fin * 3; v += 3) B.expandByPoint(V.set(p[v], p[v + 1], p[v + 2])); h.boundingBox = B.clone(); h.boundingSphere = B.getBoundingSphere(new T.Sphere()); i = fin
@@ -47,10 +47,10 @@ const APARTE = {}, separar = (o) => { const k = o.isSkinnedMesh ? 'huesos' : o.i
 /** Dónde están, todas juntas, las cosas que se dibujan de a muchas: así se saltean cuando no hay ninguna a la vista */
 export class Cajas {
   constructor(escena) { this.L = []; escena.traverse((o) => { if (o.isInstancedMesh && o.castShadow) this.sumar(o); else if (o.isInstancedMesh || o.isSkinnedMesh) separar(o) }) }
-  sumar(o) { separar(o); o.caja = new T.Box3(); o.boundingSphere = new T.Sphere(); this.L.push(o) }
+  sumar(o) { separar(o); o.n0 = -1; o.caja = new T.Box3(); o.boundingSphere = new T.Sphere(); this.L.push(o) }
   medir() {
     for (const o of this.L) {
-      const n = o.count, at = o.instanceMatrix, g = o.geometry; if (!n || !o.visible || (o.v0 === at.version && o.a0 === at && o.n0 === n && o.g0 === g)) continue; o.v0 = at.version; o.a0 = at; o.n0 = n; o.g0 = g; if (!g.boundingSphere) g.computeBoundingSphere()
+      const n = o.count, at = o.instanceMatrix, g = o.geometry; if (!n) { if (o.n0) { o.n0 = 0; o.caja.min.copy(o.caja.max.copy(LEJOS)); o.boundingSphere.set(LEJOS, 0); o.arriba = o.frustumCulled = true } continue } /* vacía: que three no la prepare para nada */ if (!o.visible || (o.v0 === at.version && o.a0 === at && o.n0 === n && o.g0 === g)) continue; o.v0 = at.version; o.a0 = at; o.n0 = n; o.g0 = g; if (!g.boundingSphere) g.computeBoundingSphere()
       const a = at.array, r = g.boundingSphere.radius + g.boundingSphere.center.length(); let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, s = 0
       const fijos = o.van && at === o.todas ? o.van.length : 0; for (let i = fijos * 16, e = n * 16; i < e; i += 16) { const x = a[i + 12], y = a[i + 13], z = a[i + 14]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; for (let k = 0; k < 12; k += 4) { const q = a[i + k] ** 2 + a[i + k + 1] ** 2 + a[i + k + 2] ** 2; if (q > s) s = q } }
       const m = r * Math.sqrt(s) * 1.01; o.caja.min.set(x0 - m, y0 - m, z0 - m); o.caja.max.set(x1 + m, y1 + m, z1 + m); if (fijos) o.caja.union(o.fijos.caja) /* los que no se mueven ya están medidos: ver quietos.js */; o.caja.getBoundingSphere(o.boundingSphere); o.arriba = o.caja.min.y > BAJO; o.frustumCulled = true

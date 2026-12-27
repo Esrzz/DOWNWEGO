@@ -57,7 +57,7 @@ const nueva = () => ({ dinero: 0, ...Object.fromEntries(Object.keys(RED).map((k)
 
 class Juego {
   async iniciar() {
-    const r = this.r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); r.toneMapping = T.NoToneMapping; r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.info.autoReset = false; document.body.prepend(r.domElement); const calentar = preparar(r)
+    const r = this.r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); r.toneMapping = T.NoToneMapping; r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.info.autoReset = false; r.domElement.addEventListener('webglcontextrestored', () => this.tendido?.redibujar()); document.body.prepend(r.domElement); const calentar = preparar(r)
     const baja = Promise.all([Fisica.crear(), cargarModelos(), cargarPersonaje(leerAspecto())]); baja.catch(() => {}) // mientras, se entra a la sala y se arma la mina
     this.op = leerOpciones(); this.aspecto = leerAspecto(); this.pantalla = 'menu'; this.dev = DEV; this.dt = this.acum = this.reloj = 0; this.tecla = new Set(); this.jugando = this.sigue = false; this.e = nueva()
     this.escena = new T.Scene(); this.cam = new T.PerspectiveCamera(74, 1, 0.03, 60); this.son = new Sonido(); this.post = crearPost(r, this.escena, this.cam); this.escala = 1; addEventListener('resize', () => this.medir())
@@ -916,7 +916,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     E.paso(this.jug, this.cElev, B.lista.length ? { lista: [...this.carbon.lista, ...B.lista] } : this.carbon); if (!this.viaja) this.jug.paso(e, this.carro); this.respirar(this.viaja ? { x: 0, z: 0 } : e); for (const c of C) c.paso(this.jug)
     if (this.enMano) this.llevarPiezas(); this.juntos?.paso(); const llevan = this.juntos ? this.juntos.llevados : this.llevo
     this.verLosa(); this.obra.paso((u, o) => this.vendido(u, o)); this.obra.recoger(this.carbon, llevan); this.tendido.paso(this.jug, C); if (this.viaja) this.llevar(); this.tendido.recoger(this.carbon, llevan)
-    this.mallas.avanzar()
+    this.mallas.avanzar(); this.mapa?.contar(8)
     this.f.mundo.step(); this.jug.tras(); E.tras(this.cElev)
     const volcados = C.filter((c) => c.tras(this.terreno, this.jug)); this.carbon.tras(C, llevan); for (const c of volcados) for (const q of [...c.carga]) this.carbon.sacarDelCarro(q); if (B.lista.length) B.tras((p) => this.carbon.desenterrar(p)); if (!this.juntos?.invitado) this.recolectar(llevan)
     if (this.revisar && !--this.revisar) { this.tendido.reapoyar(); this.cuidarAntorcha() }

@@ -31,6 +31,8 @@ const MAX = L * L * L, P = new Float64Array(MAX * 3), GRA = new Float64Array(MAX
 const F64 = new Float64Array(1), U64 = new Uint32Array(F64.buffer)
 /** Resume una lista en un número de 53 bits: comparar resúmenes evita guardar las listas */
 const resumen = (L, n, h = 7) => { let a = h | 0, b = (h / 7) | 0; for (let i = 0; i < n; i++) { F64[0] = L[i]; const q = U64[0] ^ Math.imul(U64[1], 0x9e3779b1); a = Math.imul(a ^ q, 0x01000193); a ^= a >>> 15; b = Math.imul(b + q, 0x5bd1e995); b ^= b >>> 13 } return (a >>> 0) * 0x200000 + ((b >>> 0) & 0x1fffff) }
+/** Lo mismo que `computeBoundingSphere`, sin pasar cada punto por un vector: era más de un tercio de lo que tarda un trozo */
+function bola(p) { let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, r = 0; for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z } const c = new T.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); for (let i = 0; i < p.length; i += 3) { const d = (p[i] - c.x) ** 2 + (p[i + 1] - c.y) ** 2 + (p[i + 2] - c.z) ** 2; if (d > r) r = d } return new T.Sphere(c, Math.sqrt(r)) }
 /** antes: lo que devolvió la vez anterior. Si no cambió nada (pasa en uno de cada tres: solo cambió tierra que no se ve), devuelve lo mismo; si cambiaron solo los colores, conserva los `vertices` e `indices` de antes (null si ya los tiene la física). `forma` y `pinta` resumen cómo quedó. */
 export function mallar(t, c, antes) {
   const v = t.v, m = t.m, o = [(c % CX) * TR, (((c / CX) | 0) % CY) * TR, ((c / (CX * CY)) | 0) * TR]; let nv = 0, ni = 0, nc = 0
@@ -75,7 +77,7 @@ export function mallar(t, c, antes) {
     else [r, g, z, rug, met, bri] = pintaTierra(ax, ay, az, h)
     for (let e = 0; e < 3; e++) { const i = (f + e) * 3, q = ind[f + e], y = LUZ[q]; pos[i] = P[q * 3]; pos[i + 1] = P[q * 3 + 1]; pos[i + 2] = P[q * 3 + 2]; nor[i] = nx; nor[i + 1] = ny; nor[i + 2] = nz; col[i] = r * y; col[i + 1] = g * y; col[i + 2] = z * y; inf[i] = rug; inf[i + 1] = met; inf[i + 2] = bri }
   }
-  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('info', new T.BufferAttribute(inf, 3)); geo.computeBoundingSphere()
+  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.setAttribute('info', new T.BufferAttribute(inf, 3)); geo.boundingSphere = bola(pos)
   return { geo, forma, pinta, vertices: quieto ? antes.vertices : P32.slice(0, nv * 3), indices: quieto ? antes.indices : IND.slice(0, ni) }
 }
 
@@ -123,7 +125,7 @@ export class MallaTerreno {
   /** Un paso: un rato de trabajo. Primero lo que cambió a la vista, y después lo que se está por ver. */
   avanzar() {
     this.cercar(); if (this.van.length) this.asegurar(this.van.pop()); const hasta = performance.now() + RATO
-    while (this.lotes.length) { const l = this.lotes[0]; for (const c of l.pend) { l.pend.delete(c); const q = this.preparar(c); if (q) l.hecho.set(c, q); if (performance.now() > hasta) break } if (l.pend.size) return; this.lotes.shift(); this.cerrar(l); if (performance.now() > hasta) return }
+    while (this.lotes.length) { const l = this.lotes[0]; for (const c of l.pend) { l.pend.delete(c); const t = performance.now(), q = this.preparar(c); if (q) l.hecho.set(c, q); const f = performance.now(); if (f + (f - t) > hasta) break /* otro como este ya no entra */ } if (l.pend.size) return; this.lotes.shift(); this.cerrar(l); if (performance.now() > hasta) return }
     if (this.n % 2) while (this.cerca.length && performance.now() < hasta - 0.6) { const c = this.cerca.pop(); if (this.lejos.has(c)) this.rehacer(c) }
   }
   cerrar(l) { for (const [c, q] of l.hecho) this.poner(c, q); l.hecho.clear(); l.listo = true; l.luego?.() }

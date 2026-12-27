@@ -27,11 +27,11 @@ export class Mapa {
     }
   }
   abrir() { const p = this.j.jug.pose.p; this.cx = p.x; this.cz = p.z; this.leer(); this.dibujar() }
-  /** Cuántas muestras abiertas tiene cada columna de cada trozo. Se cuenta de nuevo solo donde cambió la mina. */
-  contar() {
+  /** Cuántas muestras abiertas tiene cada columna de cada trozo. Se cuenta de nuevo solo donde cambió la mina. tope: cuántos trozos como mucho; jugando se cuentan de a pocos, así abrir el mapa no traba. */
+  contar(tope = Infinity) {
     const t = this.j.terreno, v = t.v, F = this.F ||= new Uint8Array(NX * CY * NZ), NXY = NX * NY
-    for (const c of t.nuevos) { const x = (c % CX) * TR, y = ((c / CX) | 0) % CY, z = ((c / (CX * CY)) | 0) * TR; for (let k = z; k < z + TR; k++) for (let i = x; i < x + TR; i++) { let s = 0; for (let q = y * TR, h = Math.min(NY - 1, q + TR), n = i + NX * q + NXY * k; q < h; q++, n += NX) if (v[n] > 0) s++; F[i + NX * (y + CY * k)] = s } }
-    t.nuevos.clear(); return F
+    for (const c of t.nuevos) { if (!tope--) break; t.nuevos.delete(c); const x = (c % CX) * TR, y = ((c / CX) | 0) % CY, z = ((c / (CX * CY)) | 0) * TR; for (let k = z; k < z + TR; k++) for (let i = x; i < x + TR; i++) { let s = 0; for (let q = y * TR, h = Math.min(NY - 1, q + TR), n = i + NX * q + NXY * k; q < h; q++, n += NX) if (v[n] > 0) s++; F[i + NX * (y + CY * k)] = s } }
+    return F
   }
   /** Mira cada columna de la mina: qué hay abierto cerca de la altura del jugador y qué más arriba o más abajo */
   leer() {
