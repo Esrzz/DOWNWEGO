@@ -4,7 +4,9 @@ import { dibujo, dibujoMineral } from './iconos.js'
 const DIBUJO = { riel: 'rieles' } // las demás piezas se llaman igual que su ícono
 export const esPieza = (t) => PIEZAS.includes(t)
 /** Cuántas piezas de cada clase se llevan, limpio de cualquier cosa rara: { taladro: 2, riel: 14 } */
-export const partesDe = (d) => Object.fromEntries(PIEZAS.map((t) => [t, Math.min(9999, Math.max(0, Math.floor(+d?.[t]) || 0))]))
+export const partesDe = (d) => ({ ...Object.fromEntries(PIEZAS.map((t) => [t, Math.min(9999, Math.max(0, Math.floor(+d?.[t]) || 0))])), cargas: cargasDe(d?.cargas) })
+/** Lo que tienen adentro los taladros que se llevan: una lista de [tipo, kg] por cada uno, del primero levantado al último */
+const cargasDe = (L) => (Array.isArray(L) ? L.slice(-60).map((c) => (Array.isArray(c) ? c.slice(0, 1000).filter((q) => MINERALES[q?.[0]] && q[1] > 0).map((q) => [+q[0], +q[1]]) : [])) : [])
 /** Cómo se llama lo que hay en un lugar */
 export const rotulo = (t, e) => (typeof t === 'number' ? mayus(MINERALES[t].nombre) : esPieza(t) ? (MINA[t] || OBRA[t]).nombre : HERRAMIENTAS[t].L[e[t]].nombre)
 /** El dibujo de una herramienta en su nivel. La pala es la única que se tiene desde el nivel 0. */

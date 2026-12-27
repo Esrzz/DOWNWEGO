@@ -22,6 +22,7 @@ const op = (d) => (d + 2) % 4, facil = (t) => t * t * (3 - 2 * t)
 /** Una curva que entra por el lado a y sale hacia -z, para mostrarla antes de ponerla */
 const curva = (tramo, a) => { const c = new Carpintero(3), A = DIR[a]; tramo(c, Array.from({ length: 6 }, (_, i) => { const f = i / 5 * Math.PI / 2, u = 1 - Math.cos(f), w = 1 - Math.sin(f); return new T.Vector3(M2 * A[0] * w, 0, M2 * (A[1] * w - u)) })); return c.malla().geometry }
 
+const A_LA_VISTA = 54 // minerales que se ven en la tolva de un taladro
 export class Tendido {
   constructor(f, escena, terreno, obra) {
     Object.assign(this, { f, escena, t: terreno, obra }); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.bases = new Map(); this.flojos = new Set(); this.sectores = new Map(); this.sucios = new Set(); this.fijos = new T.Group(); this.fijos.matrixAutoUpdate = false; escena.add(this.fijos); this.vezF = 0; this.n = 0; this.ultCorte = -9; this.fase = 0; this.hay = false; this.D = taladroDe({}); this.luces = Array.from({ length: LUCES }, () => { const l = new T.PointLight('#ffdfae', 0, 10, 1.5); l.foco = null; l.k = 0; escena.add(l); return l }); /* siempre todas: ver material.js */ this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1 }; this.ojo = new T.Vector3()
@@ -193,7 +194,8 @@ export class Tendido {
   sacar(p) { return p.tipo === 'cintamina' ? p.L.shift() : p.L.pop() }
   donde(p, u, out, mas = 0) {
     if (p.tipo === 'cintamina') { this.traza(p, u.de, p.r, Math.min(1, u.s + (u.mov ? mas : 0)), out); out.y += 0.31 + 0.085 * u.e; return out }
-    const n = p.L.indexOf(u), j = (k) => (hash3(n, k, 5) - 0.5) * 0.05
+    let n = p.L.indexOf(u); if (p.tipo === 'taladro' && n >= A_LA_VISTA) n = A_LA_VISTA - 9 + n % 9 // lo demás va adentro de la tolva
+    const j = (k) => (hash3(n, k, 5) - 0.5) * 0.05
     if (p.tipo === 'taladro') return out.set((n % 3 - 1) * 0.15 + j(1), 0.86 + (n / 9 | 0) * 0.1, 0.05 + ((n / 3 | 0) % 3) * 0.13 + j(2)).applyQuaternion(Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2)).add(V2.set(p.x, p.y, p.z))
     return out.set((n % 3 - 1) * 0.15 + j(1), 0.36 + (n % 48 / 12 | 0) * 0.125 + j(2) * 0.4, (((n / 3 | 0) % 4) - 1.5) * 0.17 + j(3)).applyQuaternion(p.q).add(p.p)
   }
@@ -399,7 +401,7 @@ export class Tendido {
   ladoEntra(p) { for (let d = 0; d < 4; d++) { const q = this.vecino(p, d, 0.6); if (q && d !== p.r && ((q.tipo === 'cintamina' && q.va === p) || (q.tipo === 'taladro' && q.salidas?.some((s) => s[0] === p)))) return d } return op(p.r) }
   dibujar(a, dt, pon, cam) {
     this.rehacer(); if (this.vista) this.mirar(this.vista); this.ojo.copy(cam); const mas = this.pasa * a, lejos = (p) => Math.abs(p.x - cam.x) > VER || Math.abs(p.z - cam.z) > VER || Math.abs(p.y - cam.y) > 9, m = this.mod, n = { vagoneta: 0, broca: 0, varilla: 0, liston: 0 }
-    const poner = (o) => { for (const u of o.L) { this.donde(o, u, V, mas); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v); V.lerpVectors(u.o, W.copy(V), k); V.y += Math.sin(u.v * Math.PI) * 0.16 } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e))) } }, vuela = (o) => { for (const u of o.L) if (u.v < 1) u.v = Math.min(1, u.v + dt / VUELO) }
+    const poner = (o) => { let n = 0; for (const u of o.L) { if (++n > A_LA_VISTA && o.tipo === 'taladro' && u.v >= 1) continue; this.donde(o, u, V, mas); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v); V.lerpVectors(u.o, W.copy(V), k); V.y += Math.sin(u.v * Math.PI) * 0.16 } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e))) } }, vuela = (o) => { for (const u of o.L) if (u.v < 1) u.v = Math.min(1, u.v + dt / VUELO) }
     const f = (this.fase + mas) * LISTONES % 1
     for (const p of this.lista) {
       if (p.tipo === 'riel' || (p.tipo === 'taladro' && p === this.salvo)) continue; if (lejos(p)) { vuela(p); continue } poner(p); S.set(1, 1, 1)

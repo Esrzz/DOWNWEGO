@@ -263,11 +263,11 @@ export const CINTAS_MINA = [
 /** cada: segundos por golpe. largo: hasta dónde llega (m). fuerza: cuánto hunde la veta. cupo: minerales en la tolva */
 export const TALADROS = [
   { nombre: 'Sin taladro' },
-  { nombre: 'Taladro a vapor', cada: 1.1, largo: 6, fuerza: 1.4, cupo: 12, precio: 600, nota: 'Lo apuntás hacia un lado y cava solo un túnel de 6 m, por el que se pasa caminando. Guarda el mineral que encuentra' },
-  { nombre: 'Taladro diésel', cada: 0.75, largo: 10, fuerza: 2.4, cupo: 20, precio: 1500, nota: 'Llega a 10 m y cava más rápido' },
-  { nombre: 'Taladro de diamante', cada: 0.5, largo: 16, fuerza: 4, cupo: 32, precio: 3800, nota: 'Llega a 16 m y parte cualquier veta en un momento' },
-  { nombre: 'Taladro hidráulico', cada: 0.42, largo: 24, fuerza: 5.5, cupo: 44, precio: 9500, nota: 'Llega a 24 m, más rápido y con una tolva más honda' },
-  { nombre: 'Taladro de tungsteno', cada: 0.36, largo: 34, fuerza: 7.5, cupo: 56, precio: 22000, nota: 'Llega a 34 m: una décima parte del túnel de una sola vez' }
+  { nombre: 'Taladro a vapor', cada: 1.1, largo: 6, fuerza: 1.4, cupo: 100, precio: 600, nota: 'Lo apuntás hacia un lado y cava solo un túnel de 6 m, por el que se pasa caminando. Guarda el mineral que encuentra' },
+  { nombre: 'Taladro diésel', cada: 0.75, largo: 10, fuerza: 2.4, cupo: 120, precio: 1500, nota: 'Llega a 10 m y cava más rápido' },
+  { nombre: 'Taladro de diamante', cada: 0.5, largo: 16, fuerza: 4, cupo: 140, precio: 3800, nota: 'Llega a 16 m y parte cualquier veta en un momento' },
+  { nombre: 'Taladro hidráulico', cada: 0.42, largo: 24, fuerza: 5.5, cupo: 160, precio: 9500, nota: 'Llega a 24 m, más rápido y con una tolva más honda' },
+  { nombre: 'Taladro de tungsteno', cada: 0.36, largo: 34, fuerza: 7.5, cupo: 180, precio: 22000, nota: 'Llega a 34 m: una décima parte del túnel de una sola vez' }
 ]
 /** Cuántos taladros se pueden tener en toda la partida: puestos o guardados */
 export const TALADROS_MAX = 6
@@ -405,7 +405,7 @@ export const RED = {
   acopio: { rama: 'mina', de: 'descarga', x: 7.4, y: 0.5, nombre: 'Tolva de acopio', paso: 452, precios: [11000, 28000, 65000, 130000], nota: 'Cada elevador de carga lleva más minerales por viaje de los que se ven en el cajón', ver: (n) => `+${n * 452} minerales por viaje` },
   cintamina: { rama: 'mina', de: 'rieles', x: 5.3, y: 3.45, nombre: 'Cintas de mina', L: CINTAS_MINA, piso: 0 },
   taladro: { rama: 'mina', de: 'cintamina', x: 6.65, y: 3.3, nombre: 'Taladro fijo', L: TALADROS, piso: 0 },
-  tolva: { rama: 'mina', de: 'taladro', x: 8, y: 2.85, nombre: 'Tolva honda', paso: 8, precios: [350, 800, 1700, 3400, 6000, 9500, 16000, 28000], nota: 'Cada taladro guarda más minerales antes de frenarse', ver: (n) => `+${n * 8} minerales` },
+  tolva: { rama: 'mina', de: 'taladro', x: 8, y: 2.85, nombre: 'Tolva honda', paso: 40, precios: [350, 800, 1700, 3400, 6000, 9500, 16000, 28000], nota: 'Cada taladro guarda más minerales antes de frenarse', ver: (n) => `+${n * 40} minerales` },
   mecha: { rama: 'mina', de: 'taladro', x: 7.45, y: 4.45, nombre: 'Mecha templada', paso: 0.1, precios: [1100, 2300, 4500, 8000, 13000, 25000], nota: 'Los taladros cavan más rápido', ver: (n) => `+${pc(n * 0.1)} de velocidad` },
   apretada: { rama: 'mina', de: 'cintamina', x: 5.95, y: 4.7, nombre: 'Carga apretada', paso: 0.25, precios: [350, 1100, 3000], nota: 'Los minerales van más juntos: todas las cintas, las de la mina y las del galpón, llevan más', ver: (n) => `+${pc(n * 0.25)} de carga por cinta` },
   filon: { rama: 'mina', de: 'mecha', x: 8.75, y: 4.35, nombre: 'Broca de filón', paso: 0.08, precios: [1500, 3400, 7000, 12500, 26000, 55000, 110000, 250000], nota: 'Los taladros sacan más kilos de cada veta', ver: (n) => `+${pc(n * 0.08)} de mineral` },
