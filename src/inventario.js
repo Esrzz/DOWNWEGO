@@ -74,8 +74,8 @@ export class Ventana {
   /** Lo que se estaba moviendo sigue ahí: en una sala puede haber cambiado mientras tanto */
   sigue(v) { return this.j.inv[v.z][v.i] === v.t }
   dejar(c) { const v = this.lleva, { z, i } = c.dataset; if ((v.z !== z || v.i !== +i) && this.sigue(v)) { this.j.inv.mover(v.z, v.i, z, +i); this.cambio() } this.soltar(); this.contar(this.celda(z, i)) }
-  /** Afuera de la ventana: el mineral se tira al piso; las herramientas no se pierden */
-  afuera() { const v = this.lleva; this.soltar(); if (!this.sigue(v)) return; if (!esMineral(v.t)) { this.j.son.no(); return esPieza(v.t) ? this.decir('Las piezas no se tiran', 'Se arman: ponelas en la barra y elegilas.') : this.decir('Las herramientas no se tiran', 'Guardala en la mochila si no la querés en la barra.') } this.j.tirarPila(v.t); this.pintar(); this.contar(null) }
+  /** Afuera de la ventana: los minerales y las piezas se tiran al piso; las herramientas no se pierden */
+  afuera() { const v = this.lleva; this.soltar(); if (!this.sigue(v)) return; if (esPieza(v.t)) { this.j.tirarParte(PIEZAS.indexOf(v.t), this.j.partes[v.t]); this.pintar(); return this.contar(null) } if (!esMineral(v.t)) { this.j.son.no(); return this.decir('Las herramientas no se tiran', 'Guardala en la mochila si no la querés en la barra.') } this.j.tirarPila(v.t); this.pintar(); this.contar(null) }
   /** Mayúsculas y clic: de la barra a la mochila, o al revés */
   rapido(c) { const { z, i } = c.dataset, I = this.j.inv, a = z === 'barra' ? 'bolso' : 'barra', k = z === 'barra' ? I.libre() : I.barra.indexOf(null); if (k < 0) return this.j.son.no(); I.mover(z, +i, a, k); this.cambio(); this.pintar() }
   /** Tecla de número: lo que se lleva o se señala va a ese lugar de la barra */

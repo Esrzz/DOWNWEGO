@@ -30,12 +30,10 @@ export class Compa {
   constructor(juego, n, nombre, aspecto, alMover) {
     Object.assign(this, { J: juego, n, nombre }); const es = juego.escena; this.jug = lejano(alMover); this.rastro = new Rastro(); this.cam = new T.PerspectiveCamera(74, 1, 0.03, 60); this.marcas = 0; this.tipo = null
     this.sombra = new Sombra(es); this.sombra.mat = MAT; this.manos = new Manos(this.cam); this.cartel = cartel(nombre); es.add(this.cartel)
-    this.ant = { enMano: true, p: new T.Vector3(), boca: new T.Vector3(), q: new T.Quaternion() }; this.palo = modelo('antorcha', { sombra: false }); this.palo.matrixAutoUpdate = false; this.fuego = crearLlama(); this.luz = juego.luzGente.pop(); es.add(this.palo, this.fuego.g); this.reloj = n * 3.7; this.vestir(aspecto)
+    this.ant = { enMano: true, p: new T.Vector3(), boca: new T.Vector3(), q: new T.Quaternion() }; this.palo = modelo('antorcha', { sombra: false }); this.palo.matrixAutoUpdate = false; this.fuego = crearLlama(); this.luz = juego.luzGente; es.add(this.palo, this.fuego.g); this.reloj = n * 3.7; this.vestir(aspecto)
   }
   vestir(id) { this.aspecto = id; cargarPersonaje(id).then(() => { if (!this.fuera && this.aspecto === id) this.sombra.vestir(id) }).catch(() => {}) }
-  quitar() { this.fuera = true; const es = this.J.escena; if (this.gema) es.remove(this.gema); this.sombra.min?.quitar(); es.remove(this.sombra.g, this.sombra.util, this.palo, this.fuego.g, this.cartel); this.luz.intensity = 0; this.J.luzGente.push(this.luz); this.cartel.material.map.dispose(); this.cartel.material.dispose(); this.fuego.g.traverse((x) => x.geometry?.dispose()) }
-  /** Dónde quedó clavada su antorcha, o que la lleva en la mano */
-  antorcha(en, p, n) { const a = this.ant; a.enMano = en; if (en) return; a.p.copy(p); a.q.setFromUnitVectors(V.set(0, 1, 0), Antorcha.prototype.inclinar.call({ terreno: this.J.terreno }, a.p, n)) }
+  quitar() { this.fuera = true; const es = this.J.escena; if (this.gema) es.remove(this.gema); this.sombra.min?.quitar(); es.remove(this.sombra.g, this.sombra.util, this.palo, this.fuego.g, this.cartel); if (this.J.ant.lleva === this.jug) this.luz.intensity = 0; this.cartel.material.map.dispose(); this.cartel.material.dispose(); this.fuego.g.traverse((x) => x.geometry?.dispose()) }
   /** Un paso de física: lo lleva a donde estaba a la hora t */
   paso(t, vagon) {
     const j = this.jug, r = this.rastro.en(t); if (!r) return; const [a, b, k] = r, m = k < 0.5 ? a : b, P = j.pose, e = this.J.elev; this.marcas = m.f; const w = m.f & F.VAGON ? vagon(m.w) : null; j.vagon = w
@@ -50,13 +48,14 @@ export class Compa {
   /** Pone sus ojos donde mira, para que el juego apunte como si fuera él */
   mirar(p, giro, cabeceo, baja) { const c = this.cam; c.position.set(p.x, p.y - ALTO / 2 + OJOS - baja, p.z); c.rotation.set(cabeceo, giro, 0, 'YXZ'); c.updateMatrixWorld() }
   dibujar(a, dt) {
-    const j = this.jug, J = this.J, p = j.pose.en(a, V) || V, L = p.distanceTo(J.cam.position), ver = L < CERCA && L > 0.45 /* encimados, no taparle la pantalla */ && this.rastro.L.length > 0, A = this.ant, s = this.sombra, lleva = !!(this.marcas & F.LLEVA), g = this.gema, muestra = !!g && !lleva && !(this.marcas & (F.OCULTO | F.VAGON)); this.mirar(p, j.giro, j.cabeceo, j.baja); this.reloj += dt
-    this.manos.actualizar(dt, lleva || !!(this.marcas & F.OCULTO), 0, 0, j.balanceo, j.andado, !A.enMano); this.cam.updateMatrixWorld(true); const c = J.carro; if (g) { g.visible = ver && muestra; this.cam.localToWorld(g.position.set(0.2, -0.3, -0.5)); g.quaternion.copy(this.cam.quaternion) }
-    s.actualizar({ ver, jug: j, cam: this.cam, manos: this.manos, otra: A.enMano, una: !lleva, carga: lleva ? this.cam.localToWorld(W.set(0, -0.12, -0.85)) : muestra ? this.cam.localToWorld(W.set(0.2, -0.4, -0.5)) /* debajo de la piedra */ : null, soga: c?.quien === j ? c.mano(j) : null })
-    // La antorcha, en la mano izquierda o clavada
-    if (A.enMano) { M.multiplyMatrices(this.cam.matrixWorld, EN); if (ver && s.min) { s.arrimar('I', M, 0.1); s.agarrar('I', 1, M, 0.1); s.g.updateMatrixWorld(true) } } else M.compose(A.p, A.q, UNO)
-    this.palo.matrix.copy(M); this.palo.matrixWorldNeedsUpdate = true; this.palo.visible = this.fuego.g.visible = A.enMano ? ver : A.p.distanceTo(J.cam.position) < CERCA; A.boca.set(0, 0.52, 0).applyMatrix4(M); if (this.palo.visible) this.fuego.mover(this.reloj, A.boca); this.fuego.g.quaternion.identity().slerp(Q.setFromRotationMatrix(M), 0.75)
-    const f = alumbra(J.e); this.luz.distance = 15 * f; this.luz.intensity = (A.enMano ? 6.6 : 9.5) * f * this.fuego.brillo(this.reloj); this.luz.position.copy(A.boca).y += 0.14; if (J.terreno.valor(this.luz.position.x, this.luz.position.y, this.luz.position.z) < 0.1) this.luz.position.copy(this.cam.position)
+    const j = this.jug, J = this.J, p = j.pose.en(a, V) || V, L = p.distanceTo(J.cam.position), ver = L < CERCA && L > 0.45 /* encimados, no taparle la pantalla */ && this.rastro.L.length > 0, A = this.ant, s = this.sombra, da = A.enMano = this.J.ant.lleva === this.jug, lleva = !!(this.marcas & F.LLEVA), g = this.gema, muestra = !!g && !lleva && !(this.marcas & (F.OCULTO | F.VAGON)); this.mirar(p, j.giro, j.cabeceo, j.baja); this.reloj += dt
+    this.manos.actualizar(dt, lleva || !!(this.marcas & F.OCULTO), 0, 0, j.balanceo, j.andado, !A.enMano); this.cam.updateMatrixWorld(true); const c = J.carros.find((c) => c.quien === j); if (g) { g.visible = ver && muestra; this.cam.localToWorld(g.position.set(0.2, -0.3, -0.5)); g.quaternion.copy(this.cam.quaternion) }
+    s.actualizar({ ver, jug: j, cam: this.cam, manos: this.manos, otra: A.enMano, una: !lleva, carga: lleva ? this.cam.localToWorld(W.set(0, -0.12, -0.85)) : muestra ? this.cam.localToWorld(W.set(0.2, -0.4, -0.5)) /* debajo de la piedra */ : null, soga: c ? c.mano(j) : null })
+    if (!da) { this.palo.visible = this.fuego.g.visible = false; return this.nombrar(p, L, ver) }
+    // La antorcha, en la mano izquierda. Si está clavada la dibuja `Antorcha`.
+    { M.multiplyMatrices(this.cam.matrixWorld, EN); if (ver && s.min) { s.arrimar('I', M, 0.1); s.agarrar('I', 1, M, 0.1); s.g.updateMatrixWorld(true) } }
+    this.palo.matrix.copy(M); this.palo.matrixWorldNeedsUpdate = true; this.palo.visible = this.fuego.g.visible = ver; A.boca.set(0, 0.52, 0).applyMatrix4(M); if (this.palo.visible) this.fuego.mover(this.reloj, A.boca); this.fuego.g.quaternion.identity().slerp(Q.setFromRotationMatrix(M), 0.75)
+    const f = alumbra(J.e); this.luz.distance = 15 * f; this.luz.intensity = 6.6 * f * this.fuego.brillo(this.reloj); this.luz.position.copy(A.boca).y += 0.14; if (J.terreno.valor(this.luz.position.x, this.luz.position.y, this.luz.position.z) < 0.1) this.luz.position.copy(this.cam.position)
     this.nombrar(p, L, ver)
   }
   /** El nombre arriba de la cabeza. Con la opción puesta también se ve detrás de la roca, a cualquier distancia y siempre del mismo tamaño, con la opacidad elegida. */

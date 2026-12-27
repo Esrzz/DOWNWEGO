@@ -83,7 +83,7 @@ export class Tendido {
   monta(x, z, y, m) { return this.obra.cargas.find((o) => this.obra.pisoEn(o, y, 1) >= 0 && Math.abs((o.i + 1) * 0.5 - x) < m && Math.abs((o.k + 1) * 0.5 - z) < m) || null }
   /** Dónde y a qué altura iría una pieza: { i, k, x, y, z, no }. no: por qué no se puede. antes: la pieza que se viene trazando. */
   lugar(tipo, i, k, y0, antes, ent) {
-    if (tipo === 'riel') return this.lugarVia(i, k, y0, antes, ent); if (tipo === 'contenedor') return this.lugarContenedor(i, k, y0, ent); const { elev, jug, carro, nivel = -99 } = ent
+    if (tipo === 'riel') return this.lugarVia(i, k, y0, antes, ent); if (tipo === 'contenedor') return this.lugarContenedor(i, k, y0, ent); const { elev, jug, carros = [], nivel = -99 } = ent
     const x = (i + 0.5) * C, z = (k + 0.5) * C, h = this.piso(x, z, y0); if (h === null) return { i, k, x, y: y0, z, no: 'Ahí no hay piso' }
     const L4 = DIR.map((_, d) => this.en(i + DIR[d][0], k + DIR[d][1], h, 0.5)).filter((q) => q && q !== this.salvo), u = antes || L4.find((q) => q.tipo === tipo), t = u ? null : tipo === 'taladro' ? L4[0] : L4.find((q) => q.tipo === 'taladro'), nv = (tipo === 'taladro' || tipo === 'caja') && this.t.nivel(x, z, h), y = nv && Math.abs(h - nv.y) < 0.3 ? nv.y : u ? (Math.abs(h - u.y) < 0.12 ? u.y : u.y + lim(h - u.y, -SUBE, SUBE)) : t && Math.abs(h - t.y) < 0.3 ? t.y : tipo === 'taladro' && Math.abs(h - nivel) < 0.3 ? nivel : h, // un taladro va al nivel de la mina; en las partidas viejas sigue la altura de lo que tiene al lado o, si no, la de los pies: así el túnel queda a nivel
        q = { i, k, x, y, z, no: '' }, P = elev.P, p = jug.pose.p, L = Math.hypot(p.x - x, p.z - z)
@@ -95,7 +95,7 @@ export class Tendido {
     else if (this.t.trabaAsiento(x, y, z)) q.no = 'Asoma una veta o roca: sacala antes'
     else if (Math.abs(p.y - 0.78 - y) < 1.2 && L < (tipo === 'taladro' || tipo === 'caja' ? 0.62 : 0.3) && !(ent.montar && this.t.valor(p.x, y + 2, p.z) > 0.02)) q.no = 'Estás parado ahí'
     else if (tipo !== 'riel' && ent.gente?.some((j) => j !== jug && Math.abs(j.pose.p.y - 0.78 - y) < 1.2 && Math.hypot(j.pose.p.x - x, j.pose.p.z - z) < (tipo === 'taladro' || tipo === 'caja' ? 0.62 : 0.3))) q.no = 'Hay alguien parado ahí'
-    else if (tipo !== 'riel' && carro && Math.abs(carro.pose.p.y - y) < 1 && carro.distancia(x, y + 0.2, z) < 0.3) q.no = 'Está el carro'
+    else if (tipo !== 'riel' && carros.some((c) => Math.abs(c.pose.p.y - y) < 1 && c.distancia(x, y + 0.2, z) < 0.3)) q.no = 'Está el carro'
     return q
   }
 
@@ -318,7 +318,7 @@ export class Tendido {
   medio(w) { if (w.paseo) return !w.riel.con.has(w.b); if (this.parada(w)) return !this.mejor(w); if (this.dePaso(w)) return (w.carga = true); if (this.perdida(w)) return true; if (w.riel.con.has(w.b)) return false; if (this.hayParada(w)) { this.vuelta(w); return false } return true }
   /** Si varias se frenan entre sí en ronda (en un cruce), pasa la primera de la lista */
   primera(w) { const de = (a) => { const S = new Set(), P = [...(a.tapan || [])]; while (P.length) { const q = P.pop(); if (!S.has(q)) { S.add(q); P.push(...(q.tapan || [])) } } return S }, S = de(w); return S.has(w) && ![...S].some((q) => this.vagones.indexOf(q) < this.vagones.indexOf(w) && de(q).has(w)) }
-  andarVagon(w, jug, carro) {
+  andarVagon(w, jug, carros) {
     w.p0.copy(w.p); w.t += PASO; const d = VAGONETAS[this.nivel.vagonetas]
     if (!w.anda) {
       w.v = 0; w.tapan = null; if (w.paseo) return; if (w.empuja && w.L.every((u) => u.v >= 1) && this.correrse(w)) return
@@ -341,14 +341,14 @@ export class Tendido {
       }
       if (w.va && w.t > 0.6 && w.L.every((u) => u.v >= 1)) { w.va = false; if (this.arrancar(w)) this.alVagon?.('sale', w) } return
     }
-    for (let n = Math.ceil(d.v * this.vel * PASO / 0.2), i = 0; i < n && w.anda; i++) this.rodar(w, jug, carro, PASO / n) // rápida, avanza de a poco: no se saltea paradas ni curvas
+    for (let n = Math.ceil(d.v * this.vel * PASO / 0.2), i = 0; i < n && w.anda; i++) this.rodar(w, jug, carros, PASO / n) // rápida, avanza de a poco: no se saltea paradas ni curvas
     w.cuerpo.setNextKinematicTranslation(w.p); w.cuerpo.setNextKinematicRotation(w.q)
   }
-  rodar(w, jug, carro, dt) {
+  rodar(w, jug, carros, dt) {
     const d = VAGONETAS[this.nivel.vagonetas]
     this.alinear(w); const largo = largoDe(w.a, w.b); let libre = true; this.traza(w.riel, w.a, w.b, Math.min(1, w.s + 0.1), V).sub(w.p); if (V.lengthSq() < 1e-8) V.copy(FRENTE).applyQuaternion(w.q); V.setY(0).normalize()
     const cerca = (p, r, ancho = 0.3 + r * 0.7, tol = 1.5) => { const x = p.x - w.p.x, z = p.z - w.p.z, a = x * V.x + z * V.z, l = Math.abs(x * V.z - z * V.x); return Math.abs(p.y - w.p.y) < tol && a > -0.45 && a < 0.62 + r && l < ancho }
-    if ((!w.jinete && cerca(jug.pose.p, 0.4)) || this.otros?.some((j) => j.vagon !== w && cerca(j.pose.p, 0.4)) || (carro && cerca(carro.pose.p, 0.75))) libre = false; w.abre = Math.max(0, (w.abre || 0) - dt); w.volvio = Math.max(0, (w.volvio || 0) - dt); (w.dir ||= new T.Vector3()).copy(V)
+    if ((!w.jinete && cerca(jug.pose.p, 0.4)) || this.otros?.some((j) => j.vagon !== w && cerca(j.pose.p, 0.4)) || carros.some((c) => cerca(c.pose.p, 0.75))) libre = false; w.abre = Math.max(0, (w.abre || 0) - dt); w.volvio = Math.max(0, (w.volvio || 0) - dt); (w.dir ||= new T.Vector3()).copy(V)
     // La que va adelante por la misma vía: se le pega y van como un tren. Las que solo se cruzan en un desvío se miran aparte.
     const f = this.delante(w, 1.6 + w.v * w.v / FRENO), tapan = f && f[1] < SEP + 0.45 ? [f[0]] : []; let tren = 99
     if (f) { const [o, D, frente] = f, g = D - SEP; tren = g > 0.004 ? Math.sqrt(2 * FRENO * g) * 0.7 + (frente ? 0 : o.v) : 0
@@ -426,7 +426,7 @@ export class Tendido {
   }
 
   // ---------- Marcha ----------
-  paso(jug, carro) {
+  paso(jug, carros) {
     this.n++; this.fase = (this.fase + this.pasa) % 1; const al = this.n % 2, N = this.lista.length
     for (let i = 0; i < N; i++) {
       const p = this.lista[al ? i : N - 1 - i]; if (p.tipo === 'taladro') { if (p !== this.salvo) this.perforar(p); continue } if (p.tipo === 'contenedor') { this.repartir(p); continue } if (p.tipo !== 'cintamina') continue; const F = p.L; if (!F.length) continue
@@ -434,9 +434,9 @@ export class Tendido {
       for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - this.gap : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + this.pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
       const u = F[0], punta = () => { u.o = this.donde(p, u, new T.Vector3()); u.v = 0; F.shift() }; if (va) { const q = u.s >= 0.5 && p.lados.find((q) => this.cabe(q[0])); if (q) { punta(); this.meter(q[0], u, q[1]) } continue } if (u.s < 1) continue
       if (p.va) { if (!this.cabe(p.va)) continue; if (p.va.tipo === 'cintamina') F.shift(); else punta(); this.meter(p.va, u, op(p.r)) } else if (p.baja) { if (this.obra.recibe(p.baja, p.y)) { punta(); this.alElevador(p.baja, u); this.alPasar?.(u.o) } }
-      else if (carro && !carro.lleno && Math.abs(carro.pose.p.y - p.y) < 0.6 && carro.distancia(p.x + DIR[p.r][0] * 0.75, p.y + 0.3, p.z + DIR[p.r][1] * 0.75) < 0.12) { punta(); this.alCarro?.(u) }
+      else { const c = carros.find((c) => !c.lleno && Math.abs(c.pose.p.y - p.y) < 0.6 && c.distancia(p.x + DIR[p.r][0] * 0.75, p.y + 0.3, p.z + DIR[p.r][1] * 0.75) < 0.12); if (c) { punta(); this.alCarro?.(u, c) } }
     }
-    for (const w of this.vagones) this.andarVagon(w, jug, carro)
+    for (const w of this.vagones) this.andarVagon(w, jug, carros)
   }
   /** Lo que se tira sobre una cinta o una vagoneta parada entra solo */
   recoger(carbon, enMano) {

@@ -1,5 +1,5 @@
 // El árbol de mejoras (tres líneas que se abren desde el medio) y el menú de desarrollador.
-import { RED, RAMAS, MINERALES, CARROS, topeDe, nivelDe, precioDe, abierto } from './datos.js'
+import { RED, RAMAS, MINERALES, CARROS, topeDe, nivelDe, precioDe, abierto, sinTope, maximo } from './datos.js'
 import { lim } from './ruido.js'
 import { imagen } from './iconos.js'
 /** Un paso del árbol en pantalla (px) y sus bordes */
@@ -12,6 +12,8 @@ const trazo = (t, a) => { const e = document.createElementNS(VIA, t); for (const
 const da = (k, n) => { const q = RED[k]; if (q.pronto) return ''; if (q.ver) return n ? q.ver(n) : 'Sin mejorar'; if (k === 'carro') return n ? CARROS[n - 1].nombre : 'Sin carro'; return q.L[n - q.piso].nombre }
 const notaDe = (k, n) => { const q = RED[k]; return q.nota || (k === 'carro' ? CARROS[n - 1] : q.L[n - q.piso]).nota || '' }
 
+/** En qué nivel va, con cuántos son si terminan */
+const nivelEn = (k, n, junto) => (sinTope(k) ? (junto ? `${n}` : `Nivel ${n}`) : junto ? `${n}/${topeDe(k)}` : `Nivel ${n} de ${topeDe(k)}`)
 export class Red {
   constructor(j) {
     this.j = j; this.elegido = 'pala'; this.nodos = {}; this.vista = { x: 0, y: 0, k: 1 }; const c = this.lona = $('#lona'), s = trazo('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, 'aria-hidden': 'true' }); c.style.width = W + 'px'; c.style.height = H + 'px'; c.append(s)
@@ -46,7 +48,7 @@ export class Red {
     const { e } = this.j; $('#b-dinero').textContent = plata(e.dinero)
     for (const k in RED) {
       const { b, n: et } = this.nodos[k], q = RED[k], n = nivelDe(e, k), p = q.pronto ? null : precioDe(e, k), ab = !q.pronto && abierto(e, k), puede = p !== null && ab && e.dinero + 1e-6 >= p, lleno = !q.pronto && p === null
-      b.className = 'nodo' + (n ? ' tiene' : '') + (lleno ? ' todo' : '') + (ab ? '' : ' cerrado') + (puede ? ' puede' : ''); b.setAttribute('aria-pressed', k === this.elegido); et.textContent = q.pronto ? 'Más adelante' : `${n}/${topeDe(k)}`; b.setAttribute('aria-label', q.pronto ? `${q.nombre}, más adelante` : `${q.nombre}, nivel ${n} de ${topeDe(k)}${ab ? '' : ', cerrado'}${puede ? ', alcanza para mejorarlo' : ''}`)
+      b.className = 'nodo' + (n ? ' tiene' : '') + (lleno ? ' todo' : '') + (ab ? '' : ' cerrado') + (puede ? ' puede' : ''); b.setAttribute('aria-pressed', k === this.elegido); et.textContent = q.pronto ? 'Más adelante' : nivelEn(k, n, true); b.setAttribute('aria-label', q.pronto ? `${q.nombre}, más adelante` : `${q.nombre}, ${nivelEn(k, n).toLowerCase()}${ab ? '' : ', cerrado'}${puede ? ', alcanza para mejorarlo' : ''}`)
     }
     for (const { k, e: h } of this.hilos) h.setAttribute('class', RED[k].pronto ? 'lejos' : nivelDe(e, k) > 0 ? 'lleno' : abierto(e, k) ? 'medio' : '')
     this.detalle()
@@ -55,7 +57,7 @@ export class Red {
     const k = this.elegido, { j } = this, q = RED[k], pon = (id, v) => { const o = $(id); o.textContent = v; o.hidden = !v }; $('#nodo-icono').src = imagen(k, q.rama); pon('#nodo-nombre', q.nombre)
     if (q.pronto) { pon('#nodo-nivel', RAMAS[q.rama].nombre); for (const i of ['#nodo-hoy', '#nodo-sig', '#nodo-traba']) pon(i, ''); $('#nodo-paso').hidden = this.boton.hidden = true; return pon('#nodo-nota', q.nota + '. Llega más adelante.') }
     const n = nivelDe(j.e, k), p = precioDe(j.e, k), t = j.traba(k), falta = p === null ? 0 : Math.ceil(p - j.e.dinero - 1e-6)
-    pon('#nodo-nivel', `Nivel ${n} de ${topeDe(k)}`); pon('#nodo-hoy', da(k, n)); pon('#nodo-sig', p === null ? '' : da(k, n + 1)); $('#nodo-paso').hidden = p === null; pon('#nodo-nota', p === null ? 'No se puede mejorar más' : notaDe(k, n + 1)); pon('#nodo-traba', p === null ? '' : t || (falta > 0 ? `Te faltan $ ${falta.toLocaleString('es-AR')}` : ''))
+    pon('#nodo-nivel', sinTope(k) ? `Nivel ${n}. Se puede mejorar siempre` : nivelEn(k, n)); pon('#nodo-hoy', da(k, n)); pon('#nodo-sig', p === null ? '' : da(k, n + 1)); $('#nodo-paso').hidden = p === null; pon('#nodo-nota', p === null ? 'No se puede mejorar más' : notaDe(k, n + 1)); pon('#nodo-traba', p === null ? '' : t || (falta > 0 ? `Te faltan $ ${falta.toLocaleString('es-AR')}` : ''))
     this.boton.hidden = p === null; if (p !== null) { this.boton.textContent = `${n ? 'Mejorar' : 'Comprar'} ${plata(p)}`; this.boton.disabled = !!t || falta > 0 }
   }
 
@@ -66,7 +68,7 @@ export class Red {
     const fila = (nombre, dato, ...q) => { const d = crear('div', 'dev'), o = crear('div', 'ops'); d.append(crear('span', '', nombre), crear('i', '', dato)); o.append(...q); d.append(o); c.append(d) }, plus = (n) => () => { j.e.dinero = Math.max(0, j.e.dinero + n) }
     fila('Dinero', '', ...[-100, 100, 1000, 10000].map((n) => boton((n < 0 ? '− ' : '+ ') + Math.abs(n).toLocaleString('es-AR'), plus(n))), boton('Cero', () => { j.e.dinero = 0 }))
     fila('Mineral a tus pies', '10 kg', ...Object.entries(MINERALES).map(([t, m]) => boton(m.nombre[0].toUpperCase() + m.nombre.slice(1), () => j.soltarMineral(+t, 10))))
-    fila('Todas las mejoras', '', boton('Al máximo', () => { for (const k of HECHOS) j.nivel(k, topeDe(k)) }), boton('Quitar todas', () => { for (const k of HECHOS) j.nivel(k, 0) }))
-    for (const k of HECHOS) { const n = nivelDe(j.e, k), de = topeDe(k), a = boton('−', () => j.nivel(k, n - 1), `Bajar ${RED[k].nombre}`), b = boton('+', () => j.nivel(k, n + 1), `Subir ${RED[k].nombre}`), m = boton('Máx.', () => j.nivel(k, de), `${RED[k].nombre} al máximo`); a.disabled = n <= (RED[k].piso || 0); b.disabled = m.disabled = n >= de; fila(RED[k].nombre, `${n} de ${de} · ${da(k, n)}`, a, b, m) }
+    fila('Todas las mejoras', '', boton('Al máximo', () => { for (const k of HECHOS) j.nivel(k, maximo(k)) }), boton('Quitar todas', () => { for (const k of HECHOS) j.nivel(k, 0) }))
+    for (const k of HECHOS) { const n = nivelDe(j.e, k), de = maximo(k), a = boton('−', () => j.nivel(k, n - 1), `Bajar ${RED[k].nombre}`), b = boton('+', () => j.nivel(k, n + 1), `Subir ${RED[k].nombre}`), m = boton('Máx.', () => j.nivel(k, de), `${RED[k].nombre} al máximo`); a.disabled = n <= (RED[k].piso || 0); b.disabled = n >= topeDe(k); m.disabled = n >= de; fila(RED[k].nombre, `${sinTope(k) ? n : `${n} de ${de}`} · ${da(k, n)}`, a, b, m) }
   }
 }

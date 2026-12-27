@@ -49,11 +49,13 @@ export class Carbon {
   /** Un montón de tierra o de piedra que sale de los golpes. Para que no se llene la mina, si hay demasiados sueltos se deshace el más viejo que quede lejos. */
   terron(kg, pos, hacia, tipo = 7) {
     const L = this.lista.filter((p) => TIERRA.de.includes(p.tipo) && p.cuerpo && p.pose.p.y < -0.5); if (L.length >= TIERRA.sueltos) this.quitar(L.find((p) => p.pose.p.distanceTo(pos) > 6) || L[0])
-    const r = () => Math.random() - 0.5; return this.crear(Math.round(kg * 10) / 10, { x: pos.x + hacia.x * 0.2, y: pos.y + hacia.y * 0.2, z: pos.z + hacia.z * 0.2 }, { x: hacia.x * 1.4 + r(), y: hacia.y + 1.2, z: hacia.z * 1.4 + r() }, null, tipo)
+    const r = () => Math.random() - 0.5; return this.alCarro(this.crear(Math.round(kg * 10) / 10, { x: pos.x + hacia.x * 0.2, y: pos.y + hacia.y * 0.2, z: pos.z + hacia.z * 0.2 }, { x: hacia.x * 1.4 + r(), y: hacia.y + 1.2, z: hacia.z * 1.4 + r() }, null, tipo))
   }
+  /** Los que andan por el piso: los del carro no cuentan */
+  get sueltos() { let n = 0; for (const p of this.lista) if (p.cuerpo) n++; return n }
   /** forma: cuál de sus piedras es; si no se dice, al azar */
   crear(kg, pos, vel, rot, tipo = 1, forma) {
-    if (this.lista.length >= MAX) return null
+    if (this.sueltos >= MAX) return null
     const p = { kg, tipo, forma: forma ?? Math.floor(Math.random() * formasDe(tipo)), esc: Math.cbrt(kg / 3), quieto: 0, carro: null }
     this.soltarCuerpo(p, pos, rot || new T.Quaternion().random(), vel); p.pose = new Pose(p.cuerpo.translation(), p.cuerpo.rotation()); this.lista.push(p); return p
   }
@@ -65,10 +67,13 @@ export class Carbon {
   /** Junta lo que se va sacando de cada mineral y lo suelta en pedazos de 2 a 4 kg. Los más raros, de a menos. */
   sacar(vols, pos, hacia) {
     let n = 0; for (const [t, vol] of Object.entries(vols)) { const min = t > 4 && +t !== 22 ? 0.8 : 2; this.resto[t] = (this.resto[t] || 0) + kgDe(vol)
-      while (this.resto[t] > min && this.lista.length < MAX) { const kg = Math.min(this.resto[t], min * (1 + Math.random())), r = () => (Math.random() - 0.5); this.resto[t] -= kg; this.crear(Math.round(kg * 10) / 10, { x: pos.x + hacia.x * 0.16 + r() * 0.2, y: pos.y + hacia.y * 0.16 + r() * 0.2, z: pos.z + hacia.z * 0.16 + r() * 0.2 }, { x: hacia.x * 1.6 + r() * 1.4, y: hacia.y * 1.2 + 1 + Math.random(), z: hacia.z * 1.6 + r() * 1.4 }, null, +t); this.alSacar?.(+t); n++ } }
+      while (this.resto[t] > min && this.sueltos < MAX) { const kg = Math.min(this.resto[t], min * (1 + Math.random())), r = () => (Math.random() - 0.5); this.resto[t] -= kg; this.alCarro(this.crear(Math.round(kg * 10) / 10, { x: pos.x + hacia.x * 0.16 + r() * 0.2, y: pos.y + hacia.y * 0.16 + r() * 0.2, z: pos.z + hacia.z * 0.16 + r() * 0.2 }, { x: hacia.x * 1.6 + r() * 1.4, y: hacia.y * 1.2 + 1 + Math.random(), z: hacia.z * 1.6 + r() * 1.4 }, null, +t)); this.alSacar?.(+t); n++ } }
     return n
   }
-  despertar(x, y, z, r) { for (const p of this.lista) if (p.cuerpo) { const q = p.pose.p; if (Math.hypot(q.x - x, q.y - y, q.z - z) < r) p.cuerpo.wakeUp() } }
+  /** Quien pica con la soga del carro en la mano (`soga`) lo va cargando */
+  alCarro(p) { const c = this.soga; if (p && c && !c.lleno) this.meter(p, c, 0.4); return p }
+  /** mas: otras cosas tiradas, que también se caen si les sacan el piso */
+  despertar(x, y, z, r) { for (const p of this.mas ? [...this.lista, ...this.mas.lista] : this.lista) if (p.cuerpo) { const q = p.pose.p; if (Math.hypot(q.x - x, q.y - y, q.z - z) < r) p.cuerpo.wakeUp() } }
   /** Lo acomoda en el primer lugar libre del carro, volando desde donde esté. Ahí viaja pegado y pesa. */
   meter(p, carro, tarda = 0.3) {
     if (p.cuerpo) { p.v0 = new T.Vector3().copy(p.cuerpo.translation()); p.q0 = new T.Quaternion().copy(p.cuerpo.rotation()); p.vuelo = p.tarda = tarda; this.porCol.delete(p.col.handle); this.f.mundo.removeRigidBody(p.cuerpo); p.cuerpo = null }
@@ -76,17 +81,20 @@ export class Carbon {
   }
   pegar(p, carro) { p.col = this.f.mundo.createCollider(this.desc(p).setTranslation(p.local.x, p.local.y, p.local.z).setRotation(p.localQ).setCollisionGroups(GR.carga), carro.cuerpo); p.carro = carro; this.porCol.set(p.col.handle, p); carro.carga.add(p); carro.cuerpo.wakeUp() }
   sacarDelCarro(p) { const c = p.carro, v = c.cuerpo.linvel(), pos = p.col.translation(), rot = p.col.rotation(); this.porCol.delete(p.col.handle); this.f.mundo.removeCollider(p.col, true); c.carga.delete(p); p.carro = null; p.vuelo = 0; this.soltarCuerpo(p, pos, rot, v); p.pose = new Pose(pos, rot) }
-  tras(carro, enMano) {
+  /** Quedó bajo tierra: vuelve al aire */
+  desenterrar(p) {
+    const q = p.pose.p; if (q.y > -0.35 || this.t.valor(q.x, q.y, q.z) > -0.09) return
+    const s = { x: q.x, y: q.y, z: q.z }; for (let k = 0; k < 40 && this.t.valor(s.x, s.y, s.z) < 0.06; k++) { const n = this.t.normal(s.x, s.y, s.z), plano = Math.hypot(...n) < 0.5; s.x += n[0] * 0.08; s.y += plano ? 0.1 : n[1] * 0.08; s.z += n[2] * 0.08 }
+    p.cuerpo.setTranslation(s, true); p.cuerpo.setLinvel({ x: 0, y: 0, z: 0 }, true)
+  }
+  tras(carros, enMano) {
     this.n = (this.n || 0) + 1
     for (let i = this.lista.length - 1; i >= 0; i--) {
       const p = this.lista[i]; if (!p.cuerpo) { if (p.vuelo > 0 && (p.vuelo -= PASO) <= 0) this.alMeter?.(p); continue }
       const dormido = p.cuerpo.isSleeping(); if (dormido && p.dorm) continue; p.dorm = dormido
       p.pose.leer(p.cuerpo); const q = p.pose.p, w0 = p.cuerpo.linvel(), v0 = Math.hypot(w0.x, w0.y, w0.z); if (p.va - v0 > 1.1 && !enMano.includes(p)) this.alChocar?.(p, Math.min(1, (p.va - v0) / 5)); p.va = v0
-      if (carro && !enMano.includes(p) && carro.adentro(q)) { const v = p.cuerpo.linvel(), w = carro.velEn(q); if (Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z) < 0.35) p.quieto += PASO; else p.quieto = 0; if (p.quieto > 0.15) { if (!carro.lleno) { this.meter(p, carro, 0.16); continue } p.quieto = 0; this.rebalsa(p, carro) } }
-      if ((this.n + i) % 6 === 0 && q.y < -0.35 && this.t.valor(q.x, q.y, q.z) < -0.09) { // quedó bajo tierra: vuelve al aire
-        const s = { x: q.x, y: q.y, z: q.z }; for (let k = 0; k < 40 && this.t.valor(s.x, s.y, s.z) < 0.06; k++) { const n = this.t.normal(s.x, s.y, s.z), plano = Math.hypot(...n) < 0.5; s.x += n[0] * 0.08; s.y += plano ? 0.1 : n[1] * 0.08; s.z += n[2] * 0.08 }
-        p.cuerpo.setTranslation(s, true); p.cuerpo.setLinvel({ x: 0, y: 0, z: 0 }, true)
-      }
+      const carro = carros.length && !enMano.includes(p) && carros.find((c) => c.adentro(q)); if (carro) { const v = p.cuerpo.linvel(), w = carro.velEn(q); if (Math.hypot(v.x - w.x, v.y - w.y, v.z - w.z) < 0.35) p.quieto += PASO; else p.quieto = 0; if (p.quieto > 0.15) { if (!carro.lleno) { this.meter(p, carro, 0.16); continue } p.quieto = 0; this.rebalsa(p, carro) } }
+      if ((this.n + i) % 6 === 0) this.desenterrar(p)
     }
   }
   /** No entra más: lo que cayó encima se va para el costado */

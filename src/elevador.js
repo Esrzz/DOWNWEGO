@@ -99,6 +99,8 @@ export class Elevador {
     if (est === 'medio' || (trae && est === 'fuera')) { if (trae && est === 'fuera' && Math.hypot(carro.pose.p.x - this.cx, carro.pose.p.z) > 4.2) return 'El carro quedó lejos. Acercalo a la plataforma.'; const p = this.parada, l = carro.d.largo / 2 + 0.07; this.mete = { t: 0, n, z: p ? this.P.z0 + l : this.P.z1 - l }; carro.guiado = true; carro.chocar(false); return '' }
     this.salir(n); return ''
   }
+  /** Los otros carros que están arriba, jugando con más de uno */
+  arriba() { return this.otros?.length ? this.otros.filter((c) => this.carroEn(c) === 'dentro') : [] }
   salir(n) { this.hacia = n; this.anda = true; this.sale = true }
   /** Acomoda el carro sobre la plataforma antes de salir */
   meter(c) {
@@ -108,23 +110,23 @@ export class Elevador {
   }
   /** Un paso de física. Va antes que el jugador. */
   paso(jug, carro, carbon) {
-    this.dy = 0; if (this.mete) this.meter(carro); if (carro) carro.sube = 0
+    this.dy = 0; if (this.mete) this.meter(carro); if (carro) carro.sube = 0; for (const c of this.otros || []) c.sube = 0
     for (const p of this.P_) { p.cerrada = !this.esta(p.n); if (p.col.isEnabled() !== p.cerrada) p.col.setEnabled(p.cerrada) }
     if (this.anda) {
-      const y1 = this.L[this.hacia], falta = Math.abs(y1 - this.y), s = Math.sign(y1 - this.y), cw = this.carroEn(carro) === 'dentro'; if (this.sale) { this.sale = false; this.kg = (cw ? carro.d.masa + carro.kg : 0); for (const p of carbon.lista) if (p.cuerpo && this.dentro(p.pose.p.x, p.pose.p.z, -0.1) && Math.abs(p.pose.p.y - this.y) < 2) { p.cuerpo.wakeUp(); this.kg += p.kg } this.alSalir?.() }
+      const y1 = this.L[this.hacia], falta = Math.abs(y1 - this.y), s = Math.sign(y1 - this.y), cw = this.carroEn(carro) === 'dentro'; if (this.sale) { this.sale = false; this.kg = (cw ? carro.d.masa + carro.kg : 0) + this.arriba().reduce((n, c) => n + c.d.masa + c.kg, 0); for (const p of carbon.lista) if (p.cuerpo && this.dentro(p.pose.p.x, p.pose.p.z, -0.1) && Math.abs(p.pose.p.y - this.y) < 2) { p.cuerpo.wakeUp(); this.kg += p.kg } this.alSalir?.() }
       const { aguanta, arranca } = this.D, tope = MOTORES[this.motor].v / (1 + this.kg / (this.d.kg * aguanta)), a = Math.max(1, tope * 0.9) * arranca; this.v = Math.min(tope, this.v + a * PASO, Math.sqrt(2 * a * falta) + 0.03); this.dy = s * Math.min(falta, this.v * PASO); if (falta < 0.002) { this.dy = y1 - this.y; this.anda = false; this.v = 0; this.destino = this.hacia ? 0 : Math.min(this.hondo || 1, this.L.length - 1); if (this.hacia) this.hondo = this.hacia; this.alLlegar?.() }
-      this.cuerpo.setNextKinematicTranslation({ x: this.cx, y: this.y + this.dy, z: 0 }); this.metros += Math.abs(this.dy); this.giro += this.dy / 0.15; if (cw) { carro.sube = this.dy / PASO; carro.cuerpo.wakeUp() }
+      this.cuerpo.setNextKinematicTranslation({ x: this.cx, y: this.y + this.dy, z: 0 }); this.metros += Math.abs(this.dy); this.giro += this.dy / 0.15; if (cw) { carro.sube = this.dy / PASO; carro.cuerpo.wakeUp() } for (const c of this.arriba()) { c.sube = this.dy / PASO; c.cuerpo.wakeUp() }
       if (s < 0) this.rescatar(jug, carro, carbon)
     }
   }
   /** Lo que haya quedado debajo pasa arriba, así nada se aplasta */
   rescatar(jug, carro, carbon) {
     const bajo = (p, h) => this.dentro(p.x, p.z) && p.y < this.y - 0.2 && p.y > this.y - 0.4 - h, p = jug.pose.p
-    if (bajo(p, 1.2)) jug.mover({ x: p.x, y: this.y + 0.85, z: p.z }); if (carro && bajo(carro.pose.p, 1)) carro.cuerpo.setTranslation({ x: this.cx, y: this.y + 0.1, z: 0 }, true); for (const q of carbon.lista) if (q.cuerpo && bajo(q.pose.p, 0.3)) q.cuerpo.setTranslation({ x: q.pose.p.x, y: this.y + 0.3, z: q.pose.p.z }, true)
+    if (bajo(p, 1.2)) jug.mover({ x: p.x, y: this.y + 0.85, z: p.z }); for (const c of [carro, ...(this.otros || [])]) if (c && bajo(c.pose.p, 1)) c.cuerpo.setTranslation({ x: this.cx, y: this.y + 0.1, z: 0 }, true); for (const q of carbon.lista) if (q.cuerpo && bajo(q.pose.p, 0.3)) q.cuerpo.setTranslation({ x: q.pose.p.x, y: this.y + 0.3, z: q.pose.p.z }, true)
   }
   /** ¿Este choque es de la plataforma? */
   esMesa(c) { return c.handle === this.losa.handle || c.parent()?.handle === this.cuerpo.handle }
-  tras(carro) { this.y += this.dy; this.pose.leer(this.cuerpo); if (this.dy) this.losa.setTranslation({ x: this.cx, y: this.y - 0.15, z: 0 }); if (this.dy && carro && carro.sube && carro.pose.p.y < this.y - 0.12) carro.cuerpo.setTranslation({ x: carro.pose.p.x, y: this.y + 0.05, z: carro.pose.p.z }, true) }
+  tras(carro) { this.y += this.dy; this.pose.leer(this.cuerpo); if (this.dy) this.losa.setTranslation({ x: this.cx, y: this.y - 0.15, z: 0 }); if (this.dy) for (const c of [carro, ...(this.otros || [])]) if (c?.sube && c.pose.p.y < this.y - 0.12) c.cuerpo.setTranslation({ x: c.pose.p.x, y: this.y + 0.05, z: c.pose.p.z }, true) }
   dibujar(a, dt) {
     this.pose.en(a, V); const y = V.y; this.obj.position.y = y; this.soga.visible = true; const y0 = y + ARCO + 0.1, h = Math.max(0.05, TAMBOR - y0); this.soga.scale.y = h; this.soga.position.set(this.cx, y0 + h / 2, 0); this.tambor.rotation.x = this.giro
     for (const p of this.P_) { const q = p.cerrada ? 0 : 1; if (Math.abs(p.abre - q) < 0.001) continue; p.abre += (q - p.abre) * (1 - Math.exp(-dt * 7)); if (Math.abs(p.abre - q) < 0.004) p.abre = q; p.m.position.y = p.y + p.abre * SUBE }

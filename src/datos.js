@@ -393,6 +393,8 @@ export const TABLETS = [{ nombre: 'Sin tablet' }, { nombre: 'Tablet de mejoras',
 /** El segundo piso del galpón. y: a qué altura queda (m) */
 export const ALTILLOS = [{ nombre: 'Un solo piso' }, { nombre: 'Segundo piso', precio: 15000, nota: 'Otro galpón arriba de este, con escalera. Se le llega con cintas en subida o con los elevadores de carga, y entran otros 10 contenedores' }]
 export const ALTO_PISO = 2.9
+/** Lo que paga la ventanilla por la antorcha del principio */
+export const ANTORCHA = 5
 export const RECOLECTORES = [{ nombre: 'Sin recolector' }, { nombre: 'Recolector automático', precio: 100, nota: 'El carro junta solo los minerales que tenga cerca, de a tantos como agarrás vos con «Manos grandes»' }]
 export const VIAS = [{ nombre: 'Vías comunes' }, { nombre: 'Vías pulidas', precio: 4000, nota: 'Todas las vagonetas andan un 50 % más rápido sobre los rieles' }]
 export const OFICINAS = [{ nombre: 'Sin oficina' }, { nombre: 'Escritorio propio', precio: 560, nota: 'Un cuarto para guardar copias de la partida, ver tus logros y las cuentas de la mina' }]
