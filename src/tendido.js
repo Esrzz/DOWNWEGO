@@ -20,6 +20,8 @@ export const SUBE = 0.28
 const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, LISTONES = 6, VUELO = 0.25, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17, ROJO = '#e0604a', LUZ = '#ffd37a'
 const V = new T.Vector3(), W = new T.Vector3(), U = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), FRENTE = new T.Vector3(0, 0, -1), GIRO = new T.Quaternion()
 const op = (d) => (d + 2) % 4, facil = (t) => t * t * (3 - 2 * t)
+/** Lo que ya está en la placa no hace falta también en la memoria: con vías largas eran cientos de MB */
+const SOLTAR = function () { this.array = null }
 /** Una curva que entra por el lado a y sale hacia -z, para mostrarla antes de ponerla */
 const curva = (tramo, a) => { const c = new Carpintero(3), A = DIR[a]; tramo(c, Array.from({ length: 6 }, (_, i) => { const f = i / 5 * Math.PI / 2, u = 1 - Math.cos(f), w = 1 - Math.sin(f); return new T.Vector3(M2 * A[0] * w, 0, M2 * (A[1] * w - u)) })); return c.malla().geometry }
 
@@ -377,8 +379,10 @@ export class Tendido {
     if (!this.flojos.size) return; const por = new Map([...this.flojos].map((s) => [s, []])); for (const s of this.flojos) { const m = this.bases.get(s); if (m) { this.vezF++; m.geometry.dispose(); this.bases.delete(s) } } for (const p of this.lista) if (p.tipo === 'riel' && p.alto) por.get(this.sectorBase(p))?.push(p); this.flojos.clear()
     for (const [s, L] of por) if (L.length) { const c = new Carpintero(1); for (const p of L) { if (p.hecho?.k !== p.clave) { const h = p.hecho = new Carpintero(p.i * 31 + p.k * 17 + 9); h.k = p.clave; for (const [a, b] of this.rutas(p).slice(0, p.con.size > 2 ? 2 : 1)) { const N = b === op(a) ? 2 : 5; andamio(h, Array.from({ length: N + 1 }, (_, i) => this.traza(p, a, b, i / N, new T.Vector3())), p.pies, p.patas) } h.cerrar() } c.sumar(p.hecho) } const m = c.malla(); this.entra(m, L); this.bases.set(s, m) }
   }
+  /** La placa perdió todo (se reinició el controlador de video): los dibujos fijos se arman de nuevo, porque no queda copia */
+  redibujar() { for (const p of this.lista) { this.sucios.add(this.sector(p.i, p.k, p.y)); if (p.alto) this.flojos.add(this.sectorBase(p)) } this.abierta = false }
   /** Un dibujo fijo nuevo: anota dónde está, para mostrarlo solo cuando se puede ver */
-  entra(m, L) { m.geometry.computeBoundingSphere(); m.parent = this.fijos; m.matrixAutoUpdate = false; m.pisos = [...new Set(L.map((p) => this.t.cual(p.x, p.z, p.y)))]; this.vezF++ }
+  entra(m, L) { m.geometry.computeBoundingSphere(); for (const a of Object.values(m.geometry.attributes)) a.onUpload(SOLTAR); m.parent = this.fijos; m.matrixAutoUpdate = false; m.pisos = [...new Set(L.map((p) => this.t.cual(p.x, p.z, p.y)))]; this.vezF++ }
   /** Deja solo lo que se puede ver (ver `Vista`) */
   mirar(vista) {
     if (vista.vez === this.vezV && this.vezF === this.antesF) return; this.vista = vista; this.vezV = vista.vez; this.antesF = this.vezF; const G = []

@@ -56,7 +56,7 @@ const nueva = () => ({ dinero: 0, ...Object.fromEntries(Object.keys(RED).map((k)
 
 class Juego {
   async iniciar() {
-    const r = this.r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); r.toneMapping = T.NoToneMapping; r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.info.autoReset = false; document.body.prepend(r.domElement); const calentar = preparar(r)
+    const r = this.r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); r.toneMapping = T.NoToneMapping; r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.info.autoReset = false; r.domElement.addEventListener('webglcontextrestored', () => this.tendido?.redibujar()); document.body.prepend(r.domElement); const calentar = preparar(r)
     const baja = Promise.all([Fisica.crear(), cargarModelos(), cargarPersonaje(leerAspecto())]); baja.catch(() => {}) // mientras, se entra a la sala y se arma la mina
     this.op = leerOpciones(); this.aspecto = leerAspecto(); this.pantalla = 'menu'; this.dev = DEV; this.dt = this.acum = this.reloj = 0; this.tecla = new Set(); this.jugando = this.sigue = false; this.e = nueva()
     this.escena = new T.Scene(); this.cam = new T.PerspectiveCamera(74, 1, 0.03, 60); this.son = new Sonido(); this.post = crearPost(r, this.escena, this.cam); this.escala = 1; addEventListener('resize', () => this.medir())
