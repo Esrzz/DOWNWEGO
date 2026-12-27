@@ -10,13 +10,17 @@ export const kgDe = (vol) => vol / VOL_KG
 
 /** Por mineral: color de la piedra, cuántas caras son de mineral, rugosidad, metal y brillo propio */
 const VETEADO = { 3: ['#4a3a33', 0.58, 0.36, 0.62, 0], 4: ['#4a3a33', 0.58, 0.42, 0.62, 0], 5: ['#8d8a84', 0.58, 0.26, 0.62, 0.06], 6: ['#4c3f5e', 0.8, 0.14, 0.1, 0.06], 8: ['#38443c', 0.72, 0.3, 0.08, 0.03], 9: ['#4a3034', 0.72, 0.12, 0.1, 0.08], 10: ['#4d545c', 0.68, 0.06, 0.1, 0.1], 22: ['#4a4038', 0.55, 0.42, 0.5, 0], 23: ['#4b4c52', 0.58, 0.2, 0.8, 0.02], 24: ['#3a3d46', 0.6, 0.22, 0.8, 0.02], 25: ['#30364c', 0.74, 0.1, 0.1, 0.08], 26: ['#36402f', 0.72, 0.1, 0.1, 0.08], 27: ['#4a342c', 0.74, 0.1, 0.1, 0.16] }
-/** Lo que sale de las máquinas, a 3 kg: lingote, piedra prensada y joya */
-const FORMAS = {
+/** Lo que sale de las máquinas, a 3 kg: lingote, piedra prensada, joya, bolsa y adoquín */
+export const FORMAS = {
   lingote() { const g = new T.CylinderGeometry(0.075, 0.105, 0.085, 4, 1); g.rotateY(Math.PI / 4); g.scale(1.75, 1, 0.8); return g },
   prensada() { const g = new T.CylinderGeometry(0.105, 0.115, 0.062, 8, 1); return g },
-  joya() { const g = new T.LatheGeometry([[0.0001, 0.062], [0.066, 0.058], [0.112, 0.022], [0.108, 0.01], [0.0001, -0.085]].map((p) => new T.Vector2(...p)).reverse(), 10); return g }
+  joya() { const g = new T.LatheGeometry([[0.0001, 0.062], [0.066, 0.058], [0.112, 0.022], [0.108, 0.01], [0.0001, -0.085]].map((p) => new T.Vector2(...p)).reverse(), 10); return g },
+  /** Bolsa de abono: panzona y chata, con las orejas atadas en las puntas */
+  bolsa() { const N = 8, X = [-0.165, -0.13, -0.112, -0.05, 0.03, 0.1, 0.128, 0.165], RY = [0.02, 0.012, 0.042, 0.056, 0.059, 0.044, 0.012, 0.022], RZ = [0.05, 0.022, 0.074, 0.098, 0.094, 0.078, 0.022, 0.054], P = [], I = []; X.forEach((x, i) => { for (let k = 0; k < N; k++) { const g = (k + 0.5) / N * 6.2832, j = 0.94 + hash3(i, k, 21) * 0.12; P.push(x, Math.sin(g) * RY[i] * j, Math.cos(g) * RZ[i] * j) } }); for (let i = 0; i < 7; i++) for (let k = 0; k < N; k++) { const a = i * N + k, b = i * N + (k + 1) % N; I.push(a, b + N, b, a, a + N, b + N) } for (const [o, d] of [[0, 0], [7 * N, 1]]) for (let k = 1; k < N - 1; k++) I.push(...(d ? [o, o + k + 1, o + k] : [o, o + k, o + k + 1])); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); return g },
+  /** Adoquín: bloque con los cantos gastados y la cara de arriba apenas abombada */
+  adoquin() { const g = new T.BoxGeometry(0.21, 0.095, 0.135, 3, 2, 2), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), e = (Math.abs(x) > 0.1) + (Math.abs(y) > 0.045) + (Math.abs(z) > 0.065), k = e > 2 ? 0.87 : e > 1 ? 0.94 : 1.02, j = (n) => (hash3(Math.round(x * 90), Math.round(y * 90) + n, Math.round(z * 90)) - 0.5) * 0.006; a.setXYZ(i, x * k + j(1), y * k + j(2), z * k + j(3)) } return g }
 }
-const PULIDO = { lingote: [0.24, 0.85, 0.05], prensada: [0.3, 0.1, 0.05], joya: [0.05, 0.1, 0.3] }
+export const PULIDO = { lingote: [0.24, 0.85, 0.05], prensada: [0.3, 0.1, 0.05], joya: [0.05, 0.1, 0.3], bolsa: [0.95, 0, 0], adoquin: [0.9, 0, 0] }
 /** Cuántas formas distintas tiene un tipo */
 const GEO = {}
 /** Un pedazo suelto para mostrar, sin cuerpo: el que se lleva en la mano */

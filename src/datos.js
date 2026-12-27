@@ -41,7 +41,7 @@ export const MINERALES = {
   35: { nombre: 'joya de esmeralda', precio: 260, color: '#2ee07c', forma: 'joya' },
   36: { nombre: 'joya de ópalo', precio: 470, color: '#ff9a4d', forma: 'joya' },
   // Del compactador
-  38: { nombre: 'abono', precio: 1.5, color: '#3f2a1c', forma: 'abono' },
+  38: { nombre: 'abono', precio: 1.5, color: '#3f2a1c', forma: 'bolsa' },
   39: { nombre: 'adoquín', precio: 1.9, color: '#9a938a', forma: 'adoquin' }
 }
 const cifra = (n) => { const k = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 2); return Math.round(n / k) * k }
@@ -106,6 +106,8 @@ export const CARROS = [
   { modelo: 'vagoneta', nombre: 'Vagoneta de hierro', ancho: 0.86, alto: 0.52, largo: 1.24, base: 0.26, masa: 55, roce: 0.04, freno: 0.16, precio: 380, cupo: 40, nota: 'Entran 40 minerales' }
 ]
 sigue(CARROS, (u) => ({ cupo: u.cupo + 15, nota: `Entran ${u.cupo + 15} minerales` }))
+// Del sexto en adelante es más grande
+CARROS.forEach((c, i) => { if (i > 2) c.nombre = `${i > 4 ? 'Vagón de carga' : CARROS[2].nombre} ${i + 1}`; if (i > 4) Object.assign(c, { modelo: 'vagon', ancho: 1, alto: 0.64, largo: 1.46, base: 0.28, masa: 70, roce: 0.035, freno: 0.13 }) })
 // Galpón (m), por nivel. El primero viene de regalo. Solo crece hacia -x y +z: lo que ya está armado no se mueve.
 export const GALPONES = [
   { nombre: 'Galpón', x0: -3.5, z1: 3.5 },

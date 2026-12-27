@@ -1,12 +1,18 @@
 // Inventario: qué hay en cada número de la barra y en la mochila. Las herramientas y los minerales van en cualquier lugar.
-import { HERRAMIENTAS, MINERALES, RECETAS, OBRA, MINA, PIEZAS, capacidad, trato } from './datos.js'
+import { HERRAMIENTAS, MINERALES, RECETAS, OBRA, MINA, PIEZAS, LLENAS, capacidad, trato } from './datos.js'
 import { dibujo, dibujoMineral } from './iconos.js'
 const DIBUJO = { riel: 'rieles' } // las demás piezas se llaman igual que su ícono
 export const esPieza = (t) => PIEZAS.includes(t)
 /** Cuántas piezas de cada clase se llevan, limpio de cualquier cosa rara: { taladro: 2, riel: 14 } */
 export const partesDe = (d) => ({ ...Object.fromEntries(PIEZAS.map((t) => [t, Math.min(9999, Math.max(0, Math.floor(+d?.[t]) || 0))])), cargas: cargasDe(d?.cargas) })
-/** Lo que tienen adentro los taladros que se llevan: una lista de [tipo, kg] por cada uno, del primero levantado al último */
-const cargasDe = (L) => (Array.isArray(L) ? L.slice(-60).map((c) => (Array.isArray(c) ? c.slice(0, 1000).filter((q) => MINERALES[q?.[0]] && q[1] > 0).map((q) => [+q[0], +q[1]]) : [])) : [])
+/** Lo que tienen adentro los taladros y los contenedores que se llevan: de cada clase, una lista con la cuenta de cada uno ({ mineral: [pedazos, kg] }), del primero levantado al último */
+const cargasDe = (d) => { const D = Array.isArray(d) ? { taladro: d.map((c) => (Array.isArray(c) ? juntas(c) : {})) } /* antes era solo de los taladros */ : d || {}; return Object.fromEntries(LLENAS.map((t) => [t, (Array.isArray(D[t]) ? D[t] : []).slice(-60).map(cuenta)])) }
+const cuenta = (G) => { const R = {}; for (const [t, q] of Object.entries(G || {})) if (Object.hasOwn(MINERALES, t) && Array.isArray(q) && q[0] > 0 && q[1] > 0) R[t] = [Math.min(1e6, Math.floor(q[0])), Math.min(1e8, +q[1])]; return R }
+/** De una lista de [mineral, kg] a su cuenta, y al revés */
+export const juntas = (L) => { const G = {}; for (const [t, kg] of L) if (MINERALES[t] && kg > 0) { const q = G[t] ||= [0, 0]; q[0]++; q[1] += kg } return G }
+export const sueltas = (G) => Object.entries(G || {}).flatMap(([t, [n, kg]]) => Array.from({ length: n }, () => [+t, Math.max(0.1, Math.round(kg / n * 10) / 10)]))
+/** Cuántos minerales suman las cargas de una clase */
+export const cargadas = (partes, t) => (partes.cargas?.[t] || []).reduce((n, G) => n + Object.values(G).reduce((a, q) => a + q[0], 0), 0)
 /** Cómo se llama lo que hay en un lugar */
 export const rotulo = (t, e) => (typeof t === 'number' ? mayus(MINERALES[t].nombre) : esPieza(t) ? (MINA[t] || OBRA[t]).nombre : HERRAMIENTAS[t].L[e[t]].nombre)
 /** El dibujo de una herramienta en su nivel. La pala es la única que se tiene desde el nivel 0. */
@@ -79,7 +85,7 @@ export class Ventana {
   decir(t, d = '') { $('#inv-dice').replaceChildren(crear('b', '', t), crear('span', '', d)) }
   contar(c) {
     const j = this.j, t = c?.dataset.cosa && j.inv[c.dataset.z]?.[c.dataset.i]; if (t === null || t === undefined || t === '') return this.decir('Todo va en cualquier lugar', 'Arrastralo, o señalalo y apretá un número para ponerlo en la barra. El mineral que tengas en la mano es el único que se deja. Para tirarlo, arrastralo afuera.')
-    if (esPieza(t)) return this.decir(`${rotulo(t)}: ${j.partes[t]}`, `Con un número de la barra la tenés en la mano y la colocás con un clic, ${t in MINA ? 'adentro de la mina' : 'en el galpón'}, sin pagarla de nuevo.`)
+    if (esPieza(t)) return this.decir(`${rotulo(t)}: ${j.partes[t]}`, `Con un número de la barra la tenés en la mano y la colocás con un clic, ${t in MINA ? 'adentro de la mina' : 'en el galpón'}, sin pagarla de nuevo.${LLENAS.includes(t) && cargadas(j.partes, t) ? ` Adentro: ${num(cargadas(j.partes, t), 0)} minerales.` : ''} Para dejarla en el piso, arrastrala afuera.`)
     if (!esMineral(t)) { const { L, dice } = HERRAMIENTAS[t]; return this.decir(L[j.e[t]].nombre, dice) } const p = pilas(j.mochila, trato(j.e)).get(t), q = MINERALES[t], maq = Object.keys(RECETAS).find((k) => RECETAS[k][t]); if (!p) return this.decir(mayus(q.nombre))
     this.decir(mayus(q.nombre), `${num(p.kg)} kg en ${p.n} ${p.n > 1 ? 'pedazos' : 'pedazo'}: $ ${num(p.$, 0)}, a $ ${num(q.precio)} el kilo.${maq ? ` ${OBRA[maq].nombre}: sale ${MINERALES[RECETAS[maq][t]].nombre}, que vale $ ${num(MINERALES[RECETAS[maq][t]].precio)} el kilo.` : ''}`)
   }

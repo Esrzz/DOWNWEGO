@@ -31,12 +31,17 @@ export function crearMaterial({ terreno = false, mano = false, luz = false } = {
     if (mano) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z=(gl_Position.z/gl_Position.w*.04-.96)*gl_Position.w;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO + (terreno ? GRIETA : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float gr=rr(vLoc*${terreno ? '9.' : '26.'})*.55+rr(vLoc*${terreno ? '31.' : 'vec3(90.,23.,90.)'})*.45;
+        ${terreno ? 'float r1=rr(vLoc*9.), r2=rr(vLoc*31.);' : `// Las mismas dos muestras de ruido para todo: la madera las estira a lo largo de su veta (emisión -1, -2 o -3: x, y o z) y el hierro las usa de óxido
+        float mad=step(vInfo.z,-.5); vec3 ej=vInfo.z<-2.5?vec3(0,0,1):vInfo.z<-1.5?vec3(0,1,0):vec3(1,0,0);
+        float r1=rr(vLoc*mix(vec3(26.),mix(vec3(34.),vec3(2.6),ej),mad)), r2=rr(vLoc*mix(vec3(90.,23.,90.),mix(vec3(120.),vec3(7.),ej),mad));`}
+        float gr=r1*.55+r2*.45;
         float pl=step(.03,vInfo.y)*step(vInfo.y,.07); diffuseColor.rgb*=mix(mix(.68,1.32,gr),mix(.94,1.06,gr),pl); // la piel, casi sin grano
+        ${terreno ? '' : `diffuseColor.rgb*=1.-mad*(.42*smoothstep(.56,.8,r2)*smoothstep(.25,.6,r1)+.2*smoothstep(.62,.85,r1));
+        float ox=smoothstep(.35,.8,gr)*step(.5,vInfo.y)*smoothstep(.4,.52,vInfo.x)*smoothstep(1.5,3.2,vColor.r/(vColor.b+.002)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.056,.028)*(.6+r2*.8),ox*.4); // solo donde el modelo ya viene oxidado`}
         ${terreno ? `for(int i=0;i<6;i++){ vec4 g=grietas[i]; if(g.w>0.){ float d=distance(vLoc,g.xyz); float R=.16+.3*g.w; if(d<R){ float e=borde(vLoc*8.5); float c=smoothstep(.05+.1*g.w,.0,e)*smoothstep(R,R*.45,d); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.31,.28),c*(.35+.6*g.w)); } } }` : ''}`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vInfo.x*mix(.85,1.12,gr),.05,1.);')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vInfo.y*(1.-pl);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vInfo.z;')
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=clamp(vInfo.x*mix(.85,1.12,gr)${terreno ? '' : '+ox*.35'},.05,1.);`)
+      .replace('#include <metalnessmap_fragment>', `float metalnessFactor=vInfo.y*(1.-pl)${terreno ? '' : '*(1.-ox*.8)'};`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*max(vInfo.z,0.);')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif(vInfo.y>.11&&vInfo.y<.13) reflectedLight.directSpecular*=.3; // carbón: brillo contenido, que siga negro')
       .replace('#include <opaque_fragment>', ('float mx=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); ' + (mano ? 'outgoingLight=(outgoingLight+diffuseColor.rgb*.035)/(1.+mx*1.6);\n' : 'outgoingLight/=1.+mx*.75;\n')) + '#include <opaque_fragment>')
   }

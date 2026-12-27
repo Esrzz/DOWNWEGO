@@ -6,13 +6,13 @@ import { leerMalla, leerPixel } from './nucleo/malla.js'
 import { traer, malla as mallaLista } from './paquete.js'
 import { crearMaterial } from './material.js'
 import { hash3 } from './ruido.js'
-import { PALAS, PICOS, PISONES, CARROS, NIVELES, TALADROS, MONTA } from './datos.js'
+import { PALAS, PICOS, PISONES, CARROS, MONTA } from './datos.js'
 
 export const MAT = crearMaterial(), MAT_MANO = crearMaterial({ mano: true })
 const por = (k, n) => Array.from({ length: n }, (_, i) => `${k}-${i + 1}`)
 /** Todo lo que se carga al empezar. Los personajes van aparte: ver minero.js */
-const DE_MINA = ['riel', 'riel-tope', 'palanca', 'cinta-mina', 'vagoneta-mina', 'vagoneta-mina-2', 'vagoneta-mina-3', 'vagoneta-mina-4', ...por('contenedor', NIVELES.contenedor.length), ...por('taladro', TALADROS.length - 1), 'broca', 'foco', 'caja-corriente'], DE_GALPON = ['cinta', 'cinta-izquierda', 'cinta-derecha', ...por('almacen', NIVELES.almacen.length), 'ventanilla', ...por('horno', 3), 'brasa', ...por('prensa', 3), 'cabezal', ...por('pulidora', 3), 'rueda', ...['arriba', 'abajo', 'forro', 'polea'].map((k) => 'montacargas-' + k), ...por('montacargas-cajon', MONTA.cajones.length)]
-export const LISTA = [...por('pala', PALAS.length), ...por('pico', PICOS.length - 1), ...por('pison', PISONES.length - 1), 'antorcha', ...new Set(CARROS.map((c) => c.modelo)), ...DE_MINA, ...DE_GALPON]
+const DE_MINA = ['riel', 'riel-tope', 'palanca', 'cinta-mina', 'vagoneta-mina', ...[2, 3, 4].map((n) => `vagoneta-mina-${n}`), ...por('contenedor', 4), ...por('taladro', 5), 'broca', 'foco', 'caja-corriente'], DE_GALPON = ['cinta', 'cinta-izquierda', 'cinta-derecha', ...por('almacen', 7), ...por('compactador', 3), 'pison-compactador', 'escalera-galpon', 'cinta-pata', 'ventanilla', ...por('horno', 3), 'brasa', ...por('prensa', 3), 'cabezal', ...por('pulidora', 3), 'rueda', ...['arriba', 'abajo', 'forro', 'polea'].map((k) => 'montacargas-' + k), ...por('montacargas-cajon', MONTA.cajones.length)]
+export const LISTA = [...por('pala', PALAS.length), ...por('pico', PICOS.length - 1), ...por('pison', PISONES.length - 1), 'antorcha', ...new Set([...CARROS.map((c) => c.modelo), 'vagon']), ...DE_MINA, ...DE_GALPON]
 const datos = new Map(), hechas = new Map()
 
 /** Pasa una geometría cualquiera a caras planas con color y rugosidad/metal/emisión por cara */
@@ -41,7 +41,7 @@ export async function piezasDe(json) {
   if (json?.formato !== 'taller3d') throw new Error('no es un modelo del Taller 3D')
   const L = [], objs = {}; let s = 0
   for (const p of json.partes) {
-    const m = p.material || {}, color = new T.Color(m.color || '#c9ccd0'), inf = [m.rugosidad ?? 0.7, m.metal ?? 0, m.emision ?? 0], base = { nombre: p.nombre || '', oculta: !!p.oculta, parte: p, inf }, obj = new T.Group(); ubicar(obj, p); objs[p.id] = obj; s++
+    const m = p.material || {}, veta = /\(veta ([xyz])\)/.exec(p.nombre), color = new T.Color(m.color || '#c9ccd0'), inf = [m.rugosidad ?? 0.7, m.metal ?? 0, veta ? -1 - 'xyz'.indexOf(veta[1]) : m.emision ?? 0], base = { nombre: p.nombre || '', oculta: !!p.oculta, parte: p, inf }, obj = new T.Group(); ubicar(obj, p); objs[p.id] = obj; s++
     const pq = p.params || {}, malla = p.tipo === 'malla' && !pq.pintura && !p.espejo, sumar = (g, de) => L.push({ ...base, de, ...g })
     if (malla) { const M = typeof pq.malla.pos === 'string' ? leerMalla(pq.malla) : mallaLista(pq.malla), n = M.I.length, P = new Float32Array(n * 3), C = new Float32Array(n * 3), HI = M.HI && new Uint16Array(n * 4), HW = M.HI && new Float32Array(n * 4), k = [color.r, color.g, color.b]; for (let i = 0; i < n; i++) { const v = M.I[i]; for (let e = 0; e < 3; e++) { P[i * 3 + e] = M.P[v * 3 + e]; C[i * 3 + e] = M.C[v * 3 + e] * k[e] } if (HI) for (let e = 0; e < 4; e++) { HI[i * 4 + e] = M.HI[v * 4 + e]; HW[i * 4 + e] = M.HW[v * 4 + e] } } sumar({ P, C, HI, HW, suave: pq.sombreado !== 'facetado' }, obj); continue }
     // Cualquier otra parte del Taller: formas, esculturas, mallas pintadas, .glb

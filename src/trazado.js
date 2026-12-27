@@ -36,14 +36,14 @@ export class Guion {
   fijar() { const A = this.anclas.at(-1), n = this.celdas.length - 1; if (n <= A.n || n >= LARGO - 1) return false; const [i, k] = this.celdas[n]; this.anclas.push({ i, k, n, eje: null, de: rumboA(this.celdas[n - 1], this.celdas[n]) }); return true }
 }
 
-export const conNombre = (o) => ({ vagoneta: 'una vagoneta', taladro: 'un taladro', riel: 'un riel', cintamina: 'una cinta', cinta: 'una cinta', almacen: 'un almacén', montacargas: 'un elevador de carga', ventanilla: 'una ventanilla', horno: 'un horno', prensa: 'una prensa', pulidora: 'una pulidora' }[o.tipo] || 'algo')
+export const conNombre = (o) => ({ vagoneta: 'una vagoneta', taladro: 'un taladro', riel: 'un riel', cintamina: 'una cinta', cinta: 'una cinta', almacen: 'un contenedor', contenedor: 'un container', compactador: 'un compactador', montacargas: 'un elevador de carga', ventanilla: 'una ventanilla', horno: 'un horno', prensa: 'una prensa', pulidora: 'una pulidora' }[o.tipo] || 'algo')
 /** Revisa un tramo de la mina celda por celda. t: { tipo, celdas, y (altura de la primera), sube0, sube }. Devuelve { L, falla (desde qué celda no se puede, o -1), no (por qué), llega (a qué queda conectado), n, plata }. */
 export function revisarMina(M, t, ent, precio, dinero) {
   const { tipo, celdas } = t, L = [], hechas = new Map(), R = { L, falla: -1, no: '', llega: '', n: 0, plata: 0 }, via = tipo === 'riel', corta = (no) => { R.falla = L.length; R.no = no }; let antes = null, y0 = t.y; const S = new Set(), larga = () => tipo === 'cintamina' && R.n > 0 && S.size + R.n > LINEA, LARGA = `Una línea de cintas llega a ${Math.round(LINEA * 0.8)} m: seguí con rieles y una vagoneta`
   const meta = (x, z) => y0 + t.sube + M.t.corre(x, z, L[0])
   for (const [n, [i, k]] of celdas.entries()) {
     const d = n ? rumboA(celdas[n - 1], [i, k]) : -1, ya = antes && hechas.get(i + ',' + k), en = ya || (antes ? M.en(i, k, antes.y, 0.55) : M.en(i, k, t.y, 0.5))
-    if (en && en.tipo !== tipo) { if (antes) R.llega = via ? alCargar(en, d) : en.tipo === 'riel' ? 'La cinta quedó conectada: carga las vagonetas que paren en ese riel' : ''; if (R.llega) break; corta(`Ahí hay ${conNombre(en)}`); break }
+    if (en && en.tipo !== tipo) { if (antes) R.llega = via ? alCargar(en, d) : en.tipo === 'riel' ? 'La cinta quedó conectada: carga las vagonetas que paren en ese riel' : en.tipo === 'contenedor' ? 'La cinta quedó conectada: descarga en el container' : ''; if (R.llega) break; corta(`Ahí hay ${conNombre(en)}`); break }
     if (en) { if (antes && via && Math.abs(en.y - antes.y) > 0.5) { corta('Hay mucho desnivel entre esos rieles'); break } if (!via && !ya) { M.linea(en, S); if (larga()) { corta(LARGA); break } } antes = { ...pieza(en), ya: true, en: ya ? null : en, d }; L.push(antes); if (!n) y0 = en.y; continue }
     const q = M.lugar(tipo, i, k, antes ? antes.y : t.y, antes, { ...ent, alza: antes ? 0 : t.sube0, meta: antes ? meta : undefined, montar: true })
     if (q.no) { if (antes && q.no === 'Está el elevador de carga' && (via ? M.monta(antes.x, antes.z, antes.y, 1.75) : M.monta(q.x, q.z, antes.y, 0.95))) { R.llega = via ? 'La vía quedó conectada: acá la vagoneta descarga en el elevador de carga' : 'La cinta quedó conectada: descarga en el elevador de carga'; break } corta(q.no); break }
@@ -55,7 +55,7 @@ export function revisarMina(M, t, ent, precio, dinero) {
 }
 const pieza = (q) => ({ i: q.i, k: q.k, x: q.x, y: q.y, z: q.z, alto: 0, tipo: q.tipo, con: q.con, r: q.r })
 /** Qué pasa donde una vía se topa con otra cosa, viniendo con rumbo d */
-const alCargar = (o, d) => (o.tipo === 'cintamina' ? (o.r === op(d) ? 'La vía quedó conectada: esa cinta carga acá la vagoneta' : 'La vía quedó conectada: acá la vagoneta descarga en la cinta') : o.tipo === 'taladro' && o.r !== op(d) ? 'La vía quedó conectada: ese taladro carga acá la vagoneta' : '')
+const alCargar = (o, d) => (o.tipo === 'contenedor' ? 'La vía quedó conectada: las vagonetas paran al lado del container' : o.tipo === 'cintamina' ? (o.r === op(d) ? 'La vía quedó conectada: esa cinta carga acá la vagoneta' : 'La vía quedó conectada: acá la vagoneta descarga en la cinta') : o.tipo === 'taladro' && o.r !== op(d) ? 'La vía quedó conectada: ese taladro carga acá la vagoneta' : '')
 /** Lo mismo para la cinta del galpón */
 export function revisarGalpon(O, t, estorba, precio, dinero) {
   const L = [], R = { L, falla: -1, no: '', llega: '', n: 0, plata: 0 }, hay = new Set(), centro = ([i, k]) => ({ i, k, x: (i + 0.5) * 0.5, y: 0, z: (k + 0.5) * 0.5, alto: 0 })

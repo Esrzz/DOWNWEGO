@@ -1,6 +1,6 @@
 // Cómo está cada máquina: el color de su luz, lo que se lee al mirarla y las cuentas del tablero de la oficina.
 import * as T from 'three'
-import { OBRA, MINA, MINERALES } from './datos.js'
+import { OBRA, MINA, MINERALES, NIVELES, modeloDe } from './datos.js'
 import { esMaquina } from './obra.js'
 import { ABAJO, ARRIBA } from './montacargas.js'
 import { MAT } from './modelos.js'
@@ -14,12 +14,13 @@ const nada = [ANDA, '']
 /** [luz, por qué]. Solo lo rojo necesita que uno haga algo. */
 export function estadoDe(o, O, Mi) {
   if (o.tipo === 'almacen') return o.L.length < O.tope(o) ? nada : [FRENADA, 'lleno']
+  if (o.tipo === 'contenedor') return Mi.cabe(o) ? nada : [FRENADA, 'lleno']
   if (esMaquina(o)) return O.hechos(o) >= O.tope(o) ? [FRENADA, 'con la bandeja llena'] : o.anda ? nada : [ESPERA, 'sin trabajo']
   if (o.tipo === 'montacargas') { o.saco ??= O.n; return o.est === ARRIBA && o.L.length && O.n - o.saco > 480 ? [FRENADA, 'arriba y nadie lo vacía'] : o.est === ABAJO && !o.L.length ? [ESPERA, 'esperando carga'] : nada }
   if (o.tipo === 'taladro') return o.dice ? [FRENADA, { roca: 'dio con roca madre' }[o.dice] || o.dice.split(':')[0]] : nada
   if (o.tipo === 'vagoneta') {
     if (o.carga) return nada; if (o.anda) return o.traba > 4 ? (o.tapan?.length && o.traba < 60 ? [ESPERA, 'hace fila'] : [FRENADA, 'algo le corta el paso']) : nada; if (o.paseo) return nada
-    if (o.modo === 'vaciar') return !o.riel.comp?.bajan ? [FRENADA, 'con carga, y su vía no llega a un elevador de carga ni a una cinta'] : o.riel.suelta?.length && !o.riel.baja && o.t > 2 ? [ESPERA, 'espera lugar en la cinta'] : o.riel.baja && o.t > 2 ? [estadoDe(o.riel.baja, O, Mi)[0] === FRENADA ? FRENADA : ESPERA, 'espera lugar en el elevador de carga'] : nada
+    if (o.modo === 'vaciar') return !o.riel.comp?.bajan ? [FRENADA, 'con carga, y su vía no llega a un elevador de carga, un container ni una cinta'] : o.riel.recibe && !o.riel.baja && o.t > 2 ? [FRENADA, 'el container está lleno'] : o.riel.suelta?.length && !o.riel.baja && o.t > 2 ? [ESPERA, 'espera lugar en la cinta'] : o.riel.baja && o.t > 2 ? [estadoDe(o.riel.baja, O, Mi)[0] === FRENADA ? FRENADA : ESPERA, 'espera lugar en el elevador de carga'] : nada
     return o.L.length ? nada : [ESPERA, 'esperando carga']
   }
   if (o.tipo === 'cinta') return o.L[0]?.s >= 1 && !o.va ? [FRENADA, 'no lleva a ningún lado'] : nada
@@ -45,7 +46,7 @@ export class Luces {
   /** Todo lo que tiene estado, con el suyo */
   todas() { const L = []; for (const o of this.O.lista) if (o.tipo !== 'ventanilla') L.push([o, this.de(o)]); for (const o of this.Mi.lista) if (o.tipo !== 'riel') L.push([o, this.de(o)]); for (const o of this.Mi.vagones) L.push([o, this.de(o)]); return L }
   cuadro(dt, reloj, ojo) {
-    if ((this.t -= dt) < 0) { this.t = 0.25; this.L = this.todas() } let n = 0, m = 0, h = 0; const late = Math.sin(reloj * 7) > -0.2
+    if ((this.t -= dt) < 0) { this.t = 0.25; this.L = this.todas() } let n = 0, m = 0, h = 0; const mv = modeloDe(this.Mi.nivel.vagonetas, NIVELES.vagonetas) - 1, late = Math.sin(reloj * 7) > -0.2
     // solo(): el vidrio, en el portalámpara que ya trae el modelo. pon(): con su soporte, para lo que no lo trae.
     const solo = (x, y, z, e) => { if (n >= TOPE || Math.abs(y - ojo.y) > 14 || Math.abs(x - ojo.x) > 60 || Math.abs(z - ojo.z) > 60) return false; this.foco.setMatrixAt(n, M.makeTranslation(x, y, z)); K.set(COLOR[e]).multiplyScalar(e === FRENADA ? (late ? 3.4 : 0.25) : 1.7); this.foco.setColorAt(n++, K); return true }
     const pon = (x, y, z, e) => { if (solo(x, y + 0.17, z, e)) this.palo.setMatrixAt(h++, M.makeTranslation(x, y, z)) }
@@ -55,8 +56,9 @@ export class Luces {
         for (const s of [-1, 1]) { W.set(s * w, y, 0).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(c); if (m < TOPE) { this.marca.setMatrixAt(m, M.compose(W, Q, S.set(0.2, 1, 0.12))); this.marca.setColorAt(m++, K) } } S.set(1, 1, 1); continue
       }
       if (o.tipo === 'almacen') { if (e === FRENADA) { const c = this.O.centro(o, V); pon(c.x + 0.44, 0.72 + this.O.altoDe(o), c.z + 0.44, e) } continue }
+      if (o.tipo === 'contenedor') { if (e === FRENADA) pon(o.x + 0.7, o.y + 1.2, o.z + 0.7, e); continue }
       if (o.tipo === 'montacargas') { const c = this.O.centro(o, V), x = c.x, z = c.z; pon(x + 0.465, 2.35, z + 0.465, e); for (const f of o.P) pon(x + 0.465, f + 2.02, z + 0.465, e); continue }
-      if (o.tipo === 'vagoneta') { W.set(...LUZ_VAGON[0]).applyQuaternion(o.q).add(o.ver || o.p); solo(W.x, W.y, W.z, e); continue }
+      if (o.tipo === 'vagoneta') { W.set(...LUZ_VAGON[mv]).applyQuaternion(o.q).add(o.ver || o.p); solo(W.x, W.y, W.z, e); continue }
       if (o.tipo === 'taladro') { if (o === this.Mi.salvo) continue; W.set(...LUZ_TALADRO).applyAxisAngle(EJE, -o.r * Math.PI / 2); solo(o.x + W.x, o.y + W.y, o.z + W.z, e); continue }
       W.set(...LUZ[o.tipo]).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(this.O.centro(o, V)); solo(W.x, W.y, W.z, e)
     }

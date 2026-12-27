@@ -120,7 +120,7 @@ export class Tendido {
 
   // ---------- Poner y sacar ----------
   poner(tipo, i, k, y, r, pagado = 0, mas = {}, asienta = true) {
-    const m = tipo === 'contenedor' ? 1 : 0.5, p = { tipo, i, k, y, r, x: (i + m) * C, z: (k + m) * C, pagado, L: [], cols: [], con: new Set(mas.con || []), ag: mas.ag || 0, filtro: mas.filtro || null, sen: mas.sen, uso: mas.uso }; this.lista.push(p); for (const [a, b] of celdasDe(tipo, i, k)) { const c = a + ',' + b; this.celdas.has(c) ? this.celdas.get(c).push(p) : this.celdas.set(c, [p]) } if (tipo === 'contenedor') { p.G = {}; p.n = 0; for (const t in mas.G || {}) this.guardarEn(p, t, mas.G[t][1], mas.G[t][0]) }
+    const m = tipo === 'contenedor' ? 1 : 0.5, p = { tipo, i, k, y, r, x: (i + m) * C, z: (k + m) * C, pagado, L: [], cols: [], con: new Set(mas.con || []), ag: mas.ag || 0, filtro: mas.filtro || null, sen: mas.sen }; this.lista.push(p); for (const [a, b] of celdasDe(tipo, i, k)) { const c = a + ',' + b; this.celdas.has(c) ? this.celdas.get(c).push(p) : this.celdas.set(c, [p]) } if (tipo === 'contenedor') { p.G = {}; p.n = 0; for (const t in mas.G || {}) this.guardarEn(p, t, mas.G[t][1], mas.G[t][0]) }
     if (tipo === 'taladro') Object.assign(p, { avance: mas.avance || 0, t: 0, resto: mas.resto || {}, golpes: 0, gira: 0, dice: '' }); for (const u of mas.L || []) { const q = this.ficha(u[0], u[1]); if (tipo === 'cintamina') { q.s = u[2]; q.de = u[3] } p.L.push(q) }
     if (asienta && tipo === 'contenedor') for (const [a, b] of celdasDe(tipo, i, k)) this.t.asentar((a + 0.5) * C, y, (b + 0.5) * C); else if (asienta) this.t.asentar(p.x, y, p.z, tipo === 'riel' && y - this.suelo(p.x, p.z, y) > 0.12); this.chocar(p); this.unir(p); return p
   }
@@ -181,12 +181,10 @@ export class Tendido {
     for (const q of this.lista) if (q.tipo === 'riel') { q.suelta = this.sueltaEn(q); if (q.baja || q.suelta.length) q.comp.bajan++ }
     this.usos()
   }
-  /** Qué hace una vagoneta al parar al lado de un container: si lo llena una cinta o un taladro, o si la vía ya tiene dónde descargar, carga ahí; si no, descarga. Se puede elegir (`uso`). */
+  /** Qué hace una vagoneta al parar al lado de un container: si lo llena una cinta o un taladro, carga ahí. Si no, descarga, salvo que la vía ya tenga dónde y nada se lleve lo del container. */
   usos() {
-    const S = new Map(); for (const q of this.lista) if (q.tipo === 'riel' && q.dep) { const k = q.comp, f = q.dep.dan.some((o) => o.tipo !== 'riel') || q.dep.entra > 0; if (!S.has(k)) S.set(k, k.bajan > 0); if (q.uso ? q.uso === 'da' : f || S.get(k)) { q.da = q.dep; k.suben++ } else { q.recibe = q.dep; k.bajan++ } }
+    const S = new Map(); for (const q of this.lista) if (q.tipo === 'riel' && q.dep) { const k = q.comp, f = q.dep.dan.some((o) => o.tipo !== 'riel') || q.dep.entra > 0; if (!S.has(k)) S.set(k, k.bajan > 0); if (f || (S.get(k) && !q.dep.salidas.length)) { q.da = q.dep; k.suben++ } else { q.recibe = q.dep; k.bajan++ } }
   }
-  /** Cambia si en un container las vagonetas de esta vía cargan o descargan */
-  cambiarUso(p) { if (!p.dep) return; const uso = p.da ? 'recibe' : 'da'; for (const q of p.dep.rieles) if (q.comp === p.comp) q.uso = uso; for (const w of this.vagones) w.evita = null; this.unir(null, []) }
   /** Las cintas pegadas a un riel donde puede descargar una vagoneta: [cinta, lado por el que entra]. No cuentan las que apuntan al riel ni las que terminan en esa misma vía. */
   sueltaEn(p) {
     const vuelve = (c) => { const S = new Set(), P = [c]; while (P.length) { const q = P.pop(); if (!q || S.has(q)) continue; if (q.tipo === 'riel') { if (q.comp === p.comp) return true; continue } if (q.tipo === 'contenedor' && q.rieles.some((r) => r.comp === p.comp)) return true; S.add(q); if (q.tipo === 'cintamina') P.push(q.va, ...q.lados.map((l) => l[0])) } return false }, L = []
@@ -516,7 +514,7 @@ export class Tendido {
   // ---------- Guardado ----------
   datos() { const d = (n) => Math.round(n * 1000) / 1000, id = new Map(this.lista.map((p, i) => [p, i])), fi = new Map(this.focos.map((p, i) => [p, i])); return { P: this.lista.map((p) => [p.tipo, p.i, p.k, d(p.y), p.r, p.pagado, this.dato(p)]), V: this.vagones.map((w) => [id.get(w.riel), w.pagado, this.dato(w)]), F: this.focos.map((f) => [f.p.toArray().map(d), f.n.map(d), f.pagado, f.de ? (f.de.caja ? -1 - this.cajas.indexOf(f.de) : fi.get(f.de)) : null]) } }
   /** Lo que lleva adentro y cómo está una pieza: para guardarla o cambiarla de lugar */
-  dato(p) { const d = (n) => Math.round(n * 1000) / 1000, L = p.L.map((u) => (p.tipo === 'cintamina' ? [u.t, u.kg, d(u.s), u.de] : [u.t, u.kg])); return p.tipo === 'vagoneta' ? { a: p.a, b: p.b, s: d(p.s), anda: p.anda, modo: p.modo, sale: p.sale, junta: d(p.junta || 0) || undefined, L } : { con: [...p.con], ag: p.ag || undefined, filtro: p.filtro || undefined, sen: p.sen, uso: p.uso, G: p.G, L: p.G ? [] : L, avance: p.avance && d(p.avance), resto: p.resto } }
+  dato(p) { const d = (n) => Math.round(n * 1000) / 1000, L = p.L.map((u) => (p.tipo === 'cintamina' ? [u.t, u.kg, d(u.s), u.de] : [u.t, u.kg])); return p.tipo === 'vagoneta' ? { a: p.a, b: p.b, s: d(p.s), anda: p.anda, modo: p.modo, sale: p.sale, junta: d(p.junta || 0) || undefined, L } : { con: [...p.con], ag: p.ag || undefined, filtro: p.filtro || undefined, sen: p.sen, G: p.G, L: p.G ? [] : L, avance: p.avance && d(p.avance), resto: p.resto } }
   cargar(D) { if (!D) return; this.carga = true; for (const [t, i, k, y, r, p, mas] of D.P) if (MINA[t]) this.poner(t, i, k, y, r, p, mas, false); this.carga = false; this.unir(); for (const [i, p, mas] of D.V) if (this.lista[i]) this.ponerVagon(this.lista[i], p, mas); this.carga = true; for (const [p, n, pag] of D.F) this.ponerFoco(new T.Vector3(...p), { x: n[0], y: n[1], z: n[2] }, pag); D.F.forEach((q, i) => { if (q[3] !== null) this.focos[i].de = q[3] < 0 ? this.cajas[-1 - q[3]] || null : this.focos[q[3]] }); this.carga = false; this.recablear() }
 }
 const K = new T.Color(), V2 = new T.Vector3(), EU = new T.Euler(), w_lleno = (t, w) => w.L.length >= t.tope(w)

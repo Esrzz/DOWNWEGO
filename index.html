@@ -52,7 +52,7 @@
   <dt><button class="tec" data-tecla="KeyC"></button></dt><dd>Agacharse, para pasar por túneles bajos</dd>
   <dt><button class="tec" data-tecla="KeyM"></button></dt><dd>Mapa de lo cavado</dd>
   <dt><kbd>Clic</kbd></dt><dd>Golpear. Mantenelo apretado para seguir</dd>
-  <dt><kbd>Clic der.</kbd></dt><dd>Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, separar minerales; en una vagoneta o un elevador de carga, cuándo sale: el primero muestra las opciones y los siguientes las cambian</dd>
+  <dt><kbd>Clic der.</kbd></dt><dd>Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, elegir qué minerales lleva o separa; en una vagoneta o un elevador de carga, cuándo sale: el primero muestra las opciones y los siguientes las cambian</dd>
   <dt><kbd>Clic</kbd>apretado</dt><dd>Armando, trazar rieles o cintas: se ve el tramo entero con su precio y al soltar se construye. Clic derecho lo cancela</dd>
   <dt><kbd>Rueda</kbd></dt><dd>Trazando rieles, sin soltar el clic: a qué altura arranca la vía y, ya más largo, hasta dónde sube o baja</dd>
   <dt><kbd>Clic der.</kbd></dt><dd>Armando, sacar una pieza. Si tiene mineral adentro, mantenelo apretado</dd>
@@ -61,7 +61,7 @@
   <dt><button class="tec" data-tecla="KeyH"></button></dt><dd>Manual: los minerales que conocés y cuánto se paga cada uno, en bruto y trabajado</dd>
   <dt><button class="tec" data-tecla="Tab"></button></dt><dd>Mantenela para ver a los jugadores: dónde están, a qué distancia y su ping</dd>
   <dt><button class="tec" data-tecla="KeyE"></button></dt><dd>Usar lo que mirás: agarrar mineral, elevador, atar o soltar el carro, subirse a una vagoneta y bajarse, llamar un elevador de carga, desvíos, taladros y mejoras. Armando, mover cualquier máquina</dd>
-  <dt><button class="tec" data-tecla="KeyQ"></button></dt><dd>Dejar lo que llevás: en el carro, un almacén, una máquina, una vagoneta o la venta, según lo que mires. Si no, al piso. Mantenela para dejar todo</dd>
+  <dt><button class="tec" data-tecla="KeyQ"></button></dt><dd>Dejar lo que llevás: en el carro, un contenedor, una máquina, una vagoneta o la venta, según lo que mires. Si no, al piso. Mantenela para dejar todo</dd>
   <dt><button class="tec" data-tecla="KeyR"></button></dt><dd>Sacar mineral de donde sea y llevarlo encima. Armando, girar la pieza; trazando, fijar la esquina para doblar de nuevo</dd>
   <dt><button class="tec" data-tecla="KeyT"></button></dt><dd>Con el carro atado, cargarlo con lo que hay guardado en lo que mirás o, si no hay nada, con lo que llevás</dd>
   <dt><button class="tec" data-tecla="KeyX"></button></dt><dd>Mandar ya una vagoneta o un elevador de carga, sin esperar a que se llene</dd>
@@ -69,14 +69,14 @@
   <dt><button class="tec" data-tecla="KeyF"></button></dt><dd>Tomar la antorcha o clavarla</dd>
   <dt><button class="tec" data-tecla="KeyG"></button></dt><dd>Clavar o sacar una antorcha de pared</dd>
   <dt><button class="tec" data-tecla="KeyL"></button></dt><dd>Apagar o prender la luz del casco</dd>
-  <dt><button class="tec" data-tecla="KeyB"></button></dt><dd>Armar. En el galpón: cintas, almacenes, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos</dd>
+  <dt><button class="tec" data-tecla="KeyB"></button></dt><dd>Armar. En el galpón: cintas, contenedores, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, containers, taladros y focos</dd>
   <dt><kbd>Esc</kbd></dt><dd>Cerrar la ventana abierta. Si no hay ninguna, pausa</dd>
   <dt><kbd>F11</kbd><kbd>F3</kbd></dt><dd>Pantalla completa y ver los FPS</dd>
   <dt class="solo-dev"><kbd>F2</kbd></dt><dd class="solo-dev">Menú de desarrollador</dd></dl><div class="pie"><button class="sec" id="teclas-fabrica" hidden>Teclas de fábrica</button><button data-cerrar>Listo</button></div></div></div>
 <div class="panel" id="partidas" hidden><div class="caja"><h2>Elegí una partida</h2><div id="partidas-lista"></div><div class="pie"><button class="sec" data-cerrar>Volver</button></div></div></div>
 <div class="panel" id="copias" hidden><div class="caja"><h2>Copias guardadas</h2><div id="copias-lista"></div><div class="pie"><button id="copias-volver">Volver</button></div></div></div>
 <div class="panel" id="borrar" hidden><div class="caja chica"><h2 id="borrar-cual">¿Borrar la partida?</h2><p>Se borran su mina, su dinero y sus mejoras. No se puede deshacer. Las copias que guardaste en su oficina quedan.</p><div class="pie"><button class="sec" id="no">Conservarla</button><button class="mal" id="si">Borrar</button></div></div></div>
-<div class="panel" id="mudar" hidden><div class="caja chica"><h2 id="mudar-cual">¿Pasar la partida a la mina nueva?</h2><p>La mina nueva es un túnel de 16 m de ancho y 340 m de largo, y empieza sin cavar: lo que cavaste en la de ahora se pierde.</p><p>Conservás la plata, las mejoras, el galpón, lo que llevás encima y el carro con su carga. Los taladros, rieles y cintas de abajo van a tu inventario; las vagonetas y los focos devuelven lo pagado, y el mineral que quedó abajo se vende.</p><p id="mudar-copia" role="status"></p><div class="pie"><button class="sec" id="mudar-no">Dejarla como está</button><button id="mudar-si">Pasar a la mina nueva</button></div></div></div>
+<div class="panel" id="mudar" hidden><div class="caja chica"><h2 id="mudar-cual">¿Pasar la partida a la mina nueva?</h2><p>La mina nueva es un túnel de 28 m de ancho y 280 m de largo, y empieza sin cavar: lo que cavaste en la de ahora se pierde.</p><p>Conservás la plata, las mejoras, el galpón, lo que llevás encima y el carro con su carga. Los taladros, containers, rieles y cintas de abajo van a tu inventario, con lo que tengan adentro; las vagonetas y los focos devuelven lo pagado, y el mineral que quedó abajo se vende.</p><p id="mudar-copia" role="status"></p><div class="pie"><button class="sec" id="mudar-no">Dejarla como está</button><button id="mudar-si">Pasar a la mina nueva</button></div></div></div>
 <div class="panel" id="sala" hidden><div class="caja chica"><h2>Jugar con otros</h2><div id="sala-cuerpo"></div><p id="sala-dice" role="status"></p><div class="pie"><button class="sec" data-cerrar>Volver</button></div></div></div>
 <div id="cargando"><h1>DOWNWEGO</h1><p id="carga-ini" role="status">Encendiendo la antorcha…</p><ul id="carga-gente" hidden></ul><button class="sec" id="carga-ya" hidden>Arrancar sin esperar</button><button class="sec" id="carga-no" hidden>Volver al menú</button></div>
 <script type="module" src="/src/main.js"></script>
