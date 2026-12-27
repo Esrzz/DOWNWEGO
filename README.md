@@ -82,7 +82,7 @@ En el galpón se arma el circuito: lo que se guarda en un almacén sale por las 
 
 El horno hace lingotes. Las gemas pasan por la prensa y después por la pulidora, y salen como joyas. Las cintas les llevan y les sacan solas.
 
-Los taladros, los rieles y las cintas que se sacan van al inventario, no devuelven plata: con uno elegido en la barra se lo coloca con un clic. Entran cuatro taladros por piso. Arriba a la derecha, y en el mapa, se ve qué porcentaje del piso está cavado.
+Los taladros, los rieles y las cintas que se sacan van al inventario, no devuelven plata: con uno elegido en la barra se lo coloca con un clic. Entran seis taladros por piso. Arriba a la derecha, y en el mapa, se ve qué porcentaje del piso está cavado.
 
 En la mina las vías llevan vagonetas que descargan en los elevadores de carga o en una cinta pegada a la vía, los taladros abren túneles de piso liso, a la altura de los pies o de la vía de al lado, y cargan solos las vagonetas: si una pasa con lugar, para, carga y sigue y los focos se cablean de uno a otro desde la caja del elevador. Una vía que llega a otra se empalma: con tres uniones es un desvío y con cuatro, un cruce. Un elevador de carga para en todos los pisos: va solo adonde hay carga esperando, sube cuando se llena y baja cuando se vacía; con E se lo llama. Se pueden tener hasta cinco. Tres vías que se juntan hacen un desvío; cuatro, un cruce. Debajo de cada pieza queda siempre una capa que no se puede cavar.
 
