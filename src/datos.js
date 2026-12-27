@@ -309,7 +309,7 @@ export const TALADROS = [
   { nombre: 'Taladro diésel', cada: 0.75, largo: 10, fuerza: 2.4, cupo: 120, precio: 1500, nota: 'Llega a 10 m y cava más rápido' },
   { nombre: 'Taladro de diamante', cada: 0.5, largo: 16, fuerza: 4, cupo: 140, precio: 3800, nota: 'Llega a 16 m y parte cualquier veta en un momento' },
   { nombre: 'Taladro hidráulico', cada: 0.42, largo: 24, fuerza: 5.5, cupo: 160, precio: 9500, nota: 'Llega a 24 m, más rápido y con una tolva más honda' },
-  { nombre: 'Taladro de tungsteno', cada: 0.36, largo: 34, fuerza: 7.5, cupo: 180, precio: 22000, nota: 'Llega a 34 m: una décima parte del túnel de una sola vez' }
+  { nombre: 'Taladro de tungsteno', cada: 0.36, largo: 34, fuerza: 7.5, cupo: 180, precio: 22000, nota: 'Llega a 34 m de una sola vez' }
 ]
 /** Cuántos taladros se pueden tener en toda la partida: puestos o guardados */
 export const TALADROS_MAX = 6
