@@ -76,11 +76,11 @@ export class Obra {
   }
   /** Lo que se ve de un elevador de carga */
   jaulaDe(o) {
-    const J = this.jaula, g = o.g = new T.Group(), m = (geo, mat = MAT) => { const q = new T.Mesh(geo, mat); q.castShadow = q.receiveShadow = true; g.add(q); return q }; this.centro(o, g.position); this.torreDe(o); o.cajon = m(J.cajon); o.cajon.scale.set(ESCALA, 0.95, ESCALA); o.polea = m(J.polea); o.polea.position.y = 2.18; o.soga = m(J.soga, J.matSoga); this.escena.add(g)
+    const J = this.jaula, g = o.g = new T.Group(), m = (geo, mat = MAT) => { const q = new T.Mesh(geo, mat); q.castShadow = q.receiveShadow = true; g.add(q); return q }; this.centro(o, g.position); g.updateMatrix(); g.matrixAutoUpdate = false; this.torreDe(o); o.cajon = m(J.cajon); o.cajon.scale.set(ESCALA, 0.95, ESCALA); o.polea = m(J.polea); o.polea.position.y = 2.18; o.soga = m(J.soga, J.matSoga); this.escena.add(g)
   }
   /** Al comprar pisos: el pozo y la jaula llegan hasta el último */
   /** La torre llega hasta el fondo: va en partes, para dibujar solo las que se ven */
-  torreDe(o) { if (o.torre) { o.g.remove(o.torre); o.torre.soltar() } o.torre = enPartes(new T.Mesh(crearJaula(o.P), MAT), 5); for (const m of o.torre.children) m.matrixAutoUpdate = true; o.g.add(o.torre) }
+  torreDe(o) { if (o.torre) { o.g.remove(o.torre); o.torre.soltar() } o.torre = enPartes(new T.Mesh(crearJaula(o.P), MAT), 5, false, 0.5); o.torre.matrixAutoUpdate = false; o.g.add(o.torre); o.g.matrixWorldNeedsUpdate = true /* no se mueve: el lugar se calcula una vez */ }
   alargar(o) { o.P = alturas(this.nivel.pozo); o.fondo = o.P.at(-1); o.piso = Math.min(o.piso, o.P.length - 1); o.para = o.P[o.piso]; o.llama = null; if (o.est === ABAJO) o.y = o.para; this.torreDe(o); for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } o.cols = []; this.chocar(o) }
   /** En qué piso de la mina queda una altura. -1: en ninguno */
   pisoEn(o, y, m = 1.6) { return o.P.findIndex((f) => Math.abs(y - f) < m) }
