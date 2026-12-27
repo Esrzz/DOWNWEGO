@@ -272,7 +272,7 @@ export class Invitado {
   }
   pasoMina() {
     const M_ = this.J.tendido; M_.n++; M_.fase = (M_.fase + M_.pasa) % 1; for (const p of M_.lista) if (p.tipo === 'cintamina') this.correr(p, M_, M_.pasa)
-    for (const w of M_.vagones) { w.p0.copy(w.p); const r = w.rastro?.en(this.t); if (!r) continue; const [a, b, k] = r; if (this.t - b.t > 1000) continue; w.p.lerpVectors(a.p, b.p, k); w.q.slerpQuaternions(a.q, b.q, k); const d = w.p.distanceTo(w.p0); if (d > 2) w.p0.copy(w.p); if (!d) continue; w.cuerpo.setNextKinematicTranslation(w.p); w.cuerpo.setNextKinematicRotation(w.q); if ((w.junto = (w.junto || 0) + d) > 0.8) { w.junto = 0; M_.alVagon?.('junta', w) } }
+    for (const w of M_.vagones) { w.p0.copy(w.p); const r = w.rastro?.en(this.t); if (!r) continue; const [a, b, k] = r; if (this.t - b.t > 1000) continue; w.p.lerpVectors(a.p, b.p, k); w.q.slerpQuaternions(a.q, b.q, k); M_.rumbear(w); const d = w.p.distanceTo(w.p0); if (d > 2) w.p0.copy(w.p); if (!d) continue; w.cuerpo.setNextKinematicTranslation(w.p); w.cuerpo.setNextKinematicRotation(w.q); if ((w.junto = (w.junto || 0) + d) > 0.8) { w.junto = 0; M_.alVagon?.('junta', w) } }
   }
   cuadro(dt, a) {
     const J = this.J; if (J.pantalla === 'menu' || J.pantalla === 'carga' || this.yendo) return; if (!this.montada) { this.montada = true; this.di({ a: 'llegue' }); J.ui.cargando('Esperando a que carguen todos…', 'Salir de la sala', () => this.salir()); this.lazo.visto = performance.now() }

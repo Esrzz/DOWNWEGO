@@ -113,7 +113,7 @@ class Juego {
     O.alMontar = (q, o) => { const p = donde(o); if (q === 'llega' && o.L.length && o.y === 0) this.cu.cargas = (this.cu.cargas || 0) + 1; if (oye(p)) son.tope(p, q === 'sale' ? 0.45 : 0.8); this.sucio = true }
     const M = this.tendido; M.alSacar = (t) => { this.cu.sacos[t] = (this.cu.sacos[t] || 0) + 1; this.cu.taladrado = (this.cu.taladrado || 0) + 1; this.sucio = true; if (!this.sugerido['m' + t] && t > 2) { this.sugerido['m' + t] = true; this.son.hallazgo(); this.ui.aviso(`Un taladro encontró ${MINERALES[t].nombre}: se vende a $ ${MINERALES[t].precio} el kilo`) } }
     M.alCavar = (o, p, m) => { const { x, y, z } = p; o.lote = this.mallas.empezar(() => this.carbon.despertar(x, y, z, 1.4)); this.revisar = 2; this.sucio = true; if (!oye(p)) return; son.aca(p, () => son.taladra(esMineral(m))); const d = this.tendido.punta(o, -0.5).sub(p).normalize(), c = esMineral(m) ? MINERALES[m].color : ZONAS[zonaEn(p.x, p.y, p.z)].polvo; this.part.astilla(p, d, c, 7, 1.3, 0.024); this.part.nube(p, d, 4, 0.25) }
-    M.alVagon = (q, w) => { if (q !== 'junta') this.sucio = true; if (!oye(w.p)) return; q === 'junta' ? son.aca(w.p, () => son.via()) : son.tope(w.p, 0.25) }; M.alPasar = (p) => { if (oye(p)) son.aca(p, () => son.piedra(0.4)); this.sucio = true }; M.alCaer = (p) => son.aca(p, () => son.guarda(0.8))
+    M.alVagon = (q, w) => { if (q !== 'junta') this.sucio = true; if (!oye(w.p)) return; q === 'junta' ? this.reloj - (w.sono || 0) > 0.12 && (w.sono = this.reloj, son.aca(w.p, () => son.via())) : son.tope(w.p, 0.25) }; M.alPasar = (p) => { if (oye(p)) son.aca(p, () => son.piedra(0.4)); this.sucio = true }; M.alCaer = (p) => son.aca(p, () => son.guarda(0.8))
     M.alCarro = (u) => { const p = this.carbon.crear(u.kg, u.o, null, null, u.t); if (p) this.carbon.meter(p, this.carro); this.sucio = true }
     this.carbon.alSacar = (t) => { this.cu.sacos[t] = (this.cu.sacos[t] || 0) + 1 }
   }
@@ -604,7 +604,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   /** El jugador va sentado: lo lleva la vagoneta y gira con ella en las curvas */
   llevar() {
     const w = this.viaja; if (!this.tendido.vagones.includes(w)) return this.bajarse(this.bajada(w) || { x: w.p.x, y: w.p.y + ALTO / 2 + 0.1, z: w.p.z })
-    this.jug.sentado({ x: w.p.x, y: w.p.y + 0.24 + ALTO / 2, z: w.p.z }); const g = 2 * Math.atan2(w.q.y, w.q.w), P = Math.PI; if (this.rumboW !== undefined) { const d = (((g - this.rumboW + P / 2) % P) + P) % P - P / 2; this.jug.giro += d } this.rumboW = g // al dar la vuelta, la vagoneta no gira
+    this.jug.sentado({ x: w.p.x, y: w.p.y + 0.24 + ALTO / 2, z: w.p.z }); const g = w.rumbo || 0; if (this.rumboW !== undefined) this.jug.giro += g - this.rumboW; this.rumboW = g
   }
   /** Una ventanilla vendió un mineral */
   vendido(u, o) {

@@ -3,7 +3,7 @@
 // Los minerales de adentro son fichas, como en el galpón (`obra.js`), y los dibuja Carbon.
 import * as T from 'three'
 import { R, GR, PASO } from './fisica.js'
-import { TRAMO as C, MINA, VAGONETAS, VAGONETAS_PISO, CINTAS_MINA, taladroDe, tolvaDe, ESCOMBRO, TIERRA, apretado, FOCOS, CABLE, toca } from './datos.js'
+import { TRAMO as C, MINA, VAGONETAS, VAGONETAS_PISO, CINTAS_MINA, taladroDe, tolvaDe, ESCOMBRO, TIERRA, apretado, FOCOS, CABLE, toca, velVagon } from './datos.js'
 import { MAT } from './modelos.js'
 import { Carpintero } from './galpon.js'
 import { hash3, lim } from './ruido.js'
@@ -44,7 +44,7 @@ export class Tendido {
     terreno.ocupa = (x, y, z) => { const L = this.celdas.get(Math.floor(x / C) + ',' + Math.floor(z / C)); return !!L && L.some((p) => y > p.y - 0.03 && y < p.y + 1.05) }
   }
   mejorar(e) {
-    const n = this.nivel; for (const k in n) n[k] = Math.max(1, e[k] || 0); this.D = taladroDe(e); this.E = tolvaDe(e); this.gap = 0.25 / apretado(e); this.pasa = CINTAS_MINA[n.cintamina].rapidez / C * PASO
+    const n = this.nivel; for (const k in n) n[k] = Math.max(1, e[k] || 0); this.D = taladroDe(e); this.E = tolvaDe(e); this.vel = velVagon(e); this.gap = 0.25 / apretado(e); this.pasa = CINTAS_MINA[n.cintamina].rapidez / C * PASO
     const hay = !!e.luzmina; if (this.hay !== hay) { this.hay = hay; this.recablear() }
     for (const l of this.luces) l.distance = FOCOS[n.luzmina].largo
   }
@@ -258,22 +258,29 @@ export class Tendido {
       }
       if (w.va && w.t > 0.6 && w.L.every((u) => u.v >= 1)) { w.va = false; if (this.arrancar(w)) this.alVagon?.('sale', w) } return
     }
+    for (let n = Math.ceil(d.v * this.vel * PASO / 0.2), i = 0; i < n && w.anda; i++) this.rodar(w, jug, carro, PASO / n) // rápida, avanza de a poco: no se saltea paradas ni curvas
+    w.cuerpo.setNextKinematicTranslation(w.p); w.cuerpo.setNextKinematicRotation(w.q)
+  }
+  rodar(w, jug, carro, dt) {
+    const d = VAGONETAS[this.nivel.vagonetas]
     this.alinear(w); const largo = w.b === op(w.a) ? C : M2 * Math.PI / 2; let libre = true; this.traza(w.riel, w.a, w.b, Math.min(1, w.s + 0.1), V).sub(w.p); if (V.lengthSq() < 1e-8) V.copy(FRENTE).applyQuaternion(w.q); V.setY(0).normalize(); (w.dir ||= new T.Vector3()).copy(V)
     const cerca = (p, r, ancho = 0.3 + r * 0.7, tol = 1.5) => { const x = p.x - w.p.x, z = p.z - w.p.z, a = x * V.x + z * V.z, l = Math.abs(x * V.z - z * V.x); return Math.abs(p.y - w.p.y) < tol && a > -0.45 && a < 0.62 + r && l < ancho }
-    if ((!w.jinete && cerca(jug.pose.p, 0.4)) || this.otros?.some((j) => j.vagon !== w && cerca(j.pose.p, 0.4)) || (carro && cerca(carro.pose.p, 0.75))) libre = false; const tapan = this.vagones.filter((o) => o !== w && cerca(o.p, 0.75, 0.62, 1)); w.abre = Math.max(0, (w.abre || 0) - PASO); w.volvio = Math.max(0, (w.volvio || 0) - PASO)
+    if ((!w.jinete && cerca(jug.pose.p, 0.4)) || this.otros?.some((j) => j.vagon !== w && cerca(j.pose.p, 0.4)) || (carro && cerca(carro.pose.p, 0.75))) libre = false; const tapan = this.vagones.filter((o) => o !== w && cerca(o.p, 0.75, 0.62, 1)); w.abre = Math.max(0, (w.abre || 0) - dt); w.volvio = Math.max(0, (w.volvio || 0) - dt)
     for (const o of tapan) if (!o.anda && !o.jinete) o.empuja = true
     if (tapan.length && !w.abre) {
       libre = false; const f = tapan.find((o) => o.anda && o.tapan?.includes(w) && o.dir?.dot(w.dir) < -0.5); if (f && (!w.volvio === !f.volvio ? this.vagones.indexOf(f) < this.vagones.indexOf(w) : !w.volvio)) { this.vuelta(w); w.volvio = 4; w.tapan = null; w.v = 0; return } // de frente: una da la vuelta. Si acaba de hacerlo, le toca a la otra
       if (w.traba > 0.5 && this.primera(w)) w.abre = 1.5
     }
-    w.tapan = tapan; w.traba = libre ? 0 : (w.traba || 0) + PASO; if (w.frena) { libre = false; if (w.v < 0.05) { w.frena = false; w.anda = false; return } }
+    w.tapan = tapan; w.traba = libre ? 0 : (w.traba || 0) + dt; if (w.frena) { libre = false; if (w.v < 0.05) { w.frena = false; w.anda = false; return } }
     // Frena antes de una parada
-    let tope = d.v * (w.L.length ? 0.85 : 1); const aMedio = w.s < 0.5 ? (0.5 - w.s) * largo : 9; if (aMedio < 0.5 && ((!w.paseo && (this.parada(w) || this.dePaso(w) || this.perdida(w))) || !w.riel.con.has(w.b))) tope = Math.min(tope, Math.sqrt(2 * 2.2 * aMedio) + 0.12); w.v = libre ? Math.min(tope, w.v + 1.4 * PASO) : Math.max(0, w.v - 8 * PASO)
-    const s0 = w.s; w.s += w.v * PASO / largo
+    let tope = d.v * this.vel * (w.L.length ? 0.85 : 1); const aMedio = w.s < 0.5 ? (0.5 - w.s) * largo : 9; if (aMedio < 0.5 && ((!w.paseo && (this.parada(w) || this.dePaso(w) || this.perdida(w))) || !w.riel.con.has(w.b))) tope = Math.min(tope, Math.sqrt(2 * 2.2 * aMedio) + 0.12); w.v = libre ? Math.min(tope, w.v + 1.4 * this.vel * dt) : this.vel > 1 ? 0 : Math.max(0, w.v - 8 * dt) // con motor frena en seco, para no pasar por encima de lo que tiene adelante
+    const s0 = w.s; w.s += w.v * dt / largo
     if (s0 < 0.5 && w.s >= 0.5) { const s = w.s; w.s = 0.5; if (this.medio(w)) { w.anda = false; w.v = 0; w.t = 0; w.nada = 0; if (!w.paseo && w.modo === 'llenar' && w.L.length && !this.hayCarga(w.riel) && this.destinos(w.riel).length) w.modo = 'vaciar'; this.alVagon?.('para', w) } else w.s = w.s === 0.5 ? s : w.s }
     if (w.s >= 1) { const n = this.vecino(w.riel, w.b); if (!n || !w.riel.con.has(w.b)) { w.s = 1; w.anda = false } else { const a = op(w.b); w.riel = n; w.a = a; w.b = this.sale(n, a); w.s -= 1; w.n++; this.alVagon?.('junta', w) } }
-    this.situar(w); w.cuerpo.setNextKinematicTranslation(w.p); w.cuerpo.setNextKinematicRotation(w.q)
+    this.situar(w); this.rumbear(w)
   }
+  /** Cuánto lleva girado, para quien va arriba. Al dar la vuelta, la vagoneta no gira. */
+  rumbear(w) { const g = 2 * Math.atan2(w.q.y, w.q.w), P = Math.PI; if (w.g !== undefined) w.rumbo = (w.rumbo || 0) + (((g - w.g + P / 2) % P) + P) % P - P / 2; w.g = g }
 
   // ---------- Taladros ----------
   /** Cuántos taladros hay en el mismo piso que un punto */
