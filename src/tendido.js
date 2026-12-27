@@ -291,8 +291,13 @@ export class Tendido {
   fondoTunel(p) { const nv = this.t.nivel(p.x, p.z, p.y), dif = nv ? p.y - nv.y : 0; return !nv ? () => p.y : Math.abs(dif) > 0.6 ? (X, Z) => p.y + this.t.corre(X, Z, p) : (X, Z) => nv.f(X, Z) + dif * Math.max(0, 1 - Math.max(0, Math.hypot(X - p.x, Z - p.z) - 0.5) / 2) }
   /** Punta de la broca, en el mundo */
   punta(p, mas = 0, out = new T.Vector3()) { const d = DIR[p.r], l = 0.62 + p.avance + mas, x = p.x + d[0] * l, z = p.z + d[1] * l; return out.set(x, p.y + 0.6 + this.t.corre(x, z, p), z) }
+  /** El taladro carga las vagonetas paradas a su lado, de a poco en cada paso. Toma lo de más arriba que ya terminó de caer. */
+  cargarVagones(p) {
+    const R = this.E.carga * PASO; p.cred = Math.min((p.cred || 0) + R, 1 + R)
+    for (const [n, lado] of p.salidas || []) while (n.tipo === 'riel' && p.cred >= 1 && this.cabe(n)) { let j = p.L.length - 1; while (j >= 0 && p.L[j].v < 1) j--; if (j < 0) return; const u = p.L[j]; u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.splice(j, 1); p.cred--; this.meter(n, u, lado) }
+  }
   perforar(p) {
-    const { D } = this; p.anda = false; if (this.n % 12 === 0) for (const [n, lado] of p.salidas || []) for (let i = this.E.mete; i > 0 && p.L.length && p.L.at(-1).v >= 1 && this.cabe(n); i--) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && this.n % 12 === 0) for (let i = this.E.mete; i > 0 && p.L.length && p.L.at(-1).v >= 1 && this.obra.recibe(p.baja, p.y); i--) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
+    const { D } = this; p.anda = false; this.cargarVagones(p); if (this.n % 12 === 0) for (const [n, lado] of p.salidas || []) if (n.tipo !== 'riel') for (let i = this.E.mete; i > 0 && p.L.length && p.L.at(-1).v >= 1 && this.cabe(n); i--) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && this.n % 12 === 0) for (let i = this.E.mete; i > 0 && p.L.length && p.L.at(-1).v >= 1 && this.obra.recibe(p.baja, p.y); i--) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
     if (p.L.length >= D.cupo) return (p.dice = 'lleno: vacialo o ponele una vía o una cinta al lado'); if (p.avance >= D.largo) return (p.dice = 'llegó a su largo: agarralo y ponelo más adelante'); if (p.dice === 'roca') return
     p.anda = true; p.dice = ''; p.t = Math.min(p.t + PASO, 4); const cada = Math.ceil(D.cada / PASO - 1e-6) * PASO
     if (p.t < cada - 1e-6 || this.ultCorte === this.n || p.lote?.listo === false) return; this.ultCorte = this.n // de a uno por paso, y recién cuando se ve su corte anterior: lo que esperó lo cava junto, así avanza lo mismo
