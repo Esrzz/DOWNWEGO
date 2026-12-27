@@ -1,5 +1,7 @@
 // Saca del dibujo lo que no puede verse ni hacer sombra visible. No cambia la imagen: todo lo que descarta es porque no llega a lo que se ve.
 import * as T from 'three'
+import { MAT } from './modelos.js'
+import { crearMaterial } from './material.js'
 const S = new T.Sphere(), V = new T.Vector3(), M = new T.Matrix4(), DIRS = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]] // en el orden de three
 /** Lo que se aleja un punto visible del que se consulta en el mapa de sombras (corrimiento por la normal y borde difuso) */
 const MARGEN = 0.25
@@ -40,10 +42,12 @@ export function enPartes(malla, lado, quieta) {
   }
   G.geometry = g; G.soltar = () => { g.dispose(); for (const m of G.children) m.geometry.dispose() }; return G
 }
+/** Si un material pasa de una malla común a una dibujada de a muchas, three rearma los datos de su programa en cada cambio (medio milisegundo por cuadro). Por eso las de a muchas llevan el suyo, igual al de las demás: el programa de la placa es el mismo. */
+const APARTE = {}, separar = (o) => { const k = o.isSkinnedMesh ? 'huesos' : o.instanceColor ? 'color' : 'muchas'; if (o.material === MAT) o.material = APARTE[k] ||= crearMaterial(); if (o.castShadow) o.customDistanceMaterial = APARTE['sombra' + (k === 'huesos')] ||= new T.MeshDistanceMaterial() }
 /** Dónde están, todas juntas, las cosas que se dibujan de a muchas: así se saltean cuando no hay ninguna a la vista */
 export class Cajas {
-  constructor(escena) { this.L = []; escena.traverse((o) => { if (o.isInstancedMesh && o.castShadow) this.sumar(o) }) }
-  sumar(o) { o.caja = new T.Box3(); o.boundingSphere = new T.Sphere(); this.L.push(o) }
+  constructor(escena) { this.L = []; escena.traverse((o) => { if (o.isInstancedMesh && o.castShadow) this.sumar(o); else if (o.isInstancedMesh || o.isSkinnedMesh) separar(o) }) }
+  sumar(o) { separar(o); o.caja = new T.Box3(); o.boundingSphere = new T.Sphere(); this.L.push(o) }
   medir() {
     for (const o of this.L) {
       const n = o.count, at = o.instanceMatrix, g = o.geometry; if (!n || !o.visible || (o.v0 === at.version && o.n0 === n && o.g0 === g)) continue; o.v0 = at.version; o.n0 = n; o.g0 = g; if (!g.boundingSphere) g.computeBoundingSphere()
