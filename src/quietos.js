@@ -37,3 +37,16 @@ export class Quietos {
     if (m.entera) { a.clearUpdateRanges(); a.addUpdateRange(0, q * 16); m.entera = m.cambio = false; return true } if (q > f) a.updateRanges.length > TRAMOS * 2 ? (m.entera = true) : a.addUpdateRange(f * 16, (q - f) * 16); else if (!m.cambio) return false; m.cambio = false; return true
   }
 }
+/** Lo que se ve de una tolva o de una vagoneta. En una vagoneta los minerales se acomodan de a 48 en los mismos lugares: con las cinco últimas tandas ya se ve igual de llena, y lo de abajo no se dibuja. */
+const VE_TALADRO = 54, VE_VAGON = 240, A = new T.Vector3(), B = new T.Vector3(), UNO = new T.Vector3()
+/** Dibuja lo que lleva un taladro o una vagoneta. Lo quieto usa la cuenta que ya hizo; vuela(u, n): lo que todavía va por el aire. */
+export function monton(D, o, pon, vuela) {
+  const L = o.L, n = L.length, vag = o.tipo === 'vagoneta', a = vag ? Math.max(0, n - VE_VAGON) : 0, b = vag ? n : Math.min(n, VE_TALADRO); if (!n) { o.vL = L; o.vn = 0; o.vu = undefined; o.vv = 0; return }
+  const u0 = L[n - 1], todo = o.vL !== L || o.vn !== n || o.vu !== u0 || o.vv; let v = 0
+  if (todo) for (let i = 0; i < n; i++) { const u = L[i]; if (u.v < 1) { vuela(u, i); if (u.v < 1) v++; else u.yq = i >= a && i < b } }
+  for (let i = a; i < b; i++) {
+    const u = L[i]; if (u.v < 1) continue; if (u.yq) { u.yq = false; continue } // recién llegó: en este cuadro ya se dibujó
+    if (u.to !== o || u.tn !== i) { u.to = o; u.tn = i; (u.m ||= new T.Matrix4()).compose(A.set(0, 0, 0), u.q, UNO.setScalar(u.e)); if (vag) D.enVagon(i, u.lu ||= new T.Vector3()); else u.m.setPosition(D.donde(o, u, A, 0, i)) } if (vag) u.m.setPosition(B.copy(u.lu).applyQuaternion(o.q).add(o.p)); pon(u.t, u.f, u.m)
+  }
+  o.vL = L; o.vn = n; o.vu = u0; o.vv = v
+}
