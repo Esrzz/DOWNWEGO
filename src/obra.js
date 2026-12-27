@@ -232,8 +232,8 @@ export class Obra {
     for (let i = this.salen.length - 1; i >= 0; i--) { const u = this.salen[i]; u.sale += dt / 0.4; if (u.sale >= 1) { this.salen.splice(i, 1); continue } if (lejos) continue; V.lerpVectors(u.a, u.b, facil(u.sale)); V.y += Math.sin(u.sale * Math.PI) * 0.1; pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e * (1 - u.sale * u.sale * 0.8)))) }
     const m = this.mod.liston, f = (this.fase + mas) * LISTONES % 1, u = { e: 0, mov: false }; let n = 0; S.set(1, 1, 1)
     const A = m.instanceMatrix.array, van = m.instanceMatrix.count - LISTONES; if (!lejos) for (const o of this.cintas) { if (o.g?.nada) continue; if (n > van) break; const cu = o.curva
-      if (cu === null) { // en las derechas solo cambia el lugar
-        const d = DIR[o.r]; if (!o.lis) { Q.setFromAxisAngle(EJE, -o.r * Math.PI / 2); if (o.tilt) Q.multiply(GIRO.setFromAxisAngle(LADO, o.tilt)); o.lis = M.compose(this.centro(o, V), Q, S).toArray() }
+      if (cu === null) { // en las derechas solo cambia el lugar (en una lista común, que mezcla enteros y decimales, el navegador deja de acelerar toda la función)
+        const d = DIR[o.r]; if (!o.lis) { Q.setFromAxisAngle(EJE, -o.r * Math.PI / 2); if (o.tilt) Q.multiply(GIRO.setFromAxisAngle(LADO, o.tilt)); o.lis = new Float32Array(16); M.compose(this.centro(o, V), Q, S).toArray(o.lis) }
         for (let j = 0; j < LISTONES; j++) { const s = (j + f) / LISTONES, q = n++ * 16; for (let e = 0; e < 16; e++) A[q + e] = o.lis[e]; A[q + 12] += d[0] * (s - 0.5) * C; A[q + 13] = o.ya + (o.yb - o.ya) * s + 0.278; A[q + 14] += d[1] * (s - 0.5) * C } continue
       }
       u.de = cu ?? o.r; for (let j = 0; j < LISTONES; j++) { u.s = (j + f) / LISTONES; this.donde(o, u, V); V.y -= 0.022; let g = -o.r * Math.PI / 2; if (cu !== null) { const s = (o.r - cu + 4) % 4 === 1 ? 1 : -1; g = -cu * Math.PI / 2 - s * u.s * Math.PI / 2 } Q.setFromAxisAngle(EJE, g); if (o.tilt) Q.multiply(GIRO.setFromAxisAngle(LADO, o.tilt)); m.setMatrixAt(n++, M.compose(V, Q, S)) } }
