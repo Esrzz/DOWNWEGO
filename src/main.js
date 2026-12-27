@@ -24,7 +24,6 @@ import { Sonido } from './sonido.js'
 import { Obra, valorDe, esMaquina } from './obra.js'
 import { Tendido, SUBE } from './tendido.js'
 import { Luces, Caja, FRENADA } from './estado.js'
-import { FORMAS, rumboForma } from './obra.js'
 import { Guion, LARGO, revisarMina, revisarGalpon, conNombre } from './trazado.js'
 import { Interfaz, CHICA, DATO, ELIGE } from './interfaz.js'
 import { Guardado } from './guardado.js'
@@ -238,7 +237,7 @@ class Juego {
     if (this.guion && ['KeyR', 'KeyE'].includes(c)) { if (c === 'KeyE') return; if (this.guion.fijar()) return this.son.boton(); if (this.guion.celdas.length > 1) return this.son.no() }
     if (c === 'KeyM') return this.abrirBanco('mapa'); if (c === 'KeyH') return this.abrirBanco('manual'); if (c === 'Tab') return /* mientras se la tiene apretada, `Interfaz.jugadores` */; if (c === 'KeyI') { this.sugerido.inv = true; return this.abrirBanco('inventario') } if (c === 'KeyC') this.gacho = !this.gacho
     if (c === 'KeyB') return this.armar(!this.armando || this.conParte); if (c === 'KeyL') return this.usarLinterna()
-    if (this.conParte) { if (c === 'KeyR') { this.rumbo = (this.rumbo + 1) % 4; return this.son.boton() } } else if (this.armando) { if (c === 'KeyE') return this.mover(); if (c === 'KeyV' && this.parte === 'cinta' && !this.guion && !this.mueve) { this.forma = FORMAS[(FORMAS.indexOf(this.forma || null) + 1) % FORMAS.length]; return this.son.boton() } if (this.mueve && c.startsWith('Digit')) return this.dejarMover(); const i = this.abiertas[+c.slice(5) - 1]; if (c.startsWith('Digit') && i) { this.parte = i; this.trazo = null; this.son.boton() } if (c === 'KeyR') { if (this.parte === 'montacargas') return; if (this.mueve ? !GIRA.includes(this.parte) : ['vagoneta', 'foco'].includes(this.parte)) return; this.rumbo = (this.rumbo + 1) % 4; this.trazo = null; this.son.boton() } if (c !== 'KeyF') return }
+    if (this.conParte) { if (c === 'KeyR') { this.rumbo = (this.rumbo + 1) % 4; return this.son.boton() } } else if (this.armando) { if (c === 'KeyE') return this.mover(); if (this.mueve && c.startsWith('Digit')) return this.dejarMover(); const i = this.abiertas[+c.slice(5) - 1]; if (c.startsWith('Digit') && i) { this.parte = i; this.trazo = null; this.son.boton() } if (c === 'KeyR') { if (this.parte === 'montacargas') return; if (this.mueve ? !GIRA.includes(this.parte) : ['vagoneta', 'foco'].includes(this.parte)) return; this.rumbo = (this.rumbo + 1) % 4; this.trazo = null; this.son.boton() } if (c !== 'KeyF') return }
     if (this.viaja) { if (c === 'KeyW' || c === 'KeyS') return this.manejar(c === 'KeyW'); if (c === 'KeyR') return }
     if (c === 'KeyR' && this.mira?.o && this.mira.o.tipo !== 'ventanilla' && this.mira.tipo !== 'desvio') { this.retirar(this.mira.o); this.repetir = 0.3 }
     const n = c.startsWith('Digit') ? +c.slice(5) : 0; if (n && n <= BARRA) this.elegir(n - 1)
@@ -687,9 +686,9 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     if (o.tipo === 'vagoneta') { const d = M.dato(o); M.quitar(o); M.ponerVagon(q, o.pagado, { modo: d.modo, sale: d.sale, junta: d.junta, L: d.L }) }
     else { const d = O.dato(o); if (o.tipo === 'montacargas') { this.taparCarga(o); d[6].hechos = 0 } O.quitar(o); n = O.poner(o.tipo, q[0], q[1], r, o.pagado, d[5], d[6]); n.turno = o.turno; if (o.tipo === 'montacargas') this.cavarCarga(n) } this.dejarMover(); this.son.martillo(); this.sucio = true
   }
-  intentar(tipo, i, k, r, mas) {
+  intentar(tipo, i, k, r) {
     const t = this.sinAbrir(tipo) || this.obra.traba(tipo, i, k, r, this.estorba(tipo)) || this.trabaPozo(tipo, i, k), p = this.precioParte(tipo); if (t) return t; if (this.e.dinero + 1e-6 < p) return `Te faltan $ ${Math.ceil(p - this.e.dinero - 1e-6)}`
-    this.gastar(tipo) || (this.e.dinero -= p); if (tipo === 'ventanilla' && !p) this.e.regalo--; const o = this.obra.poner(tipo, i, k, r, p, [], mas); if (tipo === 'montacargas') this.cavarCarga(o); this.sucio = true; this.son.martillo(); this.cobrada(tipo, p); return o
+    this.gastar(tipo) || (this.e.dinero -= p); if (tipo === 'ventanilla' && !p) this.e.regalo--; const o = this.obra.poner(tipo, i, k, r, p); if (tipo === 'montacargas') this.cavarCarga(o); this.sucio = true; this.son.martillo(); this.cobrada(tipo, p); return o
   }
   /** Lleva la cuenta de lo que se va trazando */
   cobrada(tipo, p) { if (VARIOS[tipo]) { const c = this.cuenta ||= { tipo, n: 0, plata: 0 }; c.n++; c.plata += p } }
@@ -698,7 +697,6 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     const p = this.apunta(), tipo = this.parte; if (!p) return; const r = this.rumboDe(), O = this.obra; if (nuevo) this.cuenta = null
     if (this.mueve) { if (!nuevo) return; const q = O.lugar(tipo, r, p.x, p.z), no = O.traba(tipo, ...q, r, this.estorba(tipo)) || this.trabaPozo(tipo, ...q); if (no) { this.son.no(); return this.ui.aviso(no, true) } return this.mudar(q, r) }
     if (tipo !== 'cinta') { if (!nuevo) return; const [i, k] = O.lugar(tipo, r, p.x, p.z), o = this.intentar(tipo, i, k, r); if (typeof o === 'string') { this.son.no(); this.ui.aviso(o, true) } return }
-    if (tipo === 'cinta' && this.forma) { if (!nuevo) return; const o = this.intentar(tipo, Math.floor(p.x * 2), Math.floor(p.z * 2), rumboForma(this.forma, r), { forma: this.forma }); if (typeof o === 'string') { this.son.no(); this.ui.aviso(o, true) } return }
     if (!nuevo) return; const i = Math.floor(p.x * 2), k = Math.floor(p.z * 2), en = O.en(i, k); if (en && en.tipo !== tipo) { this.son.no(); return this.ui.aviso(`Ahí hay ${conNombre(en)}`, true) } this.empezarGuion(new Guion(tipo, 0.5, i, k), p.x, p.z)
   }
   /** Clic derecho: saca la pieza apuntada, devuelve lo pagado (las cintas van al inventario) y deja en el piso lo que tenía */
@@ -788,7 +786,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   pasoArmar() {
     if (!this.armando) return; if (this.armando === 'mina') return this.pasoArmarMina(); if (!enGalpon(this.jug.pose.p)) return this.armar(false); this.pasoSacar(); if (this.guion) { this.apuntada = null; this.puede = ''; this.obra.previa(null); return this.pasoGuion() }
     if (this.mueve && !this.obra.lista.includes(this.mueve)) this.dejarMover(); if (!this.mueve && this.sinAbrir(this.parte)) { const L = this.abiertas; if (!L.length) return this.armar(false); this.parte = L[0] } const p = this.apunta(), t = this.parte; this.puede = ''; if (!p) return this.obra.previa(null); const r = this.rumboDe(), [i, k] = this.obra.lugar(t, r, p.x, p.z), e0 = this.obra.en(Math.floor(p.x * 2), Math.floor(p.z * 2)), en = e0 === this.mueve ? null : e0
-    this.apuntada = en; if (this.borra) this.seguirSacando(en); if (this.borra) return this.obra.previa(null); this.puede = en ? '' : (!this.mueve && this.sinAbrir(t)) || this.obra.traba(t, i, k, r, this.estorba(t)) || this.trabaPozo(t, i, k) || this.faltaPlata(t); this.obra.previa(en && t === 'cinta' ? null : t, i, k, r, !this.puede && !en && (!!this.mueve || this.e.dinero + 1e-6 >= this.precioParte(t)), this.mueve ? null : this.forma)
+    this.apuntada = en; if (this.borra) this.seguirSacando(en); if (this.borra) return this.obra.previa(null); this.puede = en ? '' : (!this.mueve && this.sinAbrir(t)) || this.obra.traba(t, i, k, r, this.estorba(t)) || this.trabaPozo(t, i, k) || this.faltaPlata(t); this.obra.previa(en && t === 'cinta' ? null : t, i, k, r, !this.puede && !en && (!!this.mueve || this.e.dinero + 1e-6 >= this.precioParte(t)))
   }
 
   abrirBanco(cual = 'banco') { this.son.panel(true); this.enBanco = true; this.tecla.clear(); this.apreta = this.apreta2 = false; this.ui[cual](); this.ui.pantalla(cual); document.exitPointerLock?.() }
@@ -910,7 +908,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   ayudaArmar() {
     if (!this.armando) return null; const t = this.parte, v = VARIOS[t], L = []; if (this.mueve) { if (GIRA.includes(t)) L.push(['KeyR', 'Girar']); return [['KeyE', 'Dejar acá'], ...L, ['Clic der.', 'Cancelar']] }
     const g = this.guion; if (g) { const uno = g.celdas.length < 2; L.push(['Soltar', 'Construir'], ['Clic der.', 'Cancelar']); if (t === 'riel') L.push(['Rueda', uno && !g.en ? 'A qué altura arranca' : 'Subir o bajar la punta']); L.push(['KeyR', uno ? 'Girar' : 'Fijar la esquina y doblar de nuevo']); return L }
-    L.push(['Clic', t === 'foco' ? 'Colocar. Apretado y caminando, en fila' : v ? `Colocar. Apretado, trazar hasta ${LARGO}` : 'Colocar']); if (GIRA.includes(t)) L.push(['KeyR', 'Girar']); if (t === 'cinta') L.push(['KeyV', `Forma: ${{ recta: 'recta', izq: 'curva a la izquierda', der: 'curva a la derecha', y: 'bifurcación', cruz: 'cruz' }[this.forma] || 'libre (se une sola)'}`]); L.push(['Clic der.', v ? 'Sacar. Apretado, varios' : 'Sacar'], ['KeyE', PIEZAS.includes(t) ? 'Levantar' : 'Mover'], ['KeyB', 'Listo']); return L
+    L.push(['Clic', t === 'foco' ? 'Colocar. Apretado y caminando, en fila' : v ? `Colocar. Apretado, trazar hasta ${LARGO}` : 'Colocar']); if (GIRA.includes(t)) L.push(['KeyR', 'Girar']); L.push(['Clic der.', v ? 'Sacar. Apretado, varios' : 'Sacar'], ['KeyE', PIEZAS.includes(t) ? 'Levantar' : 'Mover'], ['KeyB', 'Listo']); return L
   }
   haciaDesvio(q) { const [a, b] = this.tendido.lados(q); return b === (a + 2) % 4 ? 'Sigue derecho' : 'Dobla' }
   verFiltro(o, L, frena) { L.push(['Clic der.', o.filtro ? `Separa ${o.filtro.slice(0, 3).map((t) => MINERALES[t].nombre).join(', ')}${o.filtro.length > 3 ? ` y ${o.filtro.length - 3} más` : ''}${o.lados?.length ? '' : '. Falta algo al costado'}` : 'Separar minerales']); if (frena) L.push(['!', `La cinta ${frena}`]) }

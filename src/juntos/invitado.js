@@ -108,7 +108,7 @@ export class Invitado {
   /** Lo que uno elige solo: el inventario y la antorcha. Va cuando cambia, y siempre antes de un pedido, así el anfitrión sabe qué hay en la mano. */
   mio() { const J = this.J, A = J.ant, v = (p) => [p.x, p.y, p.z], m = { a: 'mio', inv: J.inv.datos(), ant: { e: A.enMano, p: v(A.pos), n: J.antN } }, s = JSON.stringify(m); if (s !== this.dicho) { this.dicho = s; this.di(m) } }
   pedir(a, v) { this.mio(); const A = ACCIONES[a].map((t, i) => (t === 'o' ? v[i]?.nid || 0 : t === 'si' ? !!v[i] : Number(v[i]) || 0)); this.di({ a, v: A, m: this.mira(), d: this.J.elev.destino, ...this.donde() }) }
-  clic(b) { const J = this.J; if (!J.armando) return; this.apretado = b; J.trazo = J.borra = J.cuenta = null; this.di({ a: 'armar', t: J.armando, k: J.parte, r: J.rumbo, f: J.forma, w: J.mueve?.nid || 0, v: b, x: ++this.gesto, m: this.mira(), ...this.donde() }) }
+  clic(b) { const J = this.J; if (!J.armando) return; this.apretado = b; J.trazo = J.borra = J.cuenta = null; this.di({ a: 'armar', t: J.armando, k: J.parte, r: J.rumbo, w: J.mueve?.nid || 0, v: b, x: ++this.gesto, m: this.mira(), ...this.donde() }) }
 
   // ---------- Lo que llega ----------
   oye(b) {
@@ -209,7 +209,7 @@ export class Invitado {
       if (!MINERALES[t]) return; let u = this.fichas.get(id); if (!u) { u = o.L[i] && !o.L[i].id && o.L[i].t === t ? o.L[i] : O.ficha(t, kg); u.id = id; this.fichas.set(id, u) } u.visto = ahora; const antes = u.en || (o.L.includes(u) ? o : null), s = a / 200, mueve = antes && antes !== o && !antes.fuera
       if (mueve && cinta && antes.tipo === o.tipo) { if (o.va === antes && 1 + u.s - s < 0.45) { (va.get(antes) || va.set(antes, [...antes.L.filter((q) => q !== u)]).get(antes)).push(u); return } } else if (mueve && antes.L.includes(u)) { u.o = this.lugar(antes, u); u.v = 0 }
       if (t !== u.t) { u.o = this.lugar(o, u); u.v = 0; u.t = t; u.f = 0; Q.setFromAxisAngle(V.set(0, 1, 0), -o.r * Math.PI / 2); u.q.copy(Q); O.alHacer?.(u, o) } u.kg = kg; u.e = Math.cbrt(kg / 3)
-      if (cinta) { if (antes === o && Math.abs(s - u.s) < 0.3) u.s += (s - u.s) * 0.35; else u.s = s; u.de = b & 3; u.al = b >> 2 ? (b >> 2) - 1 : undefined } else { u.n = a; u.fin = !!b; if (o.tipo === 'ventanilla' && antes !== o) u.x = undefined } u.en = o; va.get(o).push(u)
+      if (cinta) { if (antes === o && Math.abs(s - u.s) < 0.3) u.s += (s - u.s) * 0.35; else u.s = s; u.de = b & 3 } else { u.n = a; u.fin = !!b; if (o.tipo === 'ventanilla' && antes !== o) u.x = undefined } u.en = o; va.get(o).push(u)
     })
     for (const [o, L] of va) { if (o.tipo === 'cinta' || o.tipo === 'cintamina') L.sort((a, b) => b.s - a.s); else if (o.tipo === 'ventanilla') for (const u of o.L) if (!L.includes(u) && u.x !== undefined) { u.a = this.lugar(o, u); u.b = O.centro(o); const d = DIR[o.r]; u.b.x += d[0] * 0.2; u.b.z += d[1] * 0.2; u.b.y = 1.05; u.sale = 0; O.salen.push(u) } for (const u of o.L) if (!L.includes(u) && u.en === o) u.en = null; o.L = L; for (const [q] of vistos) if (q !== o && q.L.some((u) => L.includes(u))) q.L = q.L.filter((u) => !L.includes(u)) }
     if (this.fichas.size > 400) for (const [id, u] of this.fichas) if (!u.en && ahora - u.visto > 10) this.fichas.delete(id)
@@ -258,7 +258,6 @@ export class Invitado {
   }
   /** Las cintas siguen solas; lo que llega a la punta pasa a la que sigue si es otra cinta, y si no, espera */
   correr(o, sis, pasa) {
-    if (o.sal) { const L = o.L; for (let j = 0; j < L.length; j++) { const u = L[j], m = j ? L[j - 1].s - sis.gap : u.al === undefined ? 0.5 : 1, s = Math.min(u.s + pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s } return }
     const L = o.L, G = sis.gap, va = L.length && o.filtro && o.lados?.length && o.filtro.includes(L[0].t); for (let j = 0; j < L.length; j++) { const u = L[j], m = j ? L[j - 1].s - G : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
     const u = L[0]; if (!u || va || u.s < 1 || o.va?.tipo !== o.tipo || !sis.cabe(o.va)) return; L.shift(); sis === this.J.obra ? sis.meter(o.va, u, o.r) : sis.meter(o.va, u, (o.r + 2) % 4); u.en = o.va
   }
