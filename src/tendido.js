@@ -16,7 +16,7 @@ import { modeloVagoneta, tramoRiel, tramoCinta, cuerpoTaladro, palanca, modeloBr
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
 /** Cuánto puede subir o bajar un riel respecto del anterior (m) */
 export const SUBE = 0.28
-const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, LISTONES = 6, VUELO = 0.25, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17, ROJO = '#e0604a', LUZ = '#ffd37a'
+const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, LISTONES = 6, VUELO = 0.25, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17 /* con todo su mineral */, VER_CINTA = 30, VER_MAQ = 48 /* taladros y vagonetas, hasta donde la niebla deja ver; son pocos */, ENCIMA = 24 /* minerales que se ven de lejos: los de arriba */, ROJO = '#e0604a', LUZ = '#ffd37a'
 const V = new T.Vector3(), W = new T.Vector3(), U = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), FRENTE = new T.Vector3(0, 0, -1), GIRO = new T.Quaternion()
 const op = (d) => (d + 2) % 4, facil = (t) => t * t * (3 - 2 * t)
 /** Una curva que entra por el lado a y sale hacia -z, para mostrarla antes de ponerla */
@@ -400,15 +400,15 @@ export class Tendido {
   }
   ladoEntra(p) { for (let d = 0; d < 4; d++) { const q = this.vecino(p, d, 0.6); if (q && d !== p.r && ((q.tipo === 'cintamina' && q.va === p) || (q.tipo === 'taladro' && q.salidas?.some((s) => s[0] === p)))) return d } return op(p.r) }
   dibujar(a, dt, pon, cam) {
-    this.rehacer(); if (this.vista) this.mirar(this.vista); this.ojo.copy(cam); const mas = this.pasa * a, lejos = (p) => Math.abs(p.x - cam.x) > VER || Math.abs(p.z - cam.z) > VER || Math.abs(p.y - cam.y) > 9, m = this.mod, n = { vagoneta: 0, broca: 0, varilla: 0, liston: 0 }
-    const poner = (o) => { let n = 0; for (const u of o.L) { if (++n > A_LA_VISTA && o.tipo === 'taladro' && u.v >= 1) continue; this.donde(o, u, V, mas); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v); V.lerpVectors(u.o, W.copy(V), k); V.y += Math.sin(u.v * Math.PI) * 0.16 } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e))) } }, vuela = (o) => { for (const u of o.L) if (u.v < 1) u.v = Math.min(1, u.v + dt / VUELO) }
+    this.rehacer(); if (this.vista) this.mirar(this.vista); this.ojo.copy(cam); const mas = this.pasa * a, lejos = (p, r = VER) => Math.abs(p.x - cam.x) > r || Math.abs(p.z - cam.z) > r || Math.abs(p.y - cam.y) > 9, m = this.mod, n = { vagoneta: 0, broca: 0, varilla: 0, liston: 0 }
+    const poner = (o, desde = 0) => { let n = 0; for (const u of o.L) { if (++n <= desde || (n > A_LA_VISTA && o.tipo === 'taladro' && u.v >= 1)) continue; this.donde(o, u, V, mas); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v); V.lerpVectors(u.o, W.copy(V), k); V.y += Math.sin(u.v * Math.PI) * 0.16 } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e))) } }, vuela = (o) => { for (const u of o.L) if (u.v < 1) u.v = Math.min(1, u.v + dt / VUELO) }
     const f = (this.fase + mas) * LISTONES % 1
     for (const p of this.lista) {
-      if (p.tipo === 'riel' || (p.tipo === 'taladro' && p === this.salvo)) continue; if (lejos(p)) { vuela(p); continue } poner(p); S.set(1, 1, 1)
+      if (p.tipo === 'riel' || (p.tipo === 'taladro' && p === this.salvo)) continue; const lj = lejos(p); if (lj && lejos(p, p.tipo === 'taladro' ? VER_MAQ : VER_CINTA)) { vuela(p); continue } poner(p, lj && p.tipo === 'taladro' ? Math.min(p.L.length, A_LA_VISTA) - ENCIMA : 0); S.set(1, 1, 1)
       if (p.tipo === 'cintamina') for (let j = 0; j < LISTONES && n.liston < 2400; j++) { const s = (j + f) / LISTONES, a0 = p.curva ?? op(p.r); this.traza(p, a0, p.r, s, V); this.traza(p, a0, p.r, Math.min(1, s + 0.05), W).sub(this.traza(p, a0, p.r, Math.min(0.95, s), U)); Q.setFromEuler(EU.set(Math.asin(lim(W.y / (W.length() || 1), -1, 1)), Math.atan2(-W.x, -W.z), 0, 'YXZ')); V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q, S)) }
       else { if (p.anda) p.gira += dt * 9; Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2); const tiembla = p.anda ? Math.sin(this.n * 1.7) * 0.004 : 0; this.punta(p, -0.42 + (p.anda ? 0.06 * Math.sin(p.gira * 1.3) : 0), V); V.y += tiembla; const largo = Math.max(0.05, p.avance + 0.1); Q.multiply(BAJA.setFromAxisAngle(LADO, Math.atan2(V.y - tiembla - p.y - 0.6, p.avance + 0.4))); m.broca.setMatrixAt(n.broca++, M.compose(V, GIRO.setFromAxisAngle(FRENTE, p.gira).premultiply(Q), S.set(2.4, 2.4, 1.3))); V.set(p.x + DIR[p.r][0] * 0.2, p.y + 0.6 + tiembla, p.z + DIR[p.r][1] * 0.2); m.varilla.setMatrixAt(n.varilla++, M.compose(V, Q, S.set(1, 1, largo))); S.set(1, 1, 1) }
     }
-    for (const w of this.vagones) { if (lejos(w.p)) { vuela(w); continue } const p = w.p; w.ver ||= new T.Vector3(); w.ver.lerpVectors(w.p0, p, a); const b = w.p; w.p = w.ver; poner(w); S.set(1, 1, 1); m.vagoneta.setMatrixAt(n.vagoneta++, M.compose(w.ver, w.q, S)); w.p = b }
+    for (const w of this.vagones) { const lj = lejos(w.p); if (lj && lejos(w.p, VER_MAQ)) { vuela(w); continue } const p = w.p; w.ver ||= new T.Vector3(); w.ver.lerpVectors(w.p0, p, a); const b = w.p; w.p = w.ver; poner(w, lj ? w.L.length - ENCIMA : 0); S.set(1, 1, 1); m.vagoneta.setMatrixAt(n.vagoneta++, M.compose(w.ver, w.q, S)); w.p = b }
     for (const k in n) { m[k].count = n[k]; m[k].visible = n[k] > 0; if (n[k]) { m[k].instanceMatrix.clearUpdateRanges(); m[k].instanceMatrix.addUpdateRange(0, n[k] * 16); m[k].instanceMatrix.needsUpdate = true } } this.alumbrar(dt, cam)
   }
   /** Muestra lo que se está por poner. null: nada. de: de dónde sale el cable de un foco. corte: si no llega, desde dónde y hasta qué parte (lo que falta va en rojo). */

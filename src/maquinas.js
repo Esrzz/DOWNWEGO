@@ -9,6 +9,9 @@ export const SITIO = {
   pulidora: (u) => (u.fin ? bandeja(u.n, 5, 0.18, 0.15, 0.1, 0.64, 0.24) : u.k ? [-0.4, 0.62, -0.4 + u.k * 0.15] : [0, 0.74, 0.07])
 }
 
+/** Dónde va el vidrio de la luz de cada máquina, contado desde el centro de su base: adentro del portalámpara del modelo (`faro` en herramientas/taller/forja.mjs) */
+export const LUZ = { horno: [-0.4, 1.044, 0.05], prensa: [0.43, 0.683, 0.07], pulidora: [0.43, 0.683, 0.07] }
+
 const nivel = (k) => (n = 1) => hecho(`${k}-${Math.min(3, n)}`) // de ahí en más cambia lo rápido que trabaja, no el modelo
 export const modeloHorno = nivel('horno'), modeloPrensa = nivel('prensa'), modeloPulidora = nivel('pulidora')
 /** Fuego en la boca del horno, solo mientras funde; tornillo y plato que bajan; piedra que gira */
