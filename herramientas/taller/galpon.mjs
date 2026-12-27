@@ -1,6 +1,7 @@
 // Lo que se arma en el galpón. El piso es y = 0. Las máquinas ocupan 1 × 1 m y entregan hacia +z; las cintas avanzan hacia -z; la ventanilla se atiende desde +z.
 import { Forja, C, MADERA, HIERRO, FUNDIDO, ACERO, BRONCE, CUERO, PIEDRA, PINTURA, GOMA, TELA, V, PI, mix, tono, mezcla } from './forja.mjs'
 import { ALMACENES } from '../../src/datos.js'
+import { altoAlmacen } from '../../src/maquinas.js'
 const P = '#38271a', TA = ['#5a4029', '#4b3522', '#634730'], NEG = '#3a3634', de = (L, n) => L[((n % L.length) + L.length) % L.length]
 const CARBON = [1, 0, 0]
 /** vuelta 0: derecha; 1: viene desde -x; 2: desde +x */
@@ -11,7 +12,7 @@ export const cinta = (vuelta) => () => {
   const arco = (q0, q1, y0, y1, col) => { const L = Array.from({ length: N + 1 }, (_, i) => { const g = i / N * PI / 2, [a, b] = pon(g, q0), [c, d] = pon(g, q1); return [V(a, y0, b), V(a, y1, b), V(c, y1, d), V(c, y0, d)] }); f.anillos(s < 0 ? L : L.map((q) => [...q].reverse()), (j, i) => tono(col, i === 1 ? 1.25 : 0.95 + 0.1 * (j % 2))) }
   f.en('banda', [0.8, 0.1, 0]); arco(0.046, 0.455, 0.232, 0.254, O); f.en('madera', MADERA); arco(0.452, 0.498, 0.212, 0.312, M); f.tabla(s * 0.228, 0.262, -0.228, 0.045, 0.1, 0.045, M); for (const [x, z] of [[-s * 0.11, 0.11], [s * 0.2, 0.215], [-s * 0.215, -0.2], [s * 0.21, -0.21]]) pata(x, z); f.en('hierro', HIERRO); for (const g of [0.3, PI / 4, PI / 2 - 0.3]) { const [x, z] = pon(g, 0.499); f.con([x, 0.262, z], [0, -s * g, 0], () => f.caja(0, 0, 0, 0.036, 0.07, 0.006, NEG).perno([0, 0.01, 0.002], [0, 0, 1], 0.008, '#8a837a', { n: 5 })) } return f
 }
-export const altoAlmacen = (nivel) => 0.74 + 0.137 * Math.max(0, (ALMACENES[Math.max(1, nivel)].cupo - 80) / 16)
+export { altoAlmacen }
 export const almacen = (nivel, cajon) => () => {
   const alto = altoAlmacen(nivel), f = new Forja(52 + nivel), N = Math.round((alto - 0.08) / 0.165), pz = (alto - 0.08) / N; f.en('tablas', MADERA).tabla(0, 0.05, 0, 0.96, 0.05, 0.96, '#33241a')
   for (let i = 0; i < N; i++) { const y = 0.13 + i * pz; for (const s of [-1, 1]) f.tabla(0, y, s * 0.465, 0.93, pz - 0.012, 0.035, de(TA, i + (s > 0))).tabla(s * 0.465, y, 0, 0.035, pz - 0.012, 0.9, de(TA, i + 1 + (s > 0))) }
@@ -22,6 +23,9 @@ export const almacen = (nivel, cajon) => () => {
   if (nivel === 1) { f.en('riostras', MADERA); for (const s of [-1, 1]) f.tabla(0, alto / 2, s * 0.488, 0.05, alto - 0.12, 0.018, '#6d5036').tabla(s * 0.488, alto / 2, 0, 0.018, alto - 0.12, 0.05, '#6d5036') }
   if (nivel > 1) for (const y of nivel > 3 ? [alto * 0.2, alto * 0.5, alto * 0.8] : nivel > 2 ? [alto * 0.34, alto * 0.66] : [alto * 0.5]) for (const s of [-1, 1]) { f.caja(0, y, s * 0.488, 0.82, 0.05, 0.012, '#4a4644').caja(s * 0.488, y, 0, 0.012, 0.05, 0.82, '#4a4644'); for (const q of [-0.25, 0, 0.25]) f.perno([q, y, s * 0.494], [0, 0, s], 0.0095, '#a39b91', { n: 5 }).perno([s * 0.494, y, q], [s, 0, 0], 0.0095, '#a39b91', { n: 5 }) }
   if (nivel > 2) { f.en('acero', ACERO); for (const s of [-1, 1]) for (const q of [-0.2, 0.2]) f.caja(q, alto / 2, s * 0.49, 0.045, alto - 0.1, 0.014, '#7d8086').caja(s * 0.49, alto / 2, q, 0.014, alto - 0.1, 0.045, '#7d8086'); f.en('bronce', BRONCE); for (const x of [-1, 1]) for (const z of [-1, 1]) f.caja(x * 0.46, alto + 0.012, z * 0.46, 0.1, 0.022, 0.1, '#c9a045') }
+  // Los dos más grandes: cantoneras de acero de punta a punta y cruces; el último, además, forrado abajo y con zunchos de bronce
+  if (nivel > 5) { f.en('cantoneras', ACERO); for (const x of [-1, 1]) for (const z of [-1, 1]) f.caja(x * 0.462, alto / 2, z * 0.5, 0.075, alto - 0.04, 0.012, '#8b949e').caja(x * 0.5, alto / 2, z * 0.462, 0.012, alto - 0.04, 0.075, '#8b949e'); f.en('cruces', HIERRO); for (const s of [-1, 1]) for (const y of [alto * 0.35, alto * 0.65]) for (const k of [-1, 1]) f.caja(0, y, s * 0.4965, 0.03, 0.62, 0.008, '#5c5652', { rot: [0, 0, k * 0.6] }).caja(s * 0.4965, y, 0, 0.008, 0.62, 0.03, '#5c5652', { rot: [k * 0.6, 0, 0] }) }
+  if (nivel > 6) { f.en('forro', HIERRO); for (const s of [-1, 1]) f.caja(0, 0.24, s * 0.496, 0.8, 0.34, 0.01, '#4d6a46', { paso: 0.25 }).caja(s * 0.496, 0.24, 0, 0.01, 0.34, 0.8, '#4d6a46', { paso: 0.25 }); f.en('zunchos', BRONCE); for (const y of [0.42, alto - 0.12]) for (const s of [-1, 1]) f.caja(0, y, s * 0.504, 0.86, 0.035, 0.01, '#c9a045').caja(s * 0.504, y, 0, 0.01, 0.035, 0.86, '#c9a045') }
   f.en('cartel', MADERA).tabla(0, alto - 0.2, 0.502, 0.2, 0.1, 0.012, '#a08a62', { torcido: 0.4 }); return f
 }
 export function ventanilla() {

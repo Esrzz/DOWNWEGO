@@ -4,6 +4,7 @@ import * as T from 'three'
 import { azar, mix, lim, suave, ruido } from '../../src/ruido.js'
 import { guardarMalla } from '../../src/nucleo/malla.js'
 import { sombrear } from './rincones.mjs'
+import { gastar } from './gastar.mjs'
 export const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 // Materiales: rugosidad, metal, emisión
 export const MADERA = [0.92, 0, 0], HIERRO = [0.5, 0.75, 0], FUNDIDO = [0.66, 0.6, 0], ACERO = [0.3, 0.85, 0], BRONCE = [0.3, 0.8, 0.03], CUERO = [0.62, 0, 0], TELA = [0.96, 0, 0], PIEDRA = [0.95, 0, 0], PINTURA = [0.48, 0.3, 0], GOMA = [0.8, 0, 0], VIDRIO = [0.12, 0, 0.05]
@@ -13,9 +14,14 @@ const lin = (c) => (Array.isArray(c) ? c : new T.Color(c).toArray())
 export const tono = (c, k) => lin(c).map((v) => v * k), mezcla = (a, b, t) => { const p = lin(a), q = lin(b); return p.map((v, i) => v + (q[i] - v) * t) }
 
 export class Forja {
-  constructor(semilla = 1) { this.R = azar(semilla); this.partes = []; this.M = new T.Matrix4(); this.en('madera', MADERA) }
+  constructor(semilla = 1) { this.semilla = semilla; this.R = azar(semilla); this.partes = []; this.M = new T.Matrix4(); this.en('madera', MADERA) }
   /** Lo que sigue va a la parte `nombre`. pos: su centro (para lo que gira). junto: no lo sombrea lo de afuera */
   en(nombre, mat = this.mat, o = {}) { this.mat = mat; this.p = this.partes.find((q) => q.nombre === nombre); if (!this.p) this.partes.push(this.p = { nombre, mat, P: [], C: [], pos: [0, 0, 0], ...o }); return this }
+  /** Lo que se dibuje de madera va a la parte de su veta: `… (veta x)`. El juego estira el grano para ese lado. d: hacia dónde corre, sin contar `con`. */
+  veta(d, f) {
+    const p = this.p; if (this.mat[1] || this.mat[0] < 0.9 || this.mat[0] >= 0.94) return f(); const v = d.clone().transformDirection(this.M), L = [v.x, v.y, v.z].map(Math.abs), e = 'xyz'[L.indexOf(Math.max(...L))]
+    const nombre = `${p.nombre} (veta ${e})`; let q = this.partes.find((o) => o.nombre === nombre); if (!q) this.partes.push(q = { ...p, nombre, P: [], C: [] }); this.p = q; f(); this.p = p; return this
+  }
   /** Dibuja con un lugar y un giro propios. rot: ángulos XYZ */
   con(pos, rot, f, esc = 1) { const antes = this.M; this.M = antes.clone().multiply(new T.Matrix4().compose(V(...pos), new T.Quaternion().setFromEuler(new T.Euler(...(rot || [0, 0, 0]))), typeof esc === 'number' ? V(esc, esc, esc) : V(...esc))); f(this); this.M = antes; return this }
   azar(a, b) { return a + this.R() * (b - a) }
@@ -30,7 +36,8 @@ export class Forja {
     return this
   }
   /** Tabla con cantos rebajados y gastados, algo torcida. Se recorre por su lado más largo. mella: puntas comidas */
-  tabla(x, y, z, w, h, d, color = C.mad[0], { rot, torcido = 1, canto, paso = 0.42, borde = 1.5, sucio = 0.16, vario = 0.22 } = {}) {
+  tabla(...a) { const t = [a[3], a[4], a[5]], e = t.indexOf(Math.max(...t)), v = V(+(e === 0), +(e === 1), +(e === 2)); if (a[7]?.rot) v.applyEuler(new T.Euler(...a[7].rot)); this.veta(v, () => this.tabla_(...a)); return this }
+  tabla_(x, y, z, w, h, d, color = C.mad[0], { rot, torcido = 1, canto, paso = 0.42, borde = 1.5, sucio = 0.16, vario = 0.22 } = {}) {
     const R = this.R, t = [w, h, d], e = t.indexOf(Math.max(...t)), u = (e + 1) % 3, v = (e + 2) % 3, L = t[e], a = t[u] / 2, b = t[v] / 2, c = canto ?? Math.min(0.013, Math.min(a, b) * 0.4), N = Math.max(1, Math.min(6, Math.round(L / paso))), br = 1 - vario / 2 + R() * vario, tin = lin(color).map((q, i) => q * br * [0.97 + R() * 0.06, 1, 0.92 + R() * 0.16][i])
     const M = new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(...(rot || [0, 0, 0]))), V(1, 1, 1)), perfil = [[a - c, -b], [a, -b + c], [a, b - c], [a - c, b], [-a + c, b], [-a, b - c], [-a, -b + c], [-a + c, -b]], j = Math.min(0.012, Math.min(a, b) * 0.2) * torcido
     const an = [], S = []; const cortes = []; for (let i = 0; i <= N; i++) cortes.push(i / N)
@@ -42,7 +49,8 @@ export class Forja {
   /** Caja metálica: recta, con el canto pulido */
   caja(x, y, z, w, h, d, color, o = {}) { return this.tabla(x, y, z, w, h, d, color, { torcido: 0.08, borde: 1.35, sucio: 0.05, vario: 0.1, paso: 2, ...o }) }
   /** Barra por una lista de puntos. r: radio, lista de radios o (t, ángulo) => radio. plano: aplasta un eje. col(t, i) */
-  barra(P, r, color, { n = 7, pasos, plano = 1, frente = [0, 0, 1], tapas = [1, 1], nudo = 0, tapaCol, vario = 0.12, gira = 0 } = {}) {
+  barra(P, ...o) { const v = (p) => (p.isVector3 ? p : V(...p)); this.veta(v(P.at(-1)).clone().sub(v(P[0])).normalize(), () => this.barra_(P, ...o)); return this }
+  barra_(P, r, color, { n = 7, pasos, plano = 1, frente = [0, 0, 1], tapas = [1, 1], nudo = 0, tapaCol, vario = 0.12, gira = 0 } = {}) {
     const q = P.map((p) => (p.isVector3 ? p : V(...p))), cv = q.length > 2 ? new T.CatmullRomCurve3(q, false, 'catmullrom', 0.5) : new T.LineCurve3(q[0], q[1]), m = pasos ?? Math.max(1, (q.length - 1) * (q.length > 2 ? 3 : 1)), F = V(...frente), R = this.R, L = []
     const ra = (t, g) => { if (typeof r === 'function') return r(t, g); if (!Array.isArray(r)) return r; const x = t * (r.length - 1), i = Math.min(r.length - 2, x | 0); return mix(r[i], r[i + 1], x - i) }
     for (let j = 0; j <= m; j++) { const t = j / m, p = cv.getPoint(t), d = cv.getTangent(t), v = F.clone().addScaledVector(d, -F.dot(d)).normalize(), u = v.clone().cross(d); L.push(Array.from({ length: n }, (_, i) => { const g = i / n * 2 * PI + gira, k = ra(t, g) * (1 + (nudo ? (R() - 0.5) * nudo : 0)); return p.clone().addScaledVector(u, Math.cos(g) * k).addScaledVector(v, Math.sin(g) * k * plano) })) }
@@ -82,8 +90,8 @@ export class Forja {
   faro([x, y, z], alto = 0) { const N = '#3a3634'; this.en('faro', HIERRO); if (alto) this.torno([x, y, z], [[0.034, -0.004], [0.034, 0.008], [0.015, 0.014], [0.015, alto]], N, { n: 7, tapas: [0, 0] }); this.torno([x, y + alto, z], [[0.03, -0.006], [0.047, 0], [0.047, 0.016], [0.04, 0.024], [0.04, 0.032]], N, { n: 9 }); for (const g of [0.5, 0.5 + PI / 2]) { const c = Math.cos(g) * 0.046, s = Math.sin(g) * 0.046, h = y + alto; this.barra([[x - c, h + 0.018, z - s], [x - c * 0.86, h + 0.062, z - s * 0.86], [x, h + 0.083, z], [x + c * 0.86, h + 0.062, z + s * 0.86], [x + c, h + 0.018, z + s]], 0.0034, N, { n: 3, pasos: 6, tapas: [0, 0] }) } return this }
   get triangulos() { return this.partes.reduce((n, p) => n + p.P.length / 9, 0) }
   /** Las partes como las guarda el Taller. rincon: hasta dónde llega la sombra pintada (m); 0, sin sombra */
-  salida({ rincon = 0.12, fuerza = 0.75, sombreado = 'facetado' } = {}) {
-    const L = this.partes.filter((p) => p.P.length); if (rincon) sombrear(L, rincon, fuerza)
+  salida({ rincon = 0.12, fuerza = 0.75, sombreado = 'facetado', uso = 1, apoya = true } = {}) {
+    const L = this.partes.filter((p) => p.P.length); for (const p of L) p.C0 = p.C.slice(); if (rincon) sombrear(L, rincon, fuerza); if (uso) gastar(L, { semilla: this.semilla, uso, apoya })
     return L.map((p, i) => { const M = soldar(p.P.map((v, k) => v - p.pos[k % 3]), p.C); return { id: 'p' + (i + 1), nombre: p.nombre, tipo: 'malla', params: { malla: guardarMalla(M), sombreado: p.sombreado || sombreado }, pos: p.pos, rot: [0, 0, 0], esc: [1, 1, 1], material: { color: '#ffffff', rugosidad: p.mat[0], metal: p.mat[1], emision: p.mat[2] }, ...(p.oculta ? { oculta: true } : {}) } })
   }
 }

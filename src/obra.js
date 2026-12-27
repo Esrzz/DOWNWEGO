@@ -9,7 +9,7 @@ import { hash3 } from './ruido.js'
 import { Fantasma } from './trazado.js'
 import { enPartes } from './recorte.js'
 import { formasDe } from './carbon.js'
-import { modeloHorno, modeloPrensa, modeloPulidora, modeloBrasa, modeloCabezal, modeloRueda, SITIO } from './maquinas.js'
+import { altoAlmacen, modeloHorno, modeloPrensa, modeloPulidora, modeloBrasa, modeloCabezal, modeloRueda, SITIO } from './maquinas.js'
 import { andar, crearJaula, crearPolea, alturas, ABAJO, ARRIBA, SUBE, BAJA, ESCALA } from './montacargas.js'
 /** Rumbos: 0 es -z y siguen en el sentido del reloj, vistos desde arriba */
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
@@ -20,9 +20,8 @@ export const esMaquina = (o) => o.tipo in MAQUINAS
 const medidas = (tipo, r) => { const { w, h } = OBRA[tipo]; return r % 2 ? [h, w] : [w, h] }
 
 // ---------- Modelos ----------
-const modeloCinta = (vuelta) => hecho(['cinta', 'cinta-izquierda', 'cinta-derecha'][vuelta]), modeloAlmacen = (nivel) => hecho(`almacen-${Math.max(1, nivel)}`), modeloVentanilla = () => hecho('ventanilla')
+const modeloCinta = (vuelta) => hecho(['cinta', 'cinta-izquierda', 'cinta-derecha'][vuelta]), modeloAlmacen = (nivel) => hecho(`almacen-${Math.min(7, Math.max(1, nivel))}`), modeloVentanilla = () => hecho('ventanilla')
 /** Alto del cajón. Entran de a 16 por piso. */
-const altoAlmacen = (nivel) => 0.74 + 0.137 * Math.max(0, (ALMACENES[Math.max(1, nivel)].cupo - 80) / 16)
 function flecha() { const s = new T.Shape([[-0.12, 0.1], [0, 0.2], [0.12, 0.1], [0.045, 0.1], [0.045, -0.16], [-0.045, -0.16], [-0.045, 0.1]].map((p) => new T.Vector2(...p))), g = new T.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g }
 
 const V = new T.Vector3(), W = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), LADO = new T.Vector3(1, 0, 0), GIRO = new T.Quaternion()
