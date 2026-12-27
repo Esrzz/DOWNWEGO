@@ -273,7 +273,7 @@ export class Tendido {
     }
     w.tapan = tapan; w.traba = libre ? 0 : (w.traba || 0) + dt; if (w.frena) { libre = false; if (w.v < 0.05) { w.frena = false; w.anda = false; return } }
     // Frena antes de una parada
-    let tope = d.v * this.vel * (w.L.length ? 0.85 : 1); const aMedio = w.s < 0.5 ? (0.5 - w.s) * largo : 9; if (aMedio < 0.5 && ((!w.paseo && (this.parada(w) || this.dePaso(w) || this.perdida(w))) || !w.riel.con.has(w.b))) tope = Math.min(tope, Math.sqrt(2 * 2.2 * aMedio) + 0.12); w.v = libre ? Math.min(tope, w.v + 1.4 * this.vel * dt) : this.vel > 1 ? 0 : Math.max(0, w.v - 8 * dt) // con motor frena en seco, para no pasar por encima de lo que tiene adelante
+    let tope = d.v * this.vel * (w.L.length ? 0.85 : 1); const aMedio = w.s < 0.5 ? (0.5 - w.s) * largo : 9; if (aMedio < 0.5 && ((!w.paseo && (this.parada(w) || this.dePaso(w) || this.perdida(w))) || !w.riel.con.has(w.b))) tope = Math.min(tope, Math.sqrt(2 * 2.2 * aMedio) + 0.12); w.v = libre ? Math.min(tope, w.v + 1.4 * this.vel ** 2 * dt) : this.vel > 1 ? 0 : Math.max(0, w.v - 8 * dt) // con motor frena en seco, para no pasar por encima de lo que tiene adelante
     const s0 = w.s; w.s += w.v * dt / largo
     if (s0 < 0.5 && w.s >= 0.5) { const s = w.s; w.s = 0.5; if (this.medio(w)) { w.anda = false; w.v = 0; w.t = 0; w.nada = 0; if (!w.paseo && w.modo === 'llenar' && w.L.length && !this.hayCarga(w.riel) && this.destinos(w.riel).length) w.modo = 'vaciar'; this.alVagon?.('para', w) } else w.s = w.s === 0.5 ? s : w.s }
     if (w.s >= 1) { const n = this.vecino(w.riel, w.b); if (!n || !w.riel.con.has(w.b)) { w.s = 1; w.anda = false } else { const a = op(w.b); w.riel = n; w.a = a; w.b = this.sale(n, a); w.s -= 1; w.n++; this.alVagon?.('junta', w) } }
