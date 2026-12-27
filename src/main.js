@@ -347,7 +347,7 @@ class Juego {
   /** X: manda la vagoneta o el elevador de carga con lo que tenga */
   /** X, arriba: hasta qué piso del galpón sube un elevador de carga */
   alPiso(o) {
-    const O = this.obra, n = o.sube ? 0 : 1; if (o.est % 2) { this.son.no(); return this.ui.aviso('Esperá a que pare el cajón', true) } if (n) { O.salvo = o; const no = O.traba(o.tipo, o.i, o.k, o.r, null, 0, 1); O.salvo = null; if (no) { this.son.no(); return this.ui.aviso(`${no}, en el segundo piso`, true) } }
+    const O = this.obra, n = o.sube ? 0 : 1; if (n) { O.salvo = o; const no = O.traba(o.tipo, o.i, o.k, o.r, null, 0, 1); O.salvo = null; if (no) { this.son.no(); return this.ui.aviso(`${no}, en el segundo piso`, true) } }
     O.alPiso(o, n); this.son.martillo(); this.sucio = true; this.ui.aviso(n ? 'Ahora descarga en el segundo piso' : 'Ahora descarga en la planta baja', true)
   }
   cambiaPiso(o) { return o?.tipo === 'montacargas' && this.e.altillo > 0 && this.jug.pies.y > -1 }
