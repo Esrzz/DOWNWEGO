@@ -3,7 +3,7 @@ import * as T from 'three'
 import { OFICINA as OF, GALPON as FIJO, GALPONES, SUELOS, PLATAFORMAS, ALTO_PISO, pozoDe, CELDA } from './datos.js'
 import { oficina } from './oficina.js'
 import { MAT, hecho } from './modelos.js'
-import { enPartes } from './recorte.js'
+import { enPartes, ENTREPISO } from './recorte.js'
 import { azar } from './ruido.js'
 /** Medidas de ahora: cambian al ampliar el galpón o agrandar la plataforma */
 const A = { ...FIJO, ...GALPONES[0] }, E = pozoDe(0), Y = { of: 0, alt: 0 }, MAYOR = pozoDe(PLATAFORMAS.length - 1), BANCO = [-2.6, -2.62]
@@ -48,7 +48,7 @@ export class Carpintero {
 
 /** alt: si tiene segundo piso (el piso de arriba es `crearLosa`). of: si está la oficina. huecos: los de los elevadores de carga, [x0, x1, z0, z1]. nivel: tamaño del galpón. plat: tamaño de la plataforma del elevador. suelo y luces: niveles de esas mejoras. Devuelve la malla, dónde está el banco y cómo quitarlo. */
 export function crearGalpon(f0, nivel = 0, plat = 0, suelo = 0, luces = 0, of = 0, huecos = [], alt = 0) {
-  Y.of = of; Y.alt = alt; const PA = alt ? ALTO_PISO : 0
+  Y.of = of; Y.alt = alt; if (!alt) ENTREPISO.huecos = null; const PA = alt ? ALTO_PISO : 0
   Object.assign(A, GALPONES[nivel]); Object.assign(E, pozoDe(plat)); const cajas = [], f = { caja: (...q) => { const c = f0.caja(...q); cajas.push(c); return c } }
   const c = new Carpintero(11), R = azar(5), W = A.x1 - A.x0, D = A.z1 - A.z0, cx = (A.x0 + A.x1) / 2, cz = (A.z0 + A.z1) / 2, H = A.alto + PA
   const piso = SUELOS[suelo], brillo = { info: [piso.brillo || 0.92, piso.metal || 0, 0] }
@@ -121,7 +121,8 @@ export function crearLosa(f, abre, suelo = 0) {
   // Baranda de la escalera
   const zb = ESC.z1 + 0.04, xb = ESC.hueco - 0.04; for (const h of [0.5, 0.95]) { c.tabla((xb + ESC.x1) / 2, P + h, zb, ESC.x1 - xb, 0.07, 0.05, '#5d4229'); c.tabla(xb, P + h, (ESC.z0 + zb) / 2, 0.05, 0.07, zb - ESC.z0, '#5d4229') }
   for (const x of [xb, (xb + ESC.x1) / 2, ESC.x1 - 0.04]) c.tabla(x, P + 0.49, zb, 0.07, 1, 0.07, '#46301e'); c.tabla(xb, P + 0.49, (ESC.z0 + zb) / 2, 0.07, 1, 0.07, '#46301e'); caja((xb + ESC.x1) / 2, P + 0.5, zb, ESC.x1 - xb, 1, 0.06); caja(xb, P + 0.5, (ESC.z0 + zb) / 2, 0.06, 1, zb - ESC.z0)
-  return { malla: enPartes(c.malla(), 9, true), clave: abre, suelo, quitar() { for (const q of cajas) f.mundo.removeCollider(q, true); this.malla.soltar() } }
+  Object.assign(ENTREPISO, { y: P - 0.035, x0: A.x0, x1: A.x1, z0: A.z0, z1: A.z1, huecos: [...no].map((q) => { const [i, k] = q.split(',').map(Number); return [i * CELDA, (i + 1) * CELDA, k * CELDA, (k + 1) * CELDA] }) })
+  return { malla: enPartes(c.malla(), 9, true), clave: abre, suelo, quitar() { ENTREPISO.huecos = null; for (const q of cajas) f.mundo.removeCollider(q, true); this.malla.soltar() } }
 }
 /** En qué piso del galpón se está, por la altura de los pies */
 export const pisoG = (y) => (Y.alt && y > ALTO_PISO * 0.6 ? ALTO_PISO : 0)
