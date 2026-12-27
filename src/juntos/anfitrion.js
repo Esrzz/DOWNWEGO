@@ -22,6 +22,8 @@ const PROPIO = ['jug', 'cam', 'manos', 'inv', 'mochila', 'partes', 'conParte', '
 const RUIDOS = ['pala', 'tierra', 'pica', 'carbon', 'quiebre', 'roca', 'madera', 'pison', 'rasca', 'martillo', 'desarma', 'clavar', 'antorcha', 'agarrar', 'guarda', 'piedra', 'sogaToma', 'sogaSuelta', 'palanca', 'prende'], SUYOS = ['compra', 'no', 'boton', 'llena', 'hallazgo', 'tope', 'sogaCorta'], OYE = 18, VE = 26, GUARDADOS = 12
 const r3 = (n) => Math.round(n * 1000) / 1000, v3 = (p) => [r3(p.x), r3(p.y), r3(p.z)], q4 = (q) => [r3(q.x), r3(q.y), r3(q.z), r3(q.w)], corto = (a) => a.map((v) => (typeof v === 'number' ? r3(v) : v && typeof v === 'object' ? { x: r3(v.x), y: r3(v.y), z: r3(v.z) } : v)), nada = () => {}
 
+/** Si una pieza de la mina sigue como cuando se hizo su firma. Son miles y se miran diez veces por segundo: así casi nunca hay que armar el texto. */
+const igual = (o) => { let c = 0; for (const d of o.con) c = c * 5 + d + 1; const q = o.fA ||= []; if (o.firma !== undefined && !o.filtro && !q[5] && q[0] === o.r && q[1] === o.pagado && q[2] === c && q[3] === o.ag && q[4] === o.y) return true; q[0] = o.r; q[1] = o.pagado; q[2] = c; q[3] = o.ag; q[4] = o.y; q[5] = !!o.filtro; return false }
 let nf = 0 // número de cada mineral de adentro de las máquinas
 
 export class Anfitrion {
@@ -207,7 +209,7 @@ export class Anfitrion {
   }
   cuadro(dt, a) {
     let hay = false; for (const g of this.gente.values()) { if (g.listo) { hay = true; g.compa.dibujar(a, dt); if (performance.now() - g.lazo.visto > 12000) this.sacar(g) } else if (g.cola !== undefined) hay = true; } if (!hay) return
-    if ((this.tP += dt) >= 0.05) { this.tP %= 0.05; this.poses() } this.tC += dt; if (this.tC >= 0.1 || (this.prisa && this.tC >= 0.03)) { this.tC = 0; this.prisa = false; this.cambios() } if ((this.tD += dt) >= 0.5) { this.tD = 0; this.dentroDe() } if ((this.tN += dt) >= 2) { this.tN = 0; this.cuentas(); this.pings() }
+    if ((this.tP += dt) >= 0.05) { this.tP %= 0.05; this.poses() } this.tC += dt; if (this.tC >= 0.1 || (this.prisa && this.tC >= 0.03)) { this.tC = 0; this.prisa = false; this.cambios() } if ((this.tD += dt) >= 0.5 && this.tC /* no en el mismo cuadro que los cambios */) { this.tD = 0; this.dentroDe() } if ((this.tN += dt) >= 2) { this.tN = 0; this.cuentas(); this.pings() }
   }
   di(g, m) { this.manda(g, empacar(m)) }
   /** Lo mismo, también a quien todavía no recibió la partida */
@@ -233,7 +235,7 @@ export class Anfitrion {
     const ver = (k, L, firma, dato) => { const R = (this.reg ||= {})[k] ||= new Map(); for (const o of L) { if (this.cosas.get(o.nid)?.o !== o) { o.nid = ++this.n; this.cosas.set(o.nid, { o, k }); R.set(o.nid, o); o.firma = undefined } o.vuelta = this.vuelta; const f = firma(o); if (f !== o.firma) { o.firma = f; pon.push([k, o]) } } for (const [id, o] of R) if (o.vuelta !== this.vuelta) { R.delete(id); this.cosas.delete(id); quita.push(id) } return dato }
     const M_ = J.tendido, de = (f) => (f.de ? (f.de.caja ? -1 - M_.cajas.indexOf(f.de) : f.de.nid || 0) : 0), D = {
       obra: ver('obra', J.obra.lista, (o) => `${o.tipo},${o.i},${o.k},${o.r},${o.pagado},${o.filtro || ''},${o.sale || 0},${o.P.length}`, (o) => { const d = J.obra.dato(o); return [o.tipo, o.i, o.k, o.r, o.pagado, { ...d[6], filtro: o.filtro || undefined, sale: o.sale || undefined }] }),
-      mina: ver('mina', M_.lista, (o) => `${o.tipo},${o.i},${o.k},${o.y},${o.r},${o.pagado},${[...o.con]},${o.ag},${o.filtro || ''}`, (o) => [o.tipo, o.i, o.k, o.y, o.r, o.pagado, [...o.con], o.ag, o.filtro]),
+      mina: ver('mina', M_.lista, (o) => igual(o) ? o.firma : `${o.tipo},${o.i},${o.k},${o.y},${o.r},${o.pagado},${[...o.con]},${o.ag},${o.filtro || ''}`, (o) => [o.tipo, o.i, o.k, o.y, o.r, o.pagado, [...o.con], o.ag, o.filtro]),
       vagon: ver('vagon', M_.vagones, (o) => `${o.pagado}`, (o) => [o.riel.nid, o.pagado, o.a, o.b, r3(o.s), o.modo, o.sale]), foco: ver('foco', M_.focos, (o) => `${de(o)}`, (o) => [v3(o.p), o.n.map(r3), o.pagado, de(o)]), pared: ver('pared', J.pared.lista, () => '1', (o) => [v3(o.p), o.n.map(r3)]) }
     if (quita.length || pon.length) this.todos({ k: 'mundo', q: quita, p: pon.map(([k, o]) => [k, o.nid, D[k](o)]) })
     this.piezas(); this.entran()
