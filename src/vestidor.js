@@ -23,8 +23,9 @@ export class Vestidor {
   pose() {
     const h = this.min.huesos, t = this.t, r = Math.sin(t * 1.5), s = Math.sin(t * 0.43)
     h.cadera.position.y = (h.cadera.alto ?? 0.96) + r * 0.0015; h.cadera.rotation.set(0, 0.03 * s, 0.018 * s); h.pecho.rotation.set(0.015 * r, -0.05 * s, -0.02 * s); h.cabeza.rotation.set(0.02 - 0.012 * r, 0.09 * Math.sin(t * 0.31) - 0.02, 0.012 * s)
-    const u = this.alza, w = 1 - u; h.brazoI.rotation.set(-0.42 * u + 0.05 * w + 0.012 * r, 0.1 * u, 0.02 * u - 0.13 * w); h.anteI.rotation.set(-1.28 * u - 0.2 * w + 0.015 * r, 0.12 * u, -0.1); h.manoI.rotation.set(0.12 * u, 0, 0); h.brazoD.rotation.set(0.05, 0, 0.13 + 0.01 * r); h.anteD.rotation.set(-0.2, 0, 0.1); h.manoD.rotation.set(0.02, 0, 0.03)
-    for (const [l, q] of [['I', 1], ['D', -1]]) { h['muslo' + l].rotation.set(q * 0.02, 0, q * 0.035 - 0.018 * s); h['pierna' + l].rotation.set(0.03, 0, 0); h['pie' + l].rotation.set(-0.03 - q * 0.02, 0, -q * 0.035) }
+    const u = this.alza, w = 1 - u; this.min.cerrar(u > 0.6, false); h.brazoI.rotation.set(-0.42 * u + 0.05 * w + 0.012 * r, 0.1 * u, 0.02 * u - 0.13 * w); h.anteI.rotation.set(-1.28 * u - 0.2 * w + 0.015 * r, 0.12 * u, -0.1); h.manoI.rotation.set(0.12 * u, 0, 0); h.brazoD.rotation.set(0.05, 0, 0.13 + 0.01 * r); h.anteD.rotation.set(-0.2, 0, 0.1); h.manoD.rotation.set(0.02, 0, 0.03)
+    // El peso va sobre una pierna y la otra descansa, con la rodilla floja y la punta hacia afuera
+    h.cadera.rotation.z += 0.03; h.pecho.rotation.z -= 0.035; h.cabeza.rotation.z += 0.012; h.musloI.rotation.set(0.0, 0.1, 0.005 - 0.018 * s); h.piernaI.rotation.set(0.02, 0, 0); h.pieI.rotation.set(-0.02, 0, -0.035); h.musloD.rotation.set(-0.15, -0.2, -0.085 - 0.018 * s); h.piernaD.rotation.set(0.25, 0, 0); h.pieD.rotation.set(-0.1, 0, 0.055)
   }
   medir(w, h) { this.cam.aspect = w / h; this.angosta = w / h < 1; this.cam.updateProjectionMatrix() }
   actualizar(dt) {

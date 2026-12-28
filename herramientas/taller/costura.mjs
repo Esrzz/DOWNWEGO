@@ -37,17 +37,18 @@ export class Costura {
         if (X.length === 2 && base !== null) { const s = X.find((x) => !x[0])[1], e = X.find((x) => x[0])[1], S = punto(s.u, s.v, base), E = punto(e.u, e.v, base); this.cuadro(P(e), P(s), S, E, cc, inf, w) } } }
     return this
   }
+  /** porLugar: w recibe el lugar de cada punto, y no t. */
   /** Tubo por una lista de puntos. a y b: radios (o listas). bulto(ang, t): cuánto se infla. w(t): huesos. */
-  tubo(P, a, b, { n = 8, pasos, frente = [0, 0, 1], col, inf = TELA, w, bulto, punta = [1, 1], cuadrado = 2 }) {
+  tubo(P, a, b, { n = 8, pasos, frente = [0, 0, 1], col, inf = TELA, w, porLugar, bulto, punta = [1, 1], cuadrado = 2 }) {
     const m = pasos ?? P.length - 1, R = (r, t) => (Array.isArray(r) ? curva(r, t) : r), an = [], F = V(frente), cs = []; let t0 = 0, t1 = 1
     const anillo = (t, k, corre = 0) => {
       const p = V(curva(P, t)), q = V(curva(P, Math.min(1, t + 0.02))).sub(V(curva(P, Math.max(0, t - 0.02)))).normalize(), v = F.clone().addScaledVector(q, -F.dot(q)).normalize(), u = v.clone().cross(q); p.addScaledVector(q, corre); cs.push(p)
       an.push({ t, p, r: Array.from({ length: n }, (_, i) => { const g = (i / n) * 2 * Math.PI, c = Math.cos(g), s = Math.sin(g), z = cuadrado === 2 ? 1 : (Math.abs(c) ** cuadrado + Math.abs(s) ** cuadrado) ** (-1 / cuadrado), B = (bulto ? bulto(g, t) : 1) * k * z; return p.clone().addScaledVector(u, c * R(a, t) * B).addScaledVector(v, s * R(b, t) * B) }) })
     }
     const ra = Math.min(R(a, 0), R(b, 0)), rb = Math.min(R(a, 1), R(b, 1)); if (punta[0]) { anillo(0, 0.62, -ra * 0.55 * punta[0]) } for (let i = 0; i <= m; i++) anillo(t0 + (t1 - t0) * i / m, 1); if (punta[1]) anillo(1, 0.62, rb * 0.55 * punta[1])
-    const W = (t) => (typeof w === 'function' ? w(t) : w), C = (t, g) => (typeof col === 'function' ? col(t, g) : col)
-    for (let j = 0; j < an.length - 1; j++) for (let i = 0; i < n; i++) { const A = an[j], B = an[j + 1], k = (i + 1) % n, cc = C((A.t + B.t) / 2, (i + 0.5) / n * 6.2832), wa = this.h && W(A.t), wb = this.h && W(B.t), pesos = this.h && ((q) => (q === A.r[i] || q === A.r[k] ? wa : wb)); this.cuadro(A.r[i], A.r[k], B.r[k], B.r[i], cc, inf, pesos) }
-    const X = an[0], Y = an.at(-1); for (let i = 0; i < n; i++) { const k = (i + 1) % n; this.tri(X.p.clone(), X.r[k], X.r[i], C(0, 0), inf, this.h && W(0)); this.tri(Y.p.clone(), Y.r[i], Y.r[k], C(1, 0), inf, this.h && W(1)) }
+    if (porLugar && typeof w !== 'function') porLugar = false; const W = (t) => (porLugar ? null : typeof w === 'function' ? w(t) : w), C = (t, g) => (typeof col === 'function' ? col(t, g) : col)
+    for (let j = 0; j < an.length - 1; j++) for (let i = 0; i < n; i++) { const A = an[j], B = an[j + 1], k = (i + 1) % n, cc = C((A.t + B.t) / 2, (i + 0.5) / n * 6.2832), wa = this.h && W(A.t), wb = this.h && W(B.t), pesos = this.h && (porLugar ? w : (q) => (q === A.r[i] || q === A.r[k] ? wa : wb)); this.cuadro(A.r[i], A.r[k], B.r[k], B.r[i], cc, inf, pesos) }
+    const X = an[0], Y = an.at(-1); for (let i = 0; i < n; i++) { const k = (i + 1) % n; this.tri(X.p.clone(), X.r[k], X.r[i], C(0, 0), inf, this.h && (porLugar ? w : W(0))); this.tri(Y.p.clone(), Y.r[i], Y.r[k], C(1, 0), inf, this.h && (porLugar ? w : W(1))) }
     return this
   }
   bola([x, y, z], [a, b, c], { nu = 10, nv = 7, ...o }) { return this.pano((u, v) => new T.Vector3(x + Math.sin(u) * Math.cos(v) * a, y + Math.sin(v) * b, z + Math.cos(u) * Math.cos(v) * c), [-Math.PI, Math.PI, nu], [-Math.PI / 2, Math.PI / 2, nv], o) }

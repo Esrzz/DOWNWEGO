@@ -3,6 +3,7 @@ import * as T from 'three'
 import { expandir, pesosAutomaticos } from './nucleo/esqueleto.js'
 import { MAT, MAT_MANO, MAT_PROPIO, piezasDe, normalesDe } from './modelos.js'
 import { traer } from './paquete.js'
+import { suave } from './ruido.js'
 import { PERSONAJES, DE_FABRICA, personaje } from './aspecto.js'
 import { esPropio, buscarPaquete, abrirPaquete, prepararPropio } from './propio.js'
 /** Huesos del juego: [nombre, padre, lugar]. Se usan si el archivo no trae los suyos. */
@@ -12,10 +13,12 @@ for (const [l, s] of [['I', 1], ['D', -1]]) HUESOS.push(['brazo' + l, 'pecho', [
 const MUNECA = [0.0351, 0, 0.1278], ANG = 0.3
 export const munecaDe = (lado) => [MUNECA[0] * lado, MUNECA[1], MUNECA[2]]
 const listos = new Map(), rotos = new Set()
+/** Hasta qué ángulo se ven suaves dos caras vecinas (coseno). La piel no tiene cantos y el pelo son mechones redondos; en la ropa y el cuero el canto de una costura sí se ve. */
+const filoDe = ([rug, met]) => (met === 0.05 ? -0.2 : met ? 0.78 : rug === 0.7 ? 0.1 : rug === 0.94 || rug === 0.62 ? 0.5 : 0.78)
 /** Junta las superficies de un archivo en una geometría. ind: a qué hueso del juego va cada hueso del archivo */
 function juntar(L, ind) {
   const n = L.reduce((a, q) => a + q.P.length / 3, 0), g = new T.BufferGeometry(), A = (k, t, C = Float32Array) => { const a = new C(n * t); g.setAttribute(k, new T.BufferAttribute(a, t)); return a }, P = A('position', 3), N = A('normal', 3), C = A('color', 3), F = A('info', 3), I = ind && A('skinIndex', 4, Uint16Array), W = ind && A('skinWeight', 4); let o = 0
-  for (const q of L) { P.set(q.P, o * 3); N.set(q.N ||= normalesDe(q.P, q.suave ? 0.78 : 2), o * 3); C.set(q.C, o * 3); const m = q.P.length / 3; for (let i = 0; i < m; i++) F.set(q.inf, (o + i) * 3); if (ind) { for (let i = 0; i < m * 4; i++) I[o * 4 + i] = q.mapa[q.HI[i]] ?? 0; W.set(q.HW, o * 4) } o += m } return g
+  for (const q of L) { P.set(q.P, o * 3); N.set(q.N ||= normalesDe(q.P, q.suave ? filoDe(q.inf) : 2), o * 3); C.set(q.C, o * 3); const m = q.P.length / 3; for (let i = 0; i < m; i++) F.set(q.inf, (o + i) * 3); if (ind) { for (let i = 0; i < m * 4; i++) I[o * 4 + i] = q.mapa[q.HI[i]] ?? 0; W.set(q.HW, o * 4) } o += m } return g
 }
 /** Las piezas del cuerpo con sus huesos. Lo que venga sin huesos se ata solo a los más cercanos. */
 function preparar(L) {
@@ -46,21 +49,32 @@ const propia = (id, pre, lado) => { const q = de(id), g = (q.geos[pre + lado] ||
 /** Mano y manga en primera persona. lado: 1 derecha, -1 izquierda. */
 export const manoPropia = (id, lado, pose = 'puño') => propia(id, pose === 'puño' ? 'puño' : 'mano abierta', lado), mangaPropia = (id, lado) => propia(id, 'antebrazo', lado)
 
-/** El personaje entero. dos: con las dos manos cerradas, para la sombra. */
+/** El cuerpo con las manos abiertas o cerradas: los mismos puntos para todos, cambia la lista de cuáles se dibujan. */
+function conManos(q, I, D) {
+  return (q.geos[`cuerpo${+I}${+D}`] ||= (() => {
+    if (!q.geos.todo) { const de_ = (l) => (x) => x.nombre.startsWith('mano ' + l), L = [], C = {}; let n = 0; const suma = (k, fn) => { const q0 = n; for (const x of q.L.filter(fn)) { L.push(x); n += x.P.length / 3 } C[k] = [q0, n] }; suma('cuerpo', (x) => !x.oculta && !/^mano (derecha|izquierda) (abierta|cerrada)/.test(x.nombre)); for (const [l, k] of [['izquierda', 'I'], ['derecha', 'D']]) { suma(k + 0, de_(l + ' abierta')); suma(k + 1, de_(l + ' cerrada')) } q.geos.todo = juntar(L, true); q.cortes = C }
+    const t = q.geos.todo, C = q.cortes, g = new T.BufferGeometry(), R = [C.cuerpo, C['I' + +I], C['D' + +D]], X = new Uint32Array(R.reduce((a, [x, y]) => a + y - x, 0)); let o = 0; for (const [x, y] of R) for (let i = x; i < y; i++) X[o++] = i
+    for (const k in t.attributes) g.setAttribute(k, t.attributes[k]); g.setIndex(new T.BufferAttribute(X, 1)); return g })())
+}
+/** El personaje entero. dos: para `Sombra`, que lo escala a la altura de los ojos y cierra las manos según lo que lleve. */
 export function crearMinero(id, { dos = false } = {}) {
   const q = de(id), raiz = new T.Group(), hu = {}, pos = {}; for (const [n, pa, p] of q.def) { const b = new T.Bone(), o = pa ? pos[pa] : [0, 0, 0]; b.name = n; b.position.set(p[0] - o[0], p[1] - o[1], p[2] - o[2]); hu[n] = b; pos[n] = p; (pa ? hu[pa] : raiz).add(b) }
-  const g = (q.geos[dos ? 'dos' : 'uno'] ||= juntar(q.L.filter((x) => (x.nombre.startsWith('mano derecha cerrada') ? dos : x.nombre.startsWith('mano derecha abierta') ? !dos : !x.oculta)), true)), m = new T.SkinnedMesh(g, q.propio ? MAT_PROPIO : MAT); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; raiz.add(m); raiz.updateMatrixWorld(true); m.bind(new T.Skeleton(q.def.map((d) => hu[d[0]]), q.def.map((d) => new T.Matrix4().makeTranslation(-d[2][0], -d[2][1], -d[2][2]))), new T.Matrix4()); if (!dos) raiz.scale.setScalar(personaje(id)?.alto || 1)
+  const g = conManos(q, false, false), m = new T.SkinnedMesh(g, q.propio ? MAT_PROPIO : MAT); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; raiz.add(m); raiz.updateMatrixWorld(true); m.bind(new T.Skeleton(q.def.map((d) => hu[d[0]]), q.def.map((d) => new T.Matrix4().makeTranslation(-d[2][0], -d[2][1], -d[2][2]))), new T.Matrix4()); if (!dos) raiz.scale.setScalar(personaje(id)?.alto || 1)
   // Cómo pasa el mango por cada puño, visto desde el hueso de la mano: p, por dónde; q, hacia dónde sube; y con x, y, z (z: hacia el antebrazo)
   const agarreDe = (lado) => { const z = new T.Vector3(Math.sin(ANG) * lado, Math.cos(ANG), 0), y = new T.Vector3(0, 0, 1), M = new T.Matrix4().makeBasis(y.clone().cross(z), y, z); return { p: new T.Vector3(...munecaDe(lado)).applyMatrix4(M).negate(), q: new T.Quaternion().setFromRotationMatrix(M) } }, X = q.agarres || { I: agarreDe(-1), D: agarreDe(1) }; if (q.propio) { hu.cadera.alto = pos.cadera[1]; for (const l of 'ID') hu['pie' + l].alto = pos['pie' + l][1] } // un personaje cargado tiene las piernas de otro largo
-  return { grupo: raiz, malla: m, huesos: hu, agarre: X.I, agarreD: X.D, triangulos: g.attributes.position.count / 3, quitar() { m.skeleton.dispose(); raiz.removeFromParent() } }
+  return { grupo: raiz, malla: m, huesos: hu, agarre: X.I, agarreD: X.D, triangulos: g.index.count / 3, /** Qué manos van cerradas */ cerrar(I, D) { m.geometry = conManos(q, !!I, !!D) }, quitar() { m.skeleton.dispose(); raiz.removeFromParent() } }
 }
 
-/** Pose al caminar. fase: pasos dados; k: cuánto se mueve; agacha: cuánto bajan los ojos (m del modelo). Los brazos cuelgan y se balancean: el que lleva algo se acomoda después (ver `Sombra`). */
-export function poseAndar(h, fase, k, agacha = 0) {
-  const q = Math.sin(fase) * k, r = Math.cos(fase) * k, a = Math.min(1, agacha / 0.6), atras = 0.16 * a, y = (h.cadera.alto ?? 0.96) - 0.02 * k * Math.abs(Math.sin(fase)) - agacha * 0.74; h.cadera.position.y = y; h.cadera.position.z = -atras; h.pecho.rotation.set(0.05 * k + 0.62 * a, -0.1 * q, 0)
-  for (const [l, s, c] of [['I', -q, r], ['D', q, -r]]) { // agachado, las rodillas se doblan lo justo para que el pie quede en el piso
-    const m = h['muslo' + l], p = h['pierna' + l], f = h['pie' + l], base = 0.5 * s, dobla = 0.1 + 0.55 * Math.max(0, c); if (a < 0.02) { m.rotation.x = base; p.rotation.x = dobla; f.rotation.x = 0; continue }
-    const L1 = p.position.length(), L2 = f.position.length(), H = Math.max(0.2, y + m.position.y - (f.alto ?? 0.09)), D = Math.min(L1 + L2 - 0.004, Math.hypot(H, atras)), A = Math.acos((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D)), B = Math.PI - Math.acos((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2)); m.rotation.x = -A - Math.atan2(atras, H) + base * 0.6; p.rotation.x = B + (dobla - 0.1) * 0.5; f.rotation.x = -(m.rotation.x + p.rotation.x)
+/** Pose al caminar. fase: pasos dados; k: cuánto se mueve; agacha: cuánto bajan los ojos (m del modelo); aire: respiración, de -1 a 1. Los brazos cuelgan y se balancean: el que lleva algo se acomoda después (ver `Sombra`).
+    Cada pie sigue su recorrido (apoya de talón, va plano, despega de punta y pasa en el aire) y la pierna se dobla lo que haga falta para llegar: así no flota ni se hunde. */
+export function poseAndar(h, fase, k, agacha = 0, aire = 0) {
+  const q = Math.sin(fase) * k, a = Math.min(1, agacha / 0.6), atras = 0.16 * a, y = (h.cadera.alto ?? 0.96) - 0.008 - k * (0.05 - 0.018 * Math.cos(2 * fase)) * (1 - 0.6 * a) - agacha * 0.74; h.cadera.position.y = y; h.cadera.position.z = -atras; h.cadera.rotation.set(0, -0.07 * q, 0.025 * Math.cos(fase) * k)
+  h.pecho.rotation.set(0.1 * k + 0.62 * a + 0.012 * aire, 0.17 * q, -0.02 * Math.cos(fase) * k)
+  for (const [l, s, f0] of [['I', 1, 0], ['D', -1, Math.PI]]) {
+    const m = h['muslo' + l], p = h['pierna' + l], f = h['pie' + l], g = ((((fase + f0 + Math.PI / 2) / Math.PI) % 2) + 2) % 2, vuela = g < 1, t = vuela ? g : g - 1, A = 0.37 * k * (1 - 0.35 * a), z = vuela ? -A * Math.cos(Math.PI * t) : A * (1 - 2 * t)
+    const pisa = k * (vuela ? 0.7 - 0.95 * suave(0.05, 0.75, t) : -0.25 * (1 - suave(0, 0.18, t)) + 0.7 * suave(0.62, 1, t)) * (1 - 0.4 * a), sube = (vuela ? k * 0.17 * Math.sin(Math.PI * t ** 0.8) * (1 - 0.4 * t) * (1 - 0.35 * a) : 0) + Math.max(0, pisa) * 0.12 + Math.max(0, -pisa) * 0.05
+    const L1 = p.position.length(), L2 = f.position.length(), H = Math.max(0.2, y + m.position.y - (f.alto ?? 0.09) - sube), Z = atras + z, D = Math.min(L1 + L2 - 0.0015, Math.hypot(H, Z)), B = Math.acos((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D)), C = Math.PI - Math.acos((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2))
+    m.rotation.set(-B - Math.atan2(Z, H), s * 0.09, s * (0.02 + 0.05 * a)); p.rotation.set(C, 0, 0); f.rotation.set(pisa - m.rotation.x - C, 0, -s * (0.02 + 0.05 * a))
   }
-  h.brazoI.rotation.set(0.42 * q - 0.3 * a, 0, 0.06); h.anteI.rotation.set(-0.28 - 0.18 * Math.max(0, -q), 0, 0); h.brazoD.rotation.set(-0.42 * q - 0.3 * a, 0, -0.06); h.anteD.rotation.set(-0.28 - 0.18 * Math.max(0, q), 0, 0); h.manoI.rotation.set(0, 0, 0); h.manoD.rotation.set(0, 0, 0)
+  for (const [l, s] of [['I', 1], ['D', -1]]) { const v = s * q; h['brazo' + l].rotation.set(0.62 * v + 0.05 - 0.3 * a, 0, -s * (0.11 - 0.03 * k - 0.01 * aire)); h['ante' + l].rotation.set(-0.24 - 0.5 * k + 0.32 * v, 0, -s * (0.05 + 0.1 * k)); h['mano' + l].rotation.set(-0.06, 0, -s * 0.03) }
 }
