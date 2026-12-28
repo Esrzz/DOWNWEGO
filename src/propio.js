@@ -221,6 +221,29 @@ function palma(q, l, s) {
 /** Cierra los dedos alrededor del mango: lo que pasa de la palma se enrolla */
 function cerrar(P, N, q, l, G) { const h = N_['mano' + l], p = new T.Vector3(), n = new T.Vector3(), I = [], cortes = new Set(); for (let i = 0; i < P.length / 3; i++) if (peso(q, i, h) >= 0.5) { I.push(i); cortes.add(Math.round((p.fromArray(P, i * 3).sub(G.m).dot(G.u) - G.a) / G.largo * 20)) } if ([...cortes].filter((c) => c > 0).length < 4) return // una caja o una bola de pocas caras no tiene dedos que doblar
   for (const i of I) { p.fromArray(P, i * 3).sub(G.m); const a = p.dot(G.u) - G.a; if (a <= 0) continue; const f = Math.min(3.7, a / G.R * 1.45), r = Math.max(0.017, G.eje - p.dot(G.w)), c = Math.cos(f), s = Math.sin(f), b = p.dot(G.v); p.copy(G.u).multiplyScalar(G.a + r * s).addScaledVector(G.w, G.eje - r * c).addScaledVector(G.v, b).add(G.m).toArray(P, i * 3); n.fromArray(N, i * 3); const x = n.dot(G.u), y = n.dot(G.w), z = n.dot(G.v); n.copy(G.u).multiplyScalar(x * c - y * s).addScaledVector(G.w, x * s + y * c).addScaledVector(G.v, z).toArray(N, i * 3) } }
+/** Separa el pulgar y el índice de los otros dedos: por encima de la palma son pedazos sueltos. Devuelve a qué altura de lado a lado cae cada separación (en largos de mano), o null si los dedos vienen pegados. */
+function separar(q, l, G) {
+  const h = N_['mano' + l], p = new T.Vector3(), lugar = new Map(), de = new Map(), U = [], V = []
+  for (let i = 0; i < q.P.length / 3; i++) { if (peso(q, i, h) < 0.5) continue; const k = [0, 1, 2].map((e) => Math.round(q.P[i * 3 + e] * 5000)).join(); let n = lugar.get(k); if (n === undefined) { lugar.set(k, n = U.length); p.fromArray(q.P, i * 3).sub(G.m); U.push(p.dot(G.u) / G.largo); V.push(p.dot(G.v) / G.largo) } de.set(i, n) }
+  const C = []; for (let t = 0; t < q.I.length; t += 3) { const c = [de.get(q.I[t]), de.get(q.I[t + 1]), de.get(q.I[t + 2])]; if (!c.includes(undefined)) C.push(c) }
+  const R = {}; for (let c = 0.36; c < 0.78 && !R.indice; c += 0.03) {
+    const pa = U.map((_, i) => i), f = (i) => { while (pa[i] !== i) i = pa[i] = pa[pa[i]]; return i }; for (const [a, b, d] of C) if (U[a] > c && U[b] > c && U[d] > c) { pa[f(a)] = f(b); pa[f(b)] = f(d) }
+    const M = new Map(); U.forEach((u, i) => { if (u <= c) return; const k = f(i), m = M.get(k) || { n: 0, a: 9, b: -9, alto: 0 }; m.n++; m.a = Math.min(m.a, V[i]); m.b = Math.max(m.b, V[i]); m.alto = Math.max(m.alto, u); M.set(k, m) }); const L = [...M.values()].filter((m) => m.n > 5).sort((a, b) => b.a + b.b - a.a - a.b)
+    if (L.length < 2) continue; if (!R.pulgar && L[0].alto < 0.82 && L[0].a > L[1].b - 0.02) { R.pulgar = (L[0].a + L[1].b) / 2; R.punta = L[0].alto; R.pv = (L[0].a + L[0].b) / 2 } const D = R.pulgar === undefined ? L : L.filter((m) => m.a < R.pulgar - 0.02 || m.alto > R.punta + 0.03); if (R.pulgar !== undefined && D.length > 1 && D[0].b - D[0].a < 0.17 && D[0].alto > 0.78) { R.indice = (D[0].a + D[1].b) / 2; R.iv = (D[0].a + D[0].b) / 2 }
+  } return R.indice === undefined ? null : R
+}
+/** Un gesto con la mano de un personaje cargado: `senala` recoge todos los dedos menos el índice; `ok` junta el índice con el pulgar. Sin dedos separados, la mano queda como estaba. */
+function gesticular(P, N, q, l, G, n) {
+  const S = G.dedos === undefined ? (G.dedos = separar(q, l, G)) : G.dedos; if (!S) return n === 'senala' && cerrar(P, N, q, l, G); const h = N_['mano' + l], L = G.largo, p = new T.Vector3(), m = new T.Vector3(), esPulgar = (v) => v > S.pulgar, ok = n === 'ok', u0 = ok ? 0.5 : 0.58, R = (ok ? 0.19 : 0.11) * L
+  // Dónde se juntan las yemas (o, señalando, dónde se apoya el pulgar: sobre los dedos recogidos), y el giro que lleva ahí la punta del pulgar
+  const medio = G.eje - G.R, lugar = (u, w, v) => new T.Vector3().addScaledVector(G.u, u * L).addScaledVector(G.w, medio + w * L).addScaledVector(G.v, v * L), nace = lugar(0.2, 0, S.pulgar * 0.55), va = ok ? lugar(0.655, 0.225, S.iv) : lugar(0.6, 0.27, S.indice - 0.05), punta = lugar(S.punta, 0, S.pv).sub(nace), hasta = va.sub(nace), estira = lim(hasta.length() / punta.length(), 0.8, 1.12), Q = new T.Quaternion().setFromUnitVectors(punta.clone().normalize(), hasta.clone().normalize()), Qk = new T.Quaternion(), UNO = new T.Quaternion()
+  for (let i = 0; i < q.P.length / 3; i++) {
+    if (peso(q, i, h) < 0.5) continue; p.fromArray(q.P, i * 3).sub(G.m); const u = p.dot(G.u) / L, v = p.dot(G.v) / L, w = p.dot(G.w)
+    if (esPulgar(v) || u < 0.46) { const k = suave(0.2, 0.46, u) * suave(S.pulgar - 0.12, S.pulgar + 0.02, v); if (k <= 0) continue; Qk.slerpQuaternions(UNO, Q, k); m.copy(p).sub(nace).multiplyScalar(1 + (estira - 1) * k).applyQuaternion(Qk).add(nace).add(G.m).toArray(P, i * 3); m.fromArray(q.N, i * 3).applyQuaternion(Qk).toArray(N, i * 3); continue }
+    if (ok !== v > S.indice || u < u0) continue; const f = Math.min(4, (u - u0) * L / R), r = Math.max(R - (w - medio), 0.004), c = Math.cos(f), s = Math.sin(f), x = p.dot(G.v) // en arco hacia la palma
+    m.copy(G.u).multiplyScalar(u0 * L + r * s).addScaledVector(G.w, medio + R - r * c).addScaledVector(G.v, x).add(G.m).toArray(P, i * 3); m.fromArray(q.N, i * 3); const a = m.dot(G.u), b = m.dot(G.w), d = m.dot(G.v); m.copy(G.u).multiplyScalar(a * c - b * s).addScaledVector(G.w, a * s + b * c).addScaledVector(G.v, d).toArray(N, i * 3)
+  }
+}
 /** Una mano en primera persona. La forma y los dedos, de la mano desnuda del juego; los colores, los de esta mano en el mismo lugar: uñas, guantes, un tatuaje. lado: 1 derecha, -1 izquierda.
     La mano se mira de los dos lados (dorso y palma) y se anota su color en un cuadriculado: de la muñeca a la punta y del meñique al pulgar. */
 function pintarMano(q, molde, l, lado, G, brazo) {
@@ -290,10 +313,10 @@ function brazoPropio(q, molde, l, lado, G) {
 }
 /** Lo que necesita minero.js para vestir. modelo: las manos de un personaje del juego, que se pintan con los colores de este. */
 export function prepararPropio(q, molde) {
-  const A = { I: palma(q, 'I', 1), D: palma(q, 'D', -1) }, igual = [['color', q.C, 3], ['info', q.F, 3], ['skinIndex', q.HI, 4], ['skinWeight', q.HW, 4]].map(([k, a, n]) => [k, new T.BufferAttribute(a, n)]), I = new T.BufferAttribute(q.I, 1) /* lo que no cambia al cerrar las manos se comparte */, geo = (...lados) => { const P = q.P.slice(), N = q.N.slice(), g = new T.BufferGeometry(); for (const l of lados) cerrar(P, N, q, l, A[l]); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); for (const [k, a] of igual) g.setAttribute(k, a); g.setIndex(I); return g }
+  const A = { I: palma(q, 'I', 1), D: palma(q, 'D', -1) }, igual = [['color', q.C, 3], ['info', q.F, 3], ['skinIndex', q.HI, 4], ['skinWeight', q.HW, 4]].map(([k, a, n]) => [k, new T.BufferAttribute(a, n)]), I = new T.BufferAttribute(q.I, 1) /* lo que no cambia al cerrar las manos se comparte */, geo = (...lados) => { const P = q.P.slice(), N = q.N.slice(), g = new T.BufferGeometry(); for (const [l, n] of lados) if (n === true) cerrar(P, N, q, l, A[l]); else if (n) gesticular(P, N, q, l, A[l], n); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); for (const [k, a] of igual) g.setAttribute(k, a); g.setIndex(I); return g }
   const agarre = (G) => { const z = G.u.clone().negate(), y = G.v, M = new T.Matrix4().makeBasis(y.clone().cross(z), y, z); return { p: G.p.clone(), q: new T.Quaternion().setFromRotationMatrix(M) } }
   const manos = LADOS.flatMap(([l, s]) => { const b = brazoPropio(q, molde, l, -s, A[l]); return [...pintarMano(q, molde, l, -s, A[l], b), b?.pieza].filter(Boolean) })
-  return { L: [], def: NOMBRES.map((n) => [n, PADRE[n], q.D[n]]), manos, geos: {}, /** El cuerpo con esas manos cerradas */ cuerpo: (I, D) => geo(...(I ? ['I'] : []), ...(D ? ['D'] : [])), agarres: { I: agarre(A.I), D: agarre(A.D) }, propio: true }
+  return { L: [], def: NOMBRES.map((n) => [n, PADRE[n], q.D[n]]), manos, geos: {}, /** El cuerpo con las manos cerradas (true) o en un gesto (su nombre) */ cuerpo: (I, D) => geo(['I', I], ['D', D]), agarres: { I: agarre(A.I), D: agarre(A.D) }, propio: true }
 }
 
 // ---------- 8. Guardar ----------

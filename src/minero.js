@@ -66,13 +66,13 @@ function corta(X, G) { const S = []; for (let i = 0; i < X.length; i += 3) { con
 /** La lista más corta, para la sombra de uno mismo: cubitos de 1,8 cm, y en las manos los de siempre, que si no se pierden los dedos */
 const NADA = new T.BufferAttribute(new Uint32Array(3), 1)
 export function soloSombra(id, malla) { const q = de(id), manos = new Set(q.def.flatMap(([n], i) => (/^(ante|mano)/.test(n) ? [i] : []))); malla.onBeforeShadow = (r, o, c, l, g) => { g.index = g.userData.poca ||= corta(g.userData.fina.array, q.geos.poca ||= grueso(g, (b) => (manos.has(b) ? 0.011 : 0.018))) }; malla.onBeforeRender = (r, e, c, g) => { g.index = NADA } /* no se ve: solo tapa la luz */; malla.onAfterRender = (r, e, c, g) => { g.index = g.userData.fina } }
-const GESTOS = ['ok', 'senala', 'saluda'], cierra = (x) => x === true || x === 'senala' /* un personaje cargado solo abre y cierra las manos */
+const GESTOS = ['ok', 'senala', 'saluda'], cierra = (x) => x === true || x === 'senala'
 /** Lo de la mano derecha, para la izquierda */
 const alReves = (q, L) => { const n = q.def.map((d) => d[0]), otro = n.map((x) => (x.endsWith('D') ? n.indexOf(x.slice(0, -1) + 'I') : n.indexOf(x))); return espejo(L).map((x) => ({ ...x, mapa: x.mapa.map((i) => otro[i]) })) }
 /** El cuerpo con las manos abiertas, cerradas (true) o haciendo un gesto (su nombre): los mismos puntos para todos, cambia la lista de cuáles se dibujan. */
 function conManos(q, I, D) {
   return (q.geos[`cuerpo${+I || I}${+D || D}`] ||= (() => {
-    if (q.cuerpo) { const g = q.cuerpo(cierra(I), cierra(D)); return conSombra(g, q.geos.grueso ||= grueso(g)) } // un personaje cargado
+    if (q.cuerpo) { const g = q.cuerpo(I !== 'saluda' && I, D !== 'saluda' && D); return conSombra(g, q.geos.grueso ||= grueso(g)) } // un personaje cargado
     if (!q.geos.todo) { const de_ = (l) => (x) => x.nombre.startsWith('mano ' + l), L = [], C = {}; let n = 0; const suma = (k, fn) => { const q0 = n; for (const x of Array.isArray(fn) ? fn : q.L.filter(fn)) { L.push(x); n += x.P.length / 3 } C[k] = [q0, n] }; suma('cuerpo', (x) => !x.oculta && !/^mano (derecha|izquierda) (abierta|cerrada|ok|senala|saluda)/.test(x.nombre)); for (const [l, k] of [['izquierda', 'I'], ['derecha', 'D']]) { suma(k + 0, de_(l + ' abierta')); suma(k + 1, de_(l + ' cerrada')) } for (const g of GESTOS) { const M = q.L.filter(de_('derecha ' + g)); suma('D' + g, M); suma('I' + g, alReves(q, M)) } q.geos.todo = juntar(L, true); q.geos.cortes = C; q.geos.grueso = grueso(q.geos.todo) }
     const t = q.geos.todo, C = q.geos.cortes, g = new T.BufferGeometry(), mano = (l, x) => { const [a, b] = C[l + (typeof x === 'string' ? x : +x)]; return a < b ? [a, b] : C[l + +cierra(x)] }, R = [C.cuerpo, mano('I', I), mano('D', D)], X = new Uint32Array(R.reduce((a, [x, y]) => a + y - x, 0)); let o = 0; for (const [x, y] of R) for (let i = x; i < y; i++) X[o++] = i
     for (const k in t.attributes) g.setAttribute(k, t.attributes[k]); g.setIndex(new T.BufferAttribute(X, 1)); return conSombra(g, q.geos.grueso) })())
