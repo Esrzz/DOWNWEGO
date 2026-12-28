@@ -12,13 +12,15 @@ for (const [l, s] of [['I', 1], ['D', -1]]) HUESOS.push(['brazo' + l, 'pecho', [
 /** Punto de la mano donde nace el antebrazo, y cómo agarra un mango la mano caída (ver herramientas/taller/cuerpo.mjs) */
 const MUNECA = [0.0351, 0, 0.1278], ANG = 0.3
 export const munecaDe = (lado) => [MUNECA[0] * lado, MUNECA[1], MUNECA[2]]
+/** De quién son las manos sin guantes, que se pintan para los personajes cargados */
+const DESNUDAS = 'anselmo'
 const listos = new Map(), rotos = new Set()
 /** Hasta qué ángulo se ven suaves dos caras vecinas (coseno). La piel no tiene cantos y el pelo son mechones redondos; en la ropa y el cuero el canto de una costura sí se ve. */
 export const filoDe = ([rug, met]) => (met === 0.05 ? -0.2 : met ? 0.78 : rug === 0.7 ? 0.1 : rug === 0.94 || rug === 0.62 ? 0.5 : 0.78)
 /** Junta las superficies de un archivo en una geometría. ind: a qué hueso del juego va cada hueso del archivo */
 function juntar(L, ind) {
   const n = L.reduce((a, q) => a + q.P.length / 3, 0), g = new T.BufferGeometry(), A = (k, t, C = Float32Array) => { const a = new C(n * t); g.setAttribute(k, new T.BufferAttribute(a, t)); return a }, P = A('position', 3), N = A('normal', 3), C = A('color', 3), F = A('info', 3), I = ind && A('skinIndex', 4, Uint16Array), W = ind && A('skinWeight', 4); let o = 0
-  for (const q of L) { P.set(q.P, o * 3); N.set(q.N ||= normalesDe(q.P, q.suave ? filoDe(q.inf) : 2), o * 3); C.set(q.C, o * 3); const m = q.P.length / 3; for (let i = 0; i < m; i++) F.set(q.inf, (o + i) * 3); if (ind) { for (let i = 0; i < m * 4; i++) I[o * 4 + i] = q.mapa[q.HI[i]] ?? 0; W.set(q.HW, o * 4) } o += m } return g
+  for (const q of L) { P.set(q.P, o * 3); N.set(q.N ||= normalesDe(q.P, q.suave ? filoDe(q.inf) : 2), o * 3); C.set(q.C, o * 3); const m = q.P.length / 3; if (q.F) F.set(q.F, o * 3); else for (let i = 0; i < m; i++) F.set(q.inf, (o + i) * 3); if (ind) { for (let i = 0; i < m * 4; i++) I[o * 4 + i] = q.mapa[q.HI[i]] ?? 0; W.set(q.HW, o * 4) } o += m } return g
 }
 /** Las piezas del cuerpo con sus huesos. Lo que venga sin huesos se ata solo a los más cercanos. */
 function preparar(L) {
@@ -34,7 +36,7 @@ const PROPIOS = [], abriendo = new Map()
 export const listoPropio = (id) => !!listos.get(id)?.propio
 /** Suma un personaje cargado por alguien, revisándolo. Se guardan los últimos 8. */
 export function sumarPropio(id, b) {
-  if (listoPropio(id)) return Promise.resolve(); if (!abriendo.has(id)) abriendo.set(id, (async () => { try { const q = await abrirPaquete(b, id), base = await cargarPersonaje(DE_FABRICA); listos.set(id, prepararPropio(q, base.manos)); PROPIOS.push(id); if (PROPIOS.length > 8) listos.delete(PROPIOS.shift()) } finally { abriendo.delete(id) } })()); return abriendo.get(id)
+  if (listoPropio(id)) return Promise.resolve(); if (!abriendo.has(id)) abriendo.set(id, (async () => { try { const q = await abrirPaquete(b, id), base = await traer('manos-' + DESNUDAS).then(piezasDe).catch(async () => (await cargarPersonaje(DE_FABRICA)).manos); listos.set(id, prepararPropio(q, base)); PROPIOS.push(id); if (PROPIOS.length > 8) listos.delete(PROPIOS.shift()) } finally { abriendo.delete(id) } })()); return abriendo.get(id)
 }
 /** Trae un personaje. Hay que esperarlo antes de vestir. Si falta alguno de sus archivos, usa los de otro. */
 export function cargarPersonaje(id) {
@@ -45,9 +47,9 @@ export function cargarPersonaje(id) {
 export const de = (id) => { const q = listos.get(id); if (!q?.def) throw new Error('El personaje ' + id + ' no está cargado'); return q }
 /** Las superficies de una mano. La izquierda es la derecha espejada. */
 const espejo = (L) => L.map((q) => { const m = { ...q, P: q.P.slice(), C: q.C.slice(), HI: q.HI?.slice(), HW: q.HW?.slice(), N: null }; for (let t = 0; t < m.P.length; t += 9) { for (let v = 0; v < 9; v += 3) m.P[t + v] *= -1; for (const A of [m.P, m.C]) for (let e = 0; e < 3; e++) [A[t + 3 + e], A[t + 6 + e]] = [A[t + 6 + e], A[t + 3 + e]]; if (m.HI) for (const A of [m.HI, m.HW]) for (let e = 0, i = (t / 9) * 12; e < 4; e++) [A[i + 4 + e], A[i + 8 + e]] = [A[i + 8 + e], A[i + 4 + e]] } return m })
-const propia = (id, pre, lado, ind) => { const q = de(id); return (q.geos[pre + lado] ||= (() => { const L = q.manos.filter((x) => x.nombre.startsWith(pre) && !x.oculta); return juntar(lado < 0 ? espejo(L) : L, ind) })()) }
+const propia = (id, pre, lado, ind) => { const q = de(id); return (q.geos[pre + lado] ||= (() => { const L = q.manos.filter((x) => x.nombre.startsWith(pre) && !x.oculta && (!x.lado || x.lado === lado)); return juntar(lado < 0 ? L.flatMap((x) => (x.lista ? x : espejo([x]))) : L, ind) })()) }
 /** Manga en primera persona. lado: 1 derecha, -1 izquierda. */
-export const mangaPropia = (id, lado) => { const m = new T.Mesh(propia(id, 'antebrazo', lado), MAT_PIEL); m.receiveShadow = false; return m }
+export const mangaPropia = (id, lado) => { const m = new T.Mesh(propia(id, 'antebrazo', lado), de(id).propio ? MAT_PROPIO : MAT_PIEL); m.receiveShadow = false; return m }
 /** Mano en primera persona. huesos: las 15 falanges, de índice a pulgar; datos: lugar, punta y radio de cada una (los de la derecha). */
 export function mallaMano(id, lado) {
   const datos = de(id).manos.find((x) => x.parte.params.esqueleto).parte.params.esqueleto.huesos, B = {}, L = datos.map((h) => { const b = new T.Bone(), o = h.padre ? datos.find((x) => x.n === h.padre).a : [0, 0, 0]; b.position.set((h.a[0] - o[0]) * lado, h.a[1] - o[1], h.a[2] - o[2]); B[h.n] = b; B[h.padre]?.add(b); return b })
@@ -84,7 +86,7 @@ export function crearMinero(id, { dos = false, geo = null, mat = null } = {}) {
   const g = geo || conManos(q, false, false), m = new T.SkinnedMesh(g, mat || (q.propio ? MAT_PROPIO : MAT)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.onBeforeShadow = conPocos; m.onAfterShadow = conTodos; raiz.add(m); raiz.updateMatrixWorld(true); m.bind(new T.Skeleton(q.def.map((d) => hu[d[0]]), q.def.map((d) => new T.Matrix4().makeTranslation(-d[2][0], -d[2][1], -d[2][2]))), new T.Matrix4()); if (!dos) raiz.scale.setScalar(personaje(id)?.alto || 1)
   // Cómo pasa el mango por cada puño, visto desde el hueso de la mano: p, por dónde; q, hacia dónde sube; y con x, y, z (z: hacia el antebrazo)
   const agarreDe = (lado) => { const z = new T.Vector3(Math.sin(ANG) * lado, Math.cos(ANG), 0), y = new T.Vector3(0, 0, 1), M = new T.Matrix4().makeBasis(y.clone().cross(z), y, z); return { p: new T.Vector3(...munecaDe(lado)).applyMatrix4(M).negate(), q: new T.Quaternion().setFromRotationMatrix(M) } }, X = q.agarres || { I: agarreDe(-1), D: agarreDe(1) }; if (q.propio) { hu.cadera.alto = pos.cadera[1]; for (const l of 'ID') hu['pie' + l].alto = pos['pie' + l][1] } // un personaje cargado tiene las piernas de otro largo
-  return { grupo: raiz, malla: m, huesos: hu, agarre: X.I, agarreD: X.D, triangulos: g.index.count / 3, /** Qué manos van cerradas */ cerrar(I, D) { m.geometry = conManos(q, !!I, !!D) }, quitar() { m.skeleton.dispose(); raiz.removeFromParent() } }
+  return { grupo: raiz, malla: m, propio: !!q.propio, huesos: hu, agarre: X.I, agarreD: X.D, triangulos: g.index.count / 3, /** Qué manos van cerradas */ cerrar(I, D) { m.geometry = conManos(q, !!I, !!D) }, quitar() { m.skeleton.dispose(); raiz.removeFromParent() } }
 }
 
 /** Pose al caminar. fase: pasos dados; k: cuánto se mueve; agacha: cuánto bajan los ojos (m del modelo); aire: respiración, de -1 a 1. Los brazos cuelgan y se balancean: el que lleva algo se acomoda después (ver `Sombra`).
