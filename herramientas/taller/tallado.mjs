@@ -1,6 +1,9 @@
 // Talla una malla lisa a partir de un campo de distancia (negativo adentro). Para lo orgánico: cabeza y manos.
 /** Cortes de una grilla despareja: tramos [hasta, paso] desde un inicio. Pasos chicos donde hace falta detalle. */
-export function cortes(desde, ...tramos) { const L = [desde]; for (const [hasta, paso] of tramos) { const a = L.at(-1), n = Math.max(1, Math.round((hasta - a) / paso)); for (let i = 1; i <= n; i++) L.push(a + (hasta - a) * i / n) } return L }
+let grosor = 1
+/** Agranda todos los pasos: el cuerpo entero se ve de más lejos que las manos en primera persona, y tiene que entrar en lo que se le acepta a un personaje cargado (TOPES en propio.js). */
+export const engrosar = (k) => { grosor = k }
+export function cortes(desde, ...tramos) { const L = [desde]; for (const [hasta, paso] of tramos) { const a = L.at(-1), n = Math.max(1, Math.round((hasta - a) / (paso * grosor))); for (let i = 1; i <= n; i++) L.push(a + (hasta - a) * i / n) } return L }
 /** Devuelve { P, N, I }: posiciones, normales suaves del propio campo y triángulos */
 export function tallar(f, X, Y, Z) {
   const nx = X.length, ny = Y.length, nz = Z.length, nxy = nx * ny, D = new Float32Array(nxy * nz), id = new Int32Array(nxy * nz).fill(-1), P = [], N = [], I = []

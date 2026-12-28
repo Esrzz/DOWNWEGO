@@ -3,6 +3,7 @@ import * as T from 'three'
 import { PERSONAJES } from '../../src/aspecto.js'
 import { ruido, suave } from '../../src/ruido.js'
 import { guardarMalla } from '../../src/nucleo/malla.js'
+import { engrosar } from './tallado.mjs'
 import { sombrear } from './rincones.mjs'
 import { soldar, mezcla } from './forja.mjs'
 import { coserCuerpo, manoPropia, mangaPropia } from './cuerpo.mjs'
@@ -22,7 +23,7 @@ const gastar = (q) => { if (['piel', 'uñas', 'labios', 'ojos', 'brillo', 'lámp
 const emparejar = (q) => { const M = new Map(), k = (i) => [0, 1, 2].map((e) => Math.round(q.P[i + e] * 2e4)).join(); for (let i = 0; i < q.P.length; i += 3) { const n = k(i), s = M.get(n) || [0, 0, 0, 0]; for (let e = 0; e < 3; e++) s[e] += q.C[i + e]; s[3]++; M.set(n, s) } for (let i = 0; i < q.P.length; i += 3) { const s = M.get(k(i)); for (let e = 0; e < 3; e++) q.C[i + e] = s[e] / s[3] } }
 const parte = (q, nombre, i, mas = {}, esqueleto) => ({ id: 'p' + i, nombre, tipo: 'malla', params: { malla: guardarMalla(soldar(q.P, q.C, q.HI.length ? [q.HI, q.HW] : null)), sombreado: 'suave', ...(esqueleto ? { esqueleto } : {}) }, pos: [0, 0, 0], rot: [0, 0, 0], esc: [1, 1, 1], material: { color: '#ffffff', rugosidad: q.inf[0], metal: q.inf[1], emision: q.inf[2] }, ...mas })
 export function cuerpo(id) {
-  const { c, manos, huesos } = coserCuerpo(FICHAS[id]), G = [['', c.separar(), {}], ...manos.map(([n, m, oculta]) => [n + ': ', m.separar(), oculta ? { oculta } : {}])], pos = Object.fromEntries(huesos.map(([n, , p]) => [n, p])), hijo = { cadera: 'pecho', pecho: 'cabeza' }
+  engrosar(1.24); const { c, manos, huesos } = coserCuerpo(FICHAS[id]); engrosar(1); const G = [['', c.separar(), {}], ...manos.map(([n, m, oculta]) => [n + ': ', m.separar(), oculta ? { oculta } : {}])], pos = Object.fromEntries(huesos.map(([n, , p]) => [n, p])), hijo = { cadera: 'pecho', pecho: 'cabeza' }
   for (const l of 'ID') Object.assign(hijo, { ['brazo' + l]: 'ante' + l, ['ante' + l]: 'mano' + l, ['muslo' + l]: 'pierna' + l, ['pierna' + l]: 'pie' + l }); const fin = (n, [x, y, z]) => (hijo[n] ? pos[hijo[n]] : n === 'cabeza' ? [x, y + 0.24, z] : n.startsWith('pie') ? [x, 0.03, z + 0.16] : [x * 1.08, y - 0.16, z])
   const rol = (n) => (n.startsWith('brazo') || n.startsWith('ante') || n.startsWith('mano') ? 'brazo' : n === 'cabeza' ? 'cabeza' : n.length > 6 || n.startsWith('pie') || n.startsWith('muslo') ? 'pata' : 'cuerpo'), esq = { base: 'libre', huesos: huesos.map(([n, padre, a]) => ({ n, padre, a, b: fin(n, a), rol: ['cadera', 'pecho'].includes(n) ? 'cuerpo' : rol(n), lado: n.endsWith('I') && n !== 'cadera' ? 1 : n.endsWith('D') ? -1 : 0 })) }
   const L = G.flatMap(([pre, S, mas]) => S.map((q) => Object.assign(q, { nom: pre + nombreDe(q.inf), mas }))); for (const q of L) gastar(q); sombrear(L.filter((q) => !q.mas.oculta), 0.075, 0.6); for (const q of L) if (q.inf[1] === 0.05) emparejar(q)
