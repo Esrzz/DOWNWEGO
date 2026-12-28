@@ -93,7 +93,7 @@ export const PASOS = {
   },
   /** Qué da una mena con los taladros de ahora */
   deMena(m) { return `Mena infinita de ${MINERALES[m.t].nombre}: ${porMinuto(m.t, this.tendido.D).toLocaleString('es-AR', { maximumFractionDigits: 1 })} por minuto` },
-  menaMirada() { const { o, d } = this.ojo(), t = this.terreno.rayo(o, d, 4.6), m = t && this.tendido.menas.cerca(t.p.x, t.p.y, t.p.z, 0.85); return m && this.tendido.menas.vista(m) && !this.tendido.en(m.i, m.k, m.y) ? m : null },
+  menaMirada() { const { o, d } = this.ojo(), t = this.terreno.rayo(o, d, 4.6), m = t && this.tendido.menas.cerca(t.p.x, t.p.y, t.p.z, 1.4); return m && this.tendido.menas.vista(m) && !this.tendido.en(m.i, m.k, m.y) ? m : null },
 
   // ---------- Contenedores ----------
   nombrar(o, t) { if (!['almacen', 'contenedor'].includes(o?.tipo)) return; o.nom = String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 18); this.sucio = true },

@@ -16,7 +16,7 @@ const DONDE = [
   [['geoda', -14, -122, [5, 23, 6]], ['sal', -160, -268, [24, 26, 25]]],
   [['brasa', -14, -122, [24, 9, 24]], ['cristal', -160, -268, [25, 10, 27]]]
 ]
-const FRENTE = 0.55 /* cuánto sobresale de la pared (m) */, ALTO = 0.6 /* a la altura de la broca */
+const FRENTE = 0.6 /* cuánto sobresale de la pared (m) */, ALTO = 1.1 /* su centro: la broca le entra por abajo */, TAMANO = new T.Vector3(2.8, 2.8, 2) /* el modelo, agrandado; menos en hondo para que no se trague el taladro */
 /** Todas: { n, piso, zona, t: mineral, x, y, z: al pie, en la pared; i, k: la celda donde va su taladro; r: hacia dónde mira }. y: la del piso */
 export function lasMenas() {
   if (MUNDO.v < 11) return []; const L = []
@@ -58,12 +58,12 @@ const racimo = (t, fn, n = RACIMO.length) => RACIMO.slice(0, n).forEach(([x, y, 
 /** La roca de la que asoma */
 const matriz = (t, color) => { for (let i = 0; i < 9; i++) { const a = i * 0.7, d = i ? 0.3 : 0; t.pieza(bola(0.2, 0), color, { en: [Math.cos(a) * d, Math.sin(a) * d * 0.8, 0], gira: i, escala: [1, 0.85, 0.45], rugoso: 0.5, filo: 0.05 }) } }
 const MODELOS = {
-  1: (t) => racimo(t, (x, y, d, k, i) => t.pieza(bola(0.15 * k, 0), '#26262c', { en: [x, y, 0.1 * k], mira: d, gira: i * 1.3, rugoso: 0.55, filo: 1.4 })), // carbón: terrones negros que espejan
+  1: (t) => { matriz(t, '#17171b'); racimo(t, (x, y, d, k, i) => t.pieza(bola(0.15 * k, 0), '#26262c', { en: [x, y, 0.1 * k], mira: d, gira: i * 1.3, rugoso: 0.55, filo: 1.4 })) }, // carbón: terrones negros que espejan
   3: (t) => { matriz(t, '#3c2d26'); racimo(t, (x, y, d, k, i) => t.pieza(bola(0.12 * k, 1), '#c4622f', { en: [x, y, 0.12 * k], escala: [1.15, 0.9, 0.8], rugoso: 0.45, filo: 0.8, tonos: i % 3 === 1 ? ['#c4622f', '#3f9c7c', '#d9793c'] : ['#b4552a', '#d9793c', '#c4622f'] })) }, // cobre: pepitas rojizas con verdín
   22: (t) => { matriz(t, '#4a4640'); racimo(t, (x, y, d, k, i) => t.pieza(prisma(0.1 * k, 0.16 * k, 4, 0.08 * k, 1), '#8f8a7c', { en: [x, y, 0.02], mira: d, gira: 0.8 + i, filo: 0.9 })) }, // estaño: tacos cuadrados opacos
   4: (t) => { matriz(t, '#3b221c'); racimo(t, (x, y, d, k, i) => t.pieza(bola(0.13 * k, 1), i % 3 === 2 ? '#6d7078' : '#8c3524', { en: [x, y, 0.11 * k], filo: i % 3 === 2 ? 0.9 : 0.25, rugoso: 0.12 })) }, // hierro: bochas herrumbradas
   23: (t) => { matriz(t, '#2c3036'); const rama = (x, y, z, ax, ay, l, n) => { const d = new T.Vector3(ax, ay, 0.55).normalize(); t.pieza(new T.CylinderGeometry(0.012 * n, 0.02 * n, l, 5).translate(0, l / 2, 0), '#c9d2e0', { en: [x, y, z], mira: [d.x, d.y, d.z], filo: 1.2 }); const f = [x + d.x * l, y + d.y * l, z + d.z * l]; t.pieza(bola(0.022 * n), '#e8eef8', { en: f, filo: 1.2 }); if (n > 1) for (const s of [-1, 1]) rama(...f, ax + s * 0.9, ay + s * 0.35 * Math.sign(ax || 1), l * 0.68, n - 1) }; for (let i = 0; i < 6; i++) rama(0, 0, 0.08, Math.cos(i * 1.047 + 0.3), Math.sin(i * 1.047 + 0.3), 0.19, 3) }, // plata: alambres ramificados
-  5: (t) => { matriz(t, '#8d8579'); racimo(t, (x, y, d, k, i) => t.pieza(bola(0.11 * k, 1), '#f2b21c', { en: [x * 0.95, y * 0.95, 0.12], gira: i, escala: [1.35, 0.75, 0.7], rugoso: 0.6, filo: 1 })); for (let i = 0; i < 16; i++) t.pieza(bola(0.028), '#ffcf3a', { en: [(azar(i) - 0.5) * 0.75, (azar(i + 40) - 0.5) * 0.6, 0.11], rugoso: 0.5, filo: 1.2 }) }, // oro: pepitas en cuarzo blanco
+  5: (t) => { matriz(t, '#8d8579'); racimo(t, (x, y, d, k, i) => t.pieza(bola(0.11 * k, 1), '#f2b21c', { en: [x * 0.95, y * 0.95, 0.09], gira: i, escala: [1.35, 0.75, 0.7], rugoso: 0.6, filo: 1 })); for (let i = 0; i < 16; i++) t.pieza(bola(0.028), '#ffcf3a', { en: [(azar(i) - 0.5) * 0.6, (azar(i + 40) - 0.5) * 0.5, 0.085], rugoso: 0.5, filo: 1.2 }) }, // oro: pepitas en cuarzo blanco
   8: (t) => { for (const [x, y, r, k] of [[-0.08, -0.04, 0.27, 0], [0.22, 0.13, 0.17, 1], [0.18, -0.2, 0.14, 2], [-0.3, 0.2, 0.12, 3]]) t.pieza(bola(r, 2), '#3f9e68', { en: [x, y, r * 0.35], gira: k, escala: [1.15, 0.9, 0.7], rugoso: 0.1, filo: 0.45, tonos: ['#3f9e68', '#48aa71', '#369160'] }) }, // jade: cantos lisos
   6: (t) => { for (let i = 0; i < 13; i++) { const a = i / 13 * 6.2832; t.pieza(bola(0.11), '#6b6166', { en: [Math.cos(a) * 0.37, Math.sin(a) * 0.33, 0.02], gira: i, rugoso: 0.5, filo: 0.05 }) } for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 0.28 * Math.sqrt(i / 26); t.pieza(prisma(0.052, 0.07 + azar(i) * 0.07, 6, 0.09), '#8a3fd0', { en: [Math.cos(a) * d, Math.sin(a) * d, 0], mira: [-Math.cos(a) * d * 1.2, -Math.sin(a) * d * 1.2, 1], filo: 0.9, tonos: ['#7a2fc0', '#9a52dc', '#b57ae8'] }) } }, // amatista: una geoda abierta
   24: (t) => { matriz(t, '#35343c'); for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.34; t.pieza(bloque(0.07 + azar(i) * 0.05, 0.3 + azar(i + 9) * 0.22, 0.025).translate(0, 0.16, 0), '#7d8ea8', { en: [(i - 4) * 0.035, -0.18, 0.08 + (i % 3) * 0.05], mira: [Math.sin(a), Math.cos(a), 0.15], gira: (azar(i + 3) - 0.5) * 0.7, filo: 1.3, tonos: ['#7d8ea8', '#8b84b4', '#6f97a8'] }) } }, // titanio: láminas metálicas tornasoladas
@@ -78,13 +78,13 @@ export function modeloMena(t) { const h = tallador(); MODELOS[t](h); return h.ma
 export class Menas {
   constructor(f, escena, terreno) {
     this.t = terreno; this.L = lasMenas(); this.reloj = 0; if (!this.L.length) return
-    const M = new T.Matrix4(), Q = new T.Quaternion(), EJE = new T.Vector3(0, 1, 0), V = new T.Vector3(), U = new T.Vector3(1, 1, 1)
+    const M = new T.Matrix4(), Q = new T.Quaternion(), EJE = new T.Vector3(0, 1, 0), V = new T.Vector3()
     this.mat = new T.MeshBasicMaterial({ vertexColors: true })
     for (const t of new Set(this.L.map((m) => m.t))) { // una malla por mineral
       const L = this.L.filter((m) => m.t === t), q = new T.InstancedMesh(modeloMena(t), this.mat, L.length)
-      L.forEach((m, i) => q.setMatrixAt(i, M.compose(V.set(m.x + m.s * 0.06, m.y + ALTO, m.z), Q.setFromAxisAngle(EJE, -m.r * Math.PI / 2), U))); q.computeBoundingSphere(); escena.add(q)
+      L.forEach((m, i) => q.setMatrixAt(i, M.compose(V.set(m.x + m.s * 0.06, m.y + ALTO, m.z), Q.setFromAxisAngle(EJE, -m.r * Math.PI / 2), TAMANO))); q.computeBoundingSphere(); escena.add(q)
     }
-    for (const m of this.L) f.mundo.createCollider(R.ColliderDesc.cuboid(0.16, 0.3, 0.3).setTranslation(m.x + m.s * 0.2, m.y + ALTO, m.z).setCollisionGroups(GR.fijo))
+    for (const m of this.L) f.mundo.createCollider(R.ColliderDesc.cuboid(0.22, 0.85, 0.9).setTranslation(m.x + m.s * 0.24, m.y + ALTO, m.z).setCollisionGroups(GR.fijo))
   }
   /** La mena que está cerca de un punto, o null */
   cerca(x, y, z, r = 2) { let c = null; for (const m of this.L) { const d = Math.hypot(m.x - x, m.z - z); if (d < r && Math.abs(m.y + ALTO - y) < 2) { c = m; r = d } } return c }
