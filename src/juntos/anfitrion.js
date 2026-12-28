@@ -26,7 +26,7 @@ const RUIDOS = ['pala', 'tierra', 'pica', 'carbon', 'quiebre', 'roca', 'madera',
 const r3 = (n) => Math.round(n * 1000) / 1000, v3 = (p) => [r3(p.x), r3(p.y), r3(p.z)], q4 = (q) => [r3(q.x), r3(q.y), r3(q.z), r3(q.w)], corto = (a) => a.map((v) => (typeof v === 'number' ? r3(v) : v && typeof v === 'object' ? { x: r3(v.x), y: r3(v.y), z: r3(v.z) } : v)), nada = () => {}
 
 /** Si una pieza de la mina sigue como cuando se hizo su firma. Son miles y se miran diez veces por segundo: así casi nunca hay que armar el texto. */
-const igual = (o) => { let c = 0; for (const d of o.con) c = c * 5 + d + 1; const q = o.fA ||= []; if (o.firma !== undefined && !o.filtro && !o.bif && !o.nom && !o.uso && !q[5] && q[0] === o.r && q[1] === o.pagado && q[2] === c && q[3] === o.ag && q[4] === o.y && q[6] === o.sen && q[7] === o.lado) return true; q[0] = o.r; q[1] = o.pagado; q[2] = c; q[3] = o.ag; q[4] = o.y; q[5] = !!(o.filtro || o.bif || o.nom || o.uso); q[6] = o.sen; q[7] = o.lado; return false }
+const igual = (o) => { let c = 0; for (const d of o.con) c = c * 5 + d + 1; const q = o.fA ||= []; if (o.firma !== undefined && o.tipo !== 'gruamina' /* lo que se le elige no está acá */ && !o.filtro && !o.bif && !o.nom && !o.uso && !q[5] && q[0] === o.r && q[1] === o.pagado && q[2] === c && q[3] === o.ag && q[4] === o.y && q[6] === o.sen && q[7] === o.lado) return true; q[0] = o.r; q[1] = o.pagado; q[2] = c; q[3] = o.ag; q[4] = o.y; q[5] = !!(o.filtro || o.bif || o.nom || o.uso); q[6] = o.sen; q[7] = o.lado; return false }
 let nf = 0 // número de cada mineral de adentro de las máquinas
 
 export class Anfitrion {
