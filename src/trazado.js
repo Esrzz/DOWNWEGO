@@ -1,6 +1,6 @@
 // Trazar rieles y cintas: se aprieta, se arrastra, se ve el tramo entero y al soltar se construye.
 // `Guion` decide por qué celdas pasa, `revisar…` qué tiene cada una y dónde falla, y `Fantasma` lo dibuja. Nada de acá cambia la partida: eso lo hace `construir` en `main.js`.
-import { LINEA, ALTO_PISO } from './datos.js'
+import { CINTAS_MAX, ALTO_PISO } from './datos.js'
 import * as T from 'three'
 /** Celdas que entran en un tramo */
 export const LARGO = 40
@@ -14,11 +14,11 @@ export const rumboA = (a, b) => DIR.findIndex(([x, z]) => a[0] + x === b[0] && a
 /** El recorrido de un trazo. Dobla una sola vez, en L: primero para donde arrancó y después al costado. R fija la esquina (`fijar`) y desde ahí empieza otra L. */
 export class Guion {
   /** C: lado de la celda. y: altura de la primera; en: ya había una pieza ahí. sube0 y sube: cuánto más arriba arranca y hasta dónde sigue */
-  constructor(tipo, C, i, k) { Object.assign(this, { tipo, C, y: 0, r: 0, en: false, anclas: [{ i, k, n: 0, eje: null }], celdas: [[i, k]], sube0: 0, sube: 0, pasado: false }) }
+  constructor(tipo, C, i, k) { Object.assign(this, { tipo, C, y: 0, r: 0, en: false, anclas: [{ i, k, n: 0, eje: null }], celdas: [[i, k]], sube0: 0, sube: 0, pasado: false, forma: 0 }) }
   /** Adónde se apuntaba al apretar */
   desde(x, z) { this.x0 = x; this.z0 = z }
   /** Lo que hace falta para construirlo */
-  get datos() { const { tipo, celdas, y, sube0, sube, r } = this; return { tipo, celdas, y, sube0, sube, r } }
+  get datos() { const { tipo, celdas, y, sube0, sube, r, forma } = this; return { tipo, celdas, y, sube0, sube, r, forma } }
   get clave() { return `${this.celdas.join()},${this.sube0},${this.sube},${this.r}` }
   /** Sigue a la mirada. x, z: el punto al que se apunta. */
   mover(x, z) {
@@ -39,18 +39,17 @@ export class Guion {
 export const conNombre = (o) => ({ vagoneta: 'una vagoneta', taladro: 'un taladro', riel: 'un riel', cintamina: 'una cinta', cinta: 'una cinta', almacen: 'un contenedor', contenedor: 'un container', compactador: 'un compactador', montacargas: 'un elevador de carga', ventanilla: 'una ventanilla', horno: 'un horno', prensa: 'una prensa', pulidora: 'una pulidora' }[o.tipo] || 'algo')
 /** Revisa un tramo de la mina celda por celda. t: { tipo, celdas, y (altura de la primera), sube0, sube }. Devuelve { L, falla (desde qué celda no se puede, o -1), no (por qué), llega (a qué queda conectado), n, plata }. */
 export function revisarMina(M, t, ent, precio, dinero) {
-  const { tipo, celdas } = t, L = [], hechas = new Map(), R = { L, falla: -1, no: '', llega: '', n: 0, plata: 0 }, via = tipo === 'riel', corta = (no) => { R.falla = L.length; R.no = no }; let antes = null, y0 = t.y; const S = new Set(), larga = () => tipo === 'cintamina' && R.n > 0 && S.size + R.n > LINEA, LARGA = `Una línea de cintas llega a ${Math.round(LINEA * 0.8)} m: seguí con rieles y una vagoneta`
+  const { tipo, celdas } = t, L = [], hechas = new Map(), R = { L, falla: -1, no: '', llega: '', n: 0, plata: 0 }, via = tipo === 'riel', corta = (no) => { R.falla = L.length; R.no = no }; let antes = null, y0 = t.y; const piso = (x, z, y) => M.t.cual(x, z, y), P0 = tipo === 'cintamina' && piso((celdas[0][0] + 0.5) * 0.8, (celdas[0][1] + 0.5) * 0.8, t.y), hay = P0 === false ? 0 : M.lista.filter((p) => p.tipo === tipo && piso(p.x, p.z, p.y) === P0).length
   const meta = (x, z) => y0 + t.sube + M.t.corre(x, z, L[0])
   for (const [n, [i, k]] of celdas.entries()) {
     const d = n ? rumboA(celdas[n - 1], [i, k]) : -1, ya = antes && hechas.get(i + ',' + k), en = ya || (antes ? M.en(i, k, antes.y, 0.55) : M.en(i, k, t.y, 0.5))
     if (en && en.tipo !== tipo) { if (antes) R.llega = via ? alCargar(en, d) : en.tipo === 'riel' ? 'La cinta quedó conectada: carga las vagonetas que paren en ese riel' : en.tipo === 'contenedor' ? 'La cinta quedó conectada: descarga en el container' : ''; if (R.llega) break; corta(`Ahí hay ${conNombre(en)}`); break }
-    if (en) { if (antes && via && Math.abs(en.y - antes.y) > 0.5) { corta('Hay mucho desnivel entre esos rieles'); break } if (!via && !ya) { M.linea(en, S); if (larga()) { corta(LARGA); break } } antes = { ...pieza(en), ya: true, en: ya ? null : en, d }; L.push(antes); if (!n) y0 = en.y; continue }
+    if (en) { if (antes && via && Math.abs(en.y - antes.y) > 0.5) { corta('Hay mucho desnivel entre esos rieles'); break } antes = { ...pieza(en), ya: true, en: ya ? null : en, d }; L.push(antes); if (!n) y0 = en.y; continue }
     const q = M.lugar(tipo, i, k, antes ? antes.y : t.y, antes, { ...ent, alza: antes ? 0 : t.sube0, meta: antes ? meta : undefined, montar: true })
     if (q.no) { if (antes && q.no === 'Está el elevador de carga' && (via ? M.monta(antes.x, antes.z, antes.y, 1.75) : M.monta(q.x, q.z, antes.y, 0.95))) { R.llega = via ? 'La vía quedó conectada: acá la vagoneta descarga en el elevador de carga' : 'La cinta quedó conectada: descarga en el elevador de carga'; break } corta(q.no); break }
-    if (!via) { R.n++; for (let r = 0; r < 4; r++) { const v = M.vecino({ i, k, y: q.y }, r, 0.6); if (v?.tipo === 'cintamina' && v.r === op(r)) M.linea(v, S) } const no = larga(); R.n--; if (no) { corta(LARGA); break } }
+    if (!via && hay + R.n >= CINTAS_MAX) { corta(`En cada piso de la mina entran ${CINTAS_MAX} cintas, y ya ${R.n ? 'llegás' : 'llegaste'}: seguí con rieles y una vagoneta`); break }
     antes = { tipo, i, k, x: q.x, y: q.y, z: q.z, alto: q.alto || 0, d }; L.push(antes); hechas.set(i + ',' + k, antes); if (!n) y0 = q.y; R.n++
   }
-  if (!via && R.falla < 0 && antes && !antes.ya) { const r = antes.d >= 0 ? antes.d : t.r, v = M.vecino(antes, r, 0.6); if (v?.tipo === 'cintamina' && v.r !== op(r)) { M.linea(v, S); if (larga()) { R.falla = L.length - 1; R.no = LARGA; R.llega = '' } } } // la punta entrega en una línea que ya estaba
   return cobrar(R, celdas, precio, dinero, (c) => { const u = L.at(-1); return { i: c[0], k: c[1], x: (c[0] + 0.5) * 0.8, y: u ? u.y : t.y + (t.sube0 || 0), z: (c[1] + 0.5) * 0.8, alto: 0 } })
 }
 const pieza = (q) => ({ i: q.i, k: q.k, x: q.x, y: q.y, z: q.z, alto: 0, tipo: q.tipo, con: q.con, r: q.r })

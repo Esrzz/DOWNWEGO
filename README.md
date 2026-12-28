@@ -41,7 +41,7 @@ No van en ningún archivo del repo.
 | --- | --- |
 | W A S D, Shift, Espacio | Caminar, correr, saltar |
 | Clic (mantener) | Golpear con la herramienta. Con carbón en la mano, tirarlo |
-| Clic derecho | Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, elegir qué minerales salen por el costado; en una vagoneta o un elevador de carga, cuándo sale (el primero muestra las opciones, los siguientes las cambian) |
+| Clic derecho | Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, elegir su forma, los caminos y qué minerales salen por el costado; en un brazo, de dónde saca y dónde deja; en una vagoneta o un elevador de carga, cuándo sale (el primero muestra las opciones, los siguientes las cambian) |
 | 1 a 6 o rueda | Lo que haya en ese lugar de la barra |
 | I | Inventario: las herramientas y los minerales van en cualquier lugar de la barra o de la mochila. El mineral que se tiene en la mano es el único que se deja |
 | Tab | Apretada: los jugadores de la sala, dónde están, a qué distancia y su ping |
@@ -49,7 +49,7 @@ No van en ningún archivo del repo.
 | Q (mantener) | Dejar lo que se lleva en lo que se mira (carro, almacén, máquina, vagoneta, ventanilla) o en el piso |
 | R | Sacar, y llevar encima, mineral de un almacén, una máquina, una cinta, una vagoneta, un taladro o un elevador de carga |
 | T (mantener) | Con el carro atado, cargarlo con lo guardado en lo que se mira o, si no hay, con lo que se lleva |
-| X | Mandar ya una vagoneta o un elevador de carga |
+| X | Mandar ya una vagoneta o un elevador de carga. Armando, cambiar la forma de la cinta: recta, F, T o +. En una de esas, cambiar el camino principal |
 | W y S, arriba de una vagoneta | Ir hacia donde se mira; frenar o ir para atrás |
 | B | Armar. En el galpón: cintas, almacenes, ventanillas, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos. Clic coloca, R gira, clic derecho saca (apretado, varios; lo que tiene mineral adentro pide mantenerlo un segundo) y E mueve una máquina con lo que tiene |
 | Clic apretado, con rieles o cintas | Trazar: se ve el tramo entero, en verde o en rojo desde donde no se puede, con el precio y el motivo. Al soltar se construye; clic derecho lo cancela. Dobla en L, hasta 40 piezas; volver para atrás lo acorta y R fija la esquina para doblar otra vez. Con rieles, la rueda elige a qué altura arranca y hasta dónde sube o baja; donde la vía no llega al piso, la sostiene un andamio |
@@ -70,7 +70,7 @@ En la pausa se puede volver al galpón o traer el carro. En los dos casos el min
 
 **Jugar** muestra las partidas guardadas, hasta cinco, y recién al elegir una se carga la mina. Al empezar una nueva se elige quién baja: Elvira, Bruno, Nina o Anselmo. Solo cambia lo que se ve. La partida se guarda sola en el navegador; el aspecto y las opciones se conservan aunque se empiece de cero.
 
-La mina es un túnel de 16 m de ancho que sigue 216 m hacia adelante del elevador, con una zona de carga atrás, debajo del galpón. Tiene diez pisos, hasta 72 m de hondo. A cada uno se llega comprándolo para el elevador, y es una zona distinta: tierra, piedra, roca con musgo, pizarra, roca roja, arenisca, salina, geoda, cristal azul y roca de fuego. Cada piso tiene sus minerales, con más o menos posibilidades de encontrar cada uno (`POZOS` en `src/datos.js`). La tierra es solo lo que rodea al elevador en el primero: ahí sirve la pala. Lo demás es piedra y se saca con pico o taladro. Las partidas empezadas antes de estos pisos siguen con su mina.
+La mina es un túnel de 28 m de ancho que sigue 280 m hacia adelante del elevador, con una zona de carga atrás, debajo del galpón. Tiene cuatro pisos, hasta 40 m de hondo. A cada uno se llega comprándolo para el elevador, y es una zona distinta: tierra, roca con musgo, geoda y roca de fuego. Cada piso tiene sus minerales, y los mejores aparecen más a medida que uno se aleja del elevador (`POZOS` en `src/datos.js`). La tierra es solo lo que rodea al elevador en el primero: ahí sirve la pala. Lo demás es piedra y se saca con pico o taladro. Las partidas empezadas antes de estos pisos siguen con su mina.
 
 Se empieza con una pala y una antorcha. Cada cinco paladas sale un montón de tierra, que se vende a $ 1; con $ 5 se compra el pico. A la mina se baja en un elevador rústico, que se mejora en motor, tamaño y pisos.
 
@@ -78,7 +78,7 @@ En el carro entra una cantidad fija de minerales: 15 en el primero, más con cad
 
 El banco abre el árbol de mejoras, con tres líneas: Personal, Superficie y Mina. Cada nodo tiene niveles y abre los que siguen. Se arrastra para recorrerlo y se acerca con la rueda.
 
-En el galpón se arma el circuito: lo que se guarda en un almacén sale por las cintas que nacen en él, y cada ventanilla de venta despacha de a un mineral. Los almacenes, las cintas y las ventanillas extra se abren en el árbol. Una cinta también puede llevar a otro almacén o cerrarse sobre sí misma.
+En el galpón se arma el circuito: lo que se guarda en un almacén sale por las cintas que nacen en él, y cada ventanilla de venta despacha de a un mineral. Los almacenes, las cintas y las ventanillas extra se abren en el árbol. Una cinta también puede llevar a otro almacén o cerrarse sobre sí misma. En F, en T o en + reparte por varios caminos: primero el principal y, si está lleno o demorado, otro; o uno a cada uno (`src/ramales.js`). Los brazos de carga pasan de a 100 minerales de un contenedor a otro, y cargan o vacían los elevadores de carga (`src/brazos.js`).
 
 El horno hace lingotes. Las gemas pasan por la prensa y después por la pulidora, y salen como joyas. Las cintas les llevan y les sacan solas.
 

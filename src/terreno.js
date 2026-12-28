@@ -8,7 +8,7 @@ export const H = 0.2, TR = 16
 /** Medidas de la grilla. Dependen de la mina con que se juega: las pone `medir` al armar el terreno, así que nadie puede guardarse una cuenta hecha con ellas al cargar la página. */
 export let NX, NY, NZ, CX, CY, CZ, OX, OY, OZ
 let NXY
-function medir() { if (MUNDO.v > 5) { const n = MUNDO.v > 9 ? 3 : MUNDO.v > 8 ? 2 : MUNDO.v > 7 ? 1 : 0; NX = 160; NZ = [768, 1168, 1792, 1504][n]; OX = -20; OZ = [-138.2, -218.2, -342.2, -284.2][n] } else { NX = NZ = 320; OX = -32; OZ = -42.8 } [NY, OY] = MUNDO.v > 8 ? [448, -89.4] : MUNDO.v > 7 ? [416, -83] : MUNDO.v > 6 ? [400, -79.8] : [384, -76.6] /* cuanto más baja el piso, más abajo queda el fondo del piso 10 */; CX = NX / TR; CY = NY / TR; CZ = NZ / TR; NXY = NX * NY }
+function medir() { if (MUNDO.v > 5) { const n = MUNDO.v > 9 ? 3 : MUNDO.v > 8 ? 2 : MUNDO.v > 7 ? 1 : 0; NX = 160; NZ = [768, 1168, 1792, 1504][n]; OX = -20; OZ = [-138.2, -218.2, -342.2, -284.2][n] } else { NX = NZ = 320; OX = -32; OZ = -42.8 } [NY, OY] = MUNDO.v > 10 ? [288, -57.4] : MUNDO.v > 8 ? [448, -89.4] : MUNDO.v > 7 ? [416, -83] : MUNDO.v > 6 ? [400, -79.8] : [384, -76.6] /* cuanto más baja el piso, más abajo queda el fondo del piso 10 */; CX = NX / TR; CY = NY / TR; CZ = NZ / TR; NXY = NX * NY }
 medir()
 /** Cuánto falta para la pared de roca madre en la mina de ahora (m). Negativo: ya es roca. */
 export const adentro = (x, z) => { const { x0, x1, fondo, xc, zc, za, zb } = TUNEL, k = lim((z - zb) / (za - zb)); return Math.min(x - (x0 + (xc - x0) * k), x1 - x, z - fondo, zc - z) }
@@ -68,8 +68,8 @@ export class Terreno {
   corre(x, z, q) { return bajada(q.x, q.z) - bajada(x, z) }
   /** Las vetas de cada piso, a la altura en que se cava: una de cada cuatro queda en el suelo */
   vetasPorPiso(semilla) {
-    const { m } = this, Q = azar(semilla + 505); for (const p of POZOS) { const T = Object.entries(p.vetas), total = T.reduce((s, q) => s + q[1], 0); const largo_ = MUNDO.v > 5, cuantas = largo_ ? Math.round(p.cuantas * PARTE(TUNEL)) : p.cuantas; for (let i = 0; i < cuantas; i++) {
-      let u = Q() * total, id = 1; for (const [k, n] of T) if ((u -= n) < 0) { id = +k; break } const [grosor, largo] = FORMA_VETA[id], r = grosor * (0.78 + Q() * 0.5); let x = OX + 1.6 + Q() * (NX * H - 3.2), z = OZ + 1.6 + Q() * (NZ * H - 3.2); while (largo_ && adentro(x, z) < 0.8) { x = OX + 1.6 + Q() * (NX * H - 3.2); z = OZ + 1.6 + Q() * (NZ * H - 3.2) } let y = p.y - bajada(x, z) + (Q() < 0.25 ? -0.1 - Q() * 0.3 : 0.35 + Q() * 2.4), a = Q() * 6.28
+    const { m } = this, Q = azar(semilla + 505); for (const p of POZOS) { const T = Object.entries(p.vetas), peso = (n, k) => (typeof n === 'number' ? n : n[0] + (n[1] - n[0]) * k); const largo_ = MUNDO.v > 5, cuantas = largo_ ? Math.round(p.cuantas * PARTE(TUNEL)) : p.cuantas; for (let i = 0; i < cuantas; i++) {
+      const cual = Q(), gordo = 0.78 + Q() * 0.5; let x = OX + 1.6 + Q() * (NX * H - 3.2), z = OZ + 1.6 + Q() * (NZ * H - 3.2); while (largo_ && adentro(x, z) < 0.8) { x = OX + 1.6 + Q() * (NX * H - 3.2); z = OZ + 1.6 + Q() * (NZ * H - 3.2) } const f = lim((-z - 6) / (-TUNEL.fondo - 20)) /* qué tan al fondo del túnel */; let u = cual * T.reduce((s, q) => s + peso(q[1], f), 0), id = 1; for (const [k, n] of T) if ((u -= peso(n, f)) < 0) { id = +k; break } const [grosor, largo] = FORMA_VETA[id], r = grosor * gordo; let y = p.y - bajada(x, z) + (Q() < 0.25 ? -0.1 - Q() * 0.3 : 0.35 + Q() * 2.4), a = Q() * 6.28
       for (let q = 1 + Math.ceil(Q() * largo); q > 0; q--) { const g = r * (0.7 + Q() * 0.6); this.manchar(x, y, z, g, r, id); a += (Q() - 0.5) * 1.3; x += Math.cos(a) * r * 1.15; z += Math.sin(a) * r * 1.15; y += (Q() - 0.5) * r * 0.9 }
     } }
   }

@@ -6,40 +6,40 @@ export const MINERALES = {
   37: { nombre: 'piedra', precio: 0.6, color: '#8b837a' }, // lo mismo, de donde ya no hay tierra
   1: { nombre: 'carbón', precio: 1, dureza: 10, color: '#23242b' },
   3: { nombre: 'cobre', precio: 2, dureza: 10, color: '#b8693a', arriba: -5, abajo: -26, vetas: 150, grosor: 0.36, largo: 4 },
-  4: { nombre: 'hierro', precio: 3, dureza: 14, color: '#8a4a38', arriba: -12, abajo: -37, vetas: 150, grosor: 0.38, largo: 4 },
-  5: { nombre: 'oro', precio: 9, dureza: 12, color: '#e0a92e', arriba: -20, abajo: -37, vetas: 95, grosor: 0.23, largo: 4 },
-  6: { nombre: 'amatista', precio: 22, dureza: 18, color: '#8d55c9', arriba: -28, abajo: -37, vetas: 60, grosor: 0.21, largo: 2, gema: true },
-  8: { nombre: 'jade', precio: 14, dureza: 15, color: '#3f9d6b', arriba: -22, abajo: -37, vetas: 55, grosor: 0.21, largo: 2, gema: true },
-  9: { nombre: 'rubí', precio: 32, dureza: 20, color: '#c02640', arriba: -30, abajo: -37, vetas: 40, grosor: 0.2, largo: 2, gema: true },
-  10: { nombre: 'diamante', precio: 60, dureza: 26, color: '#a9dcea', arriba: -33, abajo: -37, vetas: 26, grosor: 0.19, largo: 1, gema: true },
+  4: { nombre: 'hierro', precio: 4, dureza: 14, color: '#8a4a38', arriba: -12, abajo: -37, vetas: 150, grosor: 0.38, largo: 4 },
+  5: { nombre: 'oro', precio: 12, dureza: 12, color: '#e0a92e', arriba: -20, abajo: -37, vetas: 95, grosor: 0.23, largo: 4 },
+  6: { nombre: 'amatista', precio: 30, dureza: 18, color: '#8d55c9', arriba: -28, abajo: -37, vetas: 60, grosor: 0.21, largo: 2, gema: true },
+  8: { nombre: 'jade', precio: 16, dureza: 15, color: '#3f9d6b', arriba: -22, abajo: -37, vetas: 55, grosor: 0.21, largo: 2, gema: true },
+  9: { nombre: 'rubí', precio: 75, dureza: 20, color: '#c02640', arriba: -30, abajo: -37, vetas: 40, grosor: 0.2, largo: 2, gema: true },
+  10: { nombre: 'diamante', precio: 130, dureza: 26, color: '#a9dcea', arriba: -33, abajo: -37, vetas: 26, grosor: 0.19, largo: 1, gema: true },
   // Lo que sale de las máquinas del galpón. forma: ver FORMAS en carbon.js
   11: { nombre: 'lingote de cobre', precio: 6.5, color: '#c8743c', forma: 'lingote' },
-  12: { nombre: 'lingote de hierro', precio: 10, color: '#a3a7ad', forma: 'lingote' },
-  13: { nombre: 'lingote de oro', precio: 28, color: '#f0b62c', forma: 'lingote' },
-  14: { nombre: 'amatista prensada', precio: 36, color: '#9a63d6', forma: 'prensada' },
-  15: { nombre: 'jade prensado', precio: 24, color: '#4bb07b', forma: 'prensada' },
-  16: { nombre: 'rubí prensado', precio: 54, color: '#d22f4b', forma: 'prensada' },
-  17: { nombre: 'diamante prensado', precio: 100, color: '#bfe8f2', forma: 'prensada' },
-  18: { nombre: 'joya de amatista', precio: 125, color: '#a765f0', forma: 'joya' },
-  19: { nombre: 'joya de jade', precio: 80, color: '#45c987', forma: 'joya' },
-  20: { nombre: 'joya de rubí', precio: 180, color: '#ef2f50', forma: 'joya' },
-  21: { nombre: 'joya de diamante', precio: 330, color: '#d8f6ff', forma: 'joya' },
+  12: { nombre: 'lingote de hierro', precio: 13, color: '#a3a7ad', forma: 'lingote' },
+  13: { nombre: 'lingote de oro', precio: 36, color: '#f0b62c', forma: 'lingote' },
+  14: { nombre: 'amatista prensada', precio: 50, color: '#9a63d6', forma: 'prensada' },
+  15: { nombre: 'jade prensado', precio: 27, color: '#4bb07b', forma: 'prensada' },
+  16: { nombre: 'rubí prensado', precio: 125, color: '#d22f4b', forma: 'prensada' },
+  17: { nombre: 'diamante prensado', precio: 215, color: '#bfe8f2', forma: 'prensada' },
+  18: { nombre: 'joya de amatista', precio: 170, color: '#a765f0', forma: 'joya' },
+  19: { nombre: 'joya de jade', precio: 90, color: '#45c987', forma: 'joya' },
+  20: { nombre: 'joya de rubí', precio: 425, color: '#ef2f50', forma: 'joya' },
+  21: { nombre: 'joya de diamante', precio: 740, color: '#d8f6ff', forma: 'joya' },
   // Los de las zonas nuevas. Dónde aparecen: NUEVAS
   22: { nombre: 'estaño', precio: 2.5, dureza: 10, color: '#a9a294' },
-  23: { nombre: 'plata', precio: 14, dureza: 14, color: '#d3dbe2' },
-  24: { nombre: 'titanio', precio: 26, dureza: 24, color: '#7f97b5' },
-  25: { nombre: 'zafiro', precio: 40, dureza: 21, color: '#2f5fe0', gema: true },
-  26: { nombre: 'esmeralda', precio: 46, dureza: 20, color: '#1fae5e', gema: true },
-  27: { nombre: 'ópalo de fuego', precio: 85, dureza: 26, color: '#ff7a35', gema: true },
+  23: { nombre: 'plata', precio: 18, dureza: 14, color: '#d3dbe2' },
+  24: { nombre: 'titanio', precio: 42, dureza: 24, color: '#7f97b5' },
+  25: { nombre: 'zafiro', precio: 60, dureza: 21, color: '#2f5fe0', gema: true },
+  26: { nombre: 'esmeralda', precio: 48, dureza: 20, color: '#1fae5e', gema: true },
+  27: { nombre: 'ópalo de fuego', precio: 190, dureza: 26, color: '#ff7a35', gema: true },
   28: { nombre: 'lingote de estaño', precio: 8, color: '#c4beb0', forma: 'lingote' },
-  29: { nombre: 'lingote de plata', precio: 43, color: '#e3eaf0', forma: 'lingote' },
-  30: { nombre: 'lingote de titanio', precio: 78, color: '#93abc9', forma: 'lingote' },
-  31: { nombre: 'zafiro prensado', precio: 66, color: '#3f6dee', forma: 'prensada' },
-  32: { nombre: 'esmeralda prensada', precio: 76, color: '#2cc06d', forma: 'prensada' },
-  33: { nombre: 'ópalo prensado', precio: 140, color: '#ff8d4c', forma: 'prensada' },
-  34: { nombre: 'joya de zafiro', precio: 230, color: '#3c74ff', forma: 'joya' },
-  35: { nombre: 'joya de esmeralda', precio: 260, color: '#2ee07c', forma: 'joya' },
-  36: { nombre: 'joya de ópalo', precio: 470, color: '#ff9a4d', forma: 'joya' },
+  29: { nombre: 'lingote de plata', precio: 55, color: '#e3eaf0', forma: 'lingote' },
+  30: { nombre: 'lingote de titanio', precio: 130, color: '#93abc9', forma: 'lingote' },
+  31: { nombre: 'zafiro prensado', precio: 100, color: '#3f6dee', forma: 'prensada' },
+  32: { nombre: 'esmeralda prensada', precio: 80, color: '#2cc06d', forma: 'prensada' },
+  33: { nombre: 'ópalo prensado', precio: 315, color: '#ff8d4c', forma: 'prensada' },
+  34: { nombre: 'joya de zafiro', precio: 340, color: '#3c74ff', forma: 'joya' },
+  35: { nombre: 'joya de esmeralda', precio: 270, color: '#2ee07c', forma: 'joya' },
+  36: { nombre: 'joya de ópalo', precio: 1100, color: '#ff9a4d', forma: 'joya' },
   // Del compactador
   38: { nombre: 'abono', precio: 1.5, color: '#3f2a1c', forma: 'bolsa' },
   39: { nombre: 'adoquín', precio: 1.9, color: '#9a938a', forma: 'adoquin' }
@@ -77,15 +77,15 @@ export const PICOS = [
   { nombre: 'Pico de hierro', golpe: 1.8, muesca: 0.032, quiebre: 0.34, radio: 0.4, tiempo: 0.7, precio: 45, metal: '#7d8086', nota: 'Saca más piedra, y parte una veta en seis golpes' },
   { nombre: 'Pico de acero', golpe: 3.1, muesca: 0.045, quiebre: 0.39, radio: 0.46, tiempo: 0.6, precio: 170, metal: '#a3adb8', nota: 'Saca más piedra, y parte una veta en cuatro golpes' },
   { nombre: 'Pico templado', golpe: 5, muesca: 0.06, quiebre: 0.46, radio: 0.52, tiempo: 0.52, precio: 600, metal: '#c9a45c', nota: 'Una veta en dos golpes, y pedazos de piedra enormes' },
-  { nombre: 'Pico de titanio', golpe: 7.6, muesca: 0.075, quiebre: 0.51, radio: 0.57, tiempo: 0.46, precio: 2600, metal: '#93abc9', nota: 'Parte de un golpe cobre y hierro con la punta afilada, y saca media pared' },
-  { nombre: 'Pico de diamante', golpe: 11.5, muesca: 0.09, quiebre: 0.57, radio: 0.62, tiempo: 0.41, precio: 8200, metal: '#a9dcea', nota: 'El mejor pico que hay: hasta el diamante cae en tres golpes' }
+  { nombre: 'Pico de titanio', golpe: 7.6, muesca: 0.075, quiebre: 0.51, radio: 0.57, tiempo: 0.46, precio: 2000, metal: '#93abc9', nota: 'Parte de un golpe cobre y hierro con la punta afilada, y saca media pared' },
+  { nombre: 'Pico de diamante', golpe: 11.5, muesca: 0.09, quiebre: 0.57, radio: 0.62, tiempo: 0.41, precio: 5100, metal: '#a9dcea', nota: 'El mejor pico que hay: hasta el diamante cae en tres golpes' }
 ]
 export const MOCHILAS = [
   { nombre: 'Sin mochila', kg: 0 },
   { nombre: 'Morral', kg: 12, precio: 120, nota: 'Carga 12 kg' },
   { nombre: 'Mochila de cuero', kg: 26, precio: 350, nota: 'Carga 26 kg' },
-  { nombre: 'Mochila de minero', kg: 50, precio: 3000, nota: 'Carga 50 kg' },
-  { nombre: 'Mochila con armazón', kg: 80, precio: 7500, nota: 'Carga 80 kg' }
+  { nombre: 'Mochila de minero', kg: 50, precio: 2200, nota: 'Carga 50 kg' },
+  { nombre: 'Mochila con armazón', kg: 80, precio: 4700, nota: 'Carga 80 kg' }
 ]
 sigue(MOCHILAS, (u) => ({ kg: u.kg + 30, nota: `Carga ${u.kg + 30} kg` }))
 export const PISONES = [
@@ -112,12 +112,12 @@ CARROS.forEach((c, i) => { if (i > 2) c.nombre = `${i > 4 ? 'Vagón de carga' : 
 export const GALPONES = [
   { nombre: 'Galpón', x0: -3.5, z1: 3.5 },
   { nombre: 'Galpón con ala', x0: -6, z1: 3.5, precio: 350, nota: 'Más piso hacia el costado del banco' },
-  { nombre: 'Galpón largo', x0: -6, z1: 6, precio: 3500, nota: 'El doble de lugar para cintas y contenedores' },
-  { nombre: 'Galpón fábrica', x0: -9, z1: 8, precio: 10000, nota: 'Entra un circuito grande' },
-  { nombre: 'Galpón industrial', x0: -12, z1: 10, precio: 22000, nota: 'Lugar para varias líneas de máquinas' },
-  { nombre: 'Nave de fundición', x0: -15, z1: 12, precio: 42000, nota: 'Entran varias líneas de punta a punta' },
-  { nombre: 'Nave doble', x0: -16.5, z1: 13, precio: 70000, nota: 'Lugar para otra fila de contenedores' },
-  { nombre: 'Complejo minero', x0: -18, z1: 14, precio: 110000, nota: 'Lugar para una fábrica entera, con todos sus elevadores de carga' },
+  { nombre: 'Galpón largo', x0: -6, z1: 6, precio: 2500, nota: 'El doble de lugar para cintas y contenedores' },
+  { nombre: 'Galpón fábrica', x0: -9, z1: 8, precio: 6200, nota: 'Entra un circuito grande' },
+  { nombre: 'Galpón industrial', x0: -12, z1: 10, precio: 14000, nota: 'Lugar para varias líneas de máquinas' },
+  { nombre: 'Nave de fundición', x0: -15, z1: 12, precio: 27000, nota: 'Entran varias líneas de punta a punta' },
+  { nombre: 'Nave doble', x0: -16.5, z1: 13, precio: 55000, nota: 'Lugar para otra fila de contenedores' },
+  { nombre: 'Complejo minero', x0: -18, z1: 14, precio: 100000, nota: 'Lugar para una fábrica entera, con todos sus elevadores de carga' },
   { nombre: 'Gran acería', x0: -21, z1: 16, precio: 170000, nota: 'Otra ala para contenedores y máquinas. Ahí abajo hay roca viva: los elevadores de carga van más al centro' },
   { nombre: 'Ciudad minera', x0: -24, z1: 18, precio: 260000, nota: 'El galpón más grande que se puede levantar' }
 ]
@@ -137,24 +137,18 @@ export const MOTORES = [
   { nombre: 'Motor a vapor', v: 2.8, precio: 190, nota: 'Sube y baja a 2,8 metros por segundo' },
   { nombre: 'Motor diésel', v: 4, precio: 420, nota: 'Sube y baja a 4 metros por segundo' },
   { nombre: 'Motor eléctrico', v: 5.6, precio: 850, nota: 'Sube y baja a 5,6 metros por segundo' },
-  { nombre: 'Motor de doble bobina', v: 7.6, precio: 2200, nota: 'Sube y baja a 7,6 metros por segundo' },
-  { nombre: 'Motor de alta tensión', v: 10, precio: 9000, nota: 'Sube y baja a 10 metros por segundo: al fondo en unos segundos' }
+  { nombre: 'Motor de doble bobina', v: 7.6, precio: 1800, nota: 'Sube y baja a 7,6 metros por segundo' },
+  { nombre: 'Motor de alta tensión', v: 10, precio: 5600, nota: 'Sube y baja a 10 metros por segundo: al fondo en unos segundos' }
 ]
-/** Pisos del elevador. Cada uno es una zona de la mina. y: su altura al lado del elevador. zona: ver zonas.js. cuantas: vetas que hay; vetas: de cada 100, cuántas son de cada mineral. El primero viene hecho.
-    Con otras alturas o vetas cambia la mina: hay que tratar las partidas guardadas como se hizo con PISOS_4. */
+/** Pisos del elevador. Cada uno es una zona de la mina. y: su altura al lado del elevador. zona: ver zonas.js. cuantas: vetas que hay; vetas: de cada 100, cuántas son de cada mineral: [al lado del elevador, en el fondo del túnel]; en el medio va pasando de una a otra. El primero viene hecho.
+    Con otras alturas o vetas cambia la mina: hay que tratar las partidas guardadas como se hizo con PISOS_4 y PISOS_10. */
 export const POZOS = [
-  { nombre: 'Piso 1: Tierra', y: -4.4, zona: 'tierra', cuantas: 270, vetas: { 1: 88, 3: 12 } },
-  { nombre: 'Piso 2: Piedra', y: -12, zona: 'piedra', precio: 10000, nota: 'A 12 m. Carbón, cobre y algo de estaño', cuantas: 370, vetas: { 1: 55, 3: 35, 22: 10 } },
-  { nombre: 'Piso 3: Roca con musgo', y: -19.5, zona: 'raices', precio: 20000, nota: 'A 19 m. Aparecen el hierro y, muy cada tanto, el jade', cuantas: 450, vetas: { 1: 35, 3: 30, 22: 20, 4: 12, 8: 3 } },
-  { nombre: 'Piso 4: Pizarra', y: -27, zona: 'pizarra', precio: 44220, nota: 'A 27 m. Mucho hierro, jade y la primera plata', cuantas: 500, vetas: { 1: 28, 4: 35, 22: 17, 3: 12, 8: 5, 23: 3 } },
-  { nombre: 'Piso 5: Roca roja', y: -34.5, zona: 'arcilla', precio: 90500, nota: 'A 34 m. Hierro y las primeras vetas de oro', cuantas: 580, vetas: { 4: 38, 1: 22, 5: 15, 3: 12, 23: 8, 8: 4, 9: 1 } },
-  { nombre: 'Piso 6: Arenisca', y: -42, zona: 'arenisca', precio: 100900, nota: 'A 42 m. Oro, plata y las primeras amatistas', cuantas: 650, vetas: { 4: 28, 5: 24, 23: 18, 1: 18, 6: 6, 8: 4, 9: 2 } },
-  { nombre: 'Piso 7: Salina', y: -49.5, zona: 'sal', precio: 330300, nota: 'A 49 m. Mucha plata, titanio y alguna esmeralda', cuantas: 630, vetas: { 23: 28, 4: 20, 5: 18, 1: 14, 24: 8, 6: 7, 26: 5 } },
-  { nombre: 'Piso 8: Geoda', y: -57, zona: 'geoda', precio: 530000, nota: 'A 57 m. Amatista por todos lados, y los primeros zafiros', cuantas: 670, vetas: { 6: 22, 23: 20, 24: 18, 5: 14, 1: 12, 25: 7, 26: 5, 9: 2 } },
-  { nombre: 'Piso 9: Cristal azul', y: -64.5, zona: 'cristal', precio: 800000, nota: 'A 64 m. Zafiro, titanio y los primeros diamantes', cuantas: 705, vetas: { 24: 26, 25: 16, 23: 16, 6: 12, 1: 10, 9: 8, 10: 7, 26: 5 } },
-  { nombre: 'Piso 10: Roca de fuego', y: -72, zona: 'brasa', precio: 1150000, nota: 'El fondo de la mina: rubí, diamante y ópalo de fuego', cuantas: 790, vetas: { 24: 30, 9: 18, 27: 14, 10: 12, 5: 10, 1: 10, 25: 6 } }
+  { nombre: 'Piso 1: Tierra', y: -4.4, zona: 'tierra', cuantas: 320, vetas: { 1: [80, 40], 3: [16, 32], 22: [4, 18], 4: [0, 10] } },
+  { nombre: 'Piso 2: Roca con musgo', y: -14, zona: 'raices', precio: 4000, nota: 'A 14 m. Mucho hierro y, yendo hacia el fondo, jade, plata y oro', cuantas: 520, vetas: { 4: [32, 26], 3: [24, 8], 1: [22, 8], 22: [14, 6], 8: [3, 12], 23: [4, 18], 5: [1, 22] } },
+  { nombre: 'Piso 3: Geoda', y: -26, zona: 'geoda', precio: 45000, nota: 'A 26 m. Oro, plata y amatista; al fondo, titanio, esmeralda y zafiro', cuantas: 660, vetas: { 5: [28, 12], 23: [26, 12], 4: [18, 4], 8: [12, 4], 6: [12, 22], 24: [2, 20], 26: [2, 15], 25: [0, 11] } },
+  { nombre: 'Piso 4: Roca de fuego', y: -40, zona: 'brasa', precio: 350000, nota: 'El fondo de la mina. Titanio, rubí y zafiro; al fondo, diamante y ópalo de fuego', cuantas: 800, vetas: { 24: [32, 18], 5: [14, 2], 23: [12, 0], 25: [16, 14], 26: [10, 12], 9: [14, 20], 10: [2, 18], 27: [0, 16] } }
 ]
-for (const p of POZOS) if (p.nota) p.nota += '. Posibilidades por veta: ' + Object.entries(p.vetas).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${MINERALES[t].nombre} ${n} %`).join(', ')
+for (const p of POZOS) if (p.nota) p.nota += '. De cada 100 vetas, cerca del elevador y al fondo del túnel: ' + Object.entries(p.vetas).sort((a, b) => a[1][1] - a[1][0] - b[1][1] + b[1][0]).map(([t, [a, b]]) => `${MINERALES[t].nombre} ${a} y ${b}`).join(', ')
 /** Cómo son las vetas: [grosor (m), largo en manchones] */
 export const FORMA_VETA = { 1: [0.5, 5], 3: [0.36, 4], 4: [0.4, 4], 5: [0.25, 4], 6: [0.24, 2], 8: [0.23, 2], 9: [0.22, 2], 10: [0.21, 2], 22: [0.4, 4], 23: [0.29, 4], 24: [0.3, 3], 25: [0.23, 2], 26: [0.22, 2], 27: [0.23, 2] }
 /** El piso baja de a poco al alejarse del elevador: cada tantos metros, una rampa corta. techo: hasta dónde se puede cavar para arriba (m sobre el piso) */
@@ -172,12 +166,27 @@ const PISOS_4 = [
   { nombre: 'Nueve pisos, hasta 66 m', y: -66, precio: 6800, nota: 'Abre una galería a 66 m, entre titanio y ópalo' },
   { nombre: 'Diez pisos, hasta 74 m', y: -74, precio: 9800, nota: 'El fondo de la mina' }
 ]
-/** v: con qué mina se juega. 4: la de las partidas de hasta la versión 4; 5: la cuadrada, de 64 m de lado; 6: un túnel largo (`TUNEL`); 7: el mismo túnel con más bajada; 8: 80 m más larga; 9: 340 m de largo; 10: la de ahora, de 280 m y con todo el ancho de punta a punta */
-export const MUNDO = { v: 10 }
+/** Los diez de la mina 10 para atrás */
+const PISOS_10 = [
+  { nombre: 'Piso 1: Tierra', y: -4.4, zona: 'tierra', cuantas: 270, vetas: { 1: 88, 3: 12 } },
+  { nombre: 'Piso 2: Piedra', y: -12, zona: 'piedra', precio: 10000, nota: 'A 12 m. Carbón, cobre y algo de estaño', cuantas: 370, vetas: { 1: 55, 3: 35, 22: 10 } },
+  { nombre: 'Piso 3: Roca con musgo', y: -19.5, zona: 'raices', precio: 20000, nota: 'A 19 m. Aparecen el hierro y, muy cada tanto, el jade', cuantas: 450, vetas: { 1: 35, 3: 30, 22: 20, 4: 12, 8: 3 } },
+  { nombre: 'Piso 4: Pizarra', y: -27, zona: 'pizarra', precio: 44220, nota: 'A 27 m. Mucho hierro, jade y la primera plata', cuantas: 500, vetas: { 1: 28, 4: 35, 22: 17, 3: 12, 8: 5, 23: 3 } },
+  { nombre: 'Piso 5: Roca roja', y: -34.5, zona: 'arcilla', precio: 90500, nota: 'A 34 m. Hierro y las primeras vetas de oro', cuantas: 580, vetas: { 4: 38, 1: 22, 5: 15, 3: 12, 23: 8, 8: 4, 9: 1 } },
+  { nombre: 'Piso 6: Arenisca', y: -42, zona: 'arenisca', precio: 100900, nota: 'A 42 m. Oro, plata y las primeras amatistas', cuantas: 650, vetas: { 4: 28, 5: 24, 23: 18, 1: 18, 6: 6, 8: 4, 9: 2 } },
+  { nombre: 'Piso 7: Salina', y: -49.5, zona: 'sal', precio: 330300, nota: 'A 49 m. Mucha plata, titanio y alguna esmeralda', cuantas: 630, vetas: { 23: 28, 4: 20, 5: 18, 1: 14, 24: 8, 6: 7, 26: 5 } },
+  { nombre: 'Piso 8: Geoda', y: -57, zona: 'geoda', precio: 530000, nota: 'A 57 m. Amatista por todos lados, y los primeros zafiros', cuantas: 670, vetas: { 6: 22, 23: 20, 24: 18, 5: 14, 1: 12, 25: 7, 26: 5, 9: 2 } },
+  { nombre: 'Piso 9: Cristal azul', y: -64.5, zona: 'cristal', precio: 800000, nota: 'A 64 m. Zafiro, titanio y los primeros diamantes', cuantas: 705, vetas: { 24: 26, 25: 16, 23: 16, 6: 12, 1: 10, 9: 8, 10: 7, 26: 5 } },
+  { nombre: 'Piso 10: Roca de fuego', y: -72, zona: 'brasa', precio: 1150000, nota: 'El fondo de la mina: rubí, diamante y ópalo de fuego', cuantas: 790, vetas: { 24: 30, 9: 18, 27: 14, 10: 12, 5: 10, 1: 10, 25: 6 } }
+]
+/** v: con qué mina se juega. 4: la de las partidas de hasta la versión 4; 5: la cuadrada, de 64 m de lado; 6: un túnel largo (`TUNEL`); 7: el mismo túnel con más bajada; 8: 80 m más larga; 9: 340 m de largo; 10: de 280 m y con todo el ancho de punta a punta; 11: la de ahora, igual de larga y con cuatro pisos en vez de diez */
+export const MUNDO = { v: 11 }
 /** La mina de ahora (m). Hacia adelante (-z) es un túnel ancho; atrás queda la zona de carga, debajo de donde puede llegar el galpón con sus elevadores de carga. x0, x1: paredes. fondo: dónde termina. xc: pared de la zona de carga del lado en que crece el galpón. zc: su pared de atrás. za, zb: hasta la 9, entre esas dos se angostaba. */
 export const TUNEL = { x0: -18.4 /* -6.4 hasta la 9 */, x1: 9.6, fondo: -281.4 /* -341.4 en la 9; -217.4 en la 8; -137.4 en la 6 y la 7 */, xc: -18.4, zc: 14.4, za: -7, zb: -13 }
 /** Pone la mina con la que se guardó una partida. Hay que llamarlo antes de armar el terreno */
-export function mundoViejo(v) { MUNDO.v = v; if (v < 10) { TUNEL.x0 = -6.4; TUNEL.fondo = v < 8 ? -137.4 : v < 9 ? -217.4 : -341.4 } if (v < 5) POZOS.splice(0, POZOS.length, ...PISOS_4) }
+export function mundoViejo(v) { MUNDO.v = v; if (v < 10) { TUNEL.x0 = -6.4; TUNEL.fondo = v < 8 ? -137.4 : v < 9 ? -217.4 : -341.4 } if (v < 11) POZOS.splice(0, POZOS.length, ...(v < 5 ? PISOS_4 : PISOS_10)) }
+/** Al pasar a la mina de cuatro pisos: con cuántos queda quien tenía `n` comprados (sin contar el primero), y lo que se le devuelve de lo que pagó de más. v: su mina */
+export function pisosNuevos(n, v) { const q = n > 6 ? 3 : n > 3 ? 2 : n > 0 ? 1 : 0, suma = (L, k) => L.slice(1, k + 1).reduce((a, p) => a + p.precio, 0); return { pozo: q, vuelve: Math.max(0, suma(v < 5 ? PISOS_4 : PISOS_10, n) - suma(POZOS, q)) } }
 /** Qué parte de un piso hay que tener abierta para poder comprar el que sigue */
 export const ABIERTO = 0.33
 export const ELEV_X = 0.84
@@ -188,19 +197,19 @@ export const VENTAS = [
   { nombre: 'Un cajero dormido', cada: 1 },
   { nombre: 'Un cajero despierto', cada: 0.75, precio: 100, nota: 'Vende un tercio más rápido, y ya podés armar otras' },
   { nombre: 'Balanza nueva', cada: 0.55, precio: 800, nota: 'Vende casi dos por segundo' },
-  { nombre: 'Dos cajeros', cada: 0.42, precio: 2000, nota: 'Vende más de dos por segundo' },
-  { nombre: 'Caja registradora', cada: 0.33, precio: 4500, nota: 'Vende tres por segundo' },
-  { nombre: 'Mostrador doble', cada: 0.25, precio: 12000, nota: 'Vende cuatro por segundo' },
-  { nombre: 'Venta por mayor', cada: 0.18, precio: 30000, nota: 'Vende más de cinco por segundo' },
-  { nombre: 'Casa exportadora', cada: 0.125, precio: 70000, nota: 'Vende ocho por segundo' }
+  { nombre: 'Dos cajeros', cada: 0.42, precio: 1700, nota: 'Vende más de dos por segundo' },
+  { nombre: 'Caja registradora', cada: 0.33, precio: 2900, nota: 'Vende tres por segundo' },
+  { nombre: 'Mostrador doble', cada: 0.25, precio: 7400, nota: 'Vende cuatro por segundo' },
+  { nombre: 'Venta por mayor', cada: 0.18, precio: 19000, nota: 'Vende más de cinco por segundo' },
+  { nombre: 'Casa exportadora', cada: 0.125, precio: 55000, nota: 'Vende ocho por segundo' }
 ]
 export const ALMACENES = [
   { nombre: 'Sin contenedores' },
   { nombre: 'Cajón de tablas', cupo: 80, precio: 35, nota: 'Ya podés armar contenedores de 80 minerales' },
   { nombre: 'Cajón alto', cupo: 112, precio: 1100, nota: 'Entran 112 minerales en cada contenedor' },
-  { nombre: 'Cajón de silo', cupo: 144, precio: 2800, nota: 'Entran 144 minerales en cada contenedor' },
-  { nombre: 'Silo reforzado', cupo: 192, precio: 7500, nota: 'Entran 192 minerales en cada contenedor' },
-  { nombre: 'Torre de acopio', cupo: 240, precio: 18000, nota: 'Entran 240 minerales en cada contenedor: llega casi al techo' }
+  { nombre: 'Cajón de silo', cupo: 144, precio: 2100, nota: 'Entran 144 minerales en cada contenedor' },
+  { nombre: 'Silo reforzado', cupo: 192, precio: 4700, nota: 'Entran 192 minerales en cada contenedor' },
+  { nombre: 'Torre de acopio', cupo: 240, precio: 11000, nota: 'Entran 240 minerales en cada contenedor: llega casi al techo' }
 ]
 for (const a of ALMACENES) if (a.cupo) a.ve = a.cupo // los que se ven
 sigue(ALMACENES, (u) => ({ cupo: u.cupo + 48, nota: `Entran ${u.cupo + 48} minerales en cada contenedor` }))
@@ -211,11 +220,11 @@ export const CINTAS = [
   { nombre: 'Sin cintas' },
   { nombre: 'Cinta de listones', rapidez: 0.8, precio: 50, nota: 'Ya podés armar cintas que llevan el mineral solas' },
   { nombre: 'Cinta engrasada', rapidez: 1.3, precio: 250, nota: 'Llevan el mineral bastante más rápido' },
-  { nombre: 'Cinta con motor', rapidez: 2, precio: 1250, nota: 'Más del doble de rápido que la primera' },
-  { nombre: 'Cinta de goma', rapidez: 2.8, precio: 3500, nota: 'Más del triple de rápido que la primera' },
-  { nombre: 'Cinta de alta velocidad', rapidez: 3.8, precio: 7500, nota: 'Casi cinco veces más rápido que la primera' },
-  { nombre: 'Cinta de acero', rapidez: 5, precio: 12000, nota: 'Más de seis veces más rápido que la primera' },
-  { nombre: 'Cinta magnética', rapidez: 6.4, precio: 45500, nota: 'Ocho veces más rápido que la primera' }
+  { nombre: 'Cinta con motor', rapidez: 2, precio: 1200, nota: 'Más del doble de rápido que la primera' },
+  { nombre: 'Cinta de goma', rapidez: 2.8, precio: 2500, nota: 'Más del triple de rápido que la primera' },
+  { nombre: 'Cinta de alta velocidad', rapidez: 3.8, precio: 4700, nota: 'Casi cinco veces más rápido que la primera' },
+  { nombre: 'Cinta de acero', rapidez: 5, precio: 7400, nota: 'Más de seis veces más rápido que la primera' },
+  { nombre: 'Cinta magnética', rapidez: 6.4, precio: 30000, nota: 'Ocho veces más rápido que la primera' }
 ]
 // Máquinas del circuito. cada: segundos por pieza.
 export const COMPACTADORES = [
@@ -223,36 +232,36 @@ export const COMPACTADORES = [
   { nombre: 'Compactador a mano', cada: 4, precio: 120, nota: 'Ya podés armar compactadores: la tierra sale como abono y la piedra como adoquín, que valen el triple' },
   { nombre: 'Compactador de rodillo', cada: 2.4, precio: 300, nota: 'Una pieza cada 2,4 segundos' },
   { nombre: 'Compactador a vapor', cada: 1.3, precio: 900, nota: 'Una pieza cada 1,3 segundos' },
-  { nombre: 'Compactador doble', cada: 0.8, precio: 4000, nota: 'Una pieza cada 0,8 segundos' },
-  { nombre: 'Compactador hidráulico', cada: 0.5, precio: 12000, nota: 'Dos piezas por segundo' },
-  { nombre: 'Compactador industrial', cada: 0.3, precio: 30000, nota: 'Más de tres piezas por segundo' }
+  { nombre: 'Compactador doble', cada: 0.8, precio: 2700, nota: 'Una pieza cada 0,8 segundos' },
+  { nombre: 'Compactador hidráulico', cada: 0.5, precio: 7400, nota: 'Dos piezas por segundo' },
+  { nombre: 'Compactador industrial', cada: 0.3, precio: 19000, nota: 'Más de tres piezas por segundo' }
 ]
 export const HORNOS = [
   { nombre: 'Sin horno' },
   { nombre: 'Horno de barro', cada: 5, precio: 250, nota: 'Ya podés armar hornos: cobre, hierro y oro salen en lingotes, que valen el triple' },
   { nombre: 'Horno de ladrillo', cada: 3, precio: 480, nota: 'Un lingote cada 3 segundos' },
-  { nombre: 'Horno de fundición', cada: 1.6, precio: 1600, nota: 'Un lingote cada 1,6 segundos' },
-  { nombre: 'Horno de arco', cada: 1, precio: 19000, nota: 'Un lingote por segundo' },
-  { nombre: 'Alto horno', cada: 0.6, precio: 28000, nota: 'Un lingote cada 0,6 segundos' },
-  { nombre: 'Horno de plasma', cada: 0.35, precio: 70000, nota: 'Casi tres lingotes por segundo' }
+  { nombre: 'Horno de fundición', cada: 1.6, precio: 1400, nota: 'Un lingote cada 1,6 segundos' },
+  { nombre: 'Horno de arco', cada: 1, precio: 12000, nota: 'Un lingote por segundo' },
+  { nombre: 'Alto horno', cada: 0.6, precio: 17000, nota: 'Un lingote cada 0,6 segundos' },
+  { nombre: 'Horno de plasma', cada: 0.35, precio: 55000, nota: 'Casi tres lingotes por segundo' }
 ]
 export const PRENSAS = [
   { nombre: 'Sin prensa' },
   { nombre: 'Prensa de tornillo', cada: 6, precio: 300, nota: 'Ya podés armar prensas: preparan amatista, jade, rubí y diamante para pulir' },
   { nombre: 'Prensa de palanca', cada: 3.6, precio: 800, nota: 'Una piedra cada 3,6 segundos' },
-  { nombre: 'Prensa hidráulica', cada: 2, precio: 1600, nota: 'Una piedra cada 2 segundos' },
-  { nombre: 'Prensa doble', cada: 1.3, precio: 12000, nota: 'Una piedra cada 1,3 segundos' },
-  { nombre: 'Prensa de vapor', cada: 0.8, precio: 32000, nota: 'Una piedra cada 0,8 segundos' },
-  { nombre: 'Prensa industrial', cada: 0.45, precio: 85000, nota: 'Más de dos piedras por segundo' }
+  { nombre: 'Prensa hidráulica', cada: 2, precio: 1400, nota: 'Una piedra cada 2 segundos' },
+  { nombre: 'Prensa doble', cada: 1.3, precio: 7400, nota: 'Una piedra cada 1,3 segundos' },
+  { nombre: 'Prensa de vapor', cada: 0.8, precio: 20000, nota: 'Una piedra cada 0,8 segundos' },
+  { nombre: 'Prensa industrial', cada: 0.45, precio: 71000, nota: 'Más de dos piedras por segundo' }
 ]
 export const PULIDORAS = [
   { nombre: 'Sin pulidora' },
   { nombre: 'Piedra de pulir', cada: 8, precio: 400, nota: 'Ya podés armar pulidoras: las piedras prensadas salen como joyas, que valen casi seis veces la piedra' },
   { nombre: 'Pulidora a correa', cada: 5, precio: 1000, nota: 'Una joya cada 5 segundos' },
-  { nombre: 'Pulidora de precisión', cada: 2.8, precio: 2000, nota: 'Una joya cada 2,8 segundos' },
-  { nombre: 'Pulidora doble', cada: 1.8, precio: 16000, nota: 'Una joya cada 1,8 segundos' },
-  { nombre: 'Pulidora de diamante', cada: 1.1, precio: 42000, nota: 'Una joya cada 1,1 segundos' },
-  { nombre: 'Pulidora láser', cada: 0.6, precio: 110000, nota: 'Una joya cada 0,6 segundos' }
+  { nombre: 'Pulidora de precisión', cada: 2.8, precio: 1700, nota: 'Una joya cada 2,8 segundos' },
+  { nombre: 'Pulidora doble', cada: 1.8, precio: 9900, nota: 'Una joya cada 1,8 segundos' },
+  { nombre: 'Pulidora de diamante', cada: 1.1, precio: 27000, nota: 'Una joya cada 1,1 segundos' },
+  { nombre: 'Pulidora láser', cada: 0.6, precio: 100000, nota: 'Una joya cada 0,6 segundos' }
 ]
 export const MAQUINAS = { compactador: COMPACTADORES, horno: HORNOS, prensa: PRENSAS, pulidora: PULIDORAS }
 /** Elevador de carga: una jaula con un cajón, sin mejoras. v (m/s). cajones: minerales que entran en cada nivel del cajón; son los de los contenedores del galpón, porque es el mismo cajón. Después del último sigue creciendo de a `mas`, sin que se vea. */
@@ -264,10 +273,11 @@ export const VARIOS = { cinta: ['cinta', 'cintas'], cintamina: ['cinta', 'cintas
 export const TRAMO = 0.8 // w: celdas de lado; dobla: cada una sale el doble que la anterior
 export const MINA = {
   riel: { nombre: 'Riel', precio: 3, nodo: 'rieles' },
-  vagoneta: { nombre: 'Vagoneta', precio: 500, precios: [500, 1500, 4500, 13500, 40500, 121500], nodo: 'vagonetas' },
+  vagoneta: { nombre: 'Vagoneta', precio: 500, precios: [500, 1400, 2900, 8400, 25000, 110000], nodo: 'vagonetas' },
   cintamina: { nombre: 'Cinta de mina', precio: 8, nodo: 'cintamina' },
   contenedor: { nombre: 'Container de mina', precio: 100, dobla: true, w: 2, nodo: 'contenedor' },
-  taladro: { nombre: 'Taladro fijo', precio: 1000, precios: [1000, 2500, 7500, 22500, 67500, 202500], nodo: 'taladro' },
+  gruamina: { nombre: 'Brazo de carga', precio: 800, nodo: 'grua' },
+  taladro: { nombre: 'Taladro fijo', precio: 1000, precios: [1000, 2000, 4700, 14000, 52000, 202500], nodo: 'taladro' },
   foco: { nombre: 'Foco con cable', precio: 10, nodo: 'luzmina' }
 }
 export const RIELES = [{ nombre: 'Sin rieles' }, { nombre: 'Rieles de mina', precio: 60, nota: 'Ya podés tender vías en la mina. El carro rueda mucho más liviano sobre ellas' }]
@@ -276,40 +286,42 @@ export const VAGONETAS = [
   { nombre: 'Sin vagonetas' },
   { nombre: 'Vagoneta de mina', cupo: 120, v: 1.8, precio: 140, nota: 'Anda sola por los rieles: junta 120 minerales y los descarga en un elevador de carga, un container o una cinta pegados a la vía' },
   { nombre: 'Vagoneta reforzada', cupo: 180, v: 2.6, precio: 360, nota: 'Lleva 180 minerales y anda más rápido' },
-  { nombre: 'Vagoneta a motor', cupo: 260, v: 3.6, precio: 1050, nota: 'Lleva 260 minerales, al doble de velocidad' },
-  { nombre: 'Vagoneta diésel', cupo: 360, v: 4.8, precio: 6000, nota: 'Lleva 360 minerales y anda un tercio más rápido' },
-  { nombre: 'Vagoneta eléctrica', cupo: 500, v: 6, precio: 19000, nota: 'Lleva 500 minerales, a 6 metros por segundo' },
-  { nombre: 'Vagoneta blindada', cupo: 700, v: 7.5, precio: 55000, nota: 'Lleva 700 minerales, a 7,5 metros por segundo' }
+  { nombre: 'Vagoneta a motor', cupo: 260, v: 3.6, precio: 1000, nota: 'Lleva 260 minerales, al doble de velocidad' },
+  { nombre: 'Vagoneta diésel', cupo: 360, v: 4.8, precio: 3700, nota: 'Lleva 360 minerales y anda un tercio más rápido' },
+  { nombre: 'Vagoneta eléctrica', cupo: 500, v: 6, precio: 12000, nota: 'Lleva 500 minerales, a 6 metros por segundo' },
+  { nombre: 'Vagoneta blindada', cupo: 700, v: 7.5, precio: 39000, nota: 'Lleva 700 minerales, a 7,5 metros por segundo' }
 ]
 sigue(VAGONETAS, (u) => ({ cupo: u.cupo + 200, nota: `Lleva ${(u.cupo + 200).toLocaleString('es-AR')} minerales` }))
 /** Los containers de la mina. cupo: minerales */
 export const CONTENEDORES = [
   { nombre: 'Sin containers' },
   { nombre: 'Container de mina', cupo: 2000, precio: 400, nota: 'Ya podés poner containers en la mina: entran 2.000 minerales. Se llenan con cintas y taladros, y las vagonetas cargan o descargan ahí. Al levantarlos se llevan lo que tienen' },
-  { nombre: 'Container alto', cupo: 3000, precio: 3000, nota: 'Entran 3.000 minerales en cada uno' },
-  { nombre: 'Container reforzado', cupo: 4500, precio: 9000, nota: 'Entran 4.500 minerales en cada uno' },
-  { nombre: 'Container de acero', cupo: 6500, precio: 25000, nota: 'Entran 6.500 minerales en cada uno' }
+  { nombre: 'Container alto', cupo: 3000, precio: 2200, nota: 'Entran 3.000 minerales en cada uno' },
+  { nombre: 'Container reforzado', cupo: 4500, precio: 5600, nota: 'Entran 4.500 minerales en cada uno' },
+  { nombre: 'Container de acero', cupo: 6500, precio: 16000, nota: 'Entran 6.500 minerales en cada uno' }
 ]
 sigue(CONTENEDORES, (u) => ({ cupo: u.cupo + 2000, nota: `Entran ${(u.cupo + 2000).toLocaleString('es-AR')} minerales en cada uno` }))
 /** Cuántos contenedores puede haber en un piso: de los grandes en cada uno de la mina, y de los otros en cada uno del galpón */
 export const CONTENEDORES_MAX = 10
+/** Brazos de carga. alcance: desde su centro hasta el de un contenedor (m); max: por piso */
+export const BRAZO = { alcance: 2.9, lleva: 100, max: 8 }
 export const CINTAS_MINA = [
   { nombre: 'Sin cintas en la mina' },
   { nombre: 'Cinta de mina', rapidez: 0.9, precio: 280, nota: 'Ya podés armar cintas abajo: suben y bajan con el terreno' },
   { nombre: 'Cinta reforzada', rapidez: 1.5, precio: 800, nota: 'Llevan el mineral bastante más rápido' },
-  { nombre: 'Cinta eléctrica', rapidez: 2.3, precio: 2300, nota: 'Más del doble de rápido que la primera' },
-  { nombre: 'Cinta de goma', rapidez: 3.3, precio: 5600, nota: 'Casi cuatro veces más rápido que la primera' },
-  { nombre: 'Cinta de acero', rapidez: 4.5, precio: 11500, nota: 'Cinco veces más rápido que la primera' },
-  { nombre: 'Cinta magnética', rapidez: 6, precio: 17000, nota: 'Casi siete veces más rápido que la primera' }
+  { nombre: 'Cinta eléctrica', rapidez: 2.3, precio: 1800, nota: 'Más del doble de rápido que la primera' },
+  { nombre: 'Cinta de goma', rapidez: 3.3, precio: 3500, nota: 'Casi cuatro veces más rápido que la primera' },
+  { nombre: 'Cinta de acero', rapidez: 4.5, precio: 7100, nota: 'Cinco veces más rápido que la primera' },
+  { nombre: 'Cinta magnética', rapidez: 6, precio: 11000, nota: 'Casi siete veces más rápido que la primera' }
 ]
 /** cada: segundos por golpe. largo: hasta dónde llega (m). fuerza: cuánto hunde la veta. cupo: minerales en la tolva */
 export const TALADROS = [
   { nombre: 'Sin taladro' },
   { nombre: 'Taladro a vapor', cada: 1.1, largo: 6, fuerza: 1.4, cupo: 100, precio: 600, nota: 'Lo apuntás hacia un lado y cava solo un túnel de 6 m, por el que se pasa caminando. Guarda el mineral que encuentra' },
-  { nombre: 'Taladro diésel', cada: 0.75, largo: 10, fuerza: 2.4, cupo: 120, precio: 1500, nota: 'Llega a 10 m y cava más rápido' },
-  { nombre: 'Taladro de diamante', cada: 0.5, largo: 16, fuerza: 4, cupo: 140, precio: 3800, nota: 'Llega a 16 m y parte cualquier veta en un momento' },
-  { nombre: 'Taladro hidráulico', cada: 0.42, largo: 24, fuerza: 5.5, cupo: 160, precio: 9500, nota: 'Llega a 24 m, más rápido y con una tolva más honda' },
-  { nombre: 'Taladro de tungsteno', cada: 0.36, largo: 34, fuerza: 7.5, cupo: 180, precio: 22000, nota: 'Llega a 34 m de una sola vez' }
+  { nombre: 'Taladro diésel', cada: 0.75, largo: 10, fuerza: 2.4, cupo: 120, precio: 1400, nota: 'Llega a 10 m y cava más rápido' },
+  { nombre: 'Taladro de diamante', cada: 0.5, largo: 16, fuerza: 4, cupo: 140, precio: 2600, nota: 'Llega a 16 m y parte cualquier veta en un momento' },
+  { nombre: 'Taladro hidráulico', cada: 0.42, largo: 24, fuerza: 5.5, cupo: 160, precio: 5900, nota: 'Llega a 24 m, más rápido y con una tolva más honda' },
+  { nombre: 'Taladro de tungsteno', cada: 0.36, largo: 34, fuerza: 7.5, cupo: 180, precio: 14000, nota: 'Llega a 34 m de una sola vez' }
 ]
 /** Cuántos taladros se pueden tener en toda la partida: puestos o guardados */
 export const TALADROS_MAX = 6
@@ -317,8 +329,8 @@ export const TALADROS_MAX = 6
 export const VAGONETAS_MAX = 6
 /** Lo que sale la próxima pieza, teniendo ya `tengo` de esa clase */
 export const precioMina = (t, tengo) => { const { precio, precios, dobla } = MINA[t] || OBRA[t]; return dobla ? precio * 2 ** tengo : precios ? precios[Math.min(tengo, precios.length - 1)] : precio }
-/** Largo máximo de una línea de cintas de mina, contando todas las conectadas (tramos de 0,8 m: 50 m) */
-export const LINEA = 62
+/** Cuántas cintas entran en cada piso de la mina, conectadas o no */
+export const CINTAS_MAX = 50
 /** Piedra o tierra que saca un taladro por cada 30 cm que abre (kg). No ocupa más de media tolva, así siempre hay lugar para las vetas. */
 export const ESCOMBRO = 4
 /** Lo que al levantarlo va al inventario y de ahí se vuelve a poner. No devuelve plata. */
@@ -349,7 +361,7 @@ export const SUELOS = [
   { nombre: 'Tablones encerados', col: ['#7d5230', '#874f2c', '#744a2b'], precio: 80, brillo: 0.5, nota: 'Todavía más rápido para vos y para el carro' },
   { nombre: 'Piso de chapa', col: ['#5f6164', '#686a6d', '#57595c'], precio: 200, brillo: 0.42, metal: 0.6, nota: 'El carro casi no frena en el galpón' },
   { nombre: 'Baldosas de granito', col: ['#4d4a4c', '#575456', '#454245'], precio: 900, brillo: 0.3, nota: 'Caminás un poco más rápido, y el carro se desliza' },
-  { nombre: 'Acero pulido', col: ['#7d858d', '#878f97', '#747c84'], precio: 2600, brillo: 0.22, metal: 0.8, nota: 'El que mejor se camina, y el carro no pesa' }
+  { nombre: 'Acero pulido', col: ['#7d858d', '#878f97', '#747c84'], precio: 2000, brillo: 0.22, metal: 0.8, nota: 'El que mejor se camina, y el carro no pesa' }
 ]
 /** Cuánto frena el carro en cada piso del galpón */
 export const FRENO_SUELO = [1, 0.75, 0.5, 0.25, 0.16, 0.1]
@@ -371,48 +383,52 @@ export const OBRA = {
   horno: { nombre: 'Horno', w: 2, h: 2, precio: 90 },
   prensa: { nombre: 'Prensa', w: 2, h: 2, precio: 120 },
   pulidora: { nombre: 'Pulidora', w: 2, h: 2, precio: 150 },
-  montacargas: { nombre: 'Elevador de carga', w: 2, h: 2, precio: 0 }
+  montacargas: { nombre: 'Elevador de carga', w: 2, h: 2, precio: 0 },
+  grua: { nombre: 'Brazo de carga', w: 1, h: 1, precio: 800 }
 }
 
 /**
  * Árbol de mejoras: tres líneas que salen del mismo lugar. Cada nodo se abre cuando el anterior (`de`) llega al nivel `req` (1 si no dice).
  * x, y: lugar en el árbol, en pasos; y crece hacia arriba. L: niveles con nombre propio (piso: cuántos vienen de regalo).
  * paso y precios: mejora que suma lo mismo en cada nivel. Los niveles se guardan en la partida con el nombre del nodo: no cambiarlo.
+ * pide: cuántos hay que haber vendido en la partida de cada mineral, para poder comprarlo.
  * pronto: se ve, pero todavía no está hecho.
  */
 export const RAMAS = {
   personal: { nombre: 'Personal', x: -2.3, y: 1.05, nota: 'Fuerza, herramientas y equipo' },
   superficie: { nombre: 'Superficie', x: 0, y: 1.45, nota: 'Galpón, venta y elevador' },
-  mina: { nombre: 'Mina', x: 2.3, y: 1.05, nota: 'Carro, luces y transporte' }
+  mina: { nombre: 'Mina', x: 2.3, y: 1.05, nota: 'Carro, luces y transporte' },
+  obras: { nombre: 'Grandes obras', x: 0, y: -1.3, nota: 'Para cuando ya sobra la plata' }
 }
 /** Segundos que se puede correr sin la mejora de resistencia */
 export const AIRE = 4
 /** Con la mejora, en su nivel n: el primero se nota mucho */
 const aire = (n) => n > 0 ? 6 + n * 3 : AIRE
+const obra = (nombre, precio, nota) => [{ nombre: 'Sin construir' }, { nombre, precio, nota }]
 export const TABLETS = [{ nombre: 'Sin tablet' }, { nombre: 'Tablet de mejoras', precio: 900, nota: 'Llevás el árbol de mejoras encima: comprás desde el manual, en cualquier lado, sin volver a la mesa' }]
 /** El segundo piso del galpón. y: a qué altura queda (m) */
-export const ALTILLOS = [{ nombre: 'Un solo piso' }, { nombre: 'Segundo piso', precio: 15000, nota: 'Otro galpón arriba de este, con escalera. Se le llega con cintas en subida o con los elevadores de carga, y entran otros 10 contenedores' }]
+export const ALTILLOS = [{ nombre: 'Un solo piso' }, { nombre: 'Segundo piso', precio: 9300, nota: 'Otro galpón arriba de este, con escalera. Se le llega con cintas en subida o con los elevadores de carga, y entran otros 10 contenedores' }]
 export const ALTO_PISO = 2.9
 /** Lo que paga la ventanilla por la antorcha del principio */
 export const ANTORCHA = 5
 export const RECOLECTORES = [{ nombre: 'Sin recolector' }, { nombre: 'Recolector automático', precio: 100, nota: 'El carro junta solo los minerales que tenga cerca, de a tantos como agarrás vos con «Manos grandes»' }]
-export const VIAS = [{ nombre: 'Vías comunes' }, { nombre: 'Vías pulidas', precio: 4000, nota: 'Todas las vagonetas andan un 50 % más rápido sobre los rieles' }]
+export const VIAS = [{ nombre: 'Vías comunes' }, { nombre: 'Vías pulidas', precio: 2700, nota: 'Todas las vagonetas andan un 50 % más rápido sobre los rieles' }]
 export const OFICINAS = [{ nombre: 'Sin oficina' }, { nombre: 'Escritorio propio', precio: 560, nota: 'Un cuarto para guardar copias de la partida, ver tus logros y las cuentas de la mina' }]
 const pc = (n) => Math.round(n * 100) + '%'
 export const RED = {
   // Personal
   pala: { rama: 'personal', x: -3.5, y: 1.55, nombre: 'Pala', L: PALAS, piso: 1 },
   pico: { rama: 'personal', de: 'pala', x: -4.75, y: 2.05, nombre: 'Pico', L: PICOS, piso: 0 },
-  muneca: { rama: 'personal', de: 'pico', x: -6.1, y: 2.3, nombre: 'Muñeca suelta', paso: 0.06, precios: [120, 280, 600, 1200, 2300, 7000, 18000], nota: 'Golpes de pico más seguidos', ver: (n) => `+${pc(n * 0.06)} de velocidad` },
-  punta: { rama: 'personal', de: 'pico', x: -5.5, y: 3.35, nombre: 'Punta afilada', paso: 0.12, precios: [15, 35, 75, 150, 280, 850, 2200], nota: 'El pico pega más fuerte', ver: (n) => `+${pc(n * 0.12)} de fuerza` },
-  certero: { rama: 'personal', de: 'punta', x: -6.85, y: 3.4, nombre: 'Golpe certero', paso: 0.08, precios: [180, 450, 1200, 2900, 6500], nota: 'Cada tanto un golpe de pico a una veta vale por tres', ver: (n) => `${pc(n * 0.08)} de las veces` },
-  rinde: { rama: 'personal', de: 'punta', x: -5.75, y: 4.6, nombre: 'Veta rendidora', paso: 0.06, precios: [250, 700, 1800, 4200, 9000, 20000, 45000], nota: 'De cada veta que picás sacás más kilos', ver: (n) => `+${pc(n * 0.06)} de mineral` },
-  hoja: { rama: 'personal', de: 'pala', x: -3.55, y: 2.85, nombre: 'Golpe ancho', paso: 0.05, precios: [80, 200, 450, 950, 1900], nota: 'Cada golpe de pico o de pala saca más', ver: (n) => `+${pc(n * 0.05)} de tamaño` },
-  brazo: { rama: 'personal', de: 'hoja', x: -2.85, y: 3.7, nombre: 'Brazo firme', paso: 0.06, precios: [18, 180, 400, 805, 1700, 6000, 16000], nota: 'Golpes de pico y de pala más seguidos', ver: (n) => `+${pc(n * 0.06)} de velocidad` },
+  muneca: { rama: 'personal', de: 'pico', x: -6.1, y: 2.3, nombre: 'Muñeca suelta', paso: 0.06, precios: [120, 280, 600, 1100, 1800, 4300, 11000], nota: 'Golpes de pico más seguidos', ver: (n) => `+${pc(n * 0.06)} de velocidad` },
+  punta: { rama: 'personal', de: 'pico', x: -5.5, y: 3.35, nombre: 'Punta afilada', paso: 0.12, precios: [15, 35, 75, 150, 280, 850, 1800], nota: 'El pico pega más fuerte', ver: (n) => `+${pc(n * 0.12)} de fuerza` },
+  certero: { rama: 'personal', de: 'punta', x: -6.85, y: 3.4, nombre: 'Golpe certero', paso: 0.08, precios: [180, 450, 1100, 2200, 4000], nota: 'Cada tanto un golpe de pico a una veta vale por tres', ver: (n) => `${pc(n * 0.08)} de las veces` },
+  rinde: { rama: 'personal', de: 'punta', x: -5.75, y: 4.6, nombre: 'Veta rendidora', paso: 0.06, precios: sinFin([250, 700, 1600, 2800, 5600, 12000, 29000]), propios: 7, nota: 'De cada veta que picás sacás más kilos', ver: (n) => `+${pc(n * 0.06)} de mineral` },
+  hoja: { rama: 'personal', de: 'pala', x: -3.55, y: 2.85, nombre: 'Golpe ancho', paso: 0.05, precios: [80, 200, 450, 950, 1600], nota: 'Cada golpe de pico o de pala saca más', ver: (n) => `+${pc(n * 0.05)} de tamaño` },
+  brazo: { rama: 'personal', de: 'hoja', x: -2.85, y: 3.7, nombre: 'Brazo firme', paso: 0.06, precios: [18, 180, 400, 805, 1500, 3700, 9900], nota: 'Golpes de pico y de pala más seguidos', ver: (n) => `+${pc(n * 0.06)} de velocidad` },
   pison: { rama: 'personal', de: 'hoja', x: -4.15, y: 4.05, nombre: 'Pisón', L: PISONES, piso: 0 },
-  bolsillos: { rama: 'personal', de: 'pala', x: -4.55, y: 0.75, nombre: 'Bolsillos', paso: 4, precios: sinFin([30, 75, 150, 360, 530, 1500, 5400]), propios: [30, 75, 150, 360, 530, 1500, 5400].length, nota: 'Kilos extra, incluso sin mochila', ver: (n) => `+${n * 4} kg` },
+  bolsillos: { rama: 'personal', de: 'pala', x: -4.55, y: 0.75, nombre: 'Bolsillos', paso: 4, precios: sinFin([30, 75, 150, 360, 530, 1400, 3300]), propios: 7, nota: 'Kilos extra, incluso sin mochila', ver: (n) => `+${n * 4} kg` },
   mochila: { rama: 'personal', de: 'bolsillos', x: -5.85, y: 0.95, nombre: 'Mochila', L: MOCHILAS, piso: 0 },
-  manos: { rama: 'personal', de: 'mochila', x: -7.15, y: 1.2, nombre: 'Manos grandes', paso: 1, precios: [50, 150, 310, 610, 970, 2100, 5800], nota: 'Agarrás, tirás y guardás más minerales de una vez', ver: (n) => `${n + 1} por vez` },
+  manos: { rama: 'personal', de: 'mochila', x: -7.15, y: 1.2, nombre: 'Manos grandes', paso: 1, precios: [50, 150, 310, 610, 970, 1700, 3600], nota: 'Agarrás, tirás y guardás más minerales de una vez', ver: (n) => `${n + 1} por vez` },
   botas: { rama: 'personal', de: 'bolsillos', x: -5.35, y: -0.3, nombre: 'Botas', paso: 0.02, precios: [10, 25, 55, 110, 200], nota: 'Caminás y corrés más rápido', ver: (n) => `+${pc(n * 0.02)} de paso` },
   fuerza: { rama: 'personal', de: 'botas', x: -6.65, y: -0.2, nombre: 'Fuerza', paso: 0.12, precios: [15, 35, 75, 150, 280, 900], nota: 'La carga del carro te frena menos', ver: (n) => `−${pc(n * 0.12)} de peso al tirar` },
   correr: { rama: 'personal', de: 'botas', x: -6.1, y: -1.35, nombre: 'Correr', paso: 0.03, precios: [12, 30, 65, 130, 240], nota: 'Corrés más rápido', ver: (n) => `+${pc(n * 0.03)} al correr` },
@@ -424,10 +440,10 @@ export const RED = {
   venta: { rama: 'superficie', x: 0, y: 2.6, nombre: 'Ventanilla de venta', L: VENTAS, piso: 1 },
   almacen: { rama: 'superficie', de: 'venta', x: -1.3, y: 3.15, nombre: 'Contenedores', L: ALMACENES, piso: 0 },
   cinta: { rama: 'superficie', de: 'almacen', x: -1.65, y: 4.35, nombre: 'Cintas', L: CINTAS, piso: 0 },
-  lavado: { rama: 'superficie', de: 'cinta', x: -2.85, y: 4.8, nombre: 'Lavado en cinta', paso: 0.05, precios: [400, 1000, 2400, 5200, 9800, 21000, 45000, 90000], nota: 'Lo que llega a la ventanilla por una cinta sale limpio y se paga más', ver: (n) => `+${pc(n * 0.05)} al vender por cinta` },
+  lavado: { rama: 'superficie', de: 'cinta', x: -2.85, y: 4.8, nombre: 'Lavado en cinta', paso: 0.05, precios: sinFin([400, 1000, 1900, 3200, 6100, 13000, 29000, 77000]), propios: 8, nota: 'Lo que llega a la ventanilla por una cinta sale limpio y se paga más', ver: (n) => `+${pc(n * 0.05)} al vender por cinta` },
   horno: { rama: 'superficie', de: 'compactador', x: -1.95, y: 6.7, nombre: 'Horno', L: HORNOS, piso: 0 },
   compactador: { rama: 'superficie', de: 'cinta', x: -1.8, y: 5.5, nombre: 'Compactador', L: COMPACTADORES, piso: 0 },
-  terminado: { rama: 'superficie', de: 'afinado', x: -3.75, y: 7.4, nombre: 'Terminado fino', paso: 0.1, precios: [900, 2200, 5200, 12000, 26000, 55000, 110000, 220000, 400000, 700000], nota: 'Todo lo que hacen tus máquinas se vende más caro', ver: (n) => `+${pc(n * 0.1)} al vender lo trabajado` },
+  terminado: { rama: 'superficie', de: 'afinado', x: -3.75, y: 7.4, nombre: 'Terminado fino', paso: 0.1, precios: sinFin([900, 1800, 3200, 7400, 16000, 39000, 100000, 220000, 400000, 700000]), propios: 10, nota: 'Todo lo que hacen tus máquinas se vende más caro', ver: (n) => `+${pc(n * 0.1)} al vender lo trabajado` },
   altillo: { rama: 'superficie', de: 'oficina', x: 0, y: 7.6, nombre: 'Segundo piso', L: ALTILLOS, piso: 0 },
   prensa: { rama: 'superficie', de: 'horno', x: -2.6, y: 7.85, nombre: 'Prensa', L: PRENSAS, piso: 0 },
   pulidora: { rama: 'superficie', de: 'prensa', x: -1.35, y: 8.1, nombre: 'Pulidora', L: PULIDORAS, piso: 0 },
@@ -437,42 +453,53 @@ export const RED = {
   suelo: { rama: 'superficie', de: 'galpon', x: 0.55, y: 5.15, nombre: 'Piso del galpón', L: SUELOS, piso: 1 },
   motor: { rama: 'superficie', de: 'venta', x: 1.45, y: 3.05, nombre: 'Motor del elevador', L: MOTORES, piso: 1 },
   plataforma: { rama: 'superficie', de: 'motor', x: 1.55, y: 4.35, nombre: 'Plataforma', L: PLATAFORMAS, piso: 1 },
-  montacargas: { rama: 'superficie', de: 'plataforma', x: 1.6, y: 5.7, nombre: 'Elevadores de carga', paso: 1, precios: [800, 1250, 2000, 3500, 5500, 8500, 12000, 25000], nota: 'Uno más para armar en el galpón. Para en todos los pisos que tengas: va solo adonde hay carga y sube cuando se llena', ver: (n) => (n === 1 ? '1 elevador de carga' : n + ' elevadores de carga') },
-  cajoncarga: { rama: 'superficie', de: 'montacargas', x: 2.35, y: 6.85, nombre: 'Cajón de carga', paso: 1, precios: sinFin([2600, 7000, 16000]), propios: [2600, 7000, 16000].length, nota: 'Cada elevador de carga lleva más minerales por viaje', ver: (n) => `${cajon(n)} minerales por viaje` },
-  velcarga: { rama: 'superficie', de: 'montacargas', x: 0.95, y: 7.05, nombre: 'Motor de carga', paso: 0.4, precios: [1100, 2400, 4800, 8000, 15000, 28000, 45000, 90000], nota: 'Los elevadores de carga suben y bajan más rápido', ver: (n) => `+${pc(n * 0.4)} de velocidad` },
-  trato: { rama: 'superficie', de: 'venta', x: -1.05, y: 2.05, nombre: 'Buen trato', paso: 0.04, precios: [2000, 4200, 9000, 22000, 48000, 75000, 110000, 180000, 250000], nota: 'Los compradores pagan más por todo lo que vendés', ver: (n) => `+${pc(n * 0.04)} al vender` },
-  mostrador: { rama: 'superficie', de: 'venta', x: 1.05, y: 2.0, nombre: 'Mostrador largo', paso: 10, precios: sinFin([180, 500, 1300, 3500, 9000, 12000]), propios: [180, 500, 1300, 3500, 9000, 12000].length, nota: 'Cada ventanilla tiene más minerales esperando para venderse', ver: (n) => `${10 + n * 10} en espera` },
-  estantes: { rama: 'superficie', de: 'almacen', x: -2.35, y: 2.55, nombre: 'Fondo falso', paso: 40, precios: sinFin([400, 1000, 2400, 5200, 12000, 26000, 50000]), propios: [400, 1000, 2400, 5200, 12000, 26000, 50000].length, nota: 'Cada contenedor del galpón guarda más de lo que se ve, tenga el tamaño que tenga', ver: (n) => `+${n * 40} minerales` },
-  afinado: { rama: 'superficie', de: 'compactador', x: -3.05, y: 5.95, nombre: 'Máquinas afinadas', paso: 0.15, precios: [750, 1700, 3600, 7500, 16000, 34000, 70000, 100000, 150000, 220000, 330000, 480000], nota: 'Todas las máquinas del galpón trabajan más rápido', ver: (n) => `+${pc(n * 0.15)} de velocidad` },
-  bandejas: { rama: 'superficie', de: 'afinado', x: -4.3, y: 6.35, nombre: 'Bandejas hondas', paso: 8, precios: sinFin([450, 1100, 2600, 7000]), propios: [450, 1100, 2600, 7000].length, nota: 'En cada máquina entra más trabajo terminado antes de frenarse', ver: (n) => `${SALE + n * 8} terminados` },
-  contrapeso: { rama: 'superficie', de: 'motor', x: 2.6, y: 3.6, nombre: 'Contrapeso', paso: 0.6, precios: [80, 220, 600, 1500, 3400], nota: 'La carga frena menos al elevador', ver: (n) => `Aguanta ${pc(n * 0.6)} más de carga` },
-  arranque: { rama: 'superficie', de: 'contrapeso', x: 2.7, y: 4.8, nombre: 'Freno de tambor', paso: 0.35, precios: [120, 350, 900, 2200], nota: 'El elevador arranca y para más rápido', ver: (n) => `+${pc(n * 0.35)} de arranque` },
+  montacargas: { rama: 'superficie', de: 'plataforma', x: 1.6, y: 5.7, nombre: 'Elevadores de carga', paso: 1, precios: [800, 1200, 1700, 2500, 3400, 5300, 7400, 16000], nota: 'Uno más para armar en el galpón. Para en todos los pisos que tengas: va solo adonde hay carga y sube cuando se llena', ver: (n) => (n === 1 ? '1 elevador de carga' : n + ' elevadores de carga') },
+  cajoncarga: { rama: 'superficie', de: 'montacargas', x: 2.35, y: 6.85, nombre: 'Cajón de carga', paso: 1, precios: sinFin([2000, 4300, 9900]), propios: 3, nota: 'Cada elevador de carga lleva más minerales por viaje', ver: (n) => `${cajon(n)} minerales por viaje` },
+  grua: { rama: 'superficie', de: 'montacargas', x: 1.65, y: 8.2, nombre: 'Brazos de carga', L: [{ nombre: 'Sin brazos de carga' }, { nombre: 'Brazo de carga', precio: 2500, nota: 'Ya podés armar brazos en el galpón y en la mina. Pasan 100 minerales por viaje de un contenedor a otro, o cargan y vacían un elevador de carga' }], piso: 0 },
+  gruafuerza: { rama: 'superficie', de: 'grua', x: 2.95, y: 8.35, nombre: 'Garra grande', paso: 50, precios: [1800, 3200, 5600, 9500, 16000, 27000, 45000, 75000, 125000, 200000, 320000, 500000], nota: 'Los brazos de carga llevan más minerales por viaje', ver: (n) => `${100 + n * 50} minerales por viaje` },
+  gruavel: { rama: 'superficie', de: 'grua', x: 1.1, y: 9.35, nombre: 'Motor del brazo', paso: 0.2, precios: [1500, 2800, 5000, 9000, 17000, 32000, 60000, 110000], nota: 'Los brazos de carga se mueven más rápido', ver: (n) => `+${pc(n * 0.2)} de velocidad` },
+  velcarga: { rama: 'superficie', de: 'montacargas', x: 0.95, y: 7.05, nombre: 'Motor de carga', paso: 0.4, precios: [1100, 1900, 3000, 5000, 9300, 17000, 29000, 77000], nota: 'Los elevadores de carga suben y bajan más rápido', ver: (n) => `+${pc(n * 0.4)} de velocidad` },
+  trato: { rama: 'superficie', de: 'venta', x: -1.05, y: 2.05, nombre: 'Buen trato', paso: 0.04, precios: sinFin([1700, 2800, 5600, 14000, 32000, 60000, 100000, 180000, 250000]), propios: 9, nota: 'Los compradores pagan más por todo lo que vendés', ver: (n) => `+${pc(n * 0.04)} al vender` },
+  mostrador: { rama: 'superficie', de: 'venta', x: 1.05, y: 2.0, nombre: 'Mostrador largo', paso: 10, precios: sinFin([180, 500, 1200, 2500, 5600, 7400]), propios: 6, nota: 'Cada ventanilla tiene más minerales esperando para venderse', ver: (n) => `${10 + n * 10} en espera` },
+  estantes: { rama: 'superficie', de: 'almacen', x: -2.35, y: 2.55, nombre: 'Fondo falso', paso: 40, precios: sinFin([400, 1000, 1900, 3200, 7400, 16000, 34000]), propios: 7, nota: 'Cada contenedor del galpón guarda más de lo que se ve, tenga el tamaño que tenga', ver: (n) => `+${n * 40} minerales` },
+  afinado: { rama: 'superficie', de: 'compactador', x: -3.05, y: 5.95, nombre: 'Máquinas afinadas', paso: 0.15, precios: [750, 1500, 2500, 4700, 9900, 21000, 55000, 88000, 150000, 220000, 330000, 480000], nota: 'Todas las máquinas del galpón trabajan más rápido', ver: (n) => `+${pc(n * 0.15)} de velocidad` },
+  bandejas: { rama: 'superficie', de: 'afinado', x: -4.3, y: 6.35, nombre: 'Bandejas hondas', paso: 8, precios: sinFin([450, 1100, 2000, 4300]), propios: 4, nota: 'En cada máquina entra más trabajo terminado antes de frenarse', ver: (n) => `${SALE + n * 8} terminados` },
+  contrapeso: { rama: 'superficie', de: 'motor', x: 2.6, y: 3.6, nombre: 'Contrapeso', paso: 0.6, precios: [80, 220, 600, 1400, 2400], nota: 'La carga frena menos al elevador', ver: (n) => `Aguanta ${pc(n * 0.6)} más de carga` },
+  arranque: { rama: 'superficie', de: 'contrapeso', x: 2.7, y: 4.8, nombre: 'Freno de tambor', paso: 0.35, precios: [120, 350, 900, 1800], nota: 'El elevador arranca y para más rápido', ver: (n) => `+${pc(n * 0.35)} de arranque` },
   // Mina
   pozo: { rama: 'mina', x: 2.45, y: 2.45, nombre: 'Pisos del elevador', L: POZOS, piso: 1 },
   carro: { rama: 'mina', x: 3.5, y: 1.55, nombre: 'Carro', L: CARROS, piso: 0 },
-  carga: { rama: 'mina', de: 'carro', x: 4.85, y: 1.0, nombre: 'Barandas altas', paso: 3, precios: sinFin([35, 70, 140, 260, 800, 2000, 3500]), propios: [35, 70, 140, 260, 800, 2000, 3500].length, nota: 'Entran más minerales en el carro, sea cual sea', ver: (n) => `+${n * 3} minerales` },
+  carga: { rama: 'mina', de: 'carro', x: 4.85, y: 1.0, nombre: 'Barandas altas', paso: 3, precios: sinFin([35, 70, 140, 260, 800, 1700, 2500]), propios: 7, nota: 'Entran más minerales en el carro, sea cual sea', ver: (n) => `+${n * 3} minerales` },
   ejes: { rama: 'mina', de: 'carro', x: 3.45, y: 2.85, nombre: 'Ejes engrasados', paso: 0.09, precios: [15, 35, 65, 120, 210], nota: 'El carro te frena menos', ver: (n) => `−${pc(n * 0.09)} de freno` },
   ruedas: { rama: 'mina', de: 'ejes', x: 3.65, y: 4.1, nombre: 'Ruedas anchas', paso: 0.15, precios: [20, 50, 110, 220], nota: 'Se traba menos en la tierra y cuesta más volcarlo', ver: (n) => `+${pc(n * 0.15)} de agarre` },
   rieles: { rama: 'mina', de: 'carro', x: 4.95, y: 2.2, nombre: 'Rieles', L: RIELES, piso: 0 },
   vagonetas: { rama: 'mina', de: 'rieles', x: 6.3, y: 1.95, nombre: 'Vagonetas', L: VAGONETAS, piso: 0 },
-  cajahonda: { rama: 'mina', de: 'vagonetas', x: 6.05, y: 0.65, nombre: 'Caja honda', paso: 0.25, precios: sinFin([4500, 7000, 12000, 28000, 44000, 75000]), propios: [4500, 7000, 12000, 28000, 44000, 75000].length, nota: 'En cada vagoneta entran más minerales, sea cual sea', ver: (n) => `+${pc(n * 0.25)} de capacidad` },
-  velvagon: { rama: 'mina', de: 'vagonetas', x: 7.3, y: -0.65, nombre: 'Motor de vagoneta', paso: 2.25 / 7, precios: [1800, 5000, 13000, 32000, 70000, 140000, 210000], nota: 'Las vagonetas andan y arrancan más rápido, sean cuales sean', ver: (n) => `+${pc(n * 2.25 / 7)} de velocidad` },
-  descarga: { rama: 'mina', de: 'vagonetas', x: 7.65, y: 1.7, nombre: 'Tolva de descarga', paso: 4, precios: [900, 2600, 7000, 18000, 42000], nota: 'Donde una vía llega a un elevador de carga, la vagoneta vuelca varios minerales de una vez', ver: (n) => `${1 + n * 4} minerales por vez` },
-  cargarapida: { rama: 'mina', de: 'descarga', x: 9, y: 1.6, nombre: 'Boca de carga', paso: 1, precios: [1800, 5500, 15000, 38000], nota: 'Los taladros cargan más rápido las vagonetas y pasan más minerales de una vez a los elevadores de carga', ver: (n) => `${Math.round(15 + n * 8.75)} por segundo a las vagonetas` },
-  acopio: { rama: 'mina', de: 'descarga', x: 7.4, y: 0.5, nombre: 'Tolva de acopio', paso: 452, precios: sinFin([11000, 28000, 65000, 130000]), propios: [11000, 28000, 65000, 130000].length, nota: 'Cada elevador de carga lleva más minerales por viaje de los que se ven en el cajón', ver: (n) => `+${n * 452} minerales por viaje` },
+  cajahonda: { rama: 'mina', de: 'vagonetas', x: 6.05, y: 0.65, nombre: 'Caja honda', paso: 0.25, precios: sinFin([2900, 4300, 7400, 17000, 28000, 60000]), propios: 6, nota: 'En cada vagoneta entran más minerales, sea cual sea', ver: (n) => `+${pc(n * 0.25)} de capacidad` },
+  velvagon: { rama: 'mina', de: 'vagonetas', x: 7.3, y: -0.65, nombre: 'Motor de vagoneta', paso: 2.25 / 7, precios: [1600, 3100, 8100, 20000, 55000, 140000, 210000], nota: 'Las vagonetas andan y arrancan más rápido, sean cuales sean', ver: (n) => `+${pc(n * 2.25 / 7)} de velocidad` },
+  descarga: { rama: 'mina', de: 'vagonetas', x: 7.65, y: 1.7, nombre: 'Tolva de descarga', paso: 4, precios: [900, 2000, 4300, 11000, 27000], nota: 'Donde una vía llega a un elevador de carga, la vagoneta vuelca varios minerales de una vez', ver: (n) => `${1 + n * 4} minerales por vez` },
+  cargarapida: { rama: 'mina', de: 'descarga', x: 9, y: 1.6, nombre: 'Boca de carga', paso: 1, precios: [1600, 3400, 9300, 24000], nota: 'Los taladros cargan más rápido las vagonetas y pasan más minerales de una vez a los elevadores de carga', ver: (n) => `${Math.round(15 + n * 8.75)} por segundo a las vagonetas` },
+  acopio: { rama: 'mina', de: 'descarga', x: 7.4, y: 0.5, nombre: 'Tolva de acopio', paso: 452, precios: sinFin([6800, 17000, 49000, 120000]), propios: 4, nota: 'Cada elevador de carga lleva más minerales por viaje de los que se ven en el cajón', ver: (n) => `+${n * 452} minerales por viaje` },
   cintamina: { rama: 'mina', de: 'rieles', x: 5.3, y: 3.45, nombre: 'Cintas de mina', L: CINTAS_MINA, piso: 0 },
   taladro: { rama: 'mina', de: 'cintamina', x: 6.65, y: 3.3, nombre: 'Taladro fijo', L: TALADROS, piso: 0 },
-  tolva: { rama: 'mina', de: 'taladro', x: 8, y: 2.85, nombre: 'Tolva honda', paso: 40, precios: sinFin([350, 800, 1700, 3400, 6000, 9500, 16000, 28000]), propios: [350, 800, 1700, 3400, 6000, 9500, 16000, 28000].length, nota: 'Cada taladro guarda más minerales antes de frenarse', ver: (n) => `+${n * 40} minerales` },
-  mecha: { rama: 'mina', de: 'taladro', x: 7.45, y: 4.45, nombre: 'Mecha templada', paso: 0.1, precios: [1100, 2300, 4500, 8000, 13000, 25000], nota: 'Los taladros cavan más rápido', ver: (n) => `+${pc(n * 0.1)} de velocidad` },
-  apretada: { rama: 'mina', de: 'cintamina', x: 5.95, y: 4.7, nombre: 'Carga apretada', paso: 0.25, precios: [350, 1100, 3000], nota: 'Los minerales van más juntos: todas las cintas, las de la mina y las del galpón, llevan más', ver: (n) => `+${pc(n * 0.25)} de carga por cinta` },
-  filon: { rama: 'mina', de: 'mecha', x: 8.75, y: 4.35, nombre: 'Broca de filón', paso: 0.08, precios: [1500, 3400, 7000, 12500, 26000, 55000, 110000, 250000], nota: 'Los taladros sacan más kilos de cada veta', ver: (n) => `+${pc(n * 0.08)} de mineral` },
+  tolva: { rama: 'mina', de: 'taladro', x: 8, y: 2.85, nombre: 'Tolva honda', paso: 40, precios: sinFin([350, 800, 1500, 2400, 3700, 5900, 9900, 17000]), propios: 8, nota: 'Cada taladro guarda más minerales antes de frenarse', ver: (n) => `+${n * 40} minerales` },
+  mecha: { rama: 'mina', de: 'taladro', x: 7.45, y: 4.45, nombre: 'Mecha templada', paso: 0.1, precios: [1100, 1800, 2900, 5000, 8100, 16000], nota: 'Los taladros cavan más rápido', ver: (n) => `+${pc(n * 0.1)} de velocidad` },
+  apretada: { rama: 'mina', de: 'cintamina', x: 5.95, y: 4.7, nombre: 'Carga apretada', paso: 0.25, precios: [350, 1100, 2200], nota: 'Los minerales van más juntos: todas las cintas, las de la mina y las del galpón, llevan más', ver: (n) => `+${pc(n * 0.25)} de carga por cinta` },
+  filon: { rama: 'mina', de: 'mecha', x: 8.75, y: 4.35, nombre: 'Broca de filón', paso: 0.08, precios: sinFin([1400, 2400, 4300, 7800, 16000, 39000, 100000, 250000]), propios: 8, nota: 'Los taladros sacan más kilos de cada veta', ver: (n) => `+${pc(n * 0.08)} de mineral` },
   recolector: { rama: 'mina', de: 'ruedas', x: 3.7, y: 5.35, nombre: 'Recolector automático', L: RECOLECTORES, piso: 0 },
-  otrocarro: { rama: 'mina', de: 'recolector', x: 3.75, y: 6.6, nombre: 'Otro carro', paso: 1, precios: [400, 1200, 3600], nota: 'Para jugar con otros: un carro más, igual que el que tenés. Se compra en una sala', ver: (n) => `${n + 1} carros` },
+  otrocarro: { rama: 'mina', de: 'recolector', x: 3.75, y: 6.6, nombre: 'Otro carro', paso: 1, precios: [400, 1100, 2500], nota: 'Para jugar con otros: un carro más, igual que el que tenés. Se compra en una sala', ver: (n) => `${n + 1} carros` },
   contenedor: { rama: 'mina', de: 'cintamina', x: 4.85, y: 5.0, nombre: 'Containers de mina', L: CONTENEDORES, piso: 0 },
   vias: { rama: 'mina', de: 'velvagon', x: 8.65, y: -0.35, nombre: 'Vías pulidas', L: VIAS, piso: 0 },
   luz: { rama: 'mina', x: 3.75, y: 0.3, nombre: 'Aceite de antorcha', paso: 0.09, precios: [8, 20, 45, 95, 180], nota: 'La antorcha alumbra más fuerte y más lejos', ver: (n) => `+${pc(n * 0.09)} de luz` },
   luzmina: { rama: 'mina', de: 'luz', x: 4.1, y: -0.95, nombre: 'Luz eléctrica', L: FOCOS, piso: 0 },
-  antorchas: { rama: 'mina', de: 'luz', x: 5.05, y: -0.2, nombre: 'Antorchas de pared', paso: 1, precios: [20, 45, 90, 170], nota: 'Una antorcha más para dejar clavada en la mina', ver: (n) => (n === 1 ? '1 antorcha' : n + ' antorchas') }
+  antorchas: { rama: 'mina', de: 'luz', x: 5.05, y: -0.2, nombre: 'Antorchas de pared', paso: 1, precios: [20, 45, 90, 170], nota: 'Una antorcha más para dejar clavada en la mina', ver: (n) => (n === 1 ? '1 antorcha' : n + ' antorchas') },
+  // Grandes obras: una atrás de la otra, cada una con su pedido. Las claves van a la partida
+  camino: { rama: 'obras', x: 0, y: -2.85, nombre: 'Camino al pueblo', L: obra('Camino al pueblo', 250000, 'Llegan más compradores: todas las ventanillas venden un 25 % más rápido'), piso: 0, pide: { 13: 600 } },
+  usina: { rama: 'obras', de: 'camino', x: 1.4, y: -2.95, nombre: 'Usina propia', L: obra('Usina propia', 900000, 'Corriente de sobra: todas las máquinas del galpón trabajan un 30 % más rápido'), piso: 0, pide: { 29: 800 } },
+  tren: { rama: 'obras', de: 'usina', x: 2.8, y: -2.8, nombre: 'Ramal del tren', L: obra('Ramal del tren', 2500000, 'Las vagonetas y los elevadores de carga andan un 30 % más rápido'), piso: 0, pide: { 30: 1000 } },
+  joyeria: { rama: 'obras', de: 'tren', x: 4.2, y: -2.95, nombre: 'Joyería en la capital', L: obra('Joyería en la capital', 7000000, 'Las joyas se venden un 40 % más caras'), piso: 0, pide: { 34: 600, 35: 600 } },
+  feria: { rama: 'obras', de: 'joyeria', x: 5.6, y: -2.8, nombre: 'Feria mundial', L: obra('Feria mundial', 18000000, 'La mina se hace conocida en todos lados: todo se vende un 30 % más caro'), piso: 0, pide: { 20: 1000, 21: 600 } },
+  monumento: { rama: 'obras', de: 'feria', x: 7, y: -2.95, nombre: 'Monumento al minero', L: obra('Monumento al minero', 45000000, 'La obra más grande que se puede hacer: todo se vende un 50 % más caro'), piso: 0, pide: { 36: 1200 } },
+  fama: { rama: 'obras', de: 'camino', x: -1.5, y: -2.95, nombre: 'Fama de la mina', paso: 0.05, precios: sinFin([120000, 160000, 210000, 280000, 370000]), propios: 5, nota: 'Todo lo que vendés vale más', ver: (n) => `+${pc(n * 0.05)} al vender` }
 }
 /** Cuántos niveles se ven en total. El carro y las herramientas cuentan el que ya se tiene. */
 export const topeDe = (k) => { const q = RED[k]; return q.pronto ? 0 : q.precios ? q.precios.length : k === 'carro' ? CARROS.length : q.L.length - 1 + q.piso }
@@ -501,20 +528,24 @@ export const cupoCarro = (e) => (e.carro ? CARROS[e.carro - 1].cupo + mas(e, 'ca
 /** El taladro con sus mejoras puestas */
 export const taladroDe = (e) => { const d = TALADROS[Math.max(1, e.taladro || 0)]; return { ...d, cupo: d.cupo + mas(e, 'tolva'), cada: d.cada / (1 + mas(e, 'mecha')), rinde: 1 + mas(e, 'filon') } }
 /** Cuánto más juntos van los minerales en las cintas */
-export const velVagon = (e) => (1 + mas(e, 'velvagon')) * (e.vias ? 1.5 : 1)
+export const velVagon = (e) => (1 + mas(e, 'velvagon')) * (e.vias ? 1.5 : 1) * (e.tren ? 1.3 : 1)
 export const apretado = (e) => 1 + mas(e, 'apretada')
 /** El elevador de carga con las suyas */
 /** Tolvas de las vías. vagon: minerales que entran en una vagoneta; saca: minerales que una vagoneta deja por vez en un elevador de carga; mete: los que un taladro entrega por vez */
 export const tolvaDe = (e) => ({ vagon: Math.round(VAGONETAS[Math.max(1, e.vagonetas || 0)].cupo * (1 + mas(e, 'cajahonda'))), saca: 1 + mas(e, 'descarga'), mete: 1 + mas(e, 'cargarapida'), dep: CONTENEDORES[Math.max(1, e.contenedor || 0)].cupo /* minerales que entran en un container */, carga: 15 + mas(e, 'cargarapida') * 8.75 /* minerales por segundo de un taladro a las vagonetas */ })
-export const cargaDe = (e) => ({ cajon: Math.min(MONTA.cajones.length - 1, e.cajoncarga || 0), cupo: cajon(e.cajoncarga || 0) + mas(e, 'acopio'), v: MONTA.v * (1 + mas(e, 'velcarga')) })
+/** Un brazo de carga con sus mejoras: minerales por viaje y rapidez */
+export const brazoDe = (e) => ({ lleva: BRAZO.lleva + mas(e, 'gruafuerza'), vel: 1 + mas(e, 'gruavel') })
+export const cargaDe = (e) => ({ cajon: Math.min(MONTA.cajones.length - 1, e.cajoncarga || 0), cupo: cajon(e.cajoncarga || 0) + mas(e, 'acopio'), v: MONTA.v * (1 + mas(e, 'velcarga')) * (e.tren ? 1.3 : 1) })
 /** Cuánto más pagan los compradores */
-export const trato = (e) => 1 + mas(e, 'trato')
+export const trato = (e) => (1 + mas(e, 'trato')) * (1 + mas(e, 'fama')) * (e.feria ? 1.3 : 1) * (e.monumento ? 1.5 : 1)
+/** Cuánto más se pagan las joyas */
+export const joyeria = (e) => (e.joyeria ? 1.4 : 1)
 /** Cuánto más se paga lo que hacen las máquinas */
 export const terminado = (e) => 1 + mas(e, 'terminado')
 /** Cuánto más se paga lo que llega por cinta */
 export const lavado = (e) => 1 + mas(e, 'lavado')
 /** Lo que suman las mejoras del galpón: lugar en ventanillas, almacenes y bandejas, y apuro de las máquinas */
-export const obraDe = (e) => ({ mostrador: OBRA.ventanilla.cupo + mas(e, 'mostrador'), almacen: ALMACENES[Math.max(1, e.almacen || 0)].cupo + mas(e, 'estantes'), sale: SALE + mas(e, 'bandejas'), apuro: 1 + mas(e, 'afinado') })
+export const obraDe = (e) => ({ mostrador: OBRA.ventanilla.cupo + mas(e, 'mostrador'), almacen: ALMACENES[Math.max(1, e.almacen || 0)].cupo + mas(e, 'estantes'), sale: SALE + mas(e, 'bandejas'), apuro: (1 + mas(e, 'afinado')) * (e.usina ? 1.3 : 1), vende: e.camino ? 1.25 : 1 })
 /** Cuánto más aguanta y arranca el elevador */
 export const elevDe = (e) => ({ aguanta: 1 + mas(e, 'contrapeso'), arranca: 1 + mas(e, 'arranque') })
 export const agarre = (e) => 1 + mas(e, 'ruedas')

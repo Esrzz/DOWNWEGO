@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { OFICINA as O } from './datos.js'
 const H = [0.5, 0.75, 0], B = [0.3, 0.8, 0.03]
-export const ESTANTE = { x: O.x1 - 0.17, y: [1.22, 1.58, 1.94], z: [0.95, 3.15], por: 7 }
+export const ESTANTE = { x: O.x1 - 0.17, y: [1.22, 1.58, 1.94], z: [0.95, 3.15], por: 9 }
 
 /** Agrega el cuarto al Carpintero del galpón y sus choques. xp: la pared del galpón. Devuelve adónde mirar para usar el escritorio. */
 export function oficina(c, f, xp) {

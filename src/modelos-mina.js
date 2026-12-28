@@ -1,5 +1,6 @@
 // Pone los modelos de lo que se arma en la mina: dobla los tramos por su camino y gira lo que va suelto. El frente es -z.
 import { piezas, hecho } from './modelos.js'
+import { Carpintero } from './galpon.js'
 const LARGO = 0.8
 /** Dónde va el vidrio de la luz de estado: en el portalámpara que trae cada modelo, contado desde su origen */
 export const LUZ_VAGON = [0, 0.09, 0.17, 0.25].map((y) => [0.262, 0.645 + y, 0.375]), LUZ_TALADRO = [0.243, 0.99, 0.372]
@@ -24,6 +25,25 @@ export function tramoRiel(c, P, y, punta = 2, como = '') {
 /** Palanca de un desvío, en el lado sin vía. La flecha roja marca hacia dónde se dobla; verde, si se sigue derecho. */
 export function palanca(c, p, lado, [a, b]) { const D = [[0, -1], [1, 0], [0, 1], [-1, 0]], [dx, dz] = D[lado], [fx, fz] = D[b], no = b === (a + 2) % 4 ? 'flecha roja' : 'flecha verde'; poner(c, 'palanca', p.x + dx * 0.36, p.y, p.z + dz * 0.36, Math.atan2(-fx, -fz), (n) => n !== no) }
 export const tramoCinta = (c, P) => doblar(c, 'cinta-mina', P)
+/** Cinta con ramales, hecha con la común: del lado que sale se abre la baranda y va un tramo corto hasta el borde. LADOS: por qué lados sale cada forma (1 derecha, -1 izquierda). */
+const LADOS = [[], [-1], [1], [-1, 1], [-1, 1]], ARMADAS = new Map(), MEDIDA = { cinta: { H: 0.25, R: 0.2, y: 0.254, alto: 0.3, madera: '#6b4c2f', hierro: '#4a4744' }, 'cinta-mina': { H: 0.4, R: 0.232, y: 0.263, alto: 0.318, madera: '#5a4632', hierro: '#4d4a48' } }
+function ramal(n, f) {
+  const k = n + f; if (ARMADAS.has(k)) return ARMADAS.get(k); const { H, R, y, alto, madera, hierro } = MEDIDA[n], c = new Carpintero(5 + f), tapa = (s, q, i) => { let x = 0, z = 0, h = -9; for (let j = 0; j < 9; j += 3) { x += q.P[i + j] * s / 3; z += Math.abs(q.P[i + j + 2]) / 3; h = Math.max(h, q.P[i + j + 1]) } return x > R - 0.012 && h > 0.2 } // baranda y larguero de ese lado
+  for (const q of piezas(n)) for (let i = 0; i < q.P.length; i += 9) { if (LADOS[f].some((s) => tapa(s, q, i))) continue; for (let j = 0; j < 9; j += 3) punto(c, q.P[i + j], q.P[i + j + 1], q.P[i + j + 2], q, i + j, 1, q.inf) }
+  const t = (x, yy, z, w, h, d, col, met) => c.tabla(x, yy, z, w, h, d, col, { torcido: 0.2, info: met ? [0.5, 0.75, 0] : [0.9, 0, 0] }), goma = { torcido: 0, info: [0.85, 0, 0] }
+  for (const s of LADOS[f]) {
+    const a = R - 0.07, L = H - a, m = s * (a + L / 2), v = H - 0.045 /* postes de las esquinas */, r = Math.min(R, H - 0.05); c.tabla(m, y - 0.006, 0, L, 0.018, r * 2 - 0.03, '#241d19', goma) // banda
+    t(s * (R + 0.012), 0.2, 0, 0.03, 0.045, H * 2 - 0.02, madera); for (const z of [-1, 1]) { t(s * (R + 0.018), (alto + 0.2) / 2, z * v, 0.036, alto - 0.18, 0.036, hierro, true); if (H - R > 0.08) t(s * (R + H) / 2, (alto + 0.21) / 2, z * (r + 0.012), H - R, alto - 0.215, 0.03, madera) } // chapa del borde y largueros
+    for (const e of [0.35, 0.72]) t(s * (a + L * e), y + 0.004, 0, 0.022, 0.01, r * 2 - 0.06, '#6a5138') // listones
+  }
+  if (f === 3) { t(0, (alto + 0.21) / 2 + 0.006, -H + 0.022, R * 2 + 0.04, alto - 0.2, 0.034, madera); t(0, alto + 0.008, -H + 0.022, R * 2 + 0.04, 0.012, 0.042, hierro, true) } // tope de adelante
+  ARMADAS.set(k, c.cerrar()); return c
+}
+export const modeloRamal = (n, f) => ({ malla: () => new Carpintero(1).sumar(ramal(n, f)).malla() })
+/** Pone una ya armada. y: altura del borde de atrás, del medio y del de adelante: en subida acompaña a las de al lado */
+export function ponerRamal(c, n, f, x, [y0, y1, y2], z, g) {
+  const o = ramal(n, f), { H } = MEDIDA[n], co = Math.cos(g), se = Math.sin(g); c.lugar(c.n + o.n); for (let i = 0; i < o.n; i += 3) { const a = o.p[i], b = o.p[i + 2], s = Math.min(1, Math.max(0, (H - b) / (2 * H))), F = girada([o.f[i], o.f[i + 1], o.f[i + 2]], g); c.punto(x + a * co + b * se, o.p[i + 1] + (s < 0.5 ? y0 + (y1 - y0) * s * 2 : y1 + (y2 - y1) * (s * 2 - 1)), z - a * se + b * co, o.c[i], o.c[i + 1], o.c[i + 2], ...F) }
+}
 /** Cuerpo del taladro: caballete, motor y tolva */
 export const cuerpoTaladro = (c, p, r, nivel) => poner(c, `taladro-${Math.max(1, nivel)}`, p.x, p.y, p.z, -r * Math.PI / 2)
 export const modeloVagoneta = (n = 1) => hecho(n > 1 ? `vagoneta-mina-${Math.min(4, n)}` : 'vagoneta-mina'), modeloBroca = () => hecho('broca'), modeloFoco = () => hecho('foco'), modeloCaja = () => hecho('caja-corriente')

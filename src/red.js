@@ -1,4 +1,4 @@
-// El árbol de mejoras (tres líneas que se abren desde el medio) y el menú de desarrollador.
+// El árbol de mejoras (tres líneas que se abren desde el medio, y las grandes obras abajo) y el menú de desarrollador.
 import { RED, RAMAS, MINERALES, CARROS, topeDe, nivelDe, precioDe, abierto, sinTope, maximo } from './datos.js'
 import { lim } from './ruido.js'
 import { imagen } from './iconos.js'
