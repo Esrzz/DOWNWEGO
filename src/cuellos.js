@@ -33,7 +33,7 @@ export class Cuellos {
     if (o.G || o.tipo === 'almacen') return this.sale(o, 'está lleno y nada lo vacía', 'está lleno: sale menos de lo que entra')
     if (o.tipo === 'montacargas') return o.est === ARRIBA && o.L.length && this.salen.get(o)?.some((b) => this.parada(b)) ? this.salen.get(o).find((b) => this.parada(b)) : [o, 'sube menos de lo que le llega']
     if (o.tipo === 'ventanilla' || o.tipo === 'entrega') return [o, 'vende más despacio de lo que le llega']
-    if (o.tipo === 'riel') { const w = this.Mi.vagones.find((w) => w.riel.comp === o.comp && w.modo === 'vaciar' && !w.anda && w.L.length), r = w?.riel, n = r && (r.recibe || r.baja || r.suelta?.[0]?.[0]); return n && !this.Mi.cabe(n) && n.G ? n : [o, 'las vagonetas no dan abasto'] }
+    if (o.tipo === 'riel') { const w = this.Mi.vagones.find((w) => w.riel.comp === o.comp && w.modo === 'vaciar' && !w.anda && w.L.length), r = w?.riel, n = r && (r.recibe || r.baja || r.suelta?.[0]?.[0]); return n && !this.Mi.cabe(n) && n.G ? n : [o.comp ? (o.comp.cuello ||= o) : o, 'las vagonetas no dan abasto'] /* un solo cartel por vía */ }
     return null
   }
   seguir(o) {
