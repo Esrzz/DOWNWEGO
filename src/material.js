@@ -56,6 +56,8 @@ export function crearMaterial({ terreno = false, mano = false, luz = false, rico
   m.onBeforeCompile = (s) => {
     s.uniforms.grietas = GRIETAS; s.uniforms.fulgor = FULGOR
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 info; varying vec3 vInfo; varying vec3 vLoc;' + (terreno ? '' : ' varying vec3 vNob;')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvInfo=info; vLoc=position;' + (terreno ? '' : ' vNob=normal;'))
+    // En la piel la luz no se corta de golpe: la sombra entra de a poco, como en la carne
+    if (rico) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', T.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dotNL = pow2( saturate( ( dot( geometryNormal, directLight.direction ) + .3 ) / 1.3 ) );').replace('reflectedLight.directSpecular += irradiance *', 'reflectedLight.directSpecular += saturate( dot( geometryNormal, directLight.direction ) ) * directLight.color *'))
     // Lo que va en la mano se dibuja siempre delante de las paredes
     if (mano) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z=(gl_Position.z/gl_Position.w*.04-.96)*gl_Position.w;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + RUIDO + (terreno ? 'uniform float fulgor;' + GRIETA : TRAMA) + (rico ? RICO : ''))

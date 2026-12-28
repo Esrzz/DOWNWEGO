@@ -1,7 +1,7 @@
 // Los personajes: carga sus modelos (public/modelos/minero-<id> y manos-<id>) y arma el cuerpo con huesos y las manos en primera persona. Frente +z, su izquierda +x.
 import * as T from 'three'
 import { expandir, pesosAutomaticos } from './nucleo/esqueleto.js'
-import { MAT, MAT_PIEL, MAT_PIEL_PROPIO, piezasDe, normalesDe } from './modelos.js'
+import { MAT, MAT_PIEL, MAT_PIEL_PROPIO, MAT_PROPIO, piezasDe, normalesDe } from './modelos.js'
 import { traer } from './paquete.js'
 import { PERSONAJES, DE_FABRICA, personaje } from './aspecto.js'
 import { esPropio, buscarPaquete, abrirPaquete, prepararPropio } from './propio.js'
