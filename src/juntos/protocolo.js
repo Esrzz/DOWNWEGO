@@ -10,7 +10,7 @@ export const EN_MANO = [null, 'pala', 'pico', 'pison']
 /** Con un mineral en la mano, el número es 100 más el del mineral */
 export const enMano = (n) => (n >= 100 ? (Object.hasOwn(MINERALES, n - 100) ? n - 100 : null) : EN_MANO[n] ?? null)
 /** Marcas de la pose de un jugador */
-export const F = { AGACHADO: 1, ANTORCHA: 2, ELEVADOR: 4, VAGON: 8, LLEVA: 16, OCULTO: 32 }
+export const F = { AGACHADO: 1, ANTORCHA: 2, ELEVADOR: 4, VAGON: 8, LLEVA: 16, OCULTO: 32, AIRE: 64 }
 /** Acciones que un invitado le pide al anfitrión: se llaman igual que en `main.js` y corren ahí, con su mochila y su mirada. Cada argumento dice qué se acepta: 'si' (sí o no), 'o' (una pieza), un par (número entre a y b).
     Una acción nueva que cambie la mina, el galpón, la plata o un mineral va en esta lista; si no, el invitado la haría solo en su pantalla. */
 export const ACCIONES = {

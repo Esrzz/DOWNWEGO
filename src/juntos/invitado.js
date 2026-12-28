@@ -2,7 +2,7 @@
 // Camina, mira y arma por su cuenta; todo lo que cambia la partida se lo pide al anfitrión y espera a que él lo cuente. Las cintas y las máquinas se mueven solas entre aviso y aviso, sin vender ni cavar.
 import * as T from 'three'
 import { partesDe } from '../inventario.js'
-import { esTaladro, escala, MINERALES, RECETAS, PIEZAS, esLlena, piezaDe, precioDe, herramienta } from '../datos.js'
+import { esTaladro, TRAMO, escala, MINERALES, RECETAS, PIEZAS, esLlena, piezaDe, precioDe, herramienta } from '../datos.js'
 import { R, PASO } from '../fisica.js'
 import { ALTO } from '../jugador.js'
 import { LOGROS } from '../logros.js'
@@ -214,7 +214,7 @@ export class Invitado {
       if (tipo === 'montacargas') { const est = r.u8(), y = r.i16() / 400, piso = r.u8(), manda = r.u8(), llama = r.u8(); r.u16(); if (est !== o.est) { O.alMontar?.(est % 2 ? 'sale' : 'llega', o); o.saco = O.n; if (est % 2) { o.desde = est === 1 ? o.para : o.y; o.vel = 0 } } o.est = est; o.piso = Math.min(piso, o.P.length - 1); o.para = o.P[o.piso]; o.manda = !!manda; o.llama = llama === 255 ? null : llama; if (!(est % 2)) o.y = est ? o.techo : o.para; else o.atras = y - o.y /* se enteró tarde: lo alcanza de a poco */ }
       else if (q.k === 'obra' && (esMaquina(o) || tipo === 'ventanilla')) { const t = r.u16() / 1000; if (Math.abs(o.t - t) > 0.4) o.t = t; if (o.pila) { o.pila = {}; for (let k = r.u8(); k > 0; k--) { const t = r.u8(), n = r.u8(); if (MINERALES[t]) o.pila[t] = [n, n] } } }
       else if (o.G) { o.G = {}; o.n = 0; for (let k = r.u8(); k > 0; k--) { const t = r.u8(), n = r.u32(), kg = r.u32() / 10; if (MINERALES[t]) { o.G[t] = [n, kg]; o.n += n } } }
-      else if (esTaladro(tipo)) { o.avance = r.u16() / 1000; const f = r.u8(), q = r.u16() / 1000, n = r.u8(), dy = r.i16() / 1000, s = f & 2 ? 1 : f & 4 ? -1 : 0; o.anda = !!(f & 1); if (!!s !== !!o.mueve) { o.mueve = s ? { s, q, v: q, n, dy } : null; M_.sucios.add(M_.sector(o.i, o.k, o.y)) } else if (s) o.mueve.q = q; o.dice = r.texto() }
+      else if (esTaladro(tipo)) { o.avance = r.u16() / 1000; const f = r.u8(), q = r.u16() / 1000, n = r.u8(), dy = r.i16() / 1000, s = f & 2 ? 1 : f & 4 ? -1 : 0; o.anda = !!(f & 1); const m = o.mueve, t = J.reloj; if (!!s !== !!m || (s && m.n !== n)) { o.mueve = s ? { s, q, v: q, n, dy, q0: q, t0: t, va: 0 } : null; M_.sucios.add(M_.sector(o.i, o.k, o.y)) } else if (s) { m.dy = dy; m.va = Math.max(0, q - m.q0) / Math.max(0.3, t - m.t0); m.q = m.va ? Math.max(q, m.q) : q; m.q0 = q; m.t0 = t } /* entre aviso y aviso sigue a esa velocidad */ o.dice = r.texto() }
       else if (tipo === 'vagoneta') {
         const x = this.cosa(r.u32(), 'mina'), ab = r.u8(), s = r.u8() / 200, f = r.u8(), sale = r.u8(), t = r.u16() / 100, traba = r.u8(); if (x) Object.assign(o, { riel: x, a: ab >> 2, b: ab & 3, s }); const anda = !!(f & 1); if (anda !== o.anda) M_.alVagon?.(anda ? 'sale' : 'para', o)
         Object.assign(o, { anda, manda: !!(f & 2), jinete: !!(f & 4), modo: f & 8 ? 'vaciar' : 'llenar', carga: !!(f & 16), tapan: f & 32 ? [o] : null, sale, t, traba }); if (!anda && x && !(o.rastro?.L.length && this.t - o.rastro.L.at(-1).t < 1000)) { M_.situar(o); o.p0.copy(o.p); o.cuerpo.setTranslation(o.p, true); o.cuerpo.setRotation(o.q, true) }
@@ -292,7 +292,7 @@ export class Invitado {
     }
   }
   pasoMina() {
-    const M_ = this.J.tendido; M_.n++; M_.fase = (M_.fase + M_.pasa) % 1; for (const p of M_.lista) if (p.tipo === 'cintamina') this.correr(p, M_, M_.pasa)
+    const M_ = this.J.tendido; M_.n++; M_.fase = (M_.fase + M_.pasa) % 1; for (const p of M_.lista) if (p.tipo === 'cintamina') this.correr(p, M_, M_.pasa); else if (p.mueve && p.avance > 0) p.avance = Math.max(0, p.avance - PASO * 6) /* guarda la broca */; else if (p.mueve?.va) p.mueve.q = Math.min(p.mueve.n * TRAMO, p.mueve.q0 + p.mueve.va * 0.8, p.mueve.q + p.mueve.va * PASO)
     for (const w of M_.vagones) { w.p0.copy(w.p); const r = w.rastro?.en(this.t); if (!r) continue; const [a, b, k] = r; if (this.t - b.t > 1000) continue; w.p.lerpVectors(a.p, b.p, k); w.q.slerpQuaternions(a.q, b.q, k); M_.rumbear(w); const d = w.p.distanceTo(w.p0); if (d > 2) w.p0.copy(w.p); if (!d) continue; w.cuerpo.setNextKinematicTranslation(w.p); w.cuerpo.setNextKinematicRotation(w.q); if ((w.junto = (w.junto || 0) + d) > 0.8) { w.junto = 0; M_.alVagon?.('junta', w) } }
   }
   cuadro(dt, a) {

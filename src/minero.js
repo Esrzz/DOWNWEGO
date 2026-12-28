@@ -88,3 +88,8 @@ export function poseAndar(h, fase, k, agacha = 0, aire = 0) {
   }
   for (const [l, s] of [['I', 1], ['D', -1]]) { const v = s * q; h['brazo' + l].rotation.set(0.62 * v + 0.05 - 0.3 * a, 0, -s * (0.11 - 0.03 * k - 0.01 * aire)); h['ante' + l].rotation.set(-0.24 - 0.5 * k + 0.32 * v, 0, -s * (0.05 + 0.1 * k)); h['mano' + l].rotation.set(-0.06, 0, -s * 0.03) }
 }
+/** En el salto: una pierna recogida y la otra atrás, los brazos un poco abiertos. a: cuánto, de 0 a 1 */
+export function enElAire(h, a) {
+  const va = (n, x) => { h[n].rotation.x += (x - h[n].rotation.x) * a }
+  va('musloI', -0.75); va('piernaI', 1.05); va('pieI', 0.35); va('musloD', 0.05); va('piernaD', 0.6); va('pieD', 0.45); va('brazoI', -0.35); va('brazoD', -0.35); h.brazoI.rotation.z += 0.3 * a; h.brazoD.rotation.z -= 0.3 * a; h.pecho.rotation.x += 0.08 * a
+}
