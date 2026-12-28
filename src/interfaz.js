@@ -11,7 +11,7 @@ import { PERSONAJES } from './aspecto.js'
 import { cargarPersonaje } from './minero.js'
 import { fichaPropia } from './vestidor-propio.js'
 import { OPCIONES, CALIDADES, calidadDe, nombreTecla, cambiarTecla, sirve } from './opciones.js'
-import { MINERALES, OBRA, MINA, TIERRA, RECETAS, RED, trato, precioDe, esPaquete, guarda, PAQUETE } from './datos.js'
+import { POZOS, MINERALES, OBRA, MINA, TIERRA, RECETAS, RED, trato, precioDe, esPaquete, guarda, PAQUETE } from './datos.js'
 import { pintarPedidos, enCurso } from './pedidos.js'
 import { ZONAS } from './zonas.js'
 import { ANDA, nombreDe, lugarDe, frenado } from './estado.js'
@@ -215,6 +215,15 @@ export class Interfaz {
   }
   /** Qué mineral está en la mira. null: ninguno */
   veta(t) { const n = t ? MINERALES[t].nombre : ''; this.ver('#veta', n); if (this.cache.veta === n) return; this.cache.veta = n; if (n) { $('#veta span').textContent = n[0].toUpperCase() + n.slice(1); $('#veta i').style.background = MINERALES[t].color } }
+  /** El tablero del elevador. L: alturas de las paradas; en: dónde está; a: a dónde va o qué se eligió; va: en viaje; y: por dónde anda. null: escondido */
+  pisos(q) {
+    const c = $('#pisos'); if (this.cache.pisos !== !!q) { this.cache.pisos = !!q; c.classList.toggle('ve', !!q) } if (!q) return
+    const k = [q.L.length, q.en, q.a, q.va, nombreTecla(this.j.op, 'KeyE')].join(); if (this.cache.piso !== k) {
+      this.cache.piso = k; c.classList.toggle('va', q.va); $('#pisos h2').textContent = q.va ? (q.a ? `Al piso ${q.a}` : 'Al galpón') : '¿A qué piso?'; $('#pisos p').innerHTML = q.va ? '' : `<span><kbd>Rueda</kbd>Elegir</span><span><kbd>${limpio(nombreTecla(this.j.op, 'KeyE'))}</kbd>Ir</span><span><kbd>Clic der.</kbd>Cerrar</span>`
+      $('#pisos ol').replaceChildren(...q.L.map((y, n) => { const l = crear('li', [n === q.a && 'esta', n === q.en && 'aca'].filter(Boolean).join(' ')), t = crear('div'); t.append(crear('b', '', n ? `Piso ${n}` : 'Galpón'), crear('small', '', n === q.en ? 'Estás acá' : n ? `${POZOS[n - 1].nombre.split(': ')[1]}, a ${Math.round(-y)} m` : 'Banco, máquinas y ventas')); l.append(crear('kbd', '', n + 1), t); return l }))
+    }
+    let i = 0; while (i < q.L.length - 2 && q.y < q.L[i + 1]) i++; const f = i + Math.min(1, Math.max(0, (q.L[i] - q.y) / (q.L[i] - q.L[i + 1]))); if (this.cache.caja !== f) { this.cache.caja = f; const F = $('#pisos ol').children, a = F[i], b = F[i + 1], m = (e) => e.offsetTop + e.offsetHeight / 2; $('#pisos i').style.transform = `translateY(${m(a) + (m(b) - m(a)) * (f - i)}px)` }
+  }
   consejo(t) { this.txt('#consejo', t) }
   /** lineas: [tecla, texto, clase]. Sin clase, un renglón grande. CHICA: junto a otras, en uno chico. DATO: cómo está lo que se mira, arriba. ELIGE: el texto es una lista de opciones y sigue cuál está puesta. La tecla 'i' es un dato suelto. */
   indicar(lineas) {

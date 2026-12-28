@@ -5,7 +5,7 @@ import { R, G as GRUPO, grupos, PASO, Pose } from './fisica.js'
 import { PLATAFORMAS, MOTORES, POZOS, pozoDe } from './datos.js'
 import { Carpintero } from './galpon.js'
 import { lim } from './ruido.js'
-const HIERRO = [0.5, 0.75, 0], PASO_ALTO = 2.1, SUBE = 1.72, TAMBOR = 2.5, ARCO = 2.06, V = new T.Vector3()
+const HIERRO = [0.5, 0.75, 0], PASO_ALTO = 2.1, SUBE = 1.72, TAMBOR = 2.5, ARCO = 2.06, /** Con la plataforma más abajo que esto, las tapas del galpón se cierran */ TAPA = -ARCO - 0.3, V = new T.Vector3()
 
 export class Elevador {
   constructor(f, escena) {
@@ -25,18 +25,28 @@ export class Elevador {
   quitar() { for (const c of this.cajas) this.f.mundo.removeCollider(c, true); this.cajas = []; if (this.cuerpo) this.f.mundo.removeRigidBody(this.cuerpo); this.cuerpo = null; for (const m of [...this.g.children]) { this.g.remove(m); if (m !== this.soga) m.traverse((q) => q.geometry?.dispose()) } }
   caja(...q) { const c = this.f.caja(...q); this.cajas.push(c); return c }
   sumar(c, mueve) { const m = c.malla(); if (mueve) m.matrixAutoUpdate = true; this.g.add(m); return m }
-  /** Arriba: baranda, torre y tambor */
+  /** Arriba: torre y tambor. Sin baranda: se entra y se sale por los cuatro lados. */
   fijo() {
     const { P, cx } = this, c = new Carpintero(21), O = '#3a291c', M = '#4b3423', w = P.x1 - P.x0, l = P.z1 - P.z0
     for (const x of [P.x0 - 0.05, P.x1 + 0.05]) c.tabla(x, -0.1, 0, 0.09, 0.2, l + 0.18, O); for (const z of [P.z0 - 0.05, P.z1 + 0.05]) c.tabla(cx, -0.105, z, w, 0.19, 0.08, O)
-    for (const x of [P.x0 - 0.06, P.x1 + 0.055]) { for (const z of [P.z0 - 0.05, P.z1 + 0.05]) c.tabla(x, 1.33, z, 0.1, 2.68, 0.1, M, { torcido: 1.4 }); c.tabla(x, 0.93, 0, 0.07, 0.06, l, '#634730'); c.tabla(x, 0.5, 0, 0.035, 0.09, l, '#4a3322'); c.tabla(x, 2.62, 0, 0.1, 0.12, l + 0.3, O); for (const s of [-1, 1]) c.tabla(x, 2.4, s * (l / 2 - 0.2), 0.05, 0.07, 0.62, M, { rot: [s * 0.8, 0, 0] }) }
-    c.tabla(cx, 0.93, P.z0 - 0.05, w, 0.06, 0.07, '#634730'); c.tabla(cx, 0.5, P.z0 - 0.05, w, 0.09, 0.035, '#4a3322'); for (const z of [-0.3, 0.3]) c.tabla(cx, 2.56, z, w + 0.2, 0.1, 0.09, O)
+    for (const x of [P.x0 - 0.06, P.x1 + 0.055]) { for (const z of [P.z0 - 0.05, P.z1 + 0.05]) c.tabla(x, 1.33, z, 0.1, 2.68, 0.1, M, { torcido: 1.4 }); c.tabla(x, 2.62, 0, 0.1, 0.12, l + 0.3, O); for (const s of [-1, 1]) c.tabla(x, 2.4, s * (l / 2 - 0.2), 0.05, 0.07, 0.62, M, { rot: [s * 0.8, 0, 0] }) }
+    for (const z of [-0.3, 0.3]) c.tabla(cx, 2.56, z, w + 0.2, 0.1, 0.09, O)
     if (this.motor) { c.tabla(P.x0 + 0.17, 2.62, 0, 0.2, 0.2, 0.26, ['#5b5652', '#5b5652', '#54463a', '#7a4a2c', '#3f5a66', '#3c6b45', '#8a3a26'][this.motor], { info: [0.45, 0.75, 0] }); if (this.motor === 2 || this.motor === 3) c.tabla(P.x0 + 0.17, 2.82, 0.06, 0.07, 0.24, 0.07, '#2f2c2a', { info: HIERRO }) }
-    this.arriba = [this.sumar(c)]; const y = 0.47; for (const x of [P.x0 - 0.06, P.x1 + 0.055]) this.caja(x, y, 0, 0.09, 0.94, l + 0.1); this.caja(cx, y, P.z0 - 0.05, w, 0.94, 0.08); for (const x of [P.x0 - 0.06, P.x1 + 0.055]) this.caja(x, 1.3, P.z1 + 0.05, 0.11, 2.6, 0.11)
+    this.arriba = [this.sumar(c)]; for (const x of [P.x0 - 0.06, P.x1 + 0.055]) for (const z of [P.z0 - 0.05, P.z1 + 0.05]) this.caja(x, 1.3, z, 0.11, 2.6, 0.11); this.tapas()
     // Tambor donde se enrolla la soga
     const t = new Carpintero(22), r = 0.13, met = this.motor > 0; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; t.tabla(0, Math.cos(a) * r, Math.sin(a) * r, w * 0.5, 0.035, 0.105, met ? '#6b6560' : '#5a4029', { rot: [a, 0, 0], torcido: 0.4, info: met ? HIERRO : [0.92, 0, 0] }) } for (const s of [-1, 1]) for (let i = 0; i < 3; i++) t.tabla(s * w * 0.26, 0, 0, 0.035, 0.42, 0.1, met ? '#4a4644' : '#4a3322', { rot: [i / 3 * 3.14, 0, 0], info: met ? HIERRO : [0.92, 0, 0] })
     t.tabla(0, 0, 0, w + 0.1, 0.05, 0.05, '#3a3634', { info: HIERRO }); this.tambor = this.sumar(t, true); this.tambor.position.set(cx, TAMBOR, 0)
   }
+  /** Dos hojas que tapan el pozo en el galpón cuando la plataforma no está: salen de abajo del piso y quedan a su altura */
+  tapas() {
+    const { P, cx } = this, w = (P.x1 - P.x0) / 2, l = P.z1 - P.z0, cerrada = this.tapado(); this.hojas = [-1, 1].map((s) => { const c = new Carpintero(30 + s), R = c.R; for (let z = -l / 2; z < l / 2 - 0.01;) { const k = Math.min(0.17 + R() * 0.07, l / 2 - z); c.tabla(0, -0.025, z + k / 2, w - 0.025, 0.05, k - 0.008, ['#5d4229', '#6b4d33', '#54391f'][Math.floor(R() * 3)]); z += k } for (const x of [-0.33, 0.33]) c.tabla(x * w * 1.2, -0.004, 0, 0.05, 0.012, l - 0.05, '#3a3634', { info: HIERRO }); const m = this.sumar(c, true); m.userData.s = s; return m })
+    this.tapa = this.caja(cx, -0.1, 0, w * 2, 0.2, l); this.tapa.setEnabled(cerrada); this.cubre = cerrada ? 1 : 0; this.ponerTapas()
+  }
+  tapado() { return this.y < TAPA }
+  /** 0: guardadas debajo del piso. 1: cerradas. El último tramo es para subir a la altura del piso. */
+  ponerTapas() { const w = (this.P.x1 - this.P.x0) / 2, k = lim(this.cubre / 0.8), sube = lim((this.cubre - 0.8) / 0.2); for (const m of this.hojas) { m.visible = this.cubre > 0.01; m.position.set(this.cx + m.userData.s * (w / 2 + 0.004 + (1 - k) * (w + 0.06)), -0.13 * (1 - sube), 0) } }
+  /** Las tapas chocan solo cerradas; al abrirse, lo que tenían encima cae sobre la plataforma que llega */
+  cerrar() { const t = this.tapado(); if (this.tapa.isEnabled() !== t) this.tapa.setEnabled(t); for (const p of this.P_) { p.cerrada = !this.esta(p.n); if (p.col && p.col.isEnabled() !== p.cerrada) p.col.setEnabled(p.cerrada) } return t }
   /** El pozo: tablas en los cuatro lados, con una boca en cada piso de la mina */
   forro() {
     const { P, cx, L } = this, w = P.x1 - P.x0, l = P.z1 - P.z0, G = 0.5, fondo = L.at(-1); let y1 = -0.2
@@ -58,25 +68,26 @@ export class Elevador {
     const { P, cx, plat } = this, w = P.x1 - P.x0 - 0.04, l = P.z1 - P.z0 - 0.04, c = new Carpintero(60 + plat), az = c.R, col = [['#5a4029', '#6d5036', '#4b3522'], ['#6b4d33', '#7a5836', '#5a4029'], ['#5f6164', '#54575a', '#686a6d']][plat], met = plat === 2, inf = met ? [0.55, 0.6, 0] : [0.92, 0, 0], poste = plat ? '#4a4644' : '#4b3423', pi = plat ? HIERRO : [0.92, 0, 0]
     for (let z = -l / 2; z < l / 2 - 0.01;) { const k = Math.min(0.16 + az() * 0.06, l / 2 - z); c.tabla((plat ? 0 : (az() - 0.5) * 0.03), -0.03, z + k / 2, w - (plat ? 0 : az() * 0.05), 0.06, k - 0.01, col[Math.floor(az() * 3)], { info: inf }); z += k }
     for (const x of [-1, 0, 1]) c.tabla(x * (w / 2 - 0.12), -0.1, 0, 0.1, 0.08, l, '#38271a')
-    // Arco del que cuelga
-    for (const s of [-1, 1]) { c.tabla(s * (w / 2 - 0.05), ARCO / 2, 0, 0.075, ARCO, 0.09, poste, { info: pi }); for (const k of [-1, 1]) c.tabla(s * (w / 2 - 0.05), 0.5, k * l * 0.2, 0.035, 1.16, 0.05, poste, { rot: [-k * 0.42, 0, 0], info: pi }); if (plat) for (const y of [0.45, 0.9]) c.tabla(s * (w / 2 - 0.03), y, 0, 0.03, 0.05, l, poste, { info: pi }) }
+    // Cuatro postes en las esquinas y el marco del que cuelga: los lados quedan libres
+    for (const a of [-1, 1]) { for (const b of [-1, 1]) { c.tabla(a * (w / 2 - 0.04), ARCO / 2, b * (l / 2 - 0.04), 0.07, ARCO, 0.07, poste, { info: pi }); c.tabla(a * (w / 2 - 0.04), ARCO - 0.2, b * (l / 2 - 0.2), 0.035, 0.42, 0.045, poste, { rot: [b * 0.8, 0, 0], info: pi }) } c.tabla(a * (w / 2 - 0.04), ARCO, 0, 0.08, 0.09, l, poste, { info: pi }) }
     c.tabla(0, ARCO, 0, w, 0.11, 0.11, poste, { info: pi }); c.tabla(0, ARCO + 0.08, 0, 0.12, 0.09, 0.12, '#3a3634', { info: HIERRO })
-    // Palanca
-    this.palanca = new T.Vector3(cx + w / 2 - 0.1, 1.12, -0.16); c.tabla(w / 2 - 0.09, 1.1, -0.1, 0.07, 0.24, 0.16, '#3a3634', { info: HIERRO }); c.tabla(w / 2 - 0.17, 1.2, -0.13, 0.03, 0.3, 0.03, '#8a3a26', { rot: [0.25, 0, 0.25], info: [0.6, 0.3, 0] })
+    // Palanca, en el poste del fondo
+    const zp = l / 2 - 0.14; c.tabla(w / 2 - 0.06, 1.1, zp, 0.07, 0.24, 0.16, '#3a3634', { info: HIERRO }); c.tabla(w / 2 - 0.13, 1.2, zp - 0.03, 0.03, 0.3, 0.03, '#8a3a26', { rot: [0.25, 0, 0.25], info: [0.6, 0.3, 0] })
     this.obj = this.sumar(c, true); this.obj.position.x = cx; this.cuerpo = this.f.mundo.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(cx, this.y, 0)); this.pose = new Pose(this.cuerpo.translation())
     const s = (x, y, z, a, b, d) => this.f.mundo.createCollider(R.ColliderDesc.cuboid(a / 2, b / 2, d / 2).setTranslation(x, y, z).setFriction(0.9).setCollisionGroups(grupos(GRUPO.FIJO, 0xffff & ~GRUPO.JUGADOR)), this.cuerpo); s(0, -0.15, 0, w + 0.02, 0.3, l + 0.03)
     // El jugador pisa otra losa igual, sin cuerpo: sobre un cuerpo cinemático, el control de Rapier se queda trabado
     this.losa = this.caja(cx, this.y - 0.15, 0, w + 0.02, 0.3, l + 0.03); this.losa.setCollisionGroups(grupos(GRUPO.FIJO, GRUPO.JUGADOR))
     this.g.add(this.soga)
   }
-  /** Una tranquera por parada: baja cuando la plataforma no está */
+  /** Una tranquera por piso de la mina: baja cuando la plataforma no está. En el galpón no hay: ahí están las tapas. */
   puertas() {
     const { P, cx } = this, w = P.x1 - P.x0; this.P_ = this.L.map((y, n) => {
+      if (!n) return { y, z: 0, frente: P.z1 + 0.05, cerrada: !this.esta(0), n, lejos: 2.7 }
       const c = new Carpintero(80 + n); for (const k of [0.16, 0.46, 0.76]) c.tabla(0, k, 0, w - 0.03, 0.09, 0.035, k > 0.7 ? '#7a5836' : '#5d4229'); for (const s of [-1, 1]) c.tabla(s * w * 0.3, 0.46, 0.028, 0.08, 0.76, 0.025, '#4a3322'); c.tabla(0, 0.46, 0.028, 0.08, Math.hypot(w * 0.6, 0.6), 0.025, '#4a3322', { rot: [0, 0, 1.2] })
-      const m = this.sumar(c, true), z = n ? P.z0 - 0.05 : P.z1 + 0.05, abre = this.esta(n) ? 1 : 0; m.position.set(cx, y, z); const col = this.caja(cx, y + 0.6, z, w, 1.2, 0.07); col.setEnabled(!abre); return { m, y, z, col, abre, cerrada: !abre, n }
+      const m = this.sumar(c, true), z = P.z0 - 0.05, abre = this.esta(n) ? 1 : 0; m.position.set(cx, y, z); const col = this.caja(cx, y + 0.6, z, w, 1.2, 0.07); col.setEnabled(!abre); return { m, y, z, col, abre, cerrada: !abre, n, lejos: 2.2 }
     })
     // Campana para llamarlo, al lado de cada boca
-    for (const p of this.P_) { const c = new Carpintero(90 + p.n), s = p.n ? -1 : 1, x = P.x0 - 0.05, z = p.z + s * 0.1; c.tabla(x, 1.42, z, 0.05, 0.05, 0.16, '#3a3634', { info: HIERRO }); c.tabla(x, 1.34, z + s * 0.06, 0.1, 0.1, 0.1, '#c9a045', { info: [0.3, 0.8, 0.03], torcido: 0.3 }); c.tabla(x, 1.2, z + s * 0.06, 0.014, 0.2, 0.014, '#8d744d'); const m = this.sumar(c, true); m.position.y = p.y; p.campana = new T.Vector3(x, p.y + 1.3, z) }
+    for (const p of this.P_) { const c = new Carpintero(90 + p.n), s = p.n ? -1 : 1, x = P.x0 - 0.05, z = (p.frente ?? p.z) + s * 0.1; c.tabla(x, 1.42, z, 0.05, 0.05, 0.16, '#3a3634', { info: HIERRO }); c.tabla(x, 1.34, z + s * 0.06, 0.1, 0.1, 0.1, '#c9a045', { info: [0.3, 0.8, 0.03], torcido: 0.3 }); c.tabla(x, 1.2, z + s * 0.06, 0.014, 0.2, 0.014, '#8d744d'); const m = this.sumar(c, true); m.position.y = p.y; p.campana = new T.Vector3(x, p.y + 1.3, z) }
   }
   esta(n) { return !this.anda && !this.mete && Math.abs(this.y - this.L[n]) < 0.01 }
   /** En qué parada está, o -1 */
@@ -85,11 +96,15 @@ export class Elevador {
   /** ¿El jugador va parado (o saltando) sobre la plataforma? p: centro de su cuerpo */
   lleva(p) { const h = p.y - 0.78 - this.y; return h > -0.4 && h < 1.4 && this.dentro(p.x, p.z) }
   /** Con la tranquera cerrada, nadie queda metido en ella: cuánto correrlo en z */
-  aparta(q) { const P = this.P; if (q.x < P.x0 - 0.2 || q.x > P.x1 + 0.2) return 0; for (const p of this.P_) if (p.cerrada && Math.abs(q.y - 0.78 - p.y) < 1) { const d = q.z - p.z; if (Math.abs(d) < 0.33) return (p.n ? -1 : 1) * 0.03 } return 0 }
+  aparta(q) { const P = this.P; if (q.x < P.x0 - 0.2 || q.x > P.x1 + 0.2) return 0; for (const p of this.P_) if (p.n && p.cerrada && Math.abs(q.y - 0.78 - p.y) < 1) { const d = q.z - p.z; if (Math.abs(d) < 0.33) return -0.03 } return 0 }
+  /** La parada que un jugador tiene al lado, o nada. p: centro de su cuerpo; m: cuánto más lejos se acepta */
+  frente(p, m = 0) { return this.P_.find((q) => Math.abs(p.y - 0.78 - q.y) < 1 + m / 2 && Math.hypot(this.cx - p.x, q.z - p.z) < q.lejos + m) }
   /** La parada más cercana a una altura */
   cerca(y) { let m = 0; this.L.forEach((v, i) => { if (Math.abs(v - y) < Math.abs(this.L[m] - y)) m = i }); return m }
   /** Elige a dónde va: d, 1 o -1 */
   elegir(d) { const n = this.L.length; do this.destino = (this.destino + d + n) % n; while (this.esta(this.destino)) }
+  /** Se eligió una parada en el tablero. Devuelve si se puede ir. */
+  poner(n) { if (this.L[n] === undefined || this.esta(n)) return false; this.destino = n; return true }
   nombre(n) { return n ? `a ${Math.round(-this.L[n])} m` : 'al galpón' }
   /** Cómo está el carro: 'dentro', 'fuera' o 'medio' */
   carroEn(c) { if (!c || Math.abs(c.pose.p.y - this.y) > 1) return 'fuera'; let n = 0; const w = c.d.ancho / 2 + 0.03, l = c.d.largo / 2 + 0.03; for (const x of [-w, w]) for (const z of [-l, l]) { c.mundo(V.set(x, 0.1, z), V); if (this.dentro(V.x, V.z, -0.01)) n++ } return n === 4 ? 'dentro' : n || (Math.abs(c.pose.p.x - this.cx) < 1 && this.dentro(c.pose.p.x, c.pose.p.z, -0.2)) ? 'medio' : 'fuera' }
@@ -111,7 +126,7 @@ export class Elevador {
   /** Un paso de física. Va antes que el jugador. */
   paso(jug, carro, carbon) {
     this.dy = 0; if (this.mete) this.meter(carro); if (carro) carro.sube = 0; for (const c of this.otros || []) c.sube = 0
-    for (const p of this.P_) { p.cerrada = !this.esta(p.n); if (p.col.isEnabled() !== p.cerrada) p.col.setEnabled(p.cerrada) }
+    const t = this.tapa.isEnabled(); if (t && !this.cerrar()) this.despertar(carbon, carro); else if (!t) this.cerrar()
     if (this.anda) {
       const y1 = this.L[this.hacia], falta = Math.abs(y1 - this.y), s = Math.sign(y1 - this.y), cw = this.carroEn(carro) === 'dentro'; if (this.sale) { this.sale = false; this.kg = (cw ? carro.d.masa + carro.kg : 0) + this.conOtros().reduce((n, c) => n + c.d.masa + c.kg, 0); for (const p of carbon.lista) if (p.cuerpo && this.dentro(p.pose.p.x, p.pose.p.z, -0.1) && Math.abs(p.pose.p.y - this.y) < 2) { p.cuerpo.wakeUp(); this.kg += p.kg } this.alSalir?.() }
       const { aguanta, arranca } = this.D, tope = MOTORES[this.motor].v / (1 + this.kg / (this.d.kg * aguanta)), a = Math.max(1, tope * 0.9) * arranca; this.v = Math.min(tope, this.v + a * PASO, Math.sqrt(2 * a * falta) + 0.03); this.dy = s * Math.min(falta, this.v * PASO); if (falta < 0.002) { this.dy = y1 - this.y; this.anda = false; this.v = 0; this.destino = this.hacia ? 0 : Math.min(this.hondo || 1, this.L.length - 1); if (this.hacia) this.hondo = this.hacia; this.alLlegar?.() }
@@ -119,6 +134,8 @@ export class Elevador {
       if (s < 0) this.rescatar(jug, carro, carbon)
     }
   }
+  /** Se abrieron las tapas: lo que dormía encima tiene que caer */
+  despertar(carbon, carro) { for (const p of carbon.lista) if (p.cuerpo && p.pose.p.y > -0.5 && p.pose.p.y < 2 && this.dentro(p.pose.p.x, p.pose.p.z, -0.3)) p.cuerpo.wakeUp(); for (const c of [carro, ...(this.otros || [])]) if (c && c.pose.p.y > -0.5 && this.dentro(c.pose.p.x, c.pose.p.z, -0.8)) c.cuerpo.wakeUp() }
   /** Lo que haya quedado debajo pasa arriba, así nada se aplasta */
   rescatar(jug, carro, carbon) {
     const bajo = (p, h) => this.dentro(p.x, p.z) && p.y < this.y - 0.2 && p.y > this.y - 0.4 - h, p = jug.pose.p
@@ -129,10 +146,11 @@ export class Elevador {
   tras(carro) { this.y += this.dy; this.pose.leer(this.cuerpo); if (this.dy) this.losa.setTranslation({ x: this.cx, y: this.y - 0.15, z: 0 }); if (this.dy) for (const c of [carro, ...(this.otros || [])]) if (c?.sube && c.pose.p.y < this.y - 0.12) c.cuerpo.setTranslation({ x: c.pose.p.x, y: this.y + 0.05, z: c.pose.p.z }, true) }
   dibujar(a, dt) {
     this.pose.en(a, V); const y = V.y; this.obj.position.y = y; this.soga.visible = true; const y0 = y + ARCO + 0.1, h = Math.max(0.05, TAMBOR - y0); this.soga.scale.y = h; this.soga.position.set(this.cx, y0 + h / 2, 0); this.tambor.rotation.x = this.giro
-    for (const p of this.P_) { const q = p.cerrada ? 0 : 1; if (Math.abs(p.abre - q) < 0.001) continue; p.abre += (q - p.abre) * (1 - Math.exp(-dt * 7)); if (Math.abs(p.abre - q) < 0.004) p.abre = q; p.m.position.y = p.y + p.abre * SUBE }
+    const t = this.tapado() ? 1 : 0; if (this.cubre !== t) { this.cubre = t ? Math.min(1, this.cubre + dt * 1.6) : Math.max(0, this.cubre - dt * 5); this.ponerTapas() }
+    for (const p of this.P_) { if (!p.m) continue; const q = p.cerrada ? 0 : 1; if (Math.abs(p.abre - q) < 0.001) continue; p.abre += (q - p.abre) * (1 - Math.exp(-dt * 7)); if (Math.abs(p.abre - q) < 0.004) p.abre = q; p.m.position.y = p.y + p.abre * SUBE }
   }
   /** Lo que se ve desde el galpón, para la portada */
-  vista() { return [...this.arriba, this.tambor, this.P_[0].m] }
+  vista() { return [...this.arriba, this.tambor, ...this.hojas] }
   datos() { return { y: this.y, hacia: this.hacia, hondo: this.hondo || 1 } }
   cargar(s) { if (!s) return; this.hacia = s.hacia; this.y = s.y; this.hondo = s.hondo }
   /** Tras cargar una partida a mitad de camino, sigue viaje */
