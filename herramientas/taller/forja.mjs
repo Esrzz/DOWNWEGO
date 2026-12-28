@@ -13,6 +13,11 @@ export const C = { mad: ['#6b4a2e', '#5a3d27', '#7a5836'], osc: '#38271a', viejo
 const lin = (c) => (Array.isArray(c) ? c : new T.Color(c).toArray())
 export const tono = (c, k) => lin(c).map((v) => v * k), mezcla = (a, b, t) => { const p = lin(a), q = lin(b); return p.map((v, i) => v + (q[i] - v) * t) }
 
+/** Lados de una pieza redonda según su radio: con 10 o más el juego la suaviza sin que se vean caras. Si trae `gira` o `exacto`, las caras son a propósito (tuercas, octógonos) o no se ven de cerca. */
+const lados = (n, r) => Math.max(n, r >= 0.15 ? 22 : r >= 0.07 ? 16 : r >= 0.03 ? 12 : r >= 0.012 ? 10 : n)
+/** Tinte que cambia por vuelta y no por cara: en lo redondo, una cara más clara que la otra se lee como un canto */
+const vetas = (R, K, vario, cara = 0) => { let v = -1, k = 1; return (j, i, a, b) => { if (j !== v) { v = j; k = 1 - vario / 2 + R() * vario } return tono(K(a, b), k * (1 + (R() - 0.5) * vario * cara)) } }
+
 export class Forja {
   constructor(semilla = 1) { this.semilla = semilla; this.R = azar(semilla); this.partes = []; this.M = new T.Matrix4(); this.en('madera', MADERA) }
   /** Lo que sigue va a la parte `nombre`. pos: su centro (para lo que gira). junto: no lo sombrea lo de afuera */
@@ -50,25 +55,28 @@ export class Forja {
   caja(x, y, z, w, h, d, color, o = {}) { return this.tabla(x, y, z, w, h, d, color, { torcido: 0.08, borde: 1.35, sucio: 0.05, vario: 0.1, paso: 2, ...o }) }
   /** Barra por una lista de puntos. r: radio, lista de radios o (t, ángulo) => radio. plano: aplasta un eje. col(t, i) */
   barra(P, ...o) { const v = (p) => (p.isVector3 ? p : V(...p)); this.veta(v(P.at(-1)).clone().sub(v(P[0])).normalize(), () => this.barra_(P, ...o)); return this }
-  barra_(P, r, color, { n = 7, pasos, plano = 1, frente = [0, 0, 1], tapas = [1, 1], nudo = 0, tapaCol, vario = 0.12, gira = 0 } = {}) {
+  barra_(P, r, color, { n = 7, pasos, plano = 1, frente = [0, 0, 1], tapas = [1, 1], nudo = 0, tapaCol, vario = 0.12, gira = 0, exacto } = {}) {
+    if (n > 4 && !gira && !exacto) n = lados(n, typeof r === 'function' ? r(0.5, 0) : Array.isArray(r) ? Math.max(...r) : r)
     const q = P.map((p) => (p.isVector3 ? p : V(...p))), cv = q.length > 2 ? new T.CatmullRomCurve3(q, false, 'catmullrom', 0.5) : new T.LineCurve3(q[0], q[1]), m = pasos ?? Math.max(1, (q.length - 1) * (q.length > 2 ? 3 : 1)), F = V(...frente), R = this.R, L = []
     const ra = (t, g) => { if (typeof r === 'function') return r(t, g); if (!Array.isArray(r)) return r; const x = t * (r.length - 1), i = Math.min(r.length - 2, x | 0); return mix(r[i], r[i + 1], x - i) }
     for (let j = 0; j <= m; j++) { const t = j / m, p = cv.getPoint(t), d = cv.getTangent(t), v = F.clone().addScaledVector(d, -F.dot(d)).normalize(), u = v.clone().cross(d); L.push(Array.from({ length: n }, (_, i) => { const g = i / n * 2 * PI + gira, k = ra(t, g) * (1 + (nudo ? (R() - 0.5) * nudo : 0)); return p.clone().addScaledVector(u, Math.cos(g) * k).addScaledVector(v, Math.sin(g) * k * plano) })) }
-    const K = typeof color === 'function' ? color : () => color; return this.anillos(L, (j, i) => tono(K((j + 0.5) / m, i / n), 1 - vario / 2 + R() * vario), { tapas, tapaCol })
+    const K = typeof color === 'function' ? color : () => color; const tinte = vetas(R, K, vario, this.mat[1] ? 0 : 0.6); return this.anillos(L, (j, i) => tinte(j, i, (j + 0.5) / m, i / n), { tapas, tapaCol })
   }
   /** Torno: perfil [[radio, alto], ...] alrededor de un eje ('x', 'y' o 'z'), desde un centro */
-  torno([x, y, z], perfil, color, { eje = 'y', n = 10, tapas = [1, 1], vario = 0.1, gira = 0, radio } = {}) {
+  torno([x, y, z], perfil, color, { eje = 'y', n = 10, tapas = [1, 1], vario = 0.1, gira = 0, radio, exacto } = {}) {
+    if (!gira && !exacto) n = lados(n, Math.max(...perfil.map((q) => q[0])))
     if (perfil.at(-1)[1] < perfil[0][1]) { perfil = [...perfil].reverse(); tapas = [tapas[1], tapas[0]]; if (typeof color === 'function') { const f = color, n = perfil.length - 2; color = (j, i) => f(n - j, i) } }
     const R = this.R, pt = (r, h, g) => { const k = radio ? radio(g, h) : 1, a = Math.cos(g) * r * k, b = Math.sin(g) * r * k; return eje === 'y' ? V(x + b, y + h, z + a) : eje === 'x' ? V(x + h, y + a, z + b) : V(x + a, y + b, z + h) }
     const L = perfil.map(([r, h]) => Array.from({ length: n }, (_, i) => pt(Math.max(r, 1e-4), h, i / n * 2 * PI + gira))), K = typeof color === 'function' ? color : () => color
-    return this.anillos(L, (j, i) => tono(K(j, i), 1 - vario / 2 + R() * vario), { tapas: tapas.map((t, s) => t && perfil[s ? perfil.length - 1 : 0][0] > 2e-4) })
+    const tinte = vetas(R, K, vario); return this.anillos(L, (j, i) => tinte(j, i, j, i), { tapas: tapas.map((t, s) => t && perfil[s ? perfil.length - 1 : 0][0] > 2e-4) })
   }
   /** Remache o tuerca que asoma hacia `hacia` */
-  perno([x, y, z], hacia = [0, 1, 0], r = 0.009, color = C.gris, { n = 6, alto = 0.6 } = {}) { const q = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), V(...hacia).normalize()), e = new T.Euler().setFromQuaternion(q); return this.con([x, y, z], [e.x, e.y, e.z], () => this.torno([0, 0, 0], [[r, -r * 0.3], [r, r * alto * 0.55], [r * 0.6, r * alto]], color, { n, tapas: [0, 1], gira: this.R() })) }
+  perno([x, y, z], hacia = [0, 1, 0], r = 0.009, color = C.gris, { n = 6, alto = 0.6, exacto } = {}) { if (!exacto) n = Math.max(6, n) /* hexagonal */; const q = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), V(...hacia).normalize()), e = new T.Euler().setFromQuaternion(q); return this.con([x, y, z], [e.x, e.y, e.z], () => this.torno([0, 0, 0], [[r, -r * 0.3], [r, r * alto * 0.55], [r * 0.6, r * alto]], color, { n, tapas: [0, 1], gira: this.R() })) }
   /** Aro cerrado de sección redonda o rectangular: zuncho, llanta, manija */
-  aro([x, y, z], R, a, b, color, { eje = 'y', n = 12, k = 4, vuelta = 1, desde = 0, vario = 0.12, forma } = {}) {
+  aro([x, y, z], R, a, b, color, { eje = 'y', n = 12, k = 4, vuelta = 1, desde = 0, vario = 0.12, forma, exacto } = {}) {
+    if (vuelta === 1 && !desde && !exacto) n = lados(n, R)
     const L = [], m = vuelta === 1 ? n : n + 1; for (let j = 0; j < m; j++) { const g = desde + j / n * 2 * PI * vuelta, f = forma ? forma(g) : 1; L.push(Array.from({ length: k }, (_, i) => { const w = -(i + 0.5) / k * 2 * PI, s = k === 4 ? Math.SQRT2 : 1, r = R * f + Math.cos(w) * a * s, h = Math.sin(w) * b * s, p = Math.cos(g) * r, q = Math.sin(g) * r; return eje === 'y' ? V(x + q, y + h, z + p) : eje === 'x' ? V(x + h, y + p, z + q) : V(x + p, y + q, z + h) })) }
-    if (vuelta === 1) L.push(L[0]); const R_ = this.R, K = typeof color === 'function' ? color : () => color; return this.anillos(L, (j, i) => tono(K(j, i), 1 - vario / 2 + R_() * vario), { tapas: vuelta === 1 ? [0, 0] : [1, 1] })
+    if (vuelta === 1) L.push(L[0]); const R_ = this.R, K = typeof color === 'function' ? color : () => color; return this.anillos(L, (j, i) => tono(K(j, i), 1 + (R_() - 0.5) * vario * 0.4), { tapas: vuelta === 1 ? [0, 0] : [1, 1] })
   }
   /** Vueltas de soga o cuero alrededor de un mango vertical */
   vendaje([x, y0, z], y1, R, r, color, { vueltas = 6, n = 9, suelta = 0.35 } = {}) { const N = Math.round(vueltas * n), P = []; for (let i = 0; i <= N; i++) { const t = i / N, g = t * vueltas * 2 * PI, k = (typeof R === 'function' ? R(t) : R) + r * 0.55 + (this.R() - 0.5) * r * suelta; P.push(V(x + Math.sin(g) * k, mix(y0, y1, t), z + Math.cos(g) * k)) } const L = P.map((p, i) => { const g = i / N * vueltas * 2 * PI, o = V(Math.sin(g), 0, Math.cos(g)); return [[1, 0], [0, -1], [-0.7, 0], [0, 1]].map(([a, b]) => p.clone().addScaledVector(o, a * r).add(V(0, b * r * 1.15, 0))) }); return this.anillos(L, (j, i) => tono(color, (i === 0 || i === 3 ? 1.12 : 0.8) * (0.9 + this.R() * 0.2))) }
