@@ -26,7 +26,7 @@ export const SUBE = 0.28
 const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, LISTONES = 6, VUELO = 0.4, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17 /* con todo su mineral */, VER_CINTA = 30, VER_MAQ = 48 /* taladros y vagonetas, hasta donde la niebla deja ver; son pocos */, ENCIMA = 24 /* minerales que se ven de lejos: los de arriba */, ALTO_C = 1.25 /* containers */, FILAS = 7, SEP = 0.96 /* de vagoneta a vagoneta, yendo pegadas */, FRENO = 6, ROJO = '#e0604a', LUZ = '#ffd37a'
 const V = new T.Vector3(), W = new T.Vector3(), U = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), FRENTE = new T.Vector3(0, 0, -1), GIRO = new T.Quaternion()
 /** A cuántas celdas se corre el taladro secuencial, y el pedazo más chico de un mineral (kg) */
-const PASOS_T = 3, minimo = (t) => (t > 4 && t !== 22 ? 0.8 : 2)
+const PASOS_T = 3, LEJOS_T = 60 /* celdas que mira, como mucho */, minimo = (t) => (t > 4 && t !== 22 ? 0.8 : 2)
 const op = (d) => (d + 2) % 4, facil = (t) => t * t * (3 - 2 * t)
 /** Lo que ya está en la placa no hace falta también en la memoria: con vías largas eran cientos de MB */
 const SOLTAR = function () { this.array = null }
@@ -245,11 +245,16 @@ export class Tendido {
     if (p.tipo === 'contenedor') { if (u.px === undefined) { u.px = (Math.random() - 0.5) * 1.1; u.pz = (Math.random() - 0.5) * 1.1 } return out.set(p.x + u.px, p.y + this.alturaDe(p) + 0.1, p.z + u.pz) }
     if (esTaladro(p.tipo) && n >= A_LA_VISTA) n = A_LA_VISTA - 9 + n % 9 // lo demás va adentro de la tolva
     const j = (k) => (hash3(n, k, 5) - 0.5) * 0.05
-    if (esTaladro(p.tipo)) return out.set((n % 3 - 1) * 0.15 + j(1), 0.86 + (n / 9 | 0) * 0.1, 0.05 + ((n / 3 | 0) % 3) * 0.13 + j(2)).applyQuaternion(Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2)).add(V2.set(p.x + this.corridoX(p), p.y, p.z + this.corridoZ(p)))
+    if (esTaladro(p.tipo)) return out.set((n % 3 - 1) * 0.15 + j(1), 0.86 + (n / 9 | 0) * 0.1, 0.05 + ((n / 3 | 0) % 3) * 0.13 + j(2)).applyQuaternion(Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2)).add(V2.set(p.x + this.corridoX(p), p.y + this.corridoY(p), p.z + this.corridoZ(p)))
     return this.enVagon(n, out).applyQuaternion(p.q).add(p.p)
   }
   /** Cuánto se ve corrido un taladro que va hacia el costado */
   corridoX(p) { return p.mueve ? DIR[(p.r + (p.mueve.s > 0 ? 1 : 3)) % 4][0] * p.mueve.v : 0 }
+  /** Cuánto se levanta para pasar por encima de otro taladro */
+  corridoY(p) {
+    const m = p.mueve; if (!m) return 0; if (!m.sobre) { const d = DIR[(p.r + (m.s > 0 ? 1 : 3)) % 4]; m.sobre = this.lista.filter((o) => o !== p && esTaladro(o.tipo) && Math.abs(o.y - p.y) < 1.5 && Math.abs((o.x - p.x) * d[1] - (o.z - p.z) * d[0]) < 0.9).map((o) => (o.x - p.x) * d[0] + (o.z - p.z) * d[1]) }
+    let h = 0; for (const s of m.sobre) h = Math.max(h, 1 - Math.abs(m.v - s) / 1.5); return facil(Math.min(1, h * 1.6)) * 0.95
+  }
   corridoZ(p) { return p.mueve ? DIR[(p.r + (p.mueve.s > 0 ? 1 : 3)) % 4][1] * p.mueve.v : 0 }
   /** Lugar del mineral n adentro de una vagoneta */
   enVagon(n, out) { const j = (k) => (hash3(n, k, 5) - 0.5) * 0.05; return out.set((n % 3 - 1) * 0.15 + j(1), 0.36 + (n % 48 / 12 | 0) * 0.125 + j(2) * 0.4, (((n / 3 | 0) % 4) - 1.5) * 0.17 + j(3)) }
@@ -403,7 +408,7 @@ export class Tendido {
     const { D } = this; p.anda = false; this.entregar(p); if (p.mueve) return this.correrse(p)
     if (p.L.length >= D.cupo) return (p.dice = 'lleno: vacialo o ponele una vía o una cinta al lado'); if (p.tipo === 'automatico') return this.picar(p)
     if (p.avance >= D.largo || p.roca) { // terminó: al costado, si la línea sigue
-      const s = this.ladoDe(p); if (!s) { p.trabaL = undefined; return (p.dice = p.roca ? 'roca' : 'llegó a su largo: agarralo y ponelo más adelante') } if (p.trabaL === undefined || p.trabaS !== s || this.n % 30 === 0) { const q = this.seguido(p, s); p.trabaS = s; p.trabaL = q.no; if (!q.no) { p.mueve = { s, i: q.i, k: q.k, y: q.y, q: 0, v: 0, c: 0 }; p.dice = ''; this.sucios.add(this.sector(p.i, p.k, p.y)); return } } return (p.dice = p.trabaL)
+      const s = this.ladoDe(p); if (!s) { p.trabaL = undefined; return (p.dice = p.roca ? 'roca' : 'llegó a su largo: agarralo y ponelo más adelante') } if (p.trabaL === undefined || p.trabaS !== s || this.n % 120 === 0) { const q = this.seguido(p, s); p.trabaS = s; p.trabaL = q.no; if (!q.no) { p.mueve = { s, i: q.i, k: q.k, y: q.y, n: q.n, q: 0, v: 0, c: 0 }; p.dice = ''; this.sucios.add(this.sector(p.i, p.k, p.y)); return } } return (p.dice = p.trabaL)
     }
     p.trabaL = undefined; p.anda = true; p.dice = ''; p.t = Math.min(p.t + PASO, 4); const cada = Math.ceil(D.cada / PASO - 1e-6) * PASO
     if (p.t < cada - 1e-6 || this.ultCorte === this.n || p.lote?.listo === false) return; this.ultCorte = this.n // de a uno por paso, y recién cuando se ve su corte anterior: lo que esperó lo cava junto, así avanza lo mismo
@@ -431,20 +436,31 @@ export class Tendido {
   ladoDe(p) {
     if (p.tipo !== 'taladro' || !this.enLinea(p)) return 0; if (p.lado !== null) return p.lado; if (p.vezL !== this.vezU) { p.vezL = this.vezU; p.ladoA = [1, -1].find((s) => !this.seguido(p, s).no) || 0 } return p.ladoA
   }
-  /** El lugar al que se correría: { i, k, y, no } */
+  /** El primer lugar sin cavar hacia un costado, siguiendo la línea: { i, k, y, n: a cuántas celdas, no }. Pasa por encima de otros taladros y saltea lo que ya se cavó. */
   seguido(p, s) {
-    const d = DIR[(p.r + (s > 0 ? 1 : 3)) % 4], i = p.i + d[0] * PASOS_T, k = p.k + d[1] * PASOS_T, x = (i + 0.5) * C, z = (k + 0.5) * C, a = this.t.nivel(p.x, p.z, p.y), y = a && Math.abs(a.y - p.y) < 0.3 ? this.t.nivel(x, z, p.y).y : p.y, q = { i, k, x, y, z, no: '' }, P = this.P?.()
-    if (!this.enLinea(p, this.alcanza({ i, k, y, r: p.r }))) q.no = 'la vía o la cinta no sigue para ese costado'
-    for (let n = 1; n <= PASOS_T && !q.no; n++) { const u = p.i + d[0] * n, w = p.k + d[1] * n, X = (u + 0.5) * C, Z = (w + 0.5) * C; if (this.estorba(u, w, y, true)) q.no = 'hay algo en el camino hacia el costado'; else if (this.t.bajoRoca(X, Z)) q.no = 'al costado hay roca madre'; else if ((P && X > P.x0 - 0.45 && X < P.x1 + 0.45 && Z > P.z0 - 0.95 && Z < P.z1 + 0.5) || this.obra.cargas.some((o) => y > o.fondo - 0.6 && Math.abs((o.i + 1) * 0.5 - X) < 0.92 && Math.abs((o.k + 1) * 0.5 - Z) < 0.92)) q.no = 'al costado hay un elevador' } return q
+    const d = DIR[(p.r + (s > 0 ? 1 : 3)) % 4], a = this.t.nivel(p.x, p.z, p.y), nivel = a && Math.abs(a.y - p.y) < 0.3, P = this.P?.(), T_ = []; let no = '', q2 = null, n = 1
+    // A qué distancia hay otros taladros de la misma fila, y adónde están yendo
+    for (const o of this.lista) if (o !== p && esTaladro(o.tipo) && Math.abs(o.y - p.y) < 1.5) for (const u of o.mueve?.k !== undefined ? [o, o.mueve] : [o]) { const x = u.i - p.i, z = u.k - p.k; if (Math.abs(x * d[1] - z * d[0]) < 2) T_.push(x * d[0] + z * d[1]) }
+    for (; n <= LEJOS_T; n++) {
+      const i = p.i + d[0] * n, k = p.k + d[1] * n, x = (i + 0.5) * C, z = (k + 0.5) * C, y = nivel ? this.t.nivel(x, z, p.y).y : p.y, h = this.estorba(i, k, y, true)
+      if (!this.enLinea(p, this.alcanza({ i, k, y, r: p.r }))) { no = 'la vía o la cinta no sigue para ese costado'; break } if (h && h !== p && !esTaladro(h.tipo)) { no = 'hay algo en el camino hacia el costado'; break } if (this.t.bajoRoca(x, z)) { no = 'al costado hay roca madre'; break }
+      if ((P && x > P.x0 - 0.45 && x < P.x1 + 0.45 && z > P.z0 - 0.95 && z < P.z1 + 0.5) || this.obra.cargas.some((o) => y > o.fondo - 0.6 && Math.abs((o.i + 1) * 0.5 - x) < 0.92 && Math.abs((o.k + 1) * 0.5 - z) < 0.92)) { no = 'al costado hay un elevador'; break }
+      if (n < PASOS_T || T_.some((t) => Math.abs(t - n) < PASOS_T) || !this.quedaPor(p, x, y, z, 0)) continue; const q = { i, k, x, y, z, n, no: '' }; if (this.quedaPor(p, x, y, z, 1) && this.quedaPor(p, x, y, z, -1)) return q; q2 ||= q // mejor si no se pega a un túnel de al lado
+    }
+    return q2 || { i: p.i, k: p.k, x: p.x, y: p.y, z: p.z, n: 0, no: n > PASOS_T ? 'no queda lugar sin cavar para ese costado' : no }
+  }
+  /** ¿Queda para cavar en el túnel que saldría de ese lugar? l: corrido hacia un costado (m) */
+  quedaPor(p, x, y, z, l) {
+    const d = DIR[p.r], e = DIR[(p.r + 1) % 4]; let si = 0, n = 0; for (let a = 1.8; a < this.D.largo + 0.5; a += 0.8) { const X = x + d[0] * a + e[0] * l, Z = z + d[1] * a + e[1] * l; if (this.t.bajoRoca(X, Z)) break; n++; if (this.t.valor(X, y + 0.9 + this.t.corre(X, Z, { x, z }), Z) < 0) si++ } return si > 1 && si >= n * 0.15
   }
   /** Guarda la broca, se abre paso y va hasta el lugar nuevo */
   correrse(p) {
-    const m = p.mueve, d = DIR[(p.r + (m.s > 0 ? 1 : 3)) % 4], L = PASOS_T * C, libre = this.libre?.() || (() => 9); p.anda = true; p.dice = ''; if (p.avance > 0) { p.avance = Math.max(0, p.avance - PASO * 6); return }
+    const m = p.mueve, d = DIR[(p.r + (m.s > 0 ? 1 : 3)) % 4], L = m.n * C, libre = this.libre?.() || (() => 9); p.anda = true; p.dice = ''; if (p.avance > 0) { p.avance = Math.max(0, p.avance - PASO * 6); return }
     if (m.c < L + 0.6 && m.c < m.q + 1.1) { // cava de a poco, y espera a que se vea lo anterior
       if (this.ultCorte === this.n || p.lote?.listo === false) return; this.ultCorte = this.n; const f = this.fondoTunel(p), a = p.x + d[0] * (m.c + 0.6), b = p.z + d[1] * (m.c + 0.6), punta = new T.Vector3(a, f(a, b) + 0.8, b), t = this.t.material(a, punta.y, b), { s } = this.t.tunel(p.x, p.y, p.z, d[0], d[1], Math.max(0, m.c - 0.3), m.c + 0.75, 0, 9, libre, f); this.sumar(p, s, punta); m.c += 0.55; this.alCavar?.(p, punta, t); return
     }
     const x = p.x + d[0] * (m.q + 0.45), z = p.z + d[1] * (m.q + 0.45); if (libre(x, p.y + 0.8, z) < 0.35) { p.anda = false; p.dice = 'hay algo o alguien en el camino hacia el costado'; return }
-    m.q = Math.min(L, m.q + PASO * 0.7); if (m.q >= L) (this.llegan ||= []).push(p)
+    m.q = Math.min(L, m.q + PASO * 0.7 * Math.min(3, m.n / PASOS_T) /* si va lejos, más rápido */); if (m.q >= L) (this.llegan ||= []).push(p)
   }
   /** Los que terminaron de correrse quedan apoyados en su lugar nuevo, con todo adentro */
   apoyarCorridos() {
@@ -566,7 +582,7 @@ export class Tendido {
        if (lj && lejos(p, esTaladro(p.tipo) ? VER_MAQ : VER_CINTA)) { vuela(p); continue } if (p.mueve) { p.mueve.v += (p.mueve.q - p.mueve.v) * Math.min(1, dt * 8); for (let j = 0; j < Math.min(p.L.length, A_LA_VISTA); j++) una(p, p.L[j], j) } else poner(p, lj && esTaladro(p.tipo) ? Math.min(p.L.length, A_LA_VISTA) - ENCIMA : 0); S.set(1, 1, 1)
       if (p.tipo === 'cintamina') { f = (fase - atraso(p, corre, LISTONES)) * LISTONES % 1; const ini = !p.entra, fin = p.va?.tipo !== 'cintamina', a0 = p.curva ?? op(p.r), gira = W2.set(1, 1, a0 === op(p.r) ? 1 : 1.45); for (let j = 0; j < LISTONES && n.liston < 2400; j++) { const s = (j + f) / LISTONES; if (s > 0.68 && p.bif?.[0] === 3) continue; const ya = this.borde(p, a0); this.traza(p, a0, p.r, s, V); V.y -= hunde(s, ini, fin); if (ya === p.y && this.borde(p, p.r) === ya && a0 === op(p.r)) { V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2), S)); continue }
         this.traza(p, a0, p.r, Math.min(1, s + 0.05), W).sub(this.traza(p, a0, p.r, Math.min(0.95, s), U)); Q.setFromEuler(EU.set(Math.asin(lim(W.y / (W.length() || 1), -1, 1)), Math.atan2(-W.x, -W.z), 0, 'YXZ')); V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q, gira)) } }
-      else { const ox = this.corridoX(p), oz = this.corridoZ(p), gorda = p.tipo === 'automatico' ? 3.1 : 2.4; if (p.anda) p.gira += dt * 9; if (p.anda && p.mena && !lj && (p.suena = (p.suena || 0) + dt) > 0.6) { p.suena = 0; this.alPicar?.(p) } if (p.mueve && n.corrido < 12) m.corrido.setMatrixAt(n.corrido++, M.compose(V.set(p.x + ox, p.y, p.z + oz), Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2), S.set(1, 1, 1))); Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2); const tiembla = p.anda ? Math.sin(this.n * 1.7) * 0.004 : 0; this.punta(p, -0.42 + (p.anda ? 0.06 * Math.sin(p.gira * 1.3) : 0), V); V.y += tiembla; const largo = Math.max(0.05, p.avance + 0.1); Q.multiply(BAJA.setFromAxisAngle(LADO, Math.atan2(V.y - tiembla - p.y - 0.6, p.avance + 0.4))); V.x += ox; V.z += oz; m.broca.setMatrixAt(n.broca++, M.compose(V, GIRO.setFromAxisAngle(FRENTE, p.gira).premultiply(Q), S.set(gorda, gorda, 1.3))); V.set(p.x + ox + DIR[p.r][0] * 0.2, p.y + 0.6 + tiembla, p.z + oz + DIR[p.r][1] * 0.2); m.varilla.setMatrixAt(n.varilla++, M.compose(V, Q, S.set(1, 1, largo))); S.set(1, 1, 1) }
+      else { const ox = this.corridoX(p), oz = this.corridoZ(p), oy = this.corridoY(p), gorda = p.tipo === 'automatico' ? 3.1 : 2.4; if (p.anda) p.gira += dt * 9; if (p.anda && p.mena && !lj && (p.suena = (p.suena || 0) + dt) > 0.6) { p.suena = 0; this.alPicar?.(p) } if (p.mueve && n.corrido < 12) m.corrido.setMatrixAt(n.corrido++, M.compose(V.set(p.x + ox, p.y + oy, p.z + oz), Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2), S.set(1, 1, 1))); Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2); const tiembla = p.anda ? Math.sin(this.n * 1.7) * 0.004 : 0; this.punta(p, -0.42 + (p.anda ? 0.06 * Math.sin(p.gira * 1.3) : 0), V); V.y += tiembla; const largo = Math.max(0.05, p.avance + 0.1); Q.multiply(BAJA.setFromAxisAngle(LADO, Math.atan2(V.y - tiembla - p.y - 0.6, p.avance + 0.4))); V.x += ox; V.y += oy; V.z += oz; m.broca.setMatrixAt(n.broca++, M.compose(V, GIRO.setFromAxisAngle(FRENTE, p.gira).premultiply(Q), S.set(gorda, gorda, 1.3))); V.set(p.x + ox + DIR[p.r][0] * 0.2, p.y + oy + 0.6 + tiembla, p.z + oz + DIR[p.r][1] * 0.2); m.varilla.setMatrixAt(n.varilla++, M.compose(V, Q, S.set(1, 1, largo))); S.set(1, 1, 1) }
     }
     for (const w of this.vagones) { const lj = lejos(w.p); if (lj && lejos(w.p, VER_MAQ)) { vuela(w); continue } const p = w.p; w.ver ||= new T.Vector3(); w.ver.lerpVectors(w.p0, p, a); const b = w.p; w.p = w.ver; poner(w, lj ? w.L.length - ENCIMA : 0); S.set(1, 1, 1); m.vagoneta.setMatrixAt(n.vagoneta++, M.compose(w.ver, w.q, S)); w.p = b }
     for (const k in n) { m[k].count = n[k]; m[k].visible = n[k] > 0; if (n[k]) { m[k].instanceMatrix.clearUpdateRanges(); m[k].instanceMatrix.addUpdateRange(0, n[k] * 16); m[k].instanceMatrix.needsUpdate = true } } this.alumbrar(dt, cam)
