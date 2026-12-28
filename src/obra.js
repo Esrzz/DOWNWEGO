@@ -31,7 +31,6 @@ const medidas = (tipo, r) => { const { w, h } = OBRA[tipo]; return r % 2 ? [h, w
 
 // ---------- Modelos ----------
 const modeloCinta = (vuelta) => hecho(['cinta', 'cinta-izquierda', 'cinta-derecha'][vuelta]), contGalpon = (n) => hecho('contenedor-' + n).malla().geometry.clone().scale(0.94, 1, 0.94), modeloAlmacen = (nivel) => hecho(`almacen-${Math.min(7, Math.max(1, nivel))}`), modeloVentanilla = () => hecho('ventanilla')
-/** Alto del cajón. Entran de a 16 por piso. */
 function flecha() { const s = new T.Shape([[-0.12, 0.1], [0, 0.2], [0.12, 0.1], [0.045, 0.1], [0.045, -0.16], [-0.045, -0.16], [-0.045, 0.1]].map((p) => new T.Vector2(...p))), g = new T.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g }
 
 /** Hacia dónde sale un ramal, en la vista previa: dorada la principal */
@@ -95,7 +94,6 @@ export class Obra {
   jaulaDe(o) {
     const J = this.jaula, g = o.g = new T.Group(), m = (geo, mat = MAT) => { const q = new T.Mesh(geo, mat); q.castShadow = q.receiveShadow = true; g.add(q); return q }; this.centro(o, g.position); g.updateMatrix(); g.matrixAutoUpdate = false; this.torreDe(o); o.cajon = m(J.cajon); o.cajon.scale.set(ESCALA, 0.95, ESCALA); o.polea = m(J.polea); o.polea.position.y = o.techo + 2.18; o.soga = m(J.soga, J.matSoga); this.escena.add(g)
   }
-  /** Al comprar pisos: el pozo y la jaula llegan hasta el último */
   /** La torre llega hasta el fondo: va en partes, para dibujar solo las que se ven. Todos los elevadores paran en los mismos pisos, así que comparten la misma (o dos: los que suben al segundo piso). */
   torreDe(o) {
     if (o.torre) o.g.remove(o.torre); const k = o.P.join(), T_ = this.torres ||= new Map(); if (this.torreK !== k) { for (const q of T_.values()) q.soltar(); T_.clear(); this.torreK = k } let q = T_.get(o.techo); if (!q) T_.set(o.techo, q = enPartes(new T.Mesh(crearJaula(o.P, o.techo), MAT), 5, false, 0.5))
@@ -104,6 +102,7 @@ export class Obra {
   /** Hasta qué piso del galpón sube: 0 o 1. Rehace la torre y los choques; el cajón va solo hasta la parada nueva. */
   alPiso(o, n) { o.sube = n; o.techo = n ? ALTO_PISO : 0; o.polea.position.y = o.techo + 2.18; this.torreDe(o); this.rechocar(o); if (o.est === ARRIBA) { o.est = SUBE; o.desde = o.para } this.unir() }
   rechocar(o) { for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } o.cols = []; this.chocar(o) }
+  /** Al comprar pisos: el pozo y la jaula llegan hasta el último */
   alargar(o) { o.P = alturas(this.nivel.pozo); o.fondo = o.P.at(-1); o.piso = Math.min(o.piso, o.P.length - 1); o.para = o.P[o.piso]; o.llama = null; if (o.est === ABAJO) o.y = o.para; this.torreDe(o); for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } o.cols = []; this.chocar(o) }
   /** En qué piso de la mina queda una altura. -1: en ninguno */
   pisoEn(o, y, m = 1.6) { return o.P.findIndex((f) => Math.abs(y - f) < m) }
@@ -120,15 +119,15 @@ export class Obra {
     if (tipo === 'montacargas') return caja(0, (A + o.techo + o.fondo) / 2, 0, 1.04, A + o.techo - o.fondo, 1.04); if (tipo === 'prensa') caja(0, 0.95, -0.14, 0.94, 0.8, 0.3); if (tipo === 'pulidora') caja(0, 0.75, -0.2, 0.7, 0.5, 0.42); if (tipo === 'horno') caja(0, 1.6, -0.24, 0.5, 1.3, 0.44)
     caja(0, A / 2, 0, OBRA[tipo].w * C, A, OBRA[tipo].h * C - (tipo === 'ventanilla' ? 0.03 : 0)); if (tipo === 'ventanilla') caja(0, 1.5, -0.2, 1.5, 1.3, 0.1)
   }
-  quitar(o) { this.quietos?.soltar(o); this.cargasL = null; this.lista.splice(this.lista.indexOf(o), 1); if (o.g) this.escena.remove(o.g); for (const [k, L] of this.celdas) { const n = L.indexOf(o); if (n >= 0) L.length > 1 ? L.splice(n, 1) : this.celdas.delete(k) } for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } this.unir() }
+  quitar(o) { if (o.fuera) return; o.fuera = true /* si otro ya la sacó, no se lleva la última de la lista */; this.quietos?.soltar(o); this.cargasL = null; this.lista.splice(this.lista.indexOf(o), 1); if (o.g) this.escena.remove(o.g); for (const [k, L] of this.celdas) { const n = L.indexOf(o); if (n >= 0) L.length > 1 ? L.splice(n, 1) : this.celdas.delete(k) } for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } this.unir() }
   girar(o, r) { if (o.r === r) return; o.r = r; for (const u of o.L) if ((u.de + 2) % 4 === r) u.de = r; this.unir() }
   /** Lo que recibe de una cinta por el lado d: otra cinta casi a la misma altura, o algo un poco más bajo */
   alLado(o, d, atras) { let q = null, m = 9; for (const n of this.celdas.get(o.i + DIR[d][0] + ',' + (o.k + DIR[d][1])) || []) { if (n.tipo === 'grua') continue; const l = o.alt - (n.tipo === 'montacargas' ? n.techo : n.alt); if (n.tipo === 'cinta' || atras ? Math.abs(l) > SUBE_G + 0.06 : l < -0.06 || l > 0.8) continue; if (Math.abs(l) < m) { m = Math.abs(l); q = n } } return q }
   /** A dónde entrega una cinta */
   destino(o) { const n = this.alLado(o, o.r); return n && n.tipo !== 'montacargas' && !(n.tipo === 'cinta' && (n.r + 2) % 4 === o.r) ? n : null }
-  /** Rehace las uniones y los dibujos fijos después de cada cambio */
   /** Lo que no se mueve se dibuja por sectores de 8 m (las máquinas y ventanillas, que son pocas, todas juntas), así ni la vista ni la sombra cargan con el galpón entero */
   sector(tipo) { const m = new T.InstancedMesh(this.mod[tipo].geometry, MAT, LUGAR * LUGAR); m.count = m.van = 0; m.tipo = tipo; m.justa = true; m.castShadow = m.receiveShadow = true; m.frustumCulled = m.matrixAutoUpdate = false; this.escena.add(m); this.alSector?.(m); return m }
+  /** Rehace las uniones y los dibujos fijos después de cada cambio */
   unir() {
     if (this.junta) return // se está moviendo una zona entera: se une todo al final
     for (const o of this.lista) { o.salidas = []; o.entra = [] }
@@ -254,12 +253,12 @@ export class Obra {
   }
 
   // ---------- Dibujo ----------
-  /** Lo guardado en los almacenes no se mueve: queda fijo en la placa (ver quietos.js). Va antes que `dibujar`. ve: si el galpón se ve */
   /** ¿Se ve, o hace sombra que se vea, lo de este contenedor desde el piso en que se está? Se saca recién cuando pasó un rato tapado; cerca del borde del piso vuelven de a pocos, para no traerlos todos juntos al subir. */
   escondido(o, ojo, luz) {
     if (!ENTREPISO.huecos) return false; CJ.min.set(o.i * C, o.alt, o.k * C); CJ.max.set((o.i + 2) * C, o.alt + 2.6, (o.k + 2) * C); if (!tapado(CJ, ojo) || !tapado(CJ, luz)) { o.tap = 0; return false }
     if (Math.abs(ojo.y - ENTREPISO.y) < 0.95) { if (o.tap >= 60 && this.traer-- > 0) o.tap = 0; return o.tap >= 60 } if ((o.tap = (o.tap || 0) + 1) < 60) return false; if (o.tap === 60 && this.traer-- <= 0) o.tap = 59; return o.tap >= 60
   }
+  /** Lo guardado en los almacenes no se mueve: queda fijo en la placa (ver quietos.js). Va antes que `dibujar`. ve: si el galpón se ve */
   /** ojo, luz: desde dónde se mira y dónde está la que hace sombra */
   guardados(ve, ojo, luz) { const F = this.quietos; F.mostrar(ve); if (!ve) return; this.traer = 4; for (const g of this.sect.values()) g.nada = !!(g.tapada && g.count && tapado(g.caja, luz)); // ni se ve ni da sombra: lo que llevan esas cintas tampoco
     const clave = this.nivel.almacen, hasta = ALMACENES[clave].ve, lugar = this.fijo ||= (o, u) => M.compose(this.donde(o, u, V), u.q, S.setScalar(u.e)); for (const o of this.lista) if (o.tipo === 'almacen') { if ((o.oculto = this.escondido(o, ojo, luz))) { if (o.qd) F.soltar(o) } else F.almacen(o, clave, hasta, lugar) } }
