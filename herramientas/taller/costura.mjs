@@ -62,7 +62,7 @@ export class Costura {
   marca() { return [this.p.length, this.lisa.p.length] }
   /** Corre todo lo cosido desde una marca */
   mover([desde, liso], M) { const L = this.lisa, q = new T.Vector3(), R3 = new T.Matrix3().setFromMatrix4(M); for (let i = liso; i < L.p.length; i += 3) { q.fromArray(L.p, i).applyMatrix4(M).toArray(L.p, i); q.fromArray(L.n, i).applyMatrix3(R3).normalize().toArray(L.n, i) }
-    if (M.determinant() < 0) for (let t = liso; t < L.p.length; t += 9) for (const k of ['p', 'n', 'c', 'f']) for (let e = 0; e < 3; e++) { const a = t + 3 + e, b = a + 3; [L[k][a], L[k][b]] = [L[k][b], L[k][a]] }
+    if (M.determinant() < 0) for (let t = liso; t < L.p.length; t += 9) { for (const k of ['p', 'n', 'c', 'f']) for (let e = 0; e < 3; e++) { const a = t + 3 + e, b = a + 3; [L[k][a], L[k][b]] = [L[k][b], L[k][a]] } if (L.i.length) for (const k of ['i', 'w']) for (let e = 0; e < 4; e++) { const a = t / 3 * 4 + 4 + e, b = a + 4; [L[k][a], L[k][b]] = [L[k][b], L[k][a]] } } // los huesos también, o la piel se abre al doblar
      const v = new T.Vector3(); for (let i = desde; i < this.p.length; i += 3) { v.fromArray(this.p, i).applyMatrix4(M); this.p[i] = v.x; this.p[i + 1] = v.y; this.p[i + 2] = v.z }
     if (M.determinant() < 0) for (let t = desde / 9; t < this.p.length / 9; t++) for (const [L, k] of [[this.p, 3], [this.i, 4], [this.w, 4]]) if (L.length) for (let e = 0; e < k; e++) { const a = (t * 3 + 1) * k + e, b = a + k; [L[a], L[b]] = [L[b], L[a]] }
     return this }
