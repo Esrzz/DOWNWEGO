@@ -49,10 +49,17 @@ No van en ningún archivo del repo.
 | Q (mantener) | Dejar lo que se lleva en lo que se mira (carro, almacén, máquina, vagoneta, ventanilla) o en el piso |
 | R | Sacar, y llevar encima, mineral de un almacén, una máquina, una cinta, una vagoneta, un taladro o un elevador de carga |
 | T (mantener) | Con el carro atado, cargarlo con lo guardado en lo que se mira o, si no hay, con lo que se lleva |
-| X | Mandar ya una vagoneta o un elevador de carga. Armando, cambiar la forma de la cinta: recta, F, T o +. En una de esas, cambiar el camino principal |
+| X | Mandar ya una vagoneta o un elevador de carga. En un taladro que terminó, correrlo hasta el fondo del túnel. Armando, cambiar la forma de la cinta: recta, F, T o +. En una de esas, cambiar el camino principal |
 | W y S, arriba de una vagoneta | Ir hacia donde se mira; frenar o ir para atrás |
 | B | Armar. En el galpón: cintas, almacenes, ventanillas, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos. Clic coloca, R gira, clic derecho saca (apretado, varios; lo que tiene mineral adentro pide mantenerlo un segundo) y E mueve una máquina con lo que tiene |
-| Clic apretado, con rieles o cintas | Trazar: se ve el tramo entero, en verde o en rojo desde donde no se puede, con el precio y el motivo. Al soltar se construye; clic derecho lo cancela. Dobla en L, hasta 40 piezas; volver para atrás lo acorta y R fija la esquina para doblar otra vez. Con rieles, la rueda elige a qué altura arranca y hasta dónde sube o baja; donde la vía no llega al piso, la sostiene un andamio |
+| Clic apretado, con rieles o cintas | Trazar: se ve el tramo entero, en verde o en rojo desde donde no se puede, con el precio y el motivo. Al soltar se construye; clic derecho lo cancela. Dobla en L, hasta 40 piezas; volver para atrás lo acorta y R fija la esquina para doblar otra vez. Con rieles, la rueda elige a qué altura arranca y hasta dónde sube o baja; donde la vía no llega al piso, la sostiene un andamio En Opciones se puede trazar con dos clics, sin mantener apretado |
+| O | Elegir qué hace lo que mirás, también armando: filtro y forma de una cinta, de dónde saca un brazo, nombre y uso de un contenedor |
+| K | Copiar la pieza que mirás, con su giro, su forma y su filtro |
+| Z | Armando, deshacer lo último |
+| N / U | Armando, dar vuelta o sacar toda la línea que apuntás (U, dos veces) |
+| Y | Armando en el galpón, mover varias cosas juntas: dos esquinas y dónde van |
+| V | Ver los recorridos: cada línea, de un color |
+| P | Marcar un punto para seguirlo con la brújula. También con un clic en el mapa |
 | G | Clavar o sacar una antorcha de pared |
 | F | Tomar o clavar la antorcha |
 | C (mantener) | Agacharse para pasar por túneles bajos |
