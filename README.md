@@ -19,6 +19,10 @@ Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los 
 
 En la portada o en la pausa, **Jugar con otros**: uno crea la sala y pasa el código o el enlace; entran hasta tres más. Cada uno pone **Listo** y, cuando están todos, quien la creó elige la partida: la mina se carga para todos y arrancan juntos. También se puede entrar con la partida empezada. Se juega en la partida de quien la creó, con la misma mina, dinero, mejoras y logros, y se guarda en su compu. La partida propia de quien entra queda como estaba. Lo que lleva cada invitado queda guardado para cuando vuelva.
 
+A cada invitado le queda una copia de la partida, en un lugar libre de los cinco; se renueva sola mientras juega y nunca pisa otra partida. Si después la juega por su cuenta, pasa a ser suya y la próxima vez se guarda una nueva.
+
+**Amigos**, en la portada o en la pausa: cada uno tiene un código de 8 letras. Cuando los dos se aceptan, se ve si el otro está jugando y, si está en una sala, **Unirse** entra directo. A los de la sala se los puede agregar desde la lista de jugadores. La cuenta queda en ese navegador: no hay contraseña ni se puede pasar a otro.
+
 Los jugadores se conectan directo entre ellos (WebRTC); el Worker solo los presenta. Para probarlo en desarrollo, además de `npm run dev` tiene que estar abierto `npm run probar-worker` (o `npx wrangler dev --port N` y `PUERTO_SALAS=N`).
 
 ### Servidor de respaldo (TURN)
