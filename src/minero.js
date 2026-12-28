@@ -55,13 +55,17 @@ export function mallaMano(id, lado) {
   for (const x of de(id).manos) if (x.HI) x.mapa ||= datos.map((_, i) => i); const m = new T.SkinnedMesh(propia(id, 'mano', lado, true), de(id).propio ? MAT_PIEL_PROPIO : MAT_PIEL); m.receiveShadow = false; m.frustumCulled = false; m.add(L[0]); m.updateMatrixWorld(true); m.bind(new T.Skeleton(L, datos.map((h) => new T.Matrix4().makeTranslation(-h.a[0] * lado, -h.a[1], -h.a[2]))), new T.Matrix4()); return { malla: m, huesos: L.slice(1), /** La piel de la muñeca sigue al antebrazo */ ante: B.ante, datos }
 }
 
-/** Para las sombras: a qué punto va cada uno si se juntan los que caen en el mismo cubito de 1,1 cm y siguen al mismo hueso. Los puntos son los mismos, así que no ocupa otra copia, y una sombra no deja ver la diferencia. */
-export function grueso(t) {
+/** Para las sombras: a qué punto va cada uno si se juntan los que caen en el mismo cubito (`lado`: de cuánto, según el hueso) y siguen al mismo hueso. Los puntos son los mismos, así que no ocupa otra copia, y una sombra no deja ver la diferencia. */
+export function grueso(t, lado = () => 0.011) {
   const P = t.attributes.position.array, HI = t.attributes.skinIndex.array, HW = t.attributes.skinWeight.array, n = P.length / 3, R = new Uint32Array(n), M = new Map(); let x0 = 1e9, y0 = 1e9, z0 = 1e9; for (let i = 0; i < n; i++) { x0 = Math.min(x0, P[i * 3]); y0 = Math.min(y0, P[i * 3 + 1]); z0 = Math.min(z0, P[i * 3 + 2]) }
-  for (let i = 0; i < n; i++) { let h = 0; for (let e = 1; e < 4; e++) if (HW[i * 4 + e] > HW[i * 4 + h]) h = e; const k = (((((P[i * 3] - x0) / 0.011) | 0) * 1024 + (((P[i * 3 + 1] - y0) / 0.011) | 0)) * 1024 + (((P[i * 3 + 2] - z0) / 0.011) | 0)) * 256 + HI[i * 4 + h], r = M.get(k); if (r === undefined) M.set(k, R[i] = i); else R[i] = r } return R
+  for (let i = 0; i < n; i++) { let h = 0; for (let e = 1; e < 4; e++) if (HW[i * 4 + e] > HW[i * 4 + h]) h = e; const b = HI[i * 4 + h], c = lado(b), k = (((((P[i * 3] - x0) / c) | 0) * 1024 + (((P[i * 3 + 1] - y0) / c) | 0)) * 1024 + (((P[i * 3 + 2] - z0) / c) | 0)) * 256 + b, r = M.get(k); if (r === undefined) M.set(k, R[i] = i); else R[i] = r } return R
 }
 /** Le agrega a un cuerpo la lista corta para las sombras */
-export function conSombra(g, G) { const X = g.index.array, S = []; for (let i = 0; i < X.length; i += 3) { const a = G[X[i]], b = G[X[i + 1]], c = G[X[i + 2]]; if (a !== b && b !== c && a !== c) S.push(a, b, c) } g.userData.fina = g.index; g.userData.sombra = new T.BufferAttribute(new Uint32Array(S), 1); return g }
+export function conSombra(g, G) { g.userData.fina = g.index; g.userData.sombra = corta(g.index.array, G); return g }
+function corta(X, G) { const S = []; for (let i = 0; i < X.length; i += 3) { const a = G[X[i]], b = G[X[i + 1]], c = G[X[i + 2]]; if (a !== b && b !== c && a !== c) S.push(a, b, c) } return new T.BufferAttribute(new Uint32Array(S), 1) }
+/** La lista más corta, para la sombra de uno mismo: cubitos de 1,8 cm, y en las manos los de siempre, que si no se pierden los dedos */
+const NADA = new T.BufferAttribute(new Uint32Array(3), 1)
+export function soloSombra(id, malla) { const q = de(id), manos = new Set(q.def.flatMap(([n], i) => (/^(ante|mano)/.test(n) ? [i] : []))); malla.onBeforeShadow = (r, o, c, l, g) => { g.index = g.userData.poca ||= corta(g.userData.fina.array, q.geos.poca ||= grueso(g, (b) => (manos.has(b) ? 0.011 : 0.018))) }; malla.onBeforeRender = (r, e, c, g) => { g.index = NADA } /* no se ve: solo tapa la luz */; malla.onAfterRender = (r, e, c, g) => { g.index = g.userData.fina } }
 const GESTOS = ['ok', 'senala', 'saluda'], cierra = (x) => x === true || x === 'senala' /* un personaje cargado solo abre y cierra las manos */
 /** Lo de la mano derecha, para la izquierda */
 const alReves = (q, L) => { const n = q.def.map((d) => d[0]), otro = n.map((x) => (x.endsWith('D') ? n.indexOf(x.slice(0, -1) + 'I') : n.indexOf(x))); return espejo(L).map((x) => ({ ...x, mapa: x.mapa.map((i) => otro[i]) })) }
@@ -78,7 +82,7 @@ export function sinBrazos(id) {
   const q = de(id); return (q.geos.yo ||= (() => {
     const g = conManos(q, false, false), h = new T.BufferGeometry(), fuera = new Set(q.def.flatMap(([n], i) => (/^(brazo|ante|mano|cabeza)/.test(n) ? [i] : []))), HI = g.attributes.skinIndex.array, HW = g.attributes.skinWeight.array, X = g.userData.fina.array, S = []; for (const k in g.attributes) h.setAttribute(k, g.attributes[k])
     const no = (i) => { let s = 0; for (let e = 0; e < 4; e++) if (fuera.has(HI[i * 4 + e])) s += HW[i * 4 + e]; return s > 0.5 }; for (let i = 0; i < X.length; i += 3) if (!no(X[i]) && !no(X[i + 1]) && !no(X[i + 2])) S.push(X[i], X[i + 1], X[i + 2])
-    h.setIndex(new T.BufferAttribute(new Uint32Array(S), 1)); h.userData.fina = h.userData.sombra = h.index; return h })())
+    h.setIndex(corta(S, grueso(g, () => 0.0055))) /* más gruesa que la de un compañero: son piernas y pies en penumbra, al mirar para abajo */; h.userData.fina = h.userData.sombra = h.index; return h })())
 }
 /** Mientras se dibuja una sombra (hasta 6 por luz y por cuadro), la lista corta */
 export const conPocos = (r, o, c, l, g) => { g.index = g.userData.sombra }, conTodos = (r, o, c, l, g) => { g.index = g.userData.fina }

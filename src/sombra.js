@@ -1,6 +1,6 @@
 // La sombra del jugador: su propio cuerpo, que no se ve pero tapa la luz. Copia lo que se ve en primera persona: manos, herramienta y golpe.
 import * as T from 'three'
-import { crearMinero, enElAire } from './minero.js'
+import { crearMinero, enElAire, soloSombra } from './minero.js'
 import { poseAndar, cuantoCorre } from './andar.js'
 import { modelo, MAT_PROPIO } from './modelos.js'
 import { OJOS } from './jugador.js'
@@ -10,7 +10,7 @@ const ESC = OJOS / 1.625, v = () => new T.Vector3(), A = v(), B = v(), C = v(), 
 
 export class Sombra {
   constructor(escena) { this.g = new T.Group(); this.g.scale.setScalar(ESC); this.util = new T.Group(); this.util.matrixAutoUpdate = false; escena.add(this.g, this.util); this.mat = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.mods = {}; this.x = v(); this.d = v(); this.i = v() }
-  vestir(aspecto) { this.min?.quitar(); const m = this.min = crearMinero(aspecto, { dos: true }); m.malla.material = m.propio && this.mat.vertexColors ? MAT_PROPIO : this.mat /* las estampas y los tatuajes de un personaje cargado son láminas: con el material de los demás no se ven */; m.malla.receiveShadow = !!this.mat.vertexColors; if (!this.mat.vertexColors) { m.malla.onBeforeRender = (r, e, c, g) => { g.index = g.userData.sombra }; m.malla.onAfterRender = (r, e, c, g) => { g.index = g.userData.fina } } // el cuerpo de uno no se ve: alcanza con la lista corta
+  vestir(aspecto) { this.min?.quitar(); const m = this.min = crearMinero(aspecto, { dos: true }); m.malla.material = m.propio && this.mat.vertexColors ? MAT_PROPIO : this.mat /* las estampas y los tatuajes de un personaje cargado son láminas: con el material de los demás no se ven */; m.malla.receiveShadow = !!this.mat.vertexColors; if (!this.mat.vertexColors) soloSombra(aspecto, m.malla)
     m.malla.frustumCulled = false; this.g.add(m.grupo) }
   /** Lleva la mano de un brazo hasta un punto del mundo, doblando el codo hacia abajo y afuera */
   tender(l, s, p) {
