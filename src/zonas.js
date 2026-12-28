@@ -21,7 +21,7 @@ export const bajada = (x, z) => { if (MUNDO.v < 5) return 0; const d = MUNDO.v >
 /** Qué zona es un punto. s: azar chico (m) para que el cambio no sea una línea */
 export function zonaEn(x, y, z, s = 0) {
   const n = ruido(x * 0.13, y * 0.13, z * 0.13), w = n * 2.2 + s, h = -y + w
-  if (MUNDO.v > 4) { let i = 0; const Y = y - n * 0.5 - s + (MUNDO.v > 5 ? bajada(x, z) : 0) /* en el fondo del túnel el piso ya bajó más de 2 m */; while (i < POZOS.length - 1 && Y < POZOS[i].y - 1.7) i++; const q = POZOS[i].zona; return q === 'tierra' && Math.hypot(x - X0, z - Z0) > LEJOS + w ? 'piedra' : q }
+  if (MUNDO.v > 4) { let i = 0; const Y = y - n * 0.5 - s + (MUNDO.v > 5 ? bajada(x, z) : 0) /* en el fondo del túnel el piso ya bajó más de 2 m */; while (i < POZOS.length - 1 && Y < POZOS[i].y - 1.7) i++; let q = POZOS[i].zona; for (const [t, d] of POZOS[i].tramos || []) if (z + w * 1.6 < d) q = t; return q === 'tierra' && Math.hypot(x - X0, z - Z0) > LEJOS + w ? 'piedra' : q }
   // La mina de las partidas viejas: zonas a los costados y en lo hondo
   if (h > 57.5) return 'brasa'; if (h > 39) return 'cristal'
   if (x < -20.8 + w) return 'arcilla'; if (x > 20.8 + w) return 'arenisca'; if (z < -31.4 + w) return 'raices'; if (h > 16.5) return 'pizarra'; return h > HONDO || Math.hypot(x - X0, z - Z0) > LEJOS + w ? 'piedra' : 'tierra'
@@ -34,5 +34,5 @@ export function pintaTierra(x, y, z, h) {
   S[3] = 0.95; S[4] = S[5] = 0; if (d.raro && ((h * 7.77) % 1) > d.raro[0]) { const j = 0.75 + h * 0.5; for (let i = 0; i < 3; i++) S[i] = d.raro[i + 1] * j; S[3] = d.raro[4]; S[4] = d.raro[5]; S[5] = d.raro[6]; return S }
   if (zo !== 'tierra' && zo !== 'piedra' && zo !== 'pizarra') { const c = d.capas[a]; for (let i = 0; i < 3; i++) S[i] = c[i] * k; return S }
   if (zo === 'tierra') { const s2 = T[(a + 1) % 6], u = lim((e - q) * 3 - 2); for (let i = 0; i < 3; i++) S[i] = mix(T[a][i], s2[i], u) * k; return S }
-  const p = lim((-y - 14.5) / 4 + ruido(x * 0.3, y * 0.3, z * 0.3) * 0.25); for (let i = 0; i < 3; i++) S[i] = mix(G[a][i], P[a][i], p) * k * (0.9 + 0.2 * ((h * 13.1) % 1)); return S
+  const p = MUNDO.v > 10 ? (zo === 'pizarra' ? 1 : 0) : lim((-y - 14.5) / 4 + ruido(x * 0.3, y * 0.3, z * 0.3) * 0.25); for (let i = 0; i < 3; i++) S[i] = mix(G[a][i], P[a][i], p) * k * (0.9 + 0.2 * ((h * 13.1) % 1)); return S
 }

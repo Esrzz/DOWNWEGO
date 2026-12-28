@@ -108,7 +108,7 @@ export class Interfaz {
     const n = (q) => { const u = L.find((l) => l[0] === q); return u ? `${nombreDe(q).toLowerCase()} ${lado(u[1], u[2])}` : '' }; this.txt('#bra-dice', !L.length ? 'No llega a ningún contenedor ni elevador de carga. Movelo más cerca.' : o.S && o.D ? `Ahora: del ${n(o.S)} al ${n(o.D)}.` : o.S ? 'Falta un lugar donde dejar.' : 'Falta de dónde sacar.'); this.txt('#bra-lleva', `Lleva hasta ${B.v.lleva} minerales por viaje. Si hay menos, lleva lo que haya.`)
   }
   /** Lo que hay en cada lado de una cinta: { l: 3 izquierda, 0 adelante, 1 derecha; n: qué hay, si le puede entregar } */
-  salidasDe_(o) { const j = this.j, S = j.sis(o); return [3, 0, 1].map((l) => { const d = (o.r + l) % 4, n = l ? (o.tipo === 'cinta' ? S.alLado(o, d) : S.vecino(o, d, 0.6)) : o.va || o.baja; return { l, n: !n || (l && (['montacargas', 'taladro', 'gruamina', 'grua'].includes(n.tipo) || (['cinta', 'cintamina'].includes(n.tipo) && n.r === (d + 2) % 4))) ? null : n } }) }
+  salidasDe_(o) { const j = this.j, S = j.sis(o); return [3, 0, 1].map((l) => { const d = (o.r + l) % 4, n = l ? (o.tipo === 'cinta' ? S.alLado(o, d) : S.vecino(o, d, 0.6)) : o.va || o.baja; return { l, n: !n || (l && (['montacargas', 'taladro', 'automatico', 'gruamina', 'grua'].includes(n.tipo) || (['cinta', 'cintamina'].includes(n.tipo) && n.r === (d + 2) % 4))) ? null : n } }) }
   /** La cinta vista desde arriba, con lo que sale por cada lado */
   dibujoSalidas(o) {
     const c = $('#fil-dibujo'), F = o.filtro, sal = o.bif ? salidasDe(o.bif) : o.atras || !F ? [0] : [3, 0, 1]; c.replaceChildren(...this.salidasDe_(o).map(({ l, n }) => {

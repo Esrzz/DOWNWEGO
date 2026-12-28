@@ -46,4 +46,14 @@ export function ponerRamal(c, n, f, x, [y0, y1, y2], z, g) {
 }
 /** Cuerpo del taladro: caballete, motor y tolva */
 export const cuerpoTaladro = (c, p, r, nivel) => poner(c, `taladro-${Math.max(1, nivel)}`, p.x, p.y, p.z, -r * Math.PI / 2)
+/** El automático: el mismo taladro, anclado a la pared con cuatro brazos y con el collar pintado */
+let ANCLA = null
+export function cuerpoAuto(c, p, r, nivel) {
+  cuerpoTaladro(c, p, r, nivel); if (!ANCLA) {
+    const a = ANCLA = new Carpintero(31), h = { torcido: 0, info: [0.4, 0.75, 0] }, am = { torcido: 0, info: [0.6, 0.2, 0] }
+    for (const s of [-1, 1]) { a.tabla(s * 0.32, 0.03, -0.12, 0.14, 0.06, 0.86, '#3c4046', h); for (const y of [0.2, 0.98]) a.tabla(s * 0.33, y, -0.42, 0.055, 0.055, 0.72, '#8d949c', h); a.tabla(s * 0.33, 0.59, -0.1, 0.06, 0.84, 0.06, '#3c4046', h); for (let i = 0; i < 4; i++) a.tabla(s * 0.335, 0.27 + i * 0.21, -0.1, 0.07, 0.1, 0.07, i % 2 ? '#1d1c1b' : '#f0b428', am); for (const y of [0.2, 0.98]) a.tabla(s * 0.33, y, -0.76, 0.15, 0.15, 0.05, '#f0b428', am) }
+    a.tabla(0, 1.0, -0.42, 0.7, 0.05, 0.05, '#8d949c', h); a.cerrar()
+  }
+  const g = -r * Math.PI / 2, co = Math.cos(g), se = Math.sin(g); c.lugar(c.n + ANCLA.n); for (let i = 0; i < ANCLA.n; i += 3) { const x = ANCLA.p[i], z = ANCLA.p[i + 2]; c.punto(p.x + x * co + z * se, p.y + ANCLA.p[i + 1], p.z - x * se + z * co, ANCLA.c[i], ANCLA.c[i + 1], ANCLA.c[i + 2], ANCLA.f[i], ANCLA.f[i + 1], ANCLA.f[i + 2]) }
+}
 export const modeloVagoneta = (n = 1) => hecho(n > 1 ? `vagoneta-mina-${Math.min(4, n)}` : 'vagoneta-mina'), modeloBroca = () => hecho('broca'), modeloFoco = () => hecho('foco'), modeloCaja = () => hecho('caja-corriente')

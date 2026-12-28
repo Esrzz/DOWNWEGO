@@ -5,7 +5,7 @@ import { MAT } from './modelos.js'
 import { LLENAS } from './datos.js'
 /** Cuántos puede haber y qué tan grande se ve el más largo de sus lados (m) */
 export const BULTOS = 60
-const LADO = { taladro: 0.62, contenedor: 0.62, almacen: 0.5 }, P = new T.Vector3(), Q = new T.Quaternion()
+const LADO = { taladro: 0.62, automatico: 0.62, contenedor: 0.62, almacen: 0.5 }, P = new T.Vector3(), Q = new T.Quaternion()
 
 export class Bultos {
   /** geo: la forma de cada pieza, que cambia con las mejoras */

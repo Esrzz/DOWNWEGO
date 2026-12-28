@@ -37,7 +37,7 @@ export class Guias {
       const via = J.verRutas || J.armando === 'mina' || J.mira?.o?.tipo === 'vagoneta' || J.viaja, ya = new Set(); if (via) for (const q of Mi.lista) if (q.tipo === 'riel' && cerca(q.x, q.y, q.z, 14)) {
         const dan = q.da || q.dan[0], toma = q.recibe || q.baja || q.suelta?.[0]?.[0]; for (const [n, et] of [[dan, 'Carga'], [toma, 'Descarga']]) if (n && !ya.has(n)) { ya.add(n); C.push([1, (et === 'Carga' ? 'v' : 'n') + et, q.x, q.y + (et === 'Carga' ? 1.15 : 1.45), q.z, 0.17]) }
       }
-      const t = J.armando === 'mina' && J.parte === 'taladro' && J.salT; if (t) for (const q of t) F.push(q); const m = J.mira?.o; if (m?.tipo === 'taladro') for (const [n] of m.salidas || []) F.push([n.x, n.y + 0.45, n.z, Math.abs(n.x - m.x) > Math.abs(n.z - m.z) ? (n.x > m.x ? 1 : 3) : n.z > m.z ? 2 : 0, '#8fd07a', 0.9])
+      const t = J.armando === 'mina' && ['taladro', 'automatico'].includes(J.parte) && J.salT; if (t) for (const q of t) F.push(q); const m = J.mira?.o; for (const q of Mi.lista) if (q.tipo === 'taladro' && cerca(q.x, q.y, q.z, 16)) { const s = Mi.ladoDe(q); if (s) { const r = (q.r + (s > 0 ? 1 : 3)) % 4, D = [[0, -1], [1, 0], [0, 1], [-1, 0]][r]; F.push([q.x + Mi.corridoX(q) + D[0] * 0.62, q.y + 1.15, q.z + Mi.corridoZ(q) + D[1] * 0.62, r, '#3fe06a', 1.5]) } } /* para dónde se va a correr */ if (m?.tipo === 'taladro' || m?.tipo === 'automatico') for (const [n] of m.salidas || []) F.push([n.x, n.y + 0.45, n.z, Math.abs(n.x - m.x) > Math.abs(n.z - m.z) ? (n.x > m.x ? 1 : 3) : n.z > m.z ? 2 : 0, '#ffd98a', 0.9])
     }
     this.poner(this.fle, F); this.carteles(C); this.rutas(cintas, casa)
   }

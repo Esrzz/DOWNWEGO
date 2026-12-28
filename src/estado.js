@@ -1,6 +1,6 @@
 // Cómo está cada máquina: el color de su luz, lo que se lee al mirarla y las cuentas del tablero de la oficina.
 import * as T from 'three'
-import { OBRA, MINA, MINERALES, NIVELES, modeloDe } from './datos.js'
+import { esTaladro, OBRA, MINA, MINERALES, NIVELES, modeloDe } from './datos.js'
 import { esMaquina } from './obra.js'
 import { ABAJO, ARRIBA } from './montacargas.js'
 import { MAT } from './modelos.js'
@@ -14,7 +14,7 @@ const COLOR = ['#5fd64a', '#f2b632', '#ff4326'], TOPE = 300, V = new T.Vector3()
 const nada = [ANDA, '']
 
 const esCinta = (o) => o?.tipo === 'cinta' || o?.tipo === 'cintamina'
-export const nombreEn = (o) => (o.nom ? `«${o.nom}»` : { vagoneta: 'la vagoneta', riel: 'el riel', cinta: 'la cinta', cintamina: 'la cinta', taladro: 'el taladro', contenedor: 'el container', grua: 'el brazo', gruamina: 'el brazo', montacargas: 'el elevador de carga', almacen: 'el contenedor', compactador: 'el compactador', ventanilla: 'la ventanilla', horno: 'el horno' }[o.tipo] || 'la ' + o.tipo)
+export const nombreEn = (o) => (o.nom ? `«${o.nom}»` : { vagoneta: 'la vagoneta', riel: 'el riel', cinta: 'la cinta', cintamina: 'la cinta', taladro: 'el taladro', automatico: 'el taladro automático', contenedor: 'el container', grua: 'el brazo', gruamina: 'el brazo', montacargas: 'el elevador de carga', almacen: 'el contenedor', compactador: 'el compactador', ventanilla: 'la ventanilla', horno: 'el horno' }[o.tipo] || 'la ' + o.tipo)
 /** Qué está esperando una cinta con el primero parado en la punta o en el costado. '' si corre */
 function espera(o, O, Mi) {
   const u = o.L[0], S = o.tipo === 'cinta' ? O : Mi; if (!u || u.mov) return ''; if (o.bif) return u.s >= 0.49 && o.ex.every((x) => (x.lado ? !S.cabe(x.n) : !o.va || !S.cabe(o.va))) ? 'espera lugar en todos sus caminos' : ''
@@ -28,7 +28,7 @@ export function estadoDe(o, O, Mi) {
   if (esMaquina(o)) return O.hechos(o) >= O.tope(o) ? [FRENADA, 'con la bandeja llena'] : o.anda ? nada : [ESPERA, 'sin trabajo']
   if (o.tipo === 'montacargas') { o.saco ??= O.n; return o.est === ARRIBA && o.L.length && O.n - o.saco > 480 ? [FRENADA, 'arriba y nadie lo vacía'] : o.est === ABAJO && !o.L.length ? [ESPERA, 'esperando carga'] : nada }
   if (esBrazo(o)) return !o.S || !o.D ? [FRENADA, !o.S && !o.D ? 'no llega a ningún contenedor' : !o.S ? 'no tiene de dónde sacar' : 'no tiene dónde dejar'] : o.traba ? [FRENADA, 'está lleno donde deja'] : o.est === QUIETO ? [ESPERA, 'espera que haya para sacar'] : o.est === DEJA && o.t > 1 ? [ESPERA, 'espera el elevador de carga'] : nada
-  if (o.tipo === 'taladro') return o.dice ? [FRENADA, { roca: 'dio con roca madre' }[o.dice] || o.dice.split(':')[0]] : o.salidas && !o.salidas.length && !o.baja ? [ESPERA, 'sin salida: cuando se llene, para'] : nada
+  if (esTaladro(o.tipo)) return o.dice ? [FRENADA, { roca: 'dio con roca madre' }[o.dice] || o.dice.split(':')[0]] : o.salidas && !o.salidas.length && !o.baja ? [ESPERA, 'sin salida: cuando se llene, para'] : nada
   if (o.tipo === 'vagoneta') {
     if (o.carga) return nada; if (o.anda) return o.traba > 4 ? (o.tapan?.length && o.traba < 60 ? [ESPERA, 'hace fila'] : [FRENADA, 'algo le corta el paso']) : nada; if (o.paseo) return nada
     if (o.modo === 'vaciar') return !o.riel.comp?.bajan ? [FRENADA, 'con carga, y su vía no llega a un elevador de carga, un container ni una cinta'] : o.riel.recibe && !o.riel.baja && o.t > 2 ? [FRENADA, 'el container está lleno'] : o.riel.suelta?.length && !o.riel.baja && o.t > 2 ? [ESPERA, 'espera lugar en la cinta'] : o.riel.baja && o.t > 2 ? [estadoDe(o.riel.baja, O, Mi)[0] === FRENADA ? FRENADA : ESPERA, 'espera lugar en el elevador de carga'] : nada
@@ -82,7 +82,7 @@ export class Luces {
       if (o.tipo === 'montacargas') { const c = this.O.centro(o, V), x = c.x, z = c.z; pon(x + 0.465, o.techo + 2.35, z + 0.465, e); for (const f of o.P) pon(x + 0.465, f + 2.02, z + 0.465, e); continue }
       if (esBrazo(o)) { const a = o.tipo === 'grua', c = a ? this.O.centro(o, V) : V.set(o.x, o.y, o.z); pon(c.x + 0.19, c.y + 0.6, c.z + 0.19, e); continue }
       if (o.tipo === 'vagoneta') { W.set(...LUZ_VAGON[mv]).applyQuaternion(o.q).add(o.ver || o.p); solo(W.x, W.y, W.z, e); continue }
-      if (o.tipo === 'taladro') { if (o === this.Mi.salvo) continue; W.set(...LUZ_TALADRO).applyAxisAngle(EJE, -o.r * Math.PI / 2); solo(o.x + W.x, o.y + W.y, o.z + W.z, e); continue }
+      if (esTaladro(o.tipo)) { if (o === this.Mi.salvo || o.mueve) continue; W.set(...LUZ_TALADRO).applyAxisAngle(EJE, -o.r * Math.PI / 2); solo(o.x + W.x, o.y + W.y, o.z + W.z, e); continue }
       W.set(...LUZ[o.tipo]).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(this.O.centro(o, V)); solo(W.x, W.y, W.z, e)
     }
     for (const [q, k] of [[this.palo, h], [this.foco, n], [this.marca, m], [this.ram, r]]) { q.count = k; q.visible = k > 0; if (k) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true } }

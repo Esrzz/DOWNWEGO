@@ -1,5 +1,6 @@
 // Las acciones de armar que abarcan más de una pieza: deshacer, dar vuelta o sacar una línea, copiar, mover una zona y correr un taladro. Son métodos de `Juego`: lo que cambia el mundo va también en ACCIONES (`juntos/protocolo.js`).
-import { MINA, PIEZAS, LLENAS, MINERALES, TRAMO, CELDA, RED, ALTO_PISO } from './datos.js'
+import { porMinuto } from './menas.js'
+import { esTaladro, MINA, PIEZAS, LLENAS, MINERALES, TRAMO, CELDA, RED, ALTO_PISO } from './datos.js'
 import { DIR } from './obra.js'
 import { conNombre } from './trazado.js'
 import { nombreTecla } from './opciones.js'
@@ -35,7 +36,7 @@ export const PASOS = {
     let o; const cobra = () => { if (!pieza) this.e.dinero -= pagado; else { this.partes[t]--; if (LLENAS.includes(t)) return this.partes.cargas[t].pop() } }
     if (t === 'vagoneta') { const R = q.riel, r = Mi.lista.includes(R) ? R : Mi.en(R.i, R.k, R.y, 0.3), no = r?.tipo === 'riel' ? Mi.trabaVagon(r) : 'La vía ya no está'; if (no) return no; cobra(); Mi.ponerVagon(r, pagado, { sale: q.sale }); return '' } if (t === 'foco') { cobra(); Mi.ponerFoco(q.p, q.n, pagado, Mi.focos.includes(q.de) || q.de?.caja ? q.de : undefined); return '' }
     if (q.d) { const [, i, k, r, pag, , mas] = q.d, no = O.traba(t, i, k, r, this.estorba(t), mas?.alt || 0); if (no) return no; const G = cobra(); if (q.gratis) this.e.regalo = Math.max(0, (this.e.regalo || 0) - 1); o = O.poner(t, i, k, r, pag, G ? sueltas(G) : [], t === 'montacargas' ? { ...mas, hechos: 0 } : mas); if (t === 'montacargas') this.cavarCarga(o); return '' }
-    if (Mi.en(q.i, q.k, q.y, 0.5)) return 'Ya hay algo ahí'; const l = t === 'contenedor' ? Mi.lugar(t, q.i, q.k, q.y, null, this.entorno) : null; if (l?.no) return l.no; const G = cobra(); o = Mi.poner(t, q.i, q.k, q.y, q.r, pagado, { ...q.mas, ...(G && (t === 'taladro' ? { L: sueltas(G) } : { G })) }); for (const d of q.con) { const v = t === 'riel' && Mi.vecino(o, d); if (v?.tipo === 'riel') Mi.enlazar(o, v) } this.mallas.actualizar(); this.revisar = 2; return ''
+    if (Mi.en(q.i, q.k, q.y, 0.5)) return 'Ya hay algo ahí'; const l = t === 'contenedor' ? Mi.lugar(t, q.i, q.k, q.y, null, this.entorno) : null; if (l?.no) return l.no; const G = cobra(); o = Mi.poner(t, q.i, q.k, q.y, q.r, pagado, { ...q.mas, ...(G && (esTaladro(t) ? { L: sueltas(G) } : { G })) }); for (const d of q.con) { const v = t === 'riel' && Mi.vecino(o, d); if (v?.tipo === 'riel') Mi.enlazar(o, v) } this.mallas.actualizar(); this.revisar = 2; return ''
   },
 
   // ---------- Una línea entera ----------
@@ -81,9 +82,18 @@ export const PASOS = {
   // ---------- Taladro ----------
   /** Lo lleva hasta el fondo de lo que cavó, con lo que tiene adentro */
   adelantar(o) {
-    const Mi = this.tendido, [dx, dz] = DIR[o?.r ?? 0]; if (o?.tipo !== 'taladro') return; let q = null; for (let n = Math.floor((o.avance + 0.2) / TRAMO); n > 0 && !q; n--) { const i = o.i + dx * n, k = o.k + dz * n, y = Mi.suelo((i + 0.5) * TRAMO, (k + 0.5) * TRAMO, o.y); if (y === null || y === undefined || Math.abs(y - o.y) > 1.5 || Mi.en(i, k, y, 0.7)) continue; const l = Mi.lugar('taladro', i, k, y, null, this.entorno); if (!l.no) q = l }
-    if (!q) { this.son.no(); return this.ui.aviso(o.avance < TRAMO ? 'Todavía no cavó lo suficiente para correrlo' : 'Adelante no hay lugar para apoyarlo', true) } const d = Mi.dato(o), r = o.r, pag = o.pagado, m = Math.round(Math.hypot((q.i - o.i) * TRAMO, (q.k - o.k) * TRAMO)); Mi.quitar(o); const n = Mi.poner('taladro', q.i, q.k, q.y, r, pag, { L: d.L, resto: d.resto }); this.mallas.actualizar(); this.revisar = 2; this.sucio = true; this.son.martillo(); this.ui.aviso(`El taladro avanzó ${m} m${n.salidas?.length || n.baja ? '' : '. Ahora no tiene salida: ponele una vía o una cinta al lado'}`, true)
+    const Mi = this.tendido, [dx, dz] = DIR[o?.r ?? 0]; if (o?.tipo !== 'taladro' || o.mueve) return; let q = null; for (let n = Math.floor((o.avance + 0.2) / TRAMO); n > 0 && !q; n--) { const i = o.i + dx * n, k = o.k + dz * n, y = Mi.suelo((i + 0.5) * TRAMO, (k + 0.5) * TRAMO, o.y); if (y === null || y === undefined || Math.abs(y - o.y) > 1.5 || Mi.en(i, k, y, 0.7)) continue; const l = Mi.lugar('taladro', i, k, y, null, this.entorno); if (!l.no) q = l }
+    if (!q) { this.son.no(); return this.ui.aviso(o.avance < TRAMO ? 'Todavía no cavó lo suficiente para correrlo' : 'Adelante no hay lugar para apoyarlo', true) } const d = Mi.dato(o), r = o.r, pag = o.pagado, m = Math.round(Math.hypot((q.i - o.i) * TRAMO, (q.k - o.k) * TRAMO)); Mi.quitar(o); const n = Mi.poner('taladro', q.i, q.k, q.y, r, pag, { L: d.L, resto: d.resto, lado: d.lado }); this.mallas.actualizar(); this.revisar = 2; this.sucio = true; this.son.martillo(); this.ui.aviso(`El taladro avanzó ${m} m${n.salidas?.length || n.baja ? '' : '. Ahora no tiene salida: ponele una vía o una cinta al lado'}`, true)
   },
+
+  /** Para dónde se corre al terminar: 1 derecha, -1 izquierda, 0 queda fijo */
+  ladoTaladro(o, n) {
+    if (o?.tipo !== 'taladro') return; const Mi = this.tendido; if (!Mi.enLinea(o)) { this.son.no(); return this.ui.aviso('Se corre solo cuando tiene una vía o una cinta pegada', true) } o.lado = Math.sign(n) || 0; o.trabaL = undefined; this.sucio = true; this.son.boton()
+    const q = o.lado && Mi.seguido(o, o.lado); this.ui.aviso(o.lado ? `Al terminar se corre a la ${o.lado > 0 ? 'derecha' : 'izquierda'}${q.no ? '. Ahora no puede: ' + q.no : ''}` : 'Queda fijo en este lugar', true)
+  },
+  /** Qué da una mena con los taladros de ahora */
+  deMena(m) { return `Mena infinita de ${MINERALES[m.t].nombre}: ${porMinuto(m.t, this.tendido.D).toLocaleString('es-AR', { maximumFractionDigits: 1 })} por minuto` },
+  menaMirada() { const { o, d } = this.ojo(), t = this.terreno.rayo(o, d, 4.6), m = t && this.tendido.menas.cerca(t.p.x, t.p.y, t.p.z, 0.85); return m && this.tendido.menas.vista(m) && !this.tendido.en(m.i, m.k, m.y) ? m : null },
 
   // ---------- Contenedores ----------
   nombrar(o, t) { if (!['almacen', 'contenedor'].includes(o?.tipo)) return; o.nom = String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 18); this.sucio = true },

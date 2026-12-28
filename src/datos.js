@@ -140,13 +140,13 @@ export const MOTORES = [
   { nombre: 'Motor de doble bobina', v: 7.6, precio: 1800, nota: 'Sube y baja a 7,6 metros por segundo' },
   { nombre: 'Motor de alta tensión', v: 10, precio: 5600, nota: 'Sube y baja a 10 metros por segundo: al fondo en unos segundos' }
 ]
-/** Pisos del elevador. Cada uno es una zona de la mina. y: su altura al lado del elevador. zona: ver zonas.js. cuantas: vetas que hay; vetas: de cada 100, cuántas son de cada mineral: [al lado del elevador, en el fondo del túnel]; en el medio va pasando de una a otra. El primero viene hecho.
+/** Pisos del elevador. Cada uno es una zona de la mina. y: su altura al lado del elevador. zona: ver zonas.js; tramos: en qué zonas sigue hacia el fondo, y desde qué z. cuantas: vetas que hay; vetas: de cada 100, cuántas son de cada mineral: [al lado del elevador, en el fondo del túnel]; en el medio va pasando de una a otra. El primero viene hecho.
     Con otras alturas o vetas cambia la mina: hay que tratar las partidas guardadas como se hizo con PISOS_4 y PISOS_10. */
 export const POZOS = [
-  { nombre: 'Piso 1: Tierra', y: -4.4, zona: 'tierra', cuantas: 320, vetas: { 1: [80, 40], 3: [16, 32], 22: [4, 18], 4: [0, 10] } },
-  { nombre: 'Piso 2: Roca con musgo', y: -14, zona: 'raices', precio: 4000, nota: 'A 14 m. Mucho hierro y, yendo hacia el fondo, jade, plata y oro', cuantas: 520, vetas: { 4: [32, 26], 3: [24, 8], 1: [22, 8], 22: [14, 6], 8: [3, 12], 23: [4, 18], 5: [1, 22] } },
-  { nombre: 'Piso 3: Geoda', y: -26, zona: 'geoda', precio: 45000, nota: 'A 26 m. Oro, plata y amatista; al fondo, titanio, esmeralda y zafiro', cuantas: 660, vetas: { 5: [28, 12], 23: [26, 12], 4: [18, 4], 8: [12, 4], 6: [12, 22], 24: [2, 20], 26: [2, 15], 25: [0, 11] } },
-  { nombre: 'Piso 4: Roca de fuego', y: -40, zona: 'brasa', precio: 350000, nota: 'El fondo de la mina. Titanio, rubí y zafiro; al fondo, diamante y ópalo de fuego', cuantas: 800, vetas: { 24: [32, 18], 5: [14, 2], 23: [12, 0], 25: [16, 14], 26: [10, 12], 9: [14, 20], 10: [2, 18], 27: [0, 16] } }
+  { nombre: 'Piso 1: Tierra', y: -4.4, zona: 'tierra', tramos: [['arcilla', -132]], cuantas: 320, vetas: { 1: [80, 40], 3: [16, 32], 22: [4, 18], 4: [0, 10] } },
+  { nombre: 'Piso 2: Roca con musgo', y: -14, zona: 'raices', tramos: [['pizarra', -91], ['arenisca', -184]], precio: 4000, nota: 'A 14 m. Mucho hierro y, yendo hacia el fondo, jade, plata y oro', cuantas: 520, vetas: { 4: [32, 26], 3: [24, 8], 1: [22, 8], 22: [14, 6], 8: [3, 12], 23: [4, 18], 5: [1, 22] } },
+  { nombre: 'Piso 3: Geoda', y: -26, zona: 'geoda', tramos: [['sal', -141]], precio: 45000, nota: 'A 26 m. Oro, plata y amatista; al fondo, titanio, esmeralda y zafiro', cuantas: 660, vetas: { 5: [28, 12], 23: [26, 12], 4: [18, 4], 8: [12, 4], 6: [12, 22], 24: [2, 20], 26: [2, 15], 25: [0, 11] } },
+  { nombre: 'Piso 4: Roca de fuego', y: -40, zona: 'brasa', tramos: [['cristal', -141]], precio: 350000, nota: 'El fondo de la mina. Titanio, rubí y zafiro; al fondo, diamante y ópalo de fuego', cuantas: 800, vetas: { 24: [32, 18], 5: [14, 2], 23: [12, 0], 25: [16, 14], 26: [10, 12], 9: [14, 20], 10: [2, 18], 27: [0, 16] } }
 ]
 for (const p of POZOS) if (p.nota) p.nota += '. De cada 100 vetas, cerca del elevador y al fondo del túnel: ' + Object.entries(p.vetas).sort((a, b) => a[1][1] - a[1][0] - b[1][1] + b[1][0]).map(([t, [a, b]]) => `${MINERALES[t].nombre} ${a} y ${b}`).join(', ')
 /** Cómo son las vetas: [grosor (m), largo en manchones] */
@@ -270,14 +270,15 @@ const cajon = (n) => MONTA.cajones[n] ?? MONTA.cajones.at(-1) + (n + 1 - MONTA.c
 /** Lo que se puede poner de a muchos arrastrando: uno y varios */
 export const VARIOS = { cinta: ['cinta', 'cintas'], cintamina: ['cinta', 'cintas'], riel: ['riel', 'rieles'], foco: ['foco', 'focos'] }
 // Lo que se arma adentro de la mina, en tramos de 0,8 m. Al sacarlo se devuelve lo pagado, salvo las PIEZAS, que van al inventario.
-export const TRAMO = 0.8 // w: celdas de lado; dobla: cada una sale el doble que la anterior
+export const TRAMO = 0.8 // w: celdas de lado; dobla: cada una sale el doble que la anterior; sube: cuántas veces la anterior
 export const MINA = {
   riel: { nombre: 'Riel', precio: 3, nodo: 'rieles' },
   vagoneta: { nombre: 'Vagoneta', precio: 500, precios: [500, 1400, 2900, 8400, 25000, 110000], nodo: 'vagonetas' },
   cintamina: { nombre: 'Cinta de mina', precio: 8, nodo: 'cintamina' },
   contenedor: { nombre: 'Container de mina', precio: 100, dobla: true, w: 2, nodo: 'contenedor' },
   gruamina: { nombre: 'Brazo de carga', precio: 800, nodo: 'grua' },
-  taladro: { nombre: 'Taladro fijo', precio: 1000, precios: [1000, 2000, 4700, 14000, 52000, 202500], nodo: 'taladro' },
+  taladro: { nombre: 'Taladro secuencial', precio: 1000, precios: [1000, 2000, 4700, 14000, 52000, 202500], nodo: 'taladro' },
+  automatico: { nombre: 'Taladro automático', precio: 1000, sube: 1.25, nodo: 'taladro' },
   foco: { nombre: 'Foco con cable', precio: 10, nodo: 'luzmina' }
 }
 export const RIELES = [{ nombre: 'Sin rieles' }, { nombre: 'Rieles de mina', precio: 60, nota: 'Ya podés tender vías en la mina. El carro rueda mucho más liviano sobre ellas' }]
@@ -317,26 +318,28 @@ export const CINTAS_MINA = [
 /** cada: segundos por golpe. largo: hasta dónde llega (m). fuerza: cuánto hunde la veta. cupo: minerales en la tolva */
 export const TALADROS = [
   { nombre: 'Sin taladro' },
-  { nombre: 'Taladro a vapor', cada: 1.1, largo: 6, fuerza: 1.4, cupo: 100, precio: 600, nota: 'Lo apuntás hacia un lado y cava solo un túnel de 6 m, por el que se pasa caminando. Guarda el mineral que encuentra' },
+  { nombre: 'Taladro a vapor', cada: 1.1, largo: 6, fuerza: 1.4, cupo: 100, precio: 600, nota: 'Abre dos. El secuencial cava un túnel de 6 m y, si tiene una vía o una cinta, se corre solo al costado y sigue. El automático va contra una mena de la roca madre, que no se acaba nunca' },
   { nombre: 'Taladro diésel', cada: 0.75, largo: 10, fuerza: 2.4, cupo: 120, precio: 1400, nota: 'Llega a 10 m y cava más rápido' },
   { nombre: 'Taladro de diamante', cada: 0.5, largo: 16, fuerza: 4, cupo: 140, precio: 2600, nota: 'Llega a 16 m y parte cualquier veta en un momento' },
   { nombre: 'Taladro hidráulico', cada: 0.42, largo: 24, fuerza: 5.5, cupo: 160, precio: 5900, nota: 'Llega a 24 m, más rápido y con una tolva más honda' },
   { nombre: 'Taladro de tungsteno', cada: 0.36, largo: 34, fuerza: 7.5, cupo: 180, precio: 14000, nota: 'Llega a 34 m de una sola vez' }
 ]
-/** Cuántos taladros se pueden tener en toda la partida: puestos o guardados */
+/** Cuántos taladros secuenciales se pueden tener en toda la partida: puestos o guardados */
 export const TALADROS_MAX = 6
 /** Cuántas vagonetas puede haber en toda la mina */
 export const VAGONETAS_MAX = 6
 /** Lo que sale la próxima pieza, teniendo ya `tengo` de esa clase */
-export const precioMina = (t, tengo) => { const { precio, precios, dobla } = MINA[t] || OBRA[t]; return dobla ? precio * 2 ** tengo : precios ? precios[Math.min(tengo, precios.length - 1)] : precio }
+export const precioMina = (t, tengo) => { const { precio, precios, dobla, sube } = MINA[t] || OBRA[t]; return dobla ? precio * 2 ** tengo : sube ? Math.round(precio * sube ** tengo) : precios ? precios[Math.min(tengo, precios.length - 1)] : precio }
 /** Cuántas cintas entran en cada piso de la mina, conectadas o no */
 export const CINTAS_MAX = 50
 /** Piedra o tierra que saca un taladro por cada 30 cm que abre (kg). No ocupa más de media tolva, así siempre hay lugar para las vetas. */
 export const ESCOMBRO = 4
 /** Lo que al levantarlo va al inventario y de ahí se vuelve a poner. No devuelve plata. */
-export const PIEZAS = ['taladro', 'riel', 'cintamina', 'cinta', 'contenedor', 'almacen']
+export const PIEZAS = ['taladro', 'riel', 'cintamina', 'cinta', 'contenedor', 'almacen', 'automatico']
+/** El secuencial y el automático: entregan igual y comparten las mejoras */
+export const esTaladro = (t) => t === 'taladro' || t === 'automatico'
 /** Las que al levantarlas se llevan lo que tienen adentro */
-export const LLENAS = ['taladro', 'contenedor', 'almacen']
+export const LLENAS = ['taladro', 'contenedor', 'almacen', 'automatico']
 /** Cuándo salen una vagoneta y un elevador de carga. parte: del cupo. seg: segundos desde que juntan el primero; llenos salen igual. */
 export const SALIDAS = [{ dice: 'cuando se llena', parte: 1 }, { dice: 'a la mitad', parte: 0.5 }, { dice: 'cada 30 segundos', seg: 30 }, { dice: 'cada 2 minutos', seg: 120 }]
 export const toca = (o, cupo, dt) => { const s = SALIDAS[o.sale || 0], n = o.L.length; o.junta = n ? (o.junta || 0) + dt : 0; return n >= Math.ceil(cupo * (s.parte || 1)) || (n > 0 && o.junta >= (s.seg || Infinity)) }
@@ -480,9 +483,9 @@ export const RED = {
   cargarapida: { rama: 'mina', de: 'descarga', x: 9, y: 1.6, nombre: 'Boca de carga', paso: 1, precios: [1600, 3400, 9300, 24000], nota: 'Los taladros cargan más rápido las vagonetas y pasan más minerales de una vez a los elevadores de carga', ver: (n) => `${Math.round(15 + n * 8.75)} por segundo a las vagonetas` },
   acopio: { rama: 'mina', de: 'descarga', x: 7.4, y: 0.5, nombre: 'Tolva de acopio', paso: 452, precios: sinFin([6800, 17000, 49000, 120000]), propios: 4, nota: 'Cada elevador de carga lleva más minerales por viaje de los que se ven en el cajón', ver: (n) => `+${n * 452} minerales por viaje` },
   cintamina: { rama: 'mina', de: 'rieles', x: 5.3, y: 3.45, nombre: 'Cintas de mina', L: CINTAS_MINA, piso: 0 },
-  taladro: { rama: 'mina', de: 'cintamina', x: 6.65, y: 3.3, nombre: 'Taladro fijo', L: TALADROS, piso: 0 },
+  taladro: { rama: 'mina', de: 'cintamina', x: 6.65, y: 3.3, nombre: 'Taladros', L: TALADROS, piso: 0 },
   tolva: { rama: 'mina', de: 'taladro', x: 8, y: 2.85, nombre: 'Tolva honda', paso: 40, precios: sinFin([350, 800, 1500, 2400, 3700, 5900, 9900, 17000]), propios: 8, nota: 'Cada taladro guarda más minerales antes de frenarse', ver: (n) => `+${n * 40} minerales` },
-  mecha: { rama: 'mina', de: 'taladro', x: 7.45, y: 4.45, nombre: 'Mecha templada', paso: 0.1, precios: [1100, 1800, 2900, 5000, 8100, 16000], nota: 'Los taladros cavan más rápido', ver: (n) => `+${pc(n * 0.1)} de velocidad` },
+  mecha: { rama: 'mina', de: 'taladro', x: 7.45, y: 4.45, nombre: 'Mecha templada', paso: 0.1, precios: [1100, 1800, 2900, 5000, 8100, 16000], nota: 'Los taladros trabajan más rápido, los dos', ver: (n) => `+${pc(n * 0.1)} de velocidad` },
   apretada: { rama: 'mina', de: 'cintamina', x: 5.95, y: 4.7, nombre: 'Carga apretada', paso: 0.25, precios: [350, 1100, 2200], nota: 'Los minerales van más juntos: todas las cintas, las de la mina y las del galpón, llevan más', ver: (n) => `+${pc(n * 0.25)} de carga por cinta` },
   filon: { rama: 'mina', de: 'mecha', x: 8.75, y: 4.35, nombre: 'Broca de filón', paso: 0.08, precios: sinFin([1400, 2400, 4300, 7800, 16000, 39000, 100000, 250000]), propios: 8, nota: 'Los taladros sacan más kilos de cada veta', ver: (n) => `+${pc(n * 0.08)} de mineral` },
   recolector: { rama: 'mina', de: 'ruedas', x: 3.7, y: 5.35, nombre: 'Recolector automático', L: RECOLECTORES, piso: 0 },

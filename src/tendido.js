@@ -1,13 +1,14 @@
-// Lo que se arma adentro de la mina: rieles con vagonetas, cintas, taladros fijos y focos con cable.
+// Lo que se arma adentro de la mina: rieles con vagonetas, cintas, taladros y focos con cable.
 // Va en una cuadrícula de 0,8 m; cada pieza guarda su altura, así los caminos suben y bajan con el terreno.
 // Los minerales de adentro son fichas, como en el galpón (`obra.js`), y los dibuja Carbon.
 import * as T from 'three'
 import { R, GR, PASO } from './fisica.js'
-import { TRAMO as C, MINA, VAGONETAS, VAGONETAS_MAX, CINTAS_MINA, taladroDe, tolvaDe, NIVELES, modeloDe, ESCOMBRO, TIERRA, apretado, FOCOS, CABLE, toca, velVagon } from './datos.js'
+import { TRAMO as C, MINA, VAGONETAS, VAGONETAS_MAX, CINTAS_MINA, esTaladro, taladroDe, tolvaDe, NIVELES, modeloDe, ESCOMBRO, TIERRA, apretado, FOCOS, CABLE, toca, velVagon } from './datos.js'
 import { MAT } from './modelos.js'
 import { Carpintero } from './galpon.js'
 import { hash3, lim } from './ruido.js'
 import { andamio } from './andamio.js'
+import { Menas, porMinuto } from './menas.js'
 import { kgDe, formasDe } from './carbon.js'
 import { volar, monton } from './quietos.js'
 import { esMineral, ALTO_TUNEL } from './terreno.js'
@@ -18,12 +19,14 @@ import { nuevoBrazo, datoBrazo } from './brazos.js'
 import { placa, atraso, hunde } from './banda.js'
 import { ramalDe, salidasDe, abre, pasoRamal, porAca, aparta, porDe, anota } from './ramales.js'
 import { flechas, verFlechas } from './obra.js'
-import { modeloVagoneta, modeloRamal, ponerRamal, tramoRiel, tramoCinta, cuerpoTaladro, palanca, modeloBroca, modeloFoco, modeloCaja } from './modelos-mina.js'
+import { modeloVagoneta, modeloRamal, ponerRamal, tramoRiel, tramoCinta, cuerpoTaladro, cuerpoAuto, palanca, modeloBroca, modeloFoco, modeloCaja } from './modelos-mina.js'
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
 /** Cuánto puede subir o bajar un riel respecto del anterior (m) */
 export const SUBE = 0.28
 const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, LISTONES = 6, VUELO = 0.4, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17 /* con todo su mineral */, VER_CINTA = 30, VER_MAQ = 48 /* taladros y vagonetas, hasta donde la niebla deja ver; son pocos */, ENCIMA = 24 /* minerales que se ven de lejos: los de arriba */, ALTO_C = 1.25 /* containers */, FILAS = 7, SEP = 0.96 /* de vagoneta a vagoneta, yendo pegadas */, FRENO = 6, ROJO = '#e0604a', LUZ = '#ffd37a'
 const V = new T.Vector3(), W = new T.Vector3(), U = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), FRENTE = new T.Vector3(0, 0, -1), GIRO = new T.Quaternion()
+/** A cuántas celdas se corre el taladro secuencial, y el pedazo más chico de un mineral (kg) */
+const PASOS_T = 3, minimo = (t) => (t > 4 && t !== 22 ? 0.8 : 2)
 const op = (d) => (d + 2) % 4, facil = (t) => t * t * (3 - 2 * t)
 /** Lo que ya está en la placa no hace falta también en la memoria: con vías largas eran cientos de MB */
 const SOLTAR = function () { this.array = null }
@@ -37,14 +40,14 @@ const largoDe = (a, b) => (b === op(a) ? C : M2 * Math.PI / 2)
 const A_LA_VISTA = 54 // minerales que se ven en la tolva de un taladro
 export class Tendido {
   constructor(f, escena, terreno, obra) {
-    Object.assign(this, { f, escena, t: terreno, obra }); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.bases = new Map(); this.flojos = new Set(); this.sectores = new Map(); this.sucios = new Set(); this.fijos = new T.Group(); this.fijos.matrixAutoUpdate = false; escena.add(this.fijos); this.vezF = 0; this.n = 0; this.ultCorte = -9; this.fase = 0; this.hay = false; this.D = taladroDe({}); this.luces = Array.from({ length: LUCES }, () => { const l = new T.PointLight('#ffdfae', 0, 10, 1.5); l.foco = null; l.k = 0; escena.add(l); return l }); /* siempre todas: ver material.js */ this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1, contenedor: 1 }; this.ojo = new T.Vector3()
+    Object.assign(this, { f, escena, t: terreno, obra }); this.menas = new Menas(f, escena, terreno); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.bases = new Map(); this.flojos = new Set(); this.sectores = new Map(); this.sucios = new Set(); this.fijos = new T.Group(); this.fijos.matrixAutoUpdate = false; escena.add(this.fijos); this.vezF = 0; this.n = 0; this.ultCorte = -9; this.fase = 0; this.hay = false; this.D = taladroDe({}); this.luces = Array.from({ length: LUCES }, () => { const l = new T.PointLight('#ffdfae', 0, 10, 1.5); l.foco = null; l.k = 0; escena.add(l); return l }); /* siempre todas: ver material.js */ this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1, contenedor: 1 }; this.ojo = new T.Vector3()
     const inst = (g, max, mat = MAT) => { const m = new T.InstancedMesh(g, mat, max); m.count = 0; m.visible = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; escena.add(m); return m }, geo = (c) => c.malla().geometry
-    this.mod = { contenedor: inst(geo(hecho('contenedor-1')), 80), relleno: inst(new Carpintero(7).tabla(0, 0, 0, 1.42, 1, 1.42, '#2a2420', { torcido: 0, info: [0.95, 0, 0] }).malla().geometry, 80), vagoneta: inst(geo(modeloVagoneta()), 160), broca: inst(geo(modeloBroca()), 80), varilla: inst(new Carpintero(5).tabla(0, 0, -0.5, 0.07, 0.07, 1, '#7d8086', { info: [0.35, 0.8, 0], torcido: 0 }).malla().geometry, 80), foco: inst(geo(modeloFoco()), 1500), caja: inst(geo(modeloCaja()), 20), liston: inst(placa(0.43, C / LISTONES), 2400) }
+    this.mod = { contenedor: inst(geo(hecho('contenedor-1')), 80), relleno: inst(new Carpintero(7).tabla(0, 0, 0, 1.42, 1, 1.42, '#2a2420', { torcido: 0, info: [0.95, 0, 0] }).malla().geometry, 80), vagoneta: inst(geo(modeloVagoneta()), 160), broca: inst(geo(modeloBroca()), 80), varilla: inst(new Carpintero(5).tabla(0, 0, -0.5, 0.07, 0.07, 1, '#7d8086', { info: [0.35, 0.8, 0], torcido: 0 }).malla().geometry, 80), foco: inst(geo(modeloFoco()), 1500), caja: inst(geo(modeloCaja()), 20), corrido: inst(geo(hecho('taladro-1')), 12) /* los que se están corriendo al costado */, liston: inst(placa(0.43, C / LISTONES), 2400) }
     this.vidrio = new T.InstancedMesh(new T.IcosahedronGeometry(0.052, 1), new T.MeshBasicMaterial({ color: '#fff', fog: false }), 1500); this.vidrio.count = 0; this.vidrio.frustumCulled = false; escena.add(this.vidrio)
     this.cable = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ color: '#15110f', roughness: 0.7 })); this.cable.frustumCulled = false; escena.add(this.cable)
     // Vista previa
     this.matFan = new T.MeshBasicMaterial({ color: '#8fd07a', transparent: true, opacity: 0.45, depthWrite: false, fog: false }); this.fan = new T.Group(); this.fanM = {}; const p0 = { x: 0, z: 0, y: 0, r: 0 }
-    const de = { riel: (() => { const c = new Carpintero(3); tramoRiel(c, [V.clone().set(0, 0, M2), new T.Vector3(), new T.Vector3(0, 0, -M2)]); return geo(c) })(), cintamina: (() => { const c = new Carpintero(3); tramoCinta(c, [new T.Vector3(0, 0, M2), new T.Vector3(), new T.Vector3(0, 0, -M2)]); return geo(c) })(), vagoneta: this.mod.vagoneta.geometry, taladro: (() => { const c = new Carpintero(3); cuerpoTaladro(c, p0, 0, 0); return geo(c) })(), foco: this.mod.foco.geometry, contenedor: this.mod.contenedor.geometry }
+    const de = { riel: (() => { const c = new Carpintero(3); tramoRiel(c, [V.clone().set(0, 0, M2), new T.Vector3(), new T.Vector3(0, 0, -M2)]); return geo(c) })(), cintamina: (() => { const c = new Carpintero(3); tramoCinta(c, [new T.Vector3(0, 0, M2), new T.Vector3(), new T.Vector3(0, 0, -M2)]); return geo(c) })(), vagoneta: this.mod.vagoneta.geometry, taladro: (() => { const c = new Carpintero(3); cuerpoTaladro(c, p0, 0, 0); return geo(c) })(), automatico: (() => { const c = new Carpintero(3); cuerpoAuto(c, p0, 0, 0); return geo(c) })(), foco: this.mod.foco.geometry, contenedor: this.mod.contenedor.geometry }
     for (const t in de) this.fan.add(this.fanM[t] = new T.Mesh(de[t], this.matFan)); this.fanCable = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: '#ffd37a', fog: false, transparent: true, opacity: 0.8 })); this.fanCable.frustumCulled = false; this.poste = new T.Mesh(new T.BoxGeometry(0.72, 1, 0.12).translate(0, -0.5, 0), this.matFan); this.fan.add(this.poste); this.fan.visible = this.fanCable.visible = false; escena.add(this.fan, this.fanCable)
     this.flecha = new T.Mesh(obra.flecha.geometry, obra.flecha.material); this.flecha.renderOrder = 6; this.flecha.scale.setScalar(1.5); this.flecha.visible = false; escena.add(this.flecha); this.salen3 = flechas(obra.flecha.geometry); this.fan.add(this.salen3); this.ramales = [this.fanM.cintamina.geometry, ...[1, 2, 3, 4].map((f) => geo(modeloRamal('cinta-mina', f)))]
     this.sentidos = new T.InstancedMesh(obra.flecha.geometry, new T.MeshBasicMaterial({ color: '#8fe0ff', transparent: true, opacity: 0.9, depthTest: false, fog: false }), 120); this.sentidos.count = 0; this.sentidos.visible = this.sentidos.frustumCulled = false; this.sentidos.renderOrder = 6; escena.add(this.sentidos)
@@ -60,6 +63,7 @@ export class Tendido {
   mejorar(e) {
     const n = this.nivel; for (const k in n) n[k] = Math.max(1, e[k] || 0); this.D = taladroDe(e); this.E = tolvaDe(e); this.vel = velVagon(e); this.gap = 0.25 / apretado(e); this.pasa = CINTAS_MINA[n.cintamina].rapidez / C * PASO
     for (const [t, k, nodo] of [['contenedor', 'contenedor', 'contenedor'], ['vagoneta', 'vagoneta-mina', 'vagonetas']]) { const v = modeloDe(n[nodo], NIVELES[nodo]); if ((this.de ||= {})[t] === v) continue; this.de[t] = v; this.fanM[t].geometry = this.mod[t].geometry = hecho(k + (t === 'vagoneta' && v === 1 ? '' : '-' + v)).malla().geometry }
+    const nt = Math.min(5, n.taladro); if (this.nt !== nt) { this.nt = nt; this.mod.corrido.geometry = hecho('taladro-' + nt).malla().geometry }
     const hay = !!e.luzmina; if (this.hay !== hay) { this.hay = hay; this.recablear() }
     for (const l of this.luces) l.distance = FOCOS[n.luzmina].largo
   }
@@ -91,9 +95,9 @@ export class Tendido {
   monta(x, z, y, m) { return this.obra.cargas.find((o) => this.obra.pisoEn(o, y, 1) >= 0 && Math.abs((o.i + 1) * 0.5 - x) < m && Math.abs((o.k + 1) * 0.5 - z) < m) || null }
   /** Dónde y a qué altura iría una pieza: { i, k, x, y, z, no }. no: por qué no se puede. antes: la pieza que se viene trazando. */
   lugar(tipo, i, k, y0, antes, ent) {
-    if (tipo === 'riel') return this.lugarVia(i, k, y0, antes, ent); if (tipo === 'contenedor') return this.lugarContenedor(i, k, y0, ent); const { elev, jug, carros = [], nivel = -99 } = ent
+    if (tipo === 'riel') return this.lugarVia(i, k, y0, antes, ent); if (tipo === 'contenedor') return this.lugarContenedor(i, k, y0, ent); if (tipo === 'automatico') return this.lugarMena(i, k, y0, ent); const { elev, jug, carros = [], nivel = -99 } = ent
     const x = (i + 0.5) * C, z = (k + 0.5) * C, h = this.piso(x, z, y0); if (h === null) return { i, k, x, y: y0, z, no: 'Ahí no hay piso' }
-    const L4 = DIR.map((_, d) => this.en(i + DIR[d][0], k + DIR[d][1], h, 0.5)).filter((q) => q && q !== this.salvo), u = antes || L4.find((q) => q.tipo === tipo), t = u ? null : tipo === 'taladro' ? L4[0] : L4.find((q) => q.tipo === 'taladro'), nv = (tipo === 'taladro' || tipo === 'caja') && this.t.nivel(x, z, h), y = nv && Math.abs(h - nv.y) < 0.3 ? nv.y : u ? (Math.abs(h - u.y) < 0.12 ? u.y : u.y + lim(h - u.y, -SUBE, SUBE)) : t && Math.abs(h - t.y) < 0.3 ? t.y : tipo === 'taladro' && Math.abs(h - nivel) < 0.3 ? nivel : h, // un taladro va al nivel de la mina; en las partidas viejas sigue la altura de lo que tiene al lado o, si no, la de los pies: así el túnel queda a nivel
+    const L4 = DIR.map((_, d) => this.en(i + DIR[d][0], k + DIR[d][1], h, 0.5)).filter((q) => q && q !== this.salvo), u = antes || L4.find((q) => q.tipo === tipo), t = u ? null : tipo === 'taladro' ? L4[0] : L4.find((q) => esTaladro(q.tipo)), nv = (tipo === 'taladro' || tipo === 'caja') && this.t.nivel(x, z, h), y = nv && Math.abs(h - nv.y) < 0.3 ? nv.y : u ? (Math.abs(h - u.y) < 0.12 ? u.y : u.y + lim(h - u.y, -SUBE, SUBE)) : t && Math.abs(h - t.y) < 0.3 ? t.y : tipo === 'taladro' && Math.abs(h - nivel) < 0.3 ? nivel : h, // un taladro va al nivel de la mina; en las partidas viejas sigue la altura de lo que tiene al lado o, si no, la de los pies: así el túnel queda a nivel
        q = { i, k, x, y, z, no: '' }, P = elev.P, p = jug.pose.p, L = Math.hypot(p.x - x, p.z - z)
     const hay = this.estorba(i, k, y, tipo === 'caja'); if (hay && hay !== this.salvo) q.no = 'Ya hay algo ahí'; else if (y > -1) q.no = 'Esto se arma adentro de la mina'
     else if (x > P.x0 - 0.45 && x < P.x1 + 0.45 && z > P.z0 - 0.95 && z < P.z1 + 0.5) q.no = 'Taparía el elevador'
@@ -112,9 +116,14 @@ export class Tendido {
     const L = celdasDe('contenedor', i, k).map(([a, b]) => this.lugar('caja', a, b, y0, null, ent)), y = Math.max(...L.map((q) => q.y)), mal = L.find((q) => q.no), q = { i, k, x: (i + 1) * C, y, z: (k + 1) * C, no: mal?.no || '' }
     if (!q.no && L.some((u) => y - u.y > 0.3)) q.no = 'Hay mucho desnivel: emparejá antes el piso'; if (!q.no && L.some((u) => this.t.valor(u.x, y + 1.2, u.z) < 0.02)) q.no = 'Falta lugar: el techo está muy bajo'; return q
   }
+  /** El automático va en un solo lugar: enfrente de la mena más cercana a donde se apunta, y mirándola */
+  lugarMena(i, k, y0, ent) {
+    const x = (i + 0.5) * C, z = (k + 0.5) * C, m = this.menas.cerca(x, y0, z, 2.6); if (!m) return { i, k, x, y: this.piso(x, z, y0) ?? y0, z, no: 'Va contra una mena de la roca madre: son las que brillan en las paredes del túnel' }
+    const q = this.lugar('caja', m.i, m.k, m.y + 0.1, null, ent); q.r = m.r; q.mena = m; if (!q.no && Math.abs(q.y - m.y) > 0.6) q.no = 'Emparejá antes el piso delante de la mena'; if (!q.no && !this.menas.vista(m)) q.no = 'Falta cavar hasta la mena'; return q
+  }
   /** Dónde iría un riel. No sigue al piso: queda a nivel, y lo que falte abajo lo pone el andamio. alza: cuánto más arriba del piso empieza. meta(x, z): altura a la que va la vía que se está trazando; sube y baja de a poco, y acompaña las rampas del piso. */
   lugarVia(i, k, y0, antes, { elev, jug, gente, alza = 0, meta, montar }) {
-    const x = (i + 0.5) * C, z = (k + 0.5) * C, h = this.piso(x, z, y0), al = antes || alza ? null : DIR.map((_, d) => this.en(i + DIR[d][0], k + DIR[d][1], y0, 0.5)).find((q) => q && (q.tipo === 'riel' || q.tipo === 'taladro')), P = elev.P, p = jug.pies; if (h === null && !antes) return { i, k, x, y: y0, z, no: 'Ahí no hay piso' }
+    const x = (i + 0.5) * C, z = (k + 0.5) * C, h = this.piso(x, z, y0), al = antes || alza ? null : DIR.map((_, d) => this.en(i + DIR[d][0], k + DIR[d][1], y0, 0.5)).find((q) => q && (q.tipo === 'riel' || esTaladro(q.tipo))), P = elev.P, p = jug.pies; if (h === null && !antes) return { i, k, x, y: y0, z, no: 'Ahí no hay piso' }
     const y = antes ? antes.y + lim((meta?.(x, z) ?? antes.y) - antes.y, -SUBE, SUBE) : al && Math.abs(al.y - h) < 0.45 ? al.y : h + alza, q = { i, k, x, y, z, no: '' }, alto = q.alto = y - this.suelo(x, z, y); if (this.estorba(i, k, y)) q.no = 'Ya hay algo ahí'; else if (y > -1) q.no = 'Esto se arma adentro de la mina'
     else if (x > P.x0 - 0.45 && x < P.x1 + 0.45 && z > P.z0 - 0.95 && z < P.z1 + 0.5) q.no = 'Taparía el elevador'
     else if (this.obra.cargas.some((o) => y > o.fondo - 0.6 && Math.abs((o.i + 1) * 0.5 - x) < 0.92 && Math.abs((o.k + 1) * 0.5 - z) < 0.92)) q.no = 'Está el elevador de carga'
@@ -129,12 +138,12 @@ export class Tendido {
   // ---------- Poner y sacar ----------
   poner(tipo, i, k, y, r, pagado = 0, mas = {}, asienta = true) {
     const m = tipo === 'contenedor' ? 1 : 0.5, p = { tipo, i, k, y, r, x: (i + m) * C, z: (k + m) * C, pagado, L: [], cols: [], con: new Set(mas.con || []), ag: mas.ag || 0, filtro: mas.filtro || null, por: porDe(mas.por, mas.filtro), nom: mas.nom || '', uso: mas.uso || 0, bif: tipo === 'cintamina' ? ramalDe(mas.bif) : null, sen: mas.sen }; this.lista.push(p); for (const [a, b] of celdasDe(tipo, i, k)) { const c = a + ',' + b; this.celdas.has(c) ? this.celdas.get(c).push(p) : this.celdas.set(c, [p]) } if (tipo === 'contenedor') { p.G = {}; p.n = 0; for (const t in mas.G || {}) this.guardarEn(p, t, mas.G[t][1], mas.G[t][0]) }
-    if (tipo === 'taladro') Object.assign(p, { avance: mas.avance || 0, t: 0, resto: mas.resto || {}, golpes: 0, gira: 0, dice: '' }); if (tipo === 'gruamina') nuevoBrazo(p, mas); for (const u of mas.L || []) { const q = this.ficha(u[0], u[1]); if (tipo === 'cintamina') { q.s = u[2]; q.de = u[3] } p.L.push(q) }
+    if (esTaladro(tipo)) Object.assign(p, { avance: mas.avance || 0, t: 0, resto: mas.resto || {}, golpes: 0, gira: 0, dice: '', lado: mas.lado ?? null, mueve: null }); if (tipo === 'automatico') { p.avance = 0.14; p.mena = this.menas.de(i, k, y) } if (tipo === 'gruamina') nuevoBrazo(p, mas); for (const u of mas.L || []) { const q = this.ficha(u[0], u[1]); if (tipo === 'cintamina') { q.s = u[2]; q.de = u[3] } p.L.push(q) }
     if (asienta && tipo === 'contenedor') for (const [a, b] of celdasDe(tipo, i, k)) this.t.asentar((a + 0.5) * C, y, (b + 0.5) * C); else if (asienta) this.t.asentar(p.x, y, p.z, tipo === 'riel' && y - this.suelo(p.x, p.z, y) > 0.12); this.chocar(p); this.unir(p); return p
   }
   chocar(p) {
     const caja = (x, y, z, a, b, c) => { Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2); V.set(x, y, z).applyQuaternion(Q); const q = this.f.mundo.createCollider(R.ColliderDesc.cuboid(a / 2, b / 2, c / 2).setTranslation(p.x + V.x, p.y + V.y, p.z + V.z).setRotation(Q).setFriction(0.8).setCollisionGroups(GR.fijo)); p.cols.push(q); this.porCol.set(q.handle, p) }
-    if (p.tipo === 'cintamina') caja(0, 0.16, 0, 0.5, 0.32, 0.78); if (p.tipo === 'taladro') caja(0, 0.42, 0.04, 0.56, 0.84, 0.7); if (p.tipo === 'contenedor') caja(0, 0.6, 0, 1.54, 1.2, 1.54); if (p.tipo === 'gruamina') caja(0, 0.52, 0, 0.46, 1.04, 0.46)
+    if (p.tipo === 'cintamina') caja(0, 0.16, 0, 0.5, 0.32, 0.78); if (esTaladro(p.tipo)) caja(0, 0.42, 0.04, 0.56, 0.84, 0.7); if (p.tipo === 'contenedor') caja(0, 0.6, 0, 1.54, 1.2, 1.54); if (p.tipo === 'gruamina') caja(0, 0.52, 0, 0.46, 1.04, 0.46)
   }
   quitar(p) {
     if (p.tipo === 'foco') { this.focos.splice(this.focos.indexOf(p), 1); this.recablear(); return } if (p.tipo === 'vagoneta') { this.vagones.splice(this.vagones.indexOf(p), 1); this.porCol.delete(p.cols[0].handle); this.f.mundo.removeRigidBody(p.cuerpo); return }
@@ -180,10 +189,10 @@ export class Tendido {
     if (p) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) this.sucios.add(this.sector(p.i + a, p.k + b, p.y)); if (this.carga) return
     for (const q of this.lista) { q.entra = 0; q.dan = []; q.comp = q.atras = q.dep = q.da = q.recibe = null; q.atrasDe = false; if (q.tipo === 'contenedor') { q.salidas = []; q.rieles = [] } }
     for (const q of this.lista) if (q.tipo === 'cintamina') { const n = this.vecino(q, op(q.r), 0.6); if (n?.tipo === 'contenedor') { q.atras = n; n.salidas.push(q) } } else if (q.tipo === 'contenedor') for (let a = -1; a < 3; a++) for (let b = -1; b < 3; b++) if (a < 0 || b < 0 || a > 1 || b > 1) { const n = this.en(q.i + a, q.k + b, q.y, 0.6); if (n?.tipo === 'riel' && !n.dep) { n.dep = q; q.rieles.push(n) } }
-    for (const q of this.lista) if (q.tipo === 'cintamina') { const n = this.vecino(q, q.r, 0.6); q.va = n && q.bif?.[0] !== 3 && n.tipo !== 'taladro' && n.tipo !== 'gruamina' && !(n.tipo === 'cintamina' && n.r === op(q.r)) ? n : null; if (q.va) { q.va.entra++; q.va.dan.push(q); if (q.va.r === q.r) q.va.atrasDe = true } q.baja = q.va || q.bif?.[0] === 3 ? null : this.monta(q.x + DIR[q.r][0] * C, q.z + DIR[q.r][1] * C, q.y, 0.95) }
+    for (const q of this.lista) if (q.tipo === 'cintamina') { const n = this.vecino(q, q.r, 0.6); q.va = n && q.bif?.[0] !== 3 && !esTaladro(n.tipo) && n.tipo !== 'gruamina' && !(n.tipo === 'cintamina' && n.r === op(q.r)) ? n : null; if (q.va) { q.va.entra++; q.va.dan.push(q); if (q.va.r === q.r) q.va.atrasDe = true } q.baja = q.va || q.bif?.[0] === 3 ? null : this.monta(q.x + DIR[q.r][0] * C, q.z + DIR[q.r][1] * C, q.y, 0.95) }
     for (const q of this.lista) if (q.tipo === 'cintamina') { q.lados = []; if (q.bif || (q.filtro && !q.atras)) for (const d of q.bif ? salidasDe(q.bif).filter((l) => l).map((l) => (q.r + l) % 4) : [(q.r + 3) % 4, (q.r + 1) % 4]) { const n = this.vecino(q, d, 0.6); if (n && (n.tipo === 'riel' || n.tipo === 'contenedor' || (n.tipo === 'cintamina' && n.r !== op(d)))) { q.lados.push([n, op(d)]); n.entra++; n.dan.push(q); if (n.r === d) n.atrasDe = true } } if (q.bif) q.ex = salidasDe(q.bif).flatMap((l) => { if (!l) return [{ lado: 0 }]; const d = (q.r + l) % 4, u = q.lados.find((u) => u[1] === op(d)); return u ? [{ lado: l, n: u[0], de: u[1] }] : [] }) }
     for (const w of this.vagones) { w.evita = null; this.acomodar(w) } const S = new Set(L); if (L !== this.lista) for (const u of L) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of this.celdas.get(u.i + a + ',' + (u.k + b)) || []) S.add(q); for (const q of S) if (q.tipo === 'riel' && !q.fuera) this.apoyar(q); this.desvios = this.lista.filter((q) => q.tipo === 'riel' && q.con.size === 3); this.cruces = this.lista.some((q) => q.con.size > 3)
-    for (const q of this.lista) if (q.tipo === 'taladro') { q.salidas = this.alcanza(q); for (const [n] of q.salidas) { n.entra++; if (n.tipo === 'riel') n.dan.push(q) } q.baja = this.monta(q.x, q.z, q.y, 1.75) }
+    for (const q of this.lista) if (esTaladro(q.tipo)) { q.salidas = this.alcanza(q); for (const [n] of q.salidas) { n.entra++; if (n.tipo === 'riel') n.dan.push(q) } q.baja = this.monta(q.x, q.z, q.y, 1.75) }
     for (const q of this.lista) if (q.tipo === 'riel') q.baja = this.monta(q.x, q.z, q.y, 1.75)
     for (const q of this.lista) if (q.tipo === 'riel' && !q.comp) { const c = { L: [], ciclo: true, bajan: 0, suben: 0 }, pila = [q]; q.comp = c; while (pila.length) { const a = pila.pop(); c.L.push(a); if (a.con.size < 2) c.ciclo = false; if (a.entra) c.suben++; for (const d of a.con) { const n = this.vecino(a, d); if (n && !n.comp) { n.comp = c; pila.push(n) } } } }
     for (const q of this.lista) if (q.tipo === 'riel') { q.suelta = this.sueltaEn(q); if (q.baja || q.suelta.length) q.comp.bajan++ }
@@ -204,13 +213,13 @@ export class Tendido {
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const n = this.en(q.i + a, q.k + b, q.y, 0.6); if (n?.tipo === 'riel') L.push([n, 0]) } return L
   }
   /** ¿Lo que entrega en este riel tiene algo para dar ahora? */
-  hayCarga(p) { return p.da?.n > 0 || p.dan.some((o) => o.L.length && (o.tipo === 'taladro' || o.bif /* con otro camino no se queda esperando en la punta */ || o.L[0].s >= 0.99 || (o.filtro && o.L[0].s >= 0.5 && o.filtro.includes(o.L[0].t)))) }
+  hayCarga(p) { return p.da?.n > 0 || p.dan.some((o) => o.L.length && (esTaladro(o.tipo) || o.bif /* con otro camino no se queda esperando en la punta */ || o.L[0].s >= 0.99 || (o.filtro && o.L[0].s >= 0.5 && o.filtro.includes(o.L[0].t)))) }
   /** Al cambiar los elevadores: saca lo que quedó en el medio. Devuelve las piezas para reintegrar. */
   chocan(P) { const ancho = (p) => (p.tipo === 'contenedor' ? 0.4 : 0), L = this.lista.filter((p) => this.obra.cargas.some((o) => p.y > o.fondo - 0.6 && Math.abs((o.i + 1) * 0.5 - p.x) < 0.92 + ancho(p) && Math.abs((o.k + 1) * 0.5 - p.z) < 0.92 + ancho(p)) || (p.x > P.x0 - 0.45 - ancho(p) && p.x < P.x1 + 0.45 + ancho(p) && p.z > P.z0 - 0.95 - ancho(p) && p.z < P.z1 + 0.5 + ancho(p))), v = this.vagones.filter((w) => L.includes(w.riel)); return [...v, ...L] }
 
   // ---------- Fichas ----------
   ficha(t, kg, desde) { const u = this.obra.ficha(t, kg, desde); u.s = 0; return u }
-  tope(p) { return p.tipo === 'vagoneta' ? this.E.vagon : p.tipo === 'taladro' ? this.D.cupo : p.tipo === 'contenedor' ? this.E.dep : 1 }
+  tope(p) { return p.tipo === 'vagoneta' ? this.E.vagon : esTaladro(p.tipo) ? this.D.cupo : p.tipo === 'contenedor' ? this.E.dep : 1 }
   /** Cuántos minerales tiene adentro */
   cuantos(p) { return p.tipo === 'contenedor' ? p.n : p.L.length }
   /** El vagón parado que junta en un riel, o null */
@@ -234,11 +243,14 @@ export class Tendido {
   donde(p, u, out, mas = 0, n = p.L.indexOf(u)) {
     if (p.tipo === 'cintamina') { this.traza(p, u.de, p.r, Math.min(1, u.s + (u.mov ? mas : 0)), out); out.y += 0.31 + 0.085 * u.e; return out }
     if (p.tipo === 'contenedor') { if (u.px === undefined) { u.px = (Math.random() - 0.5) * 1.1; u.pz = (Math.random() - 0.5) * 1.1 } return out.set(p.x + u.px, p.y + this.alturaDe(p) + 0.1, p.z + u.pz) }
-    if (p.tipo === 'taladro' && n >= A_LA_VISTA) n = A_LA_VISTA - 9 + n % 9 // lo demás va adentro de la tolva
+    if (esTaladro(p.tipo) && n >= A_LA_VISTA) n = A_LA_VISTA - 9 + n % 9 // lo demás va adentro de la tolva
     const j = (k) => (hash3(n, k, 5) - 0.5) * 0.05
-    if (p.tipo === 'taladro') return out.set((n % 3 - 1) * 0.15 + j(1), 0.86 + (n / 9 | 0) * 0.1, 0.05 + ((n / 3 | 0) % 3) * 0.13 + j(2)).applyQuaternion(Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2)).add(V2.set(p.x, p.y, p.z))
+    if (esTaladro(p.tipo)) return out.set((n % 3 - 1) * 0.15 + j(1), 0.86 + (n / 9 | 0) * 0.1, 0.05 + ((n / 3 | 0) % 3) * 0.13 + j(2)).applyQuaternion(Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2)).add(V2.set(p.x + this.corridoX(p), p.y, p.z + this.corridoZ(p)))
     return this.enVagon(n, out).applyQuaternion(p.q).add(p.p)
   }
+  /** Cuánto se ve corrido un taladro que va hacia el costado */
+  corridoX(p) { return p.mueve ? DIR[(p.r + (p.mueve.s > 0 ? 1 : 3)) % 4][0] * p.mueve.v : 0 }
+  corridoZ(p) { return p.mueve ? DIR[(p.r + (p.mueve.s > 0 ? 1 : 3)) % 4][1] * p.mueve.v : 0 }
   /** Lugar del mineral n adentro de una vagoneta */
   enVagon(n, out) { const j = (k) => (hash3(n, k, 5) - 0.5) * 0.05; return out.set((n % 3 - 1) * 0.15 + j(1), 0.36 + (n % 48 / 12 | 0) * 0.125 + j(2) * 0.4, (((n / 3 | 0) % 4) - 1.5) * 0.17 + j(3)) }
 
@@ -383,10 +395,17 @@ export class Tendido {
     const R = this.E.carga * PASO; p.cred = Math.min((p.cred || 0) + R, 1 + R)
     for (const [n, lado] of p.salidas || []) while (n.tipo === 'riel' && p.cred >= 1 && this.cabe(n)) { let j = p.L.length - 1; while (j >= 0 && p.L[j].v < 1) j--; if (j < 0) return; const u = p.L[j]; u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.splice(j, 1); p.cred--; this.meter(n, u, lado) }
   }
+  /** Pasa lo de la tolva a lo que tenga pegado */
+  entregar(p) {
+    this.cargarVagones(p); if (this.n % 12 === 0) for (const [n, lado] of p.salidas || []) if (n.tipo !== 'riel') for (let i = this.E.mete * (n.tipo === 'contenedor' ? 3 : 1); i > 0 && p.L.length && p.L.at(-1).v >= 1 && this.cabe(n); i--) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && this.n % 12 === 0) for (let i = this.E.mete; i > 0 && p.L.length && p.L.at(-1).v >= 1 && this.obra.recibe(p.baja, p.y); i--) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
+  }
   perforar(p) {
-    const { D } = this; p.anda = false; this.cargarVagones(p); if (this.n % 12 === 0) for (const [n, lado] of p.salidas || []) if (n.tipo !== 'riel') for (let i = this.E.mete * (n.tipo === 'contenedor' ? 3 : 1); i > 0 && p.L.length && p.L.at(-1).v >= 1 && this.cabe(n); i--) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.meter(n, u, lado) } if (p.baja && this.n % 12 === 0) for (let i = this.E.mete; i > 0 && p.L.length && p.L.at(-1).v >= 1 && this.obra.recibe(p.baja, p.y); i--) { const u = p.L.at(-1); u.o = this.donde(p, u, new T.Vector3()); u.v = 0; p.L.pop(); this.alElevador(p.baja, u) }
-    if (p.L.length >= D.cupo) return (p.dice = 'lleno: vacialo o ponele una vía o una cinta al lado'); if (p.avance >= D.largo) return (p.dice = 'llegó a su largo: agarralo y ponelo más adelante'); if (p.dice === 'roca') return
-    p.anda = true; p.dice = ''; p.t = Math.min(p.t + PASO, 4); const cada = Math.ceil(D.cada / PASO - 1e-6) * PASO
+    const { D } = this; p.anda = false; this.entregar(p); if (p.mueve) return this.correrse(p)
+    if (p.L.length >= D.cupo) return (p.dice = 'lleno: vacialo o ponele una vía o una cinta al lado'); if (p.tipo === 'automatico') return this.picar(p)
+    if (p.avance >= D.largo || p.roca) { // terminó: al costado, si la línea sigue
+      const s = this.ladoDe(p); if (!s) { p.trabaL = undefined; return (p.dice = p.roca ? 'roca' : 'llegó a su largo: agarralo y ponelo más adelante') } if (p.trabaL === undefined || p.trabaS !== s || this.n % 30 === 0) { const q = this.seguido(p, s); p.trabaS = s; p.trabaL = q.no; if (!q.no) { p.mueve = { s, i: q.i, k: q.k, y: q.y, q: 0, v: 0, c: 0 }; p.dice = ''; this.sucios.add(this.sector(p.i, p.k, p.y)); return } } return (p.dice = p.trabaL)
+    }
+    p.trabaL = undefined; p.anda = true; p.dice = ''; p.t = Math.min(p.t + PASO, 4); const cada = Math.ceil(D.cada / PASO - 1e-6) * PASO
     if (p.t < cada - 1e-6 || this.ultCorte === this.n || p.lote?.listo === false) return; this.ultCorte = this.n // de a uno por paso, y recién cuando se ve su corte anterior: lo que esperó lo cava junto, así avanza lo mismo
     let q = null; for (let i = 0; i < 8 && p.t >= cada - 1e-6; i++) { p.t = Math.max(0, p.t - cada); const c = this.corta(p); if (!c) break; q = c; if (p.L.length >= D.cupo || p.avance >= D.largo) break } if (q) this.alCavar?.(p, q[0], q[1])
   }
@@ -394,9 +413,42 @@ export class Tendido {
   corta(p) {
     const { D } = this, a = this.punta(p, 0.12), d = { x: DIR[p.r][0], y: 0, z: DIR[p.r][1] }
     const m = this.t.material(a.x, a.y, a.z), fondo = this.fondoTunel(p), y0 = fondo(a.x, a.z), libre = [0.3, 0.9, 1.6].every((h) => this.t.valor(a.x, y0 + h, a.z) > 0.15), a1 = 1.04 + p.avance, { s, queda, roca } = this.t.tunel(p.x, p.y, p.z, d.x, d.z, a1 - 0.75, a1, 1.3, 0.05 * D.fuerza, this.libre?.() || (() => 9), fondo), punta = a.clone()
-    if (roca) { p.dice = 'roca'; p.anda = false; return null } if (!queda || ++p.golpes > 30) { p.golpes = 0; p.avance = Math.min(D.largo, p.avance + 0.3); if (!libre && p.L.length < D.cupo && p.L.filter((u) => TIERRA.de.includes(u.t)).length < D.cupo / 2) p.L.push(this.ficha(esPiedra(a.x, a.y, a.z) ? 37 : 7, ESCOMBRO, punta)); if (libre) { p.t += D.cada * 0.7; return [punta, m] } }
-    for (const t in s) { const min = +t > 4 && +t !== 22 ? 0.8 : 2; p.resto[t] = (p.resto[t] || 0) + kgDe(s[t]) * D.rinde; while (p.resto[t] >= min && p.L.length < D.cupo) { const kg = Math.round(Math.min(p.resto[t], min * (1 + Math.random())) * 10) / 10; p.resto[t] = Math.max(0, p.resto[t] - kg); const u = this.ficha(+t, kg, punta); p.L.push(u); this.alSacar?.(+t) } }
-    return [punta, m]
+    if (roca) { p.roca = true; p.anda = false; return null } if (!queda || ++p.golpes > 30) { p.golpes = 0; p.avance = Math.min(D.largo, p.avance + 0.3); if (!libre && p.L.length < D.cupo && p.L.filter((u) => TIERRA.de.includes(u.t)).length < D.cupo / 2) p.L.push(this.ficha(esPiedra(a.x, a.y, a.z) ? 37 : 7, ESCOMBRO, punta)); if (libre) { p.t += D.cada * 0.7; return [punta, m] } }
+    this.sumar(p, s, punta); return [punta, m]
+  }
+  /** Lo cavado va a la tolva, en pedazos */
+  sumar(p, s, punta) { const { D } = this; for (const t in s) { const min = minimo(+t); p.resto[t] = (p.resto[t] || 0) + kgDe(s[t]) * D.rinde; while (p.resto[t] >= min && p.L.length < D.cupo) { const kg = Math.round(Math.min(p.resto[t], min * (1 + Math.random())) * 10) / 10; p.resto[t] = Math.max(0, p.resto[t] - kg); const u = this.ficha(+t, kg, punta); p.L.push(u); this.alSacar?.(+t) } } }
+  /** El automático: su mena no se gasta */
+  picar(p) {
+    const { D } = this, m = p.mena; if (!m) return (p.dice = 'no tiene una mena adelante'); p.anda = true; p.dice = ''; const cada = 60 / porMinuto(m.t, D)
+    for (p.t += PASO; p.t >= cada && p.L.length < D.cupo; p.t -= cada) { p.L.push(this.ficha(m.t, Math.round(minimo(m.t) * (1 + Math.random()) * D.rinde * 10) / 10, this.punta(p))); this.alSacar?.(m.t) } p.t = Math.min(p.t, cada)
+  }
+
+  // ---------- El secuencial se corre al costado ----------
+  /** ¿Está al lado de una vía o una cinta? */
+  enLinea(p, L = p.salidas) { return !!L?.some(([n]) => n.tipo === 'riel' || n.tipo === 'cintamina') }
+  /** Para qué lado se va a correr: 1 derecha, -1 izquierda, 0 queda fijo. Lo elegido a mano manda; si no, para donde siga la línea. */
+  ladoDe(p) {
+    if (p.tipo !== 'taladro' || !this.enLinea(p)) return 0; if (p.lado !== null) return p.lado; if (p.vezL !== this.vezU) { p.vezL = this.vezU; p.ladoA = [1, -1].find((s) => !this.seguido(p, s).no) || 0 } return p.ladoA
+  }
+  /** El lugar al que se correría: { i, k, y, no } */
+  seguido(p, s) {
+    const d = DIR[(p.r + (s > 0 ? 1 : 3)) % 4], i = p.i + d[0] * PASOS_T, k = p.k + d[1] * PASOS_T, x = (i + 0.5) * C, z = (k + 0.5) * C, a = this.t.nivel(p.x, p.z, p.y), y = a && Math.abs(a.y - p.y) < 0.3 ? this.t.nivel(x, z, p.y).y : p.y, q = { i, k, x, y, z, no: '' }, P = this.P?.()
+    if (!this.enLinea(p, this.alcanza({ i, k, y, r: p.r }))) q.no = 'la vía o la cinta no sigue para ese costado'
+    for (let n = 1; n <= PASOS_T && !q.no; n++) { const u = p.i + d[0] * n, w = p.k + d[1] * n, X = (u + 0.5) * C, Z = (w + 0.5) * C; if (this.estorba(u, w, y, true)) q.no = 'hay algo en el camino hacia el costado'; else if (this.t.bajoRoca(X, Z)) q.no = 'al costado hay roca madre'; else if ((P && X > P.x0 - 0.45 && X < P.x1 + 0.45 && Z > P.z0 - 0.95 && Z < P.z1 + 0.5) || this.obra.cargas.some((o) => y > o.fondo - 0.6 && Math.abs((o.i + 1) * 0.5 - X) < 0.92 && Math.abs((o.k + 1) * 0.5 - Z) < 0.92)) q.no = 'al costado hay un elevador' } return q
+  }
+  /** Guarda la broca, se abre paso y va hasta el lugar nuevo */
+  correrse(p) {
+    const m = p.mueve, d = DIR[(p.r + (m.s > 0 ? 1 : 3)) % 4], L = PASOS_T * C, libre = this.libre?.() || (() => 9); p.anda = true; p.dice = ''; if (p.avance > 0) { p.avance = Math.max(0, p.avance - PASO * 6); return }
+    if (m.c < L + 0.6 && m.c < m.q + 1.1) { // cava de a poco, y espera a que se vea lo anterior
+      if (this.ultCorte === this.n || p.lote?.listo === false) return; this.ultCorte = this.n; const f = this.fondoTunel(p), a = p.x + d[0] * (m.c + 0.6), b = p.z + d[1] * (m.c + 0.6), punta = new T.Vector3(a, f(a, b) + 0.8, b), t = this.t.material(a, punta.y, b), { s } = this.t.tunel(p.x, p.y, p.z, d[0], d[1], Math.max(0, m.c - 0.3), m.c + 0.75, 0, 9, libre, f); this.sumar(p, s, punta); m.c += 0.55; this.alCavar?.(p, punta, t); return
+    }
+    const x = p.x + d[0] * (m.q + 0.45), z = p.z + d[1] * (m.q + 0.45); if (libre(x, p.y + 0.8, z) < 0.35) { p.anda = false; p.dice = 'hay algo o alguien en el camino hacia el costado'; return }
+    m.q = Math.min(L, m.q + PASO * 0.7); if (m.q >= L) (this.llegan ||= []).push(p)
+  }
+  /** Los que terminaron de correrse quedan apoyados en su lugar nuevo, con todo adentro */
+  apoyarCorridos() {
+    for (const p of this.llegan.splice(0)) { if (p.fuera || !p.mueve) continue; const m = p.mueve, dato = this.dato(p); if (this.estorba(m.i, m.k, m.y, true)) { p.mueve = null; this.sucios.add(this.sector(p.i, p.k, p.y)); p.trabaL = undefined; continue } p.mueve = null; this.quitar(p); const n = this.poner('taladro', m.i, m.k, m.y, p.r, p.pagado, { L: dato.L, resto: dato.resto, lado: m.s, nom: p.nom }); this.alCorrer?.(p, n) }
   }
 
   // ---------- Luz ----------
@@ -440,9 +492,9 @@ export class Tendido {
 
   // ---------- Marcha ----------
   paso(jug, carros) {
-    this.n++; this.fase = (this.fase + this.pasa) % 1; const al = this.n % 2, N = this.lista.length
+    if (this.llegan?.length) this.apoyarCorridos(); this.n++; this.fase = (this.fase + this.pasa) % 1; const al = this.n % 2, N = this.lista.length
     for (let i = 0; i < N; i++) {
-      const p = this.lista[al ? i : N - 1 - i]; if (p.tipo === 'taladro') { if (p !== this.salvo) this.perforar(p); continue } if (p.tipo === 'contenedor') { this.repartir(p); continue } if (p.tipo !== 'cintamina') continue; const F = p.L; if (!F.length) continue
+      const p = this.lista[al ? i : N - 1 - i]; if (esTaladro(p.tipo)) { if (p !== this.salvo) this.perforar(p); continue } if (p.tipo === 'contenedor') { this.repartir(p); continue } if (p.tipo !== 'cintamina') continue; const F = p.L; if (!F.length) continue
       if (p.bif) { this.autos = carros; pasoRamal(p, this); if (!F.length) continue }
       const va = !p.bif && p.filtro && aparta(p, F[0].t, LADO_Q) // se aparta por el costado
       if (!p.bif) for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - this.gap : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + this.pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
@@ -486,23 +538,23 @@ export class Tendido {
     // Lo recién puesto se arma de a poco (un tramo largo son muchas piezas); hasta que un sector está completo sigue el dibujo de antes. Al abrir la partida, todo junto.
     const hasta = abierta ? performance.now() + 3 : Infinity
     for (const [s, L] of por) {
-      if (L.some((p) => { if (p === this.salvo && p.tipo === 'taladro') return false; const h = p.arm; return this.armada(p) !== h && performance.now() > hasta /* se corta solo después de armar una: así siempre avanza */ })) { this.sucios.add(s); continue }
-      sacar(s); const c = new Carpintero(700), H = L.filter((p) => p !== this.salvo || p.tipo !== 'taladro').map((p) => this.armada(p)); c.lugar(H.reduce((n, h) => n + h.n, 0)); for (const h of H) c.sumar(h)
+      if (L.some((p) => { if (p.mueve || (p === this.salvo && p.tipo === 'taladro')) return false; const h = p.arm; return this.armada(p) !== h && performance.now() > hasta /* se corta solo después de armar una: así siempre avanza */ })) { this.sucios.add(s); continue }
+      sacar(s); const c = new Carpintero(700), H = L.filter((p) => !p.mueve && (p !== this.salvo || p.tipo !== 'taladro')).map((p) => this.armada(p)); if (!H.length) continue; c.lugar(H.reduce((n, h) => n + h.n, 0)); for (const h of H) c.sumar(h)
       const m = c.malla(); m.castShadow = true; this.entra(m, L); this.sectores.set(s, m)
     }
   }
   /** La geometría de una pieza. Queda guardada en ella (`arm`), y se arma de nuevo solo si cambió algo de lo que la define (`k`): así, tocar una no rehace las de al lado. */
   armada(p) {
     let k, arma; const camino = (a, b) => { const N = b === op(a) ? 2 : 5; return Array.from({ length: N + 1 }, (_, i) => this.traza(p, a, b, i / N, new T.Vector3())) }, dice = (P) => P.map((v) => `${v.x},${v.y},${v.z}`).join()
-    if (p.tipo === 'taladro') { k = [p.y, p.r, this.nivel.taladro].join(); arma = (c) => cuerpoTaladro(c, p, p.r, this.nivel.taladro) }
+    if (esTaladro(p.tipo)) { k = [p.tipo, p.y, p.r, this.nivel.taladro].join(); arma = (c) => (p.tipo === 'automatico' ? cuerpoAuto : cuerpoTaladro)(c, p, p.r, this.nivel.taladro) }
     else if (p.con.size > 2) { const R = this.rutas(p), Ps = R.map((q) => camino(...q)); k = [p.y, ...R, ...Ps.map(dice)].join(); arma = (c) => { Ps.forEach((P, n) => tramoRiel(c, P, p.y, 2, n && R.length > 2 ? 'fuera' : n ? 'cruza' : '')); if (R.length > 2) palanca(c, p, [0, 1, 2, 3].find((d) => !p.con.has(d)), R[0]) } }
     else if (p.bif) { p.curva = op(p.r); const y = [this.borde(p, op(p.r)), p.y, this.borde(p, p.r)]; k = ['ramal', p.bif[0], p.r, ...y].join(); arma = (c) => ponerRamal(c, 'cinta-mina', p.bif[0], p.x, y, p.z, -p.r * Math.PI / 2) }
     else { const [a, b] = p.tipo === 'riel' ? this.lados(p) : [p.entra === 1 && !p.atrasDe ? this.ladoEntra(p) : op(p.r), p.r], P = camino(a, b), punta = p.tipo === 'riel' && p.con.size < 2 ? (p.con.has(a) ? 1 : p.con.has(b) ? -1 : 0) : 2; p.curva = a; k = [punta, dice(P)].join(); arma = (c) => (p.tipo === 'riel' ? tramoRiel : tramoCinta)(c, P, p.y, punta) }
     if (p.arm?.k !== k) { const c = p.arm = new Carpintero(0); c.R = semilla(p.i * 31 + p.k * 17 + 9); arma(c); c.cerrar(); c.k = k } return p.arm
   }
-  ladoEntra(p) { for (let d = 0; d < 4; d++) { const q = this.vecino(p, d, 0.6); if (q && d !== p.r && ((q.tipo === 'cintamina' && q.va === p) || (q.tipo === 'taladro' && q.salidas?.some((s) => s[0] === p)))) return d } return op(p.r) }
+  ladoEntra(p) { for (let d = 0; d < 4; d++) { const q = this.vecino(p, d, 0.6); if (q && d !== p.r && ((q.tipo === 'cintamina' && q.va === p) || (esTaladro(q.tipo) && q.salidas?.some((s) => s[0] === p)))) return d } return op(p.r) }
   dibujar(a, dt, pon, cam) {
-    this.rehacer(); if (this.vista) this.mirar(this.vista); this.ojo.copy(cam); this.verSentido(this.marcada || null); const mas = this.pasa * a, lejos = (p, r = VER) => Math.abs(p.x - cam.x) > r || Math.abs(p.z - cam.z) > r || Math.abs(p.y - cam.y) > 9, m = this.mod, n = { vagoneta: 0, broca: 0, varilla: 0, liston: 0, contenedor: 0, relleno: 0 }
+    this.rehacer(); this.menas.latir(dt); if (this.vista) this.mirar(this.vista); this.ojo.copy(cam); this.verSentido(this.marcada || null); const mas = this.pasa * a, lejos = (p, r = VER) => Math.abs(p.x - cam.x) > r || Math.abs(p.z - cam.z) > r || Math.abs(p.y - cam.y) > 9, m = this.mod, n = { corrido: 0, vagoneta: 0, broca: 0, varilla: 0, liston: 0, contenedor: 0, relleno: 0 }
     const poner = (o, desde) => { if (o.tipo !== 'cintamina') return monton(this, o, pon, (u, n) => una(o, u, n), desde); for (const u of o.L) una(o, u, 0) }, vuela = (o) => volar(o, dt / VUELO), una = (o, u, n) => { this.donde(o, u, V, mas, n); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v); V.lerpVectors(u.o, W.copy(V), k); V.y += Math.sin(u.v * Math.PI) * 0.16 } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e))) }
     const fase = this.fase + mas + 1, corre = this.pasa * dt * 60; let f = 0
     for (const p of this.lista) {
@@ -511,10 +563,10 @@ export class Tendido {
         if (lj && lejos(p, VER_MAQ)) { p.L.length = 0; continue } if (n.contenedor >= 80) continue; Q.identity(); m.contenedor.setMatrixAt(n.contenedor++, M.compose(V.set(p.x, p.y, p.z), Q, S.set(1, 1, 1))); if (p.n > FILAS * FILAS) { const h = this.alturaDe(p) - 0.06; m.relleno.setMatrixAt(n.relleno++, M.compose(V.set(p.x, p.y + h / 2, p.z), Q, S.set(1, h, 1))) } S.set(1, 1, 1)
         if (lj) { p.L.length = 0; continue } if (p.n) for (const o of this.capaDe(p)) pon(o.t, o.f, o.m); for (const u of p.L) una(p, u, 0); if (p.L.some((u) => u.v >= 1)) p.L = p.L.filter((u) => u.v < 1); S.set(1, 1, 1); continue
       }
-       if (lj && lejos(p, p.tipo === 'taladro' ? VER_MAQ : VER_CINTA)) { vuela(p); continue } poner(p, lj && p.tipo === 'taladro' ? Math.min(p.L.length, A_LA_VISTA) - ENCIMA : 0); S.set(1, 1, 1)
+       if (lj && lejos(p, esTaladro(p.tipo) ? VER_MAQ : VER_CINTA)) { vuela(p); continue } if (p.mueve) { p.mueve.v += (p.mueve.q - p.mueve.v) * Math.min(1, dt * 8); for (let j = 0; j < Math.min(p.L.length, A_LA_VISTA); j++) una(p, p.L[j], j) } else poner(p, lj && esTaladro(p.tipo) ? Math.min(p.L.length, A_LA_VISTA) - ENCIMA : 0); S.set(1, 1, 1)
       if (p.tipo === 'cintamina') { f = (fase - atraso(p, corre, LISTONES)) * LISTONES % 1; const ini = !p.entra, fin = p.va?.tipo !== 'cintamina', a0 = p.curva ?? op(p.r), gira = W2.set(1, 1, a0 === op(p.r) ? 1 : 1.45); for (let j = 0; j < LISTONES && n.liston < 2400; j++) { const s = (j + f) / LISTONES; if (s > 0.68 && p.bif?.[0] === 3) continue; const ya = this.borde(p, a0); this.traza(p, a0, p.r, s, V); V.y -= hunde(s, ini, fin); if (ya === p.y && this.borde(p, p.r) === ya && a0 === op(p.r)) { V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2), S)); continue }
         this.traza(p, a0, p.r, Math.min(1, s + 0.05), W).sub(this.traza(p, a0, p.r, Math.min(0.95, s), U)); Q.setFromEuler(EU.set(Math.asin(lim(W.y / (W.length() || 1), -1, 1)), Math.atan2(-W.x, -W.z), 0, 'YXZ')); V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q, gira)) } }
-      else { if (p.anda) p.gira += dt * 9; Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2); const tiembla = p.anda ? Math.sin(this.n * 1.7) * 0.004 : 0; this.punta(p, -0.42 + (p.anda ? 0.06 * Math.sin(p.gira * 1.3) : 0), V); V.y += tiembla; const largo = Math.max(0.05, p.avance + 0.1); Q.multiply(BAJA.setFromAxisAngle(LADO, Math.atan2(V.y - tiembla - p.y - 0.6, p.avance + 0.4))); m.broca.setMatrixAt(n.broca++, M.compose(V, GIRO.setFromAxisAngle(FRENTE, p.gira).premultiply(Q), S.set(2.4, 2.4, 1.3))); V.set(p.x + DIR[p.r][0] * 0.2, p.y + 0.6 + tiembla, p.z + DIR[p.r][1] * 0.2); m.varilla.setMatrixAt(n.varilla++, M.compose(V, Q, S.set(1, 1, largo))); S.set(1, 1, 1) }
+      else { const ox = this.corridoX(p), oz = this.corridoZ(p), gorda = p.tipo === 'automatico' ? 3.1 : 2.4; if (p.anda) p.gira += dt * 9; if (p.anda && p.mena && !lj && (p.suena = (p.suena || 0) + dt) > 0.6) { p.suena = 0; this.alPicar?.(p) } if (p.mueve && n.corrido < 12) m.corrido.setMatrixAt(n.corrido++, M.compose(V.set(p.x + ox, p.y, p.z + oz), Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2), S.set(1, 1, 1))); Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2); const tiembla = p.anda ? Math.sin(this.n * 1.7) * 0.004 : 0; this.punta(p, -0.42 + (p.anda ? 0.06 * Math.sin(p.gira * 1.3) : 0), V); V.y += tiembla; const largo = Math.max(0.05, p.avance + 0.1); Q.multiply(BAJA.setFromAxisAngle(LADO, Math.atan2(V.y - tiembla - p.y - 0.6, p.avance + 0.4))); V.x += ox; V.z += oz; m.broca.setMatrixAt(n.broca++, M.compose(V, GIRO.setFromAxisAngle(FRENTE, p.gira).premultiply(Q), S.set(gorda, gorda, 1.3))); V.set(p.x + ox + DIR[p.r][0] * 0.2, p.y + 0.6 + tiembla, p.z + oz + DIR[p.r][1] * 0.2); m.varilla.setMatrixAt(n.varilla++, M.compose(V, Q, S.set(1, 1, largo))); S.set(1, 1, 1) }
     }
     for (const w of this.vagones) { const lj = lejos(w.p); if (lj && lejos(w.p, VER_MAQ)) { vuela(w); continue } const p = w.p; w.ver ||= new T.Vector3(); w.ver.lerpVectors(w.p0, p, a); const b = w.p; w.p = w.ver; poner(w, lj ? w.L.length - ENCIMA : 0); S.set(1, 1, 1); m.vagoneta.setMatrixAt(n.vagoneta++, M.compose(w.ver, w.q, S)); w.p = b }
     for (const k in n) { m[k].count = n[k]; m[k].visible = n[k] > 0; if (n[k]) { m[k].instanceMatrix.clearUpdateRanges(); m[k].instanceMatrix.addUpdateRange(0, n[k] * 16); m[k].instanceMatrix.needsUpdate = true } } this.alumbrar(dt, cam)
@@ -532,7 +584,7 @@ export class Tendido {
   // ---------- Guardado ----------
   datos() { const d = (n) => Math.round(n * 1000) / 1000, id = new Map(this.lista.map((p, i) => [p, i])), fi = new Map(this.focos.map((p, i) => [p, i])); return { P: this.lista.map((p) => [p.tipo, p.i, p.k, d(p.y), p.r, p.pagado, this.dato(p)]), V: this.vagones.map((w) => [id.get(w.riel), w.pagado, this.dato(w)]), F: this.focos.map((f) => [f.p.toArray().map(d), f.n.map(d), f.pagado, f.de ? (f.de.caja ? -1 - this.cajas.indexOf(f.de) : fi.get(f.de)) : null]) } }
   /** Lo que lleva adentro y cómo está una pieza: para guardarla o cambiarla de lugar */
-  dato(p) { const d = (n) => Math.round(n * 1000) / 1000, L = p.L.map((u) => (p.tipo === 'cintamina' ? [u.t, u.kg, d(u.s), u.de] : [u.t, u.kg])); return p.tipo === 'vagoneta' ? { a: p.a, b: p.b, s: d(p.s), anda: p.anda, modo: p.modo, sale: p.sale, junta: d(p.junta || 0) || undefined, L } : { ...(p.tipo === 'gruamina' && datoBrazo(p)), con: [...p.con], ag: p.ag || undefined, filtro: p.filtro || undefined, por: p.por || undefined, nom: p.nom || undefined, uso: p.uso || undefined, bif: p.bif || undefined, sen: p.sen, G: p.G, L: p.G ? [] : L, avance: p.avance && d(p.avance), resto: p.resto } }
+  dato(p) { const d = (n) => Math.round(n * 1000) / 1000, L = p.L.map((u) => (p.tipo === 'cintamina' ? [u.t, u.kg, d(u.s), u.de] : [u.t, u.kg])); return p.tipo === 'vagoneta' ? { a: p.a, b: p.b, s: d(p.s), anda: p.anda, modo: p.modo, sale: p.sale, junta: d(p.junta || 0) || undefined, L } : { ...(p.tipo === 'gruamina' && datoBrazo(p)), con: [...p.con], ag: p.ag || undefined, filtro: p.filtro || undefined, por: p.por || undefined, nom: p.nom || undefined, uso: p.uso || undefined, bif: p.bif || undefined, sen: p.sen, G: p.G, L: p.G ? [] : L, avance: p.avance && d(p.avance), resto: p.resto, lado: p.lado ?? undefined } }
   cargar(D) { if (!D) return; this.carga = true; for (const [t, i, k, y, r, p, mas] of D.P) if (MINA[t]) this.poner(t, i, k, y, r, p, mas, false); this.carga = false; this.unir(); for (const [i, p, mas] of D.V) if (this.lista[i]) this.ponerVagon(this.lista[i], p, mas); this.carga = true; for (const [p, n, pag] of D.F) this.ponerFoco(new T.Vector3(...p), { x: n[0], y: n[1], z: n[2] }, pag); D.F.forEach((q, i) => { if (q[3] !== null) this.focos[i].de = q[3] < 0 ? this.cajas[-1 - q[3]] || null : this.focos[q[3]] }); this.carga = false; this.recablear() }
 }
 const LADO_Q = (q) => op(q[1])

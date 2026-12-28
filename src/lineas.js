@@ -14,7 +14,7 @@ export class Lineas {
   /** Qué le entrega a una cinta */
   viene(o) {
     const L = o.atras ? [o.atras] : []; if (o.tipo === 'cinta') return [...new Set([...L, ...o.entra.map((u) => (u.tipo ? u : u.de)).filter(Boolean)])]
-    for (const q of o.dan) L.push(q); for (const q of this.Mi.lista) if (q.tipo === 'taladro' ? q.salidas?.some((s) => s[0] === o) : q.tipo === 'riel' && q.suelta?.some((s) => s[0] === o)) L.push(q); return [...new Set(L)]
+    for (const q of o.dan) L.push(q); for (const q of this.Mi.lista) if (q.salidas && q.tipo !== 'contenedor' ? q.salidas?.some((s) => s[0] === o) : q.tipo === 'riel' && q.suelta?.some((s) => s[0] === o)) L.push(q); return [...new Set(L)]
   }
   /** C: las cintas por las que se pasa; F: dónde se corta (contenedores, máquinas, vías). como: 'viene', 'sigue' o los dos */
   recorre(o, ...como) { const C = new Set([o]), F = new Set(), P = [o]; while (P.length) { const a = P.pop(); for (const k of como) for (const b of this[k](a)) if (!esCinta(b)) F.add(b); else if (!C.has(b)) { C.add(b); P.push(b) } } return { C, F } }
