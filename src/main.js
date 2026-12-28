@@ -360,13 +360,13 @@ class Juego {
   junto() { const e = this.elev, p = this.jug.pose.p; return e.lleva(p) || e.P_.some((q) => Math.abs(p.y - 0.78 - q.y) < 1 && Math.hypot(e.cx - p.x, q.z - p.z) < 2.2) }
   /** Lista para mandarla ya, sin esperar a que se llene */
   lista(o) { return !!o?.L?.length && !o.manda && (o.tipo === 'vagoneta' ? !o.anda && o.modo === 'llenar' : o.tipo === 'montacargas' && this.obra.boca(o, this.jug.pies.y) === 'abajo' && this.obra.aca(o, this.jug.pies.y)) }
-  /** X: manda la vagoneta o el elevador de carga con lo que tenga */
   /** X, arriba: hasta qué piso del galpón sube un elevador de carga */
   alPiso(o) {
     const O = this.obra, n = o.sube ? 0 : 1; if (n) { O.salvo = o; const no = O.traba(o.tipo, o.i, o.k, o.r, null, 0, 1); O.salvo = null; if (no) { this.son.no(); return this.ui.aviso(`${no}, en el segundo piso`, true) } }
     O.alPiso(o, n); this.son.martillo(); this.sucio = true; this.ui.aviso(n ? 'Ahora descarga en el segundo piso' : 'Ahora descarga en la planta baja', true)
   }
   cambiaPiso(o) { return o?.tipo === 'montacargas' && this.e.altillo > 0 && this.jug.pies.y > -1 }
+  /** X: manda la vagoneta o el elevador de carga con lo que tenga */
   despachar() { if (this.mira?.o?.tipo === 'taladro' && !this.via) return this.adelantar(this.mira.o); if (this.via) return this.invertir(this.via); const o = this.mira?.o; if (this.cambiaPiso(o)) return this.alPiso(o); if (!this.lista(o)) { if (['vagoneta', 'montacargas'].includes(o?.tipo)) this.son.no(); return } if (o.tipo === 'montacargas') return this.mandar(o); o.manda = true; o.t = 0; this.son.boton() }
   /** Lo que se mira y recibe mineral */
   receptor() { const m = this.mira, o = m?.o; return !this.viaja && o && m.tipo !== 'desvio' && !esTaladro(o.tipo) && !esBrazo(o) ? o : null }
@@ -630,9 +630,9 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     }
     if (n) { this.son.guarda(); this.sucio = true } else { this.son.no(); this.ui.aviso({ almacen: 'El almacén está lleno', almacenmina: 'El almacén está lleno', contenedor: 'El container está lleno', contgalpon: 'El container está lleno', cinta: 'La cinta está ocupada', cintamina: 'La cinta está ocupada', vagoneta: 'La vagoneta está llena', ventanilla: 'El mostrador está lleno: esperá a que venda', entrega: 'No entran más paquetes: esperá a que se los lleven', montacargas: 'El cajón está lleno' }[o.tipo] || 'La máquina está ocupada: esperá a que termine', true) }
   }
-  /** Saca minerales de un almacén, una máquina o un elevador de carga a la mochila o a las manos */
   /** Lo que se podría sacar ahora, o null */
   sale(o, t = 0) { return o.tipo === 'ventanilla' || o.tipo === 'entrega' || o.tipo === 'riel' || (o.tipo === 'montacargas' && !(o.est ? this.obra.boca(o, this.jug.pies.y) === 'arriba' : this.obra.aca(o, this.jug.pies.y))) ? null : this.sis(o).proximo(o, true, t ? (u) => u.t === t : null) }
+  /** Saca minerales de un almacén, una máquina o un elevador de carga a la mochila o a las manos */
   retirar(o, t = 0) {
     const cap = capacidad(this.e), O = this.sis(o), saca = () => O.sacar(o, true, t ? (u) => u.t === t : null); let n = 0; for (const N = porVez(this.e); n < N; n++) {
       const u = this.sale(o, t); if (!u) break; if (this.mochilaKg + u.kg <= cap + 1e-6) { if (this.enMano) break; this.mochila.push({ kg: u.kg, t: u.t }); saca(); continue }
@@ -640,9 +640,9 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
     }
     n ? this.son.agarrar() : this.son.no(); if (n) this.sucio = true
   }
-  /** Hace subir un elevador de carga con lo que tenga */
   /** Trae el cajón al piso del jugador */
   llamarCarga(o) { const k = this.obra.pisoEn(o, this.jug.pies.y); if (k < 0) return this.son.no(); const ya = o.llama === k || (o.est === 3 && o.piso === k && o.llama == null); if (!ya) { o.llama = k; this.son.campana({ ...this.obra.centro(o), y: this.cam.position.y }) } this.ui.aviso(o.est === ARRIBA && o.L.length ? 'Baja en cuanto se vacíe arriba' : o.est === 1 ? 'Está subiendo: baja cuando se vacíe' : 'El cajón viene en camino', true); this.sucio = true }
+  /** Hace subir un elevador de carga con lo que tenga */
   mandar(o) { if (o.est || o.manda || !o.L.length) return this.son.no(); o.manda = true; this.son.campana({ ...this.obra.centro(o), y: this.cam.position.y }) }
   /** Clic derecho en una vagoneta o un elevador de carga: el primero muestra cuándo puede salir; los otros, mientras se ve, lo cambian */
   verSalidas(o) { const v = this.salidas, sigue = v?.o === o && this.reloj < v.hasta; this.salidas = { o, hasta: this.reloj + 4 }; sigue ? this.cambiarSalida(o, ((o.sale || 0) + 1) % SALIDAS.length) : this.son.boton() }
@@ -712,10 +712,9 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   }
   /** Hacia dónde mira el jugador, más lo que se giró con R */
   rumboDe() { return (((Math.round(-this.jug.giro / (Math.PI / 2)) + this.rumbo) % 4) + 4) % 4 }
-  /** Por qué todavía no se puede armar una pieza, o '' */
   abiertasEn(d) { return (d === 'mina' ? PARTES_MINA : PARTES).filter((t) => !this.sinAbrir(t)) }
   get abiertas() { return this.abiertasEn(this.armando || (this.enMina ? 'mina' : 'galpon')) }
-  /** A qué piso va el próximo elevador de carga: por defecto, al más hondo */
+  /** Por qué todavía no se puede armar una pieza, o '' */
   sinAbrir(t) { const nodo = (MINA[t] || OBRA[t]).nodo; if (nodo) return this.e[nodo] > 0 ? '' : `Falta la mejora ${RED[nodo].nombre}, en el banco`; if (t === 'grua') return this.e.grua > 0 ? '' : `Falta la mejora ${RED.grua.nombre}, en el banco`; if (t === 'montacargas') return this.obra.cargas.length < this.e.montacargas ? '' : 'Para armar otro, mejorá los elevadores de carga en el banco'; if (t === 'entrega') return this.e.empaquetadora > 0 ? '' : `Falta la mejora ${RED.empaquetadora.nombre}, en el banco`; return (t === 'ventanilla' ? this.e.venta > 0 || this.e.regalo > 0 : this.e[t] > 0) ? '' : t === 'ventanilla' ? 'Para tener otra, mejorá la ventanilla de venta en el banco' : `Falta la mejora ${RED[t].nombre}, en el banco` }
   faltaPlata(t) { const f = this.mueve ? 0 : this.precioParte(t) - this.e.dinero; return f > 1e-6 ? `Te faltan $ ${Math.ceil(f)}` : '' }
   precio(t) { return precioMina(t, t === 'vagoneta' ? this.tendido.vagones.length : esLlena(t) ? this.tantos(t) : 0) }

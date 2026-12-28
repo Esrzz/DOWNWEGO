@@ -252,13 +252,13 @@ export class Interfaz {
   manual() { this.ver('[data-mejoras]', this.j.e.tablet); pintarManual(this.j); this.hojaDe(this.hojaM || 'minerales') }
   pedidos() { pintarPedidos($('#man-pedidos'), this.j.cu, (i) => this.j.cambiarPedido(i)) }
   hojaDe(h) { this.hojaM = h; this.ver('#man-pedidos', h === 'pedidos'); if (h === 'pedidos') this.pedidos(); for (const b of document.querySelectorAll('[data-hoja]')) b.setAttribute('aria-selected', b.dataset.hoja === h); this.ver('#man-conecta', h === 'conecta'); this.ver('#man-tabla', h === 'minerales'); this.ver('#man-dice', h === 'minerales') }
-  /** Un contenedor: su nombre, qué se saca y, en la mina, qué hacen ahí las vagonetas */
   /** Qué minerales junta una empaquetadora, y cuántos lleva de cada uno */
   empaqueta(o) {
     const j = this.j, S = new Set(o.solo || []), P = o.pila, V = new Set([...S, ...Object.keys(P).map(Number), ...Object.keys(j.cu.sacos).map(Number).filter((t) => j.cu.sacos[t] > 0)]); for (let i = 0; i < 3; i++) for (const m of ['compactador', 'horno', 'prensa', 'pulidora']) if (j.e[m] > 0) for (const [a, b] of Object.entries(RECETAS[m])) if (V.has(+a)) V.add(b)
     this.txt('#deposito h2', 'Empaquetadora'); const c = $('#dep-lista'); c.innerHTML = ''; const pon = (t, nombre, det, si, f) => { const b = crear('button', 'mineral'); if (t) { const g = crear('img'); g.src = dibujoMineral(t); g.alt = ''; b.append(g); b.dataset.m = t } b.append(crear('span', '', nombre), crear('small', '', det)); b.setAttribute('aria-pressed', si); b.onclick = () => { j.empaca(o, f()); this.empaqueta(o); $(`#dep-lista ${t ? `[data-m="${t}"]` : 'button'}`)?.focus() }; c.append(b) }
     pon(0, 'Todos', 'Lo que llegue', !S.size, () => null); for (const t of [...V].filter((t) => MINERALES[t] && !esPaquete(t)).sort((a, b) => (P[b]?.[0] || 0) - (P[a]?.[0] || 0) || MINERALES[b].precio - MINERALES[a].precio)) pon(t, MINERALES[t].nombre, P[t] ? `${P[t][0]} de ${PAQUETE.n}` : '', S.has(t), () => { S.has(t) ? S.delete(t) : S.add(t); return [...S] })
   }
+  /** Un contenedor: su nombre, qué se saca y, en la mina, qué hacen ahí las vagonetas */
   deposito() {
     const emp = this.j.filtra.tipo === 'empaquetadora'; for (const q of ['#dep-et', '#dep-nombre', '#dep-saca']) this.ver(q, !emp); this.ver('#dep-emp', emp); if (emp) { this.ver('#dep-uso', false); return this.empaqueta(this.j.filtra) }
     const j = this.j, o = j.filtra, mina = !!o.rieles, G = j.adentro(o), L = Object.entries(G).sort((a, b) => b[1][0] - a[1][0]), t0 = j.sacaDe(o), i = $('#dep-nombre'); this.txt('#deposito h2', (OBRA[o.tipo] || MINA[o.tipo]).nombre); if (document.activeElement !== i) i.value = o.nom || ''

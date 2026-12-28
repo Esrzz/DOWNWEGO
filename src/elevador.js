@@ -14,9 +14,9 @@ export class Elevador {
   }
   /** Alturas donde para: el galpón y cada piso de la mina */
   get paradas() { return this.L }
-  /** Arma todo según las mejoras. Lo que ya estaba en una parada sigue en la misma. */
   /** Contrapeso y freno: ver `elevDe` */
   D = { aguanta: 1, arranca: 1 }
+  /** Arma todo según las mejoras. Lo que ya estaba en una parada sigue en la misma. */
   armar(plat, motor, pozo) {
     if (this.plat === plat && this.motor === motor && this.pozo === pozo) return false; const antes = this.L; this.quitar(); Object.assign(this, { plat, motor, pozo }); this.d = PLATAFORMAS[plat]; const P = this.P = pozoDe(plat), L = this.L = [0, ...POZOS.slice(0, pozo + 1).map((p) => p.y + 0.02)]
     this.cx = (P.x0 + P.x1) / 2; if (this.hacia >= L.length || (antes && antes.length > L.length && this.y < L.at(-1))) { this.hacia = L.length - 1; this.y = L[this.hacia]; this.v = 0; this.anda = false } this.destino = this.hacia ? 0 : Math.min(this.destino, L.length - 1)
