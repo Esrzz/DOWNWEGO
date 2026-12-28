@@ -9,7 +9,7 @@ const ESC = OJOS / 1.625, v = () => new T.Vector3(), A = v(), B = v(), C = v(), 
 
 export class Sombra {
   constructor(escena) { this.g = new T.Group(); this.g.scale.setScalar(ESC); this.util = new T.Group(); this.util.matrixAutoUpdate = false; escena.add(this.g, this.util); this.mat = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.mods = {}; this.x = v(); this.d = v(); this.i = v() }
-  vestir(aspecto) { this.min?.quitar(); const m = this.min = crearMinero(aspecto, { dos: true }); m.malla.material = this.mat; m.malla.receiveShadow = !!this.mat.vertexColors; // el cuerpo de uno no se ve
+  vestir(aspecto) { this.min?.quitar(); const m = this.min = crearMinero(aspecto, { dos: true }); m.malla.material = this.mat; m.malla.receiveShadow = !!this.mat.vertexColors; if (!this.mat.vertexColors) { m.malla.onBeforeRender = (r, e, c, g) => { g.index = g.userData.sombra }; m.malla.onAfterRender = (r, e, c, g) => { g.index = g.userData.fina } } // el cuerpo de uno no se ve: alcanza con la lista corta
     m.malla.frustumCulled = false; this.g.add(m.grupo) }
   /** Lleva la mano de un brazo hasta un punto del mundo, doblando el codo hacia abajo y afuera */
   tender(l, s, p) {
@@ -35,13 +35,16 @@ export class Sombra {
   /** ver: si hace falta (con la antorcha en la mano la luz sale de uno mismo). carga: centro de lo que lleva en las manos, o null. soga: mano que tira del carro, o null. una: lo que lleva entra en la mano derecha. otra: en la izquierda tiene otra cosa, no la herramienta. */
   actualizar({ ver, jug: j, cam, manos: M, carga, soga, una, otra }) {
     this.g.visible = this.util.visible = ver && !!this.min; if (!this.g.visible) return; const h = this.min.huesos, p = j.pies; this.g.position.set(cam.position.x, p.y, cam.position.z); this.g.rotation.y = j.giro + Math.PI;
-    poseAndar(h, (j.andado / 1.05) * Math.PI, j.balanceo, j.baja / ESC); h.pecho.rotation.x += lim(-j.cabeceo, -0.3, 1.2) * 0.16; h.cabeza.rotation.x = -j.cabeceo * 0.6 - Math.min(1, j.baja / 0.54) * 0.5; this.g.updateMatrixWorld(true)
-    const con = M.g.visible && M.obj; this.util.visible = !!con
+    poseAndar(h, (j.andado / 1.05) * Math.PI, j.balanceo, j.baja / ESC, Math.sin(performance.now() * 0.0016)); let ci = !!otra, cd = false; h.pecho.rotation.x += lim(-j.cabeceo, -0.3, 1.2) * 0.16; h.cabeza.rotation.x = -j.cabeceo * 0.6 - Math.min(1, j.baja / 0.54) * 0.5; const con = M.g.visible && M.obj, dos = con && !otra; if (dos) { h.pecho.rotation.y -= 0.42; h.cabeza.rotation.y = 0.36 } else h.cabeza.rotation.y = 0 /* con las dos manos en el mango, el hombro izquierdo va adelante */; this.g.updateMatrixWorld(true)
+    this.util.visible = !!con
     if (con) {
       if (this.tipo !== M.archivo) { if (this.tipo) this.util.remove(this.mods[this.tipo]); this.tipo = M.archivo; this.util.add(this.mods[M.archivo] ||= modelo(M.archivo, { material: this.mat })) }
-      M.g.updateWorldMatrix(true, false); const [a, b] = M.agarres, K = this.util.matrix.copy(M.g.matrixWorld); this.arrimar('D', K, a); this.util.updateMatrixWorld(true); this.agarrar('D', -1, K, a)
-      if (!otra) for (let k = 1; k > 0.3; k -= 0.2) if (this.agarrar('I', 1, K, a + (b - a) * k) < 0) break // si no llega, toma el mango más abajo
+      M.g.updateWorldMatrix(true, false); const [a, b] = M.agarres, K = this.util.matrix.copy(M.g.matrixWorld); if (this.min.malla.receiveShadow) { const q = M.t < 1 ? 1 - Math.sin(Math.PI * lim(M.t, 0, 1)) : 1, g = j.giro, s = Math.sin(g), c = Math.cos(g), z = 0.2 * q, pala = M.archivo?.startsWith('pala'), x = pala && dos ? 0.1 : dos ? -0.14 : 0 /* al medio, para que llegue la otra mano; la pala no, que con la hoja en alto taparía la cara */; K.elements[12] += s * z + c * x; K.elements[13] -= 0.08 * q; K.elements[14] += c * z - s * x } /* a los demás se los ve con la herramienta cerca del cuerpo, y la estiran al pegar */ this.arrimar('D', K, a); this.util.updateMatrixWorld(true); this.agarrar('D', -1, K, a); cd = true
+      if (!otra) for (let k = 1; k > 0.15; k -= 0.2) if (this.agarrar('I', 1, K, a + (b - a) * k) < 0.02) { ci = true; break }
+      if (dos && !ci) { const g = j.giro, c = Math.cos(g), s = Math.sin(g); if (this.min.malla.receiveShadow && !M.archivo.startsWith('pala')) { K.elements[12] += c * 0.24; K.elements[14] -= s * 0.24; this.arrimar('D', K, a); this.util.updateMatrixWorld(true); this.agarrar('D', -1, K, a) } /* con una sola mano, a un costado */; h.brazoI.rotation.set(-0.3, 0, -0.1); h.anteI.rotation.set(-0.9, 0, -0.2); h.manoI.rotation.set(0, 0, 0) } // no llega: queda suelta
+      // si no llega, toma el mango más abajo
     } else if (carga) { const lado = this.x.setFromMatrixColumn(cam.matrixWorld, 0), atras = E.setFromMatrixColumn(cam.matrixWorld, 2).clone(); this.tender('D', -1, this.d.copy(carga).addScaledVector(lado, una ? 0 : 0.15).addScaledVector(atras, 0.09)); if (!una && !otra) this.tender('I', 1, this.i.copy(carga).addScaledVector(lado, -0.15).addScaledVector(atras, 0.09)) }
-    if (soga && !carga && !con) this.tender('D', -1, soga)
+    if (soga && !carga && !con) { this.tender('D', -1, soga); cd = true }
+    this.min.cerrar(ci, cd)
   }
 }
