@@ -11,7 +11,7 @@ export class RuedaGestos {
     document.querySelector('#hud').append(d); this.L = [...d.querySelectorAll('path')]; this.F = [...d.querySelectorAll('figure')]; this.punto = d.querySelector('circle')
   }
   /** Con las manos en otra cosa no se puede */
-  get puede() { const J = this.J, m = J.manos; return !!m && J.activo() && !J.armando && !J.zona_ && !J.guion && !J.viaja && !J.enMano && !m.ocupada }
+  get puede() { const J = this.J, m = J.manos; return !!m && J.activo() && !J.armando && !J.zona_ && !J.guion && !J.viaja && !J.enMano && !J.pisos && !m.ocupada }
   abrir() { if (!this.puede || this.J.manos.gesto) return; this.abierta = true; this.x = this.y = 0; this.elegir(null); this.punto.setAttribute('transform', ''); this.d.hidden = false }
   mover(dx, dy) {
     this.x += dx; this.y += dy; const l = Math.hypot(this.x, this.y); if (l > LEJOS) { this.x *= LEJOS / l; this.y *= LEJOS / l } const n = GESTOS.length

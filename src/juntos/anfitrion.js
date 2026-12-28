@@ -150,7 +150,7 @@ export class Anfitrion {
   mira(g, m) {
     if (!m || typeof m !== 'object') return null; const J = this.J, p = g.jug.pose.p, E = J.elev, o = (k) => this.cosa(g, m.i, k)
     switch (m.t) {
-      case 'elevador': if (m.d) { if (!E.lleva(p) || E.anda || E.mete) return null; return { tipo: 'elevador', dentro: true } } { const q = E.P_[ent(m.n, 0, 20, -1)]; return q && Math.abs(p.y - 0.78 - q.y) < 1.4 && Math.hypot(E.cx - p.x, q.z - p.z) < 3 && !E.anda && !E.mete ? { tipo: 'elevador', piso: q.n } : null }
+      case 'elevador': if (m.d) { if (!E.lleva(p) || E.anda || E.mete) return null; return { tipo: 'elevador', dentro: true } } { const q = E.P_[ent(m.n, 0, 20, -1)]; return q && E.frente(p, 0.8) === q && !E.anda && !E.mete ? { tipo: 'elevador', piso: q.n } : null }
       case 'pieza': { const q = o(['pieza']); return q ? { tipo: 'pieza', p: q } : null }
       case 'bulto': { const b = o(['bulto']); return b ? { tipo: 'bulto', b } : null }
       case 'antorcha': return !J.ant.lleva && !J.ant.vendida && J.ant.pos.distanceTo(p) < 3.6 ? { tipo: 'antorcha' } : null

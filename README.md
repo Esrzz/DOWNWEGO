@@ -51,7 +51,7 @@ No van en ningún archivo del repo.
 | 1 a 6 o rueda | Lo que haya en ese lugar de la barra |
 | I | Inventario: las herramientas y los minerales van en cualquier lugar de la barra o de la mochila. El mineral que se tiene en la mano es el único que se deja |
 | Tab | Apretada: los jugadores de la sala, dónde están, a qué distancia y su ping |
-| E | Usar lo que se mira: agarrar mineral, elevador, atar o soltar el carro, subirse a una vagoneta y bajarse, llamar un elevador de carga, desvíos, taladros, comprar |
+| E | Usar lo que se mira: agarrar mineral, llamar el elevador y elegir a qué piso va (con la rueda, los números o la E), atar o soltar el carro, subirse a una vagoneta y bajarse, llamar un elevador de carga, desvíos, taladros, comprar |
 | Q (mantener) | Dejar lo que se lleva en lo que se mira (carro, almacén, máquina, vagoneta, ventanilla) o en el piso |
 | R | Sacar, y llevar encima, mineral de un almacén, una máquina, una cinta, una vagoneta, un taladro o un elevador de carga |
 | T (mantener) | Con el carro atado, cargarlo con lo guardado en lo que se mira o, si no hay, con lo que se lleva |
@@ -90,7 +90,7 @@ En la pausa se puede volver al galpón o traer el carro. En los dos casos el min
 
 La mina es un túnel de 28 m de ancho que sigue 280 m hacia adelante del elevador, con una zona de carga atrás, debajo del galpón. Tiene cuatro pisos, hasta 40 m de hondo. A cada uno se llega comprándolo para el elevador, y tiene sus zonas, de acá hacia el fondo: tierra, piedra y roca roja; roca con musgo, pizarra y arenisca; geoda y salina; roca de fuego y cristal azul. Cada piso tiene sus minerales, y los mejores aparecen más a medida que uno se aleja del elevador (`POZOS` en `src/datos.js`). La tierra es solo lo que rodea al elevador en el primero: ahí sirve la pala. Lo demás es piedra y se saca con pico o taladro. Las partidas empezadas antes de estos pisos siguen con su mina.
 
-Se empieza con una pala y una antorcha. Cada cinco paladas sale un montón de tierra, que se vende a $ 1; con $ 5 se compra el pico. A la mina se baja en un elevador rústico, que se mejora en motor, tamaño y pisos.
+Se empieza con una pala y una antorcha. Cada cinco paladas sale un montón de tierra, que se vende a $ 1; con $ 5 se compra el pico. A la mina se baja en un elevador rústico, que se mejora en motor, tamaño y pisos. En el galpón no tiene baranda: se sube y se baja por cualquier lado, y dos tapas cierran el pozo cuando la plataforma no está.
 
 En el carro entra una cantidad fija de minerales: 15 en el primero, más con cada carro y con las barandas del árbol. La E los acomoda sola. Chocarlo no lo mueve: solo se lleva con la soga.
 

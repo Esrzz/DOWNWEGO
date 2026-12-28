@@ -273,7 +273,7 @@ export class Invitado {
       const [a, b, k] = r, m = k < 0.5 ? a : b, iba = E.anda; let y = a.y + (b.y - a.y) * k; E.mete = m.mete ? (E.mete || { t: 0 }) : null; E.hacia = Math.min(m.h, E.L.length - 1); E.anda = m.anda; E.v = m.v; if (!m.anda) y = E.L[E.hacia]; E.dy = y - E.y; if (Math.abs(E.dy) > 1.5) { E.y = y; E.dy = 0 } else if (!m.anda && Math.abs(E.dy) > 0.05) { E.dy = Math.sign(E.dy) * 0.05; E.anda = true }
       if (iba && !E.anda) { E.v = 0; E.destino = E.hacia ? 0 : Math.min(E.hondo || 1, E.L.length - 1); if (E.hacia) E.hondo = E.hacia; E.alLlegar?.() } else if (!iba && E.anda) E.alSalir?.()
     }
-    for (const p of E.P_) { p.cerrada = !E.esta(p.n); if (p.col.isEnabled() !== p.cerrada) p.col.setEnabled(p.cerrada) } if (!E.dy) return
+    E.cerrar(); if (!E.dy) return
     E.cuerpo.setNextKinematicTranslation({ x: E.cx, y: E.y + E.dy, z: 0 }); E.metros += Math.abs(E.dy); E.giro += E.dy / 0.15; if (E.dy < 0) E.rescatar(jug, null, { lista: [] })
   }
   pasoCarro(c) {
