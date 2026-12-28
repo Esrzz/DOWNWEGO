@@ -348,8 +348,8 @@ export const TALADROS = [
 ]
 /** Cuántos taladros secuenciales se pueden tener en toda la partida: puestos o guardados */
 export const TALADROS_MAX = 6
-/** Empaquetadoras en todo el galpón */
-export const EMPAQUETADORAS_MAX = 2
+/** Empaquetadoras en todo el galpón: las del principio y las que suma la mejora «Más empaquetadoras», hasta 4. Y entregas de paquetes. */
+export const EMPAQUETADORAS_BASE = 2, ENTREGAS_MAX = 2, empaquetadorasDe = (e) => EMPAQUETADORAS_BASE + (e.masempaque || 0)
 /** Cuántas vagonetas puede haber en toda la mina */
 export const VAGONETAS_MAX = 6
 /** Las tres mejoras de pasar minerales más rápido ya no existen: lo que se pagó por cada nivel, para devolverlo */
@@ -428,6 +428,12 @@ export const OBRA = {
   grua: { nombre: 'Brazo de carga', w: 1, h: 1, precio: 800 }
 }
 
+/** Cómo se agrupan las piezas en la barra de armar. El orden es el de las teclas. */
+export const GRUPOS = {
+  galpon: [['Transporte', ['cinta', 'montacargas', 'grua']], ['Depósito y venta', ['almacen', 'contgalpon', 'ventanilla', 'entrega']], ['Máquinas', ['compactador', 'horno', 'prensa', 'pulidora', 'empaquetadora']]],
+  mina: [['Transporte', ['riel', 'vagoneta', 'cintamina', 'gruamina']], ['Depósito', ['contenedor', 'almacenmina']], ['Taladros y luz', ['taladro', 'automatico', 'foco']]]
+}
+
 /**
  * Árbol de mejoras: tres líneas que salen del mismo lugar. Cada nodo se abre cuando el anterior (`de`) llega al nivel `req` (1 si no dice).
  * x, y: lugar en el árbol, en pasos; y crece hacia arriba. L: niveles con nombre propio (piso: cuántos vienen de regalo).
@@ -484,6 +490,7 @@ export const RED = {
   lavado: { rama: 'superficie', de: 'cinta', x: -2.85, y: 4.8, nombre: 'Lavado en cinta', paso: 0.05, precios: sinFin([400, 1000, 1900, 3200, 6100, 13000, 29000, 77000]), propios: 8, nota: 'Lo que llega a la ventanilla por una cinta sale limpio y se paga más', ver: (n) => `+${pc(n * 0.05)} al vender por cinta` },
   horno: { rama: 'superficie', de: 'compactador', x: -1.95, y: 6.7, nombre: 'Horno', L: HORNOS, piso: 0 },
   empaquetadora: { rama: 'superficie', de: 'compactador', x: -0.95, y: 7, nombre: 'Empaquetadora', L: EMPAQUETADORAS, piso: 0 },
+  masempaque: { rama: 'superficie', de: 'empaquetadora', x: -0.4, y: 8.95, nombre: 'Más empaquetadoras', paso: 1, precios: [3500, 15000], nota: 'Una empaquetadora más para armar en el galpón. El máximo es 4', ver: (n) => `Hasta ${EMPAQUETADORAS_BASE + n} empaquetadoras` },
   compactador: { rama: 'superficie', de: 'cinta', x: -1.8, y: 5.5, nombre: 'Compactador', L: COMPACTADORES, piso: 0 },
   terminado: { rama: 'superficie', de: 'afinado', x: -3.75, y: 7.4, nombre: 'Terminado fino', paso: 0.1, precios: sinFin([900, 1800, 3200, 7400, 16000, 39000, 100000, 220000, 400000, 700000]), propios: 10, nota: 'Todo lo que hacen tus máquinas se vende más caro', ver: (n) => `+${pc(n * 0.1)} al vender lo trabajado` },
   altillo: { rama: 'superficie', de: 'oficina', x: 0, y: 7.6, nombre: 'Segundo piso', L: ALTILLOS, piso: 0 },
@@ -533,7 +540,7 @@ export const RED = {
   vias: { rama: 'mina', de: 'velvagon', x: 8.65, y: -0.35, nombre: 'Vías pulidas', L: VIAS, piso: 0 },
   luz: { rama: 'mina', x: 3.75, y: 0.3, nombre: 'Aceite de antorcha', paso: 0.09, precios: [8, 20, 45, 95, 180], nota: 'La antorcha alumbra más fuerte y más lejos', ver: (n) => `+${pc(n * 0.09)} de luz` },
   luzmina: { rama: 'mina', de: 'luz', x: 4.1, y: -0.95, nombre: 'Luz eléctrica', L: FOCOS, piso: 0 },
-  antorchas: { rama: 'mina', de: 'luz', x: 5.05, y: -0.2, nombre: 'Antorchas de pared', paso: 1, precios: [20, 45, 90, 170], nota: 'Una antorcha más para dejar clavada en la mina', ver: (n) => (n === 1 ? '1 antorcha' : n + ' antorchas') },
+  antorchas: { rama: 'mina', de: 'luz', x: 5.05, y: -0.2, nombre: 'Antorchas de pared', paso: 1, precios: [20, 45, 90, 170], nota: 'Una antorcha más. Aparece clavada en una pared del galpón: la sacás y la clavás donde quieras', ver: (n) => (n === 1 ? '1 antorcha' : n + ' antorchas') },
   // Grandes obras: una atrás de la otra, cada una con su pedido. Las claves van a la partida
   camino: { rama: 'obras', x: 0, y: -2.85, nombre: 'Camino al pueblo', L: obra('Camino al pueblo', 250000, 'Llegan más compradores: todas las ventanillas venden un 25 % más rápido'), piso: 0, pide: { 13: 600 } },
   usina: { rama: 'obras', de: 'camino', x: 1.4, y: -2.95, nombre: 'Usina propia', L: obra('Usina propia', 900000, 'Corriente de sobra: todas las máquinas del galpón trabajan un 30 % más rápido'), piso: 0, pide: { 29: 800 } },

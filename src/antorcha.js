@@ -49,6 +49,8 @@ export class Paredes {
   /** Cuántas se pueden clavar. Las luces ya están todas desde el principio: ver material.js */
   cupo(n) { while (this.lista.length > n) this.sacar(this.lista.at(-1)) }
   poner(p, n) { const m = modelo('antorcha', { sombra: false }), f = crearLlama(), u = Antorcha.prototype.inclinar.call(this, p, n), q = { p: p.clone(), n: [n.x, n.y, n.z], m, f, boca: new T.Vector3() }; m.position.copy(p); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), u); q.boca.copy(p).addScaledVector(u, 0.52); this.escena.add(m, f.g); this.lista.push(q); return q }
+  /** Corre una clavada: es otra, así en una sala se enteran todos */
+  correr(q, p) { const n = q.n; this.sacar(q); return this.poner(p, new T.Vector3(...n)) }
   sacar(q) { this.lista.splice(this.lista.indexOf(q), 1); this.escena.remove(q.m, q.f.g); q.m.traverse((x) => x.geometry?.dispose()); q.f.g.traverse((x) => x.geometry?.dispose()) }
   actualizar(dt, fuerza) { this.t += dt; this.luces.forEach((l, i) => { const q = this.lista[i]; l.intensity = q ? 4.6 * fuerza * q.f.brillo(this.t + i * 7) : 0; if (q) { l.position.copy(q.boca); l.position.y += 0.1; q.f.mover(this.t + i * 7, q.boca) } }) }
 }

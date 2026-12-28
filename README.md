@@ -48,7 +48,7 @@ No van en ningún archivo del repo.
 | W A S D, Shift, Espacio | Caminar, correr, saltar |
 | Clic (mantener) | Golpear con la herramienta. Con mineral en la mano, tirarlo |
 | Clic derecho | Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, elegir su forma, los caminos y qué minerales salen por el costado; en un brazo, de dónde saca y dónde deja; en una vagoneta o un elevador de carga, cuándo sale (el primero muestra las opciones, los siguientes las cambian) |
-| 1 a 6 o rueda | Lo que haya en ese lugar de la barra |
+| 1 a 6 o rueda | Lo que haya en ese lugar de la barra. Al armar, 1 a 9, 0 y las dos teclas que siguen eligen la pieza |
 | I | Inventario: las herramientas y los minerales van en cualquier lugar de la barra o de la mochila. El mineral que se tiene en la mano es el único que se deja |
 | Tab | Apretada: los jugadores de la sala, dónde están, a qué distancia y su ping |
 | E | Usar lo que se mira: agarrar mineral, llamar el elevador y elegir a qué piso va (con la rueda, los números o la E), atar o soltar el carro, subirse a una vagoneta y bajarse, llamar un elevador de carga, desvíos, taladros, comprar |
@@ -71,8 +71,7 @@ No van en ningún archivo del repo.
 | La de la izquierda del 1 | Mirar de cerca la herramienta o las manos |
 | Rueda del mouse apretada | Elegir un gesto con el mouse: todo bien, señalar o saludar. Se hace al soltarla y en una sala lo ven todos |
 | L | Apagar o prender la luz del casco |
-| G | Clavar o sacar una antorcha de pared |
-| F | Tomar o clavar la antorcha |
+| F | Tomar o clavar la antorcha. Las que se compran aparecen clavadas en el galpón: se sacan con E y se clavan con F |
 | C (mantener) | Agacharse para pasar por túneles bajos |
 | M | Mapa de lo cavado |
 | Esc | Pausa |
@@ -80,7 +79,7 @@ No van en ningún archivo del repo.
 | F3 | Ver los FPS |
 | F2 | Menú de desarrollador (solo con `npm run dev`, o con `?dev` en la dirección) |
 
-Las teclas de letras, Shift y Espacio se cambian en Controles.
+Las teclas y los botones del mouse se cambian en Opciones, Controles.
 
 Con la pala y el pico se cava derecho: el piso queda siempre liso y no se puede romper. Al alejarse del elevador baja 40 cm en una rampa corta cada 12 metros. Para arriba se cava hasta unos 3 metros. Lo único que deja pozos son las vetas que están en el suelo: el pisón los tapa, o se les pasa un riel por arriba.
 
