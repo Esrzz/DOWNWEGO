@@ -16,8 +16,8 @@ export class Guias {
   constructor(j, es) {
     this.j = j; this.es = es; this.t = 0; this.caras = new Map(); this.cart = []; this.colores = new Map(); this.pul = null
     const inst = (g, m, n = TOPE) => { const q = new T.InstancedMesh(g, m, n); q.count = 0; q.visible = false; q.frustumCulled = false; q.setColorAt(0, K.set('#fff')); es.add(q); return q }, plano = (o) => new T.MeshBasicMaterial({ color: '#fff', ...o })
-    this.fle = inst(j.obra.flecha.geometry, plano({ fog: false })); this.luz = inst(j.obra.flecha.geometry, plano({ fog: false }), 12); this.rec = inst(new T.BoxGeometry(1, 0.02, 1), plano({ transparent: true, opacity: 0.8, depthTest: false, depthWrite: false, fog: false }), 1500); this.rec.renderOrder = 4; this.caj = inst(new T.BoxGeometry(1, 1, 1), plano({ transparent: true, opacity: 0.35, depthWrite: false }), 200)
-    this.rej = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#f2c873', transparent: true, opacity: 0.3, depthWrite: false })); this.rej.frustumCulled = false; this.rej.visible = false; es.add(this.rej)
+    this.fle = inst(j.obra.flecha.geometry, plano({ fog: false })); this.luz = inst(j.obra.flecha.geometry, plano({ fog: false }), 12); this.rec = inst(new T.BoxGeometry(1, 0.02, 1), plano({ transparent: true, opacity: 0.6, depthTest: false, depthWrite: false, fog: false }), 1500); this.rec.renderOrder = 4; this.caj = inst(new T.BoxGeometry(1, 1, 1), plano({ transparent: true, opacity: 0.35, depthWrite: false }), 200)
+    this.rej = new T.LineSegments(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#f2c873', transparent: true, opacity: 0.13, depthWrite: false })); this.rej.frustumCulled = false; this.rej.visible = false; es.add(this.rej)
   }
   poner(m, L) { const n = Math.min(L.length, m.instanceMatrix.count); for (let i = 0; i < n; i++) { const [x, y, z, r, col, a = 1, b = a, c = a] = L[i]; m.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromAxisAngle(EJE, -r * Math.PI / 2), S.set(a, b, c))); m.setColorAt(i, K.set(col)) } m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true } }
   /** Dónde va algo arriba de una cinta */
@@ -45,7 +45,7 @@ export class Guias {
   rutas(cintas, casa) {
     const J = this.j, L = []; if (!J.verRutas) { if (this.rec.visible) this.rec.visible = false; return } const ojo = J.cam.position, Z = new Map(); let n = 0
     for (const o of cintas) if (!Z.has(o)) { const { C } = J.lineas.recorre(o, 'viene', 'sigue'), c = '#' + K.setHSL((0.09 + n++ * 0.618) % 1, 0.85, 0.55).getHexString(); for (const q of C) Z.set(q, c) }
-    for (const [o, c] of Z) { const [x, y, z] = this.sobre(o); if (Math.abs(y - ojo.y) < 6 && Math.hypot(x - ojo.x, z - ojo.z) < 40) L.push([x, y, z, o.r, c, casa ? 0.2 : 0.26, 1, casa ? 0.48 : 0.78]) }
+    for (const [o, c] of Z) { const [x, y, z] = this.sobre(o); if (Math.abs(y - ojo.y) < 6 && Math.hypot(x - ojo.x, z - ojo.z) < 40) L.push([x, y - 0.13, z, o.r, c, casa ? 0.2 : 0.26, 1, casa ? 0.48 : 0.78]) }
     if (!casa) { const V_ = new Map(); for (const q of J.tendido.lista) if (q.tipo === 'riel' && Math.abs(q.y - ojo.y) < 6 && Math.hypot(q.x - ojo.x, q.z - ojo.z) < 40) { let c = V_.get(q.comp); if (!c) V_.set(q.comp, c = '#' + K.setHSL((0.55 + n++ * 0.618) % 1, 0.7, 0.65).getHexString()); L.push([q.x, q.y + 0.12, q.z, 0, c, 0.3]) } }
     this.poner(this.rec, L)
   }

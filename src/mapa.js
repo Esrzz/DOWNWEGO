@@ -26,11 +26,11 @@ export class Mapa {
       if (m.x === x) continue; m.x = x; m.e.hidden = x === null; if (x !== null) { m.e.style.transform = `translateX(-50%) translateX(${x}px)`; m.e.style.opacity = lim((82 - Math.abs(g)) / 25, 0.35, 1) }
     }
   }
-  abrir() { const p = this.j.jug.pose.p; this.cx = p.x; this.cz = p.z; this.piso = this.donde(); this.solapas(); this.leer(); this.dibujar() }
+  abrir() { const p = this.j.jug.pose.p; this.cx = p.x; this.cz = p.z; this.piso = this.donde(); if (!this.piso) this.zoom = Math.max(this.zoom, 28); this.solapas(); this.leer(); this.dibujar() }
   /** El piso en el que se está: 0 es el galpón */
   donde() { return this.j.jug.pies.y > -1.4 ? 0 : this.j.pisoDe() + 1 }
   solapas() {
-    const c = document.querySelector('#mapa-pisos'), L = this.j.elev.L; c.replaceChildren(...L.map((_, n) => { const b = document.createElement('button'); b.textContent = n ? `Piso ${n}` : 'Galpón'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', n === this.piso); b.onclick = () => { this.piso = n; if (!n) { const m = this.j.galpon.medidas; this.cx = (m.x0 + m.x1) / 2; this.cz = (m.z0 + m.z1) / 2; this.zoom = Math.max(this.zoom, 16) } this.solapas(); this.leer(); this.dibujar() }; return b }))
+    const c = document.querySelector('#mapa-pisos'), L = this.j.elev.L; c.replaceChildren(...L.map((_, n) => { const b = document.createElement('button'); b.textContent = n ? `Piso ${n}` : 'Galpón'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', n === this.piso); b.onclick = () => { this.piso = n; if (!n) { const m = this.j.galpon.medidas; this.cx = (m.x0 + m.x1) / 2; this.cz = (m.z0 + m.z1) / 2; this.zoom = 28 } this.solapas(); this.leer(); this.dibujar() }; return b }))
   }
   /** Altura del piso que se mira, contada en la entrada: si es en el que se está, la del jugador */
   altura() { const J = this.j, P = J.jug.pies; return this.piso === undefined || this.piso === this.donde() ? [P.y, bajada(P.x, P.z)] : [J.elev.L[this.piso] ?? 0, bajada(J.elev.cx, 0)] }
@@ -47,7 +47,7 @@ export class Mapa {
     const v = this.j.terreno.v, [y0, baja] = this.altura(), x = this.capa.getContext('2d'), im = x.createImageData(NX, NZ), D = im.data
     const NXY = NX * NY, A = new Uint16Array(NX * 3), F = this.contar() // por columna: abajo, acá, arriba
     for (let k = 0; k < NZ; k++) {
-      const y = y0 + (MUNDO.v > 5 ? baja - bajada(P.x, OZ + k * H) : 0) /* el piso baja a lo largo del túnel */, a = Math.max(0, Math.round((y - CERCA - OY) / H)), b = Math.round((y + 1.6 + CERCA - OY) / H); A.fill(0); for (let j = 0; j < CY; j++) {
+      const y = y0 + (MUNDO.v > 5 ? baja - bajada(this.j.elev.cx, OZ + k * H) : 0) /* el piso baja a lo largo del túnel */, a = Math.max(0, Math.round((y - CERCA - OY) / H)), b = Math.round((y + 1.6 + CERCA - OY) / H); A.fill(0); for (let j = 0; j < CY; j++) {
         const q0 = j * TR, q1 = Math.min(NY - 2, q0 + TR - 1), e = q1 < a ? 0 : q0 > b ? 2 : -1; if (e >= 0) { for (let i = 0, n = NX * (j + CY * k); i < NX; i++, n++) A[i * 3 + e] += F[n]; continue }
         for (let q = q0; q <= q1; q++) { const e = q < a ? 0 : q > b ? 2 : 1; for (let i = 0, n = NX * q + NXY * k; i < NX; i++, n++) if (v[n] > 0) A[i * 3 + e]++ }
       }
@@ -58,7 +58,7 @@ export class Mapa {
   /** Lo que hay armado en el galpón, con su nombre */
   galpon(x, X, Z, z) {
     const O = this.j.obra; x.font = '600 11px Georgia, serif'; x.textAlign = 'center'; for (const o of O.lista) if (o.tipo === 'cinta') { x.globalAlpha = o.alt > 2 ? 0.5 : 1; x.fillStyle = '#c98a4a'; const a = X((o.i + 0.5) * 0.5), b = Z((o.k + 0.5) * 0.5), s = z * 0.5; x.fillRect(a - s * 0.42, b - s * 0.42, s * 0.84, s * 0.84); x.save(); x.translate(a, b); x.rotate(o.r * Math.PI / 2); x.fillStyle = '#2a1608'; x.beginPath(); x.moveTo(0, -s * 0.3); x.lineTo(s * 0.24, s * 0.2); x.lineTo(-s * 0.24, s * 0.2); x.fill(); x.restore() }
-    x.globalAlpha = 1; for (const o of O.lista) if (o.tipo !== 'cinta') { const a = X(o.i * 0.5), b = Z(o.k * 0.5), w = o.w * 0.5 * z, h = o.h * 0.5 * z; x.fillStyle = { almacen: '#7fb08a', grua: '#e08a2a', montacargas: '#8fd07a', ventanilla: '#f2c873' }[o.tipo] || '#b9a3d8'; x.fillRect(a + 1, b + 1, w - 2, h - 2); if (z > 13) { const t = o.nom || OBRA[o.tipo].nombre; x.lineWidth = 3; x.strokeStyle = '#120c08'; x.strokeText(t, a + w / 2, b + h / 2 + 4); x.fillStyle = '#fff1d6'; x.fillText(t, a + w / 2, b + h / 2 + 4) } }
+    x.globalAlpha = 1; for (const o of O.lista) if (o.tipo !== 'cinta') { const a = X(o.i * 0.5), b = Z(o.k * 0.5), w = o.w * 0.5 * z, h = o.h * 0.5 * z; x.fillStyle = { almacen: '#7fb08a', grua: '#e08a2a', montacargas: '#8fd07a', ventanilla: '#f2c873' }[o.tipo] || '#b9a3d8'; x.fillRect(a + 1, b + 1, w - 2, h - 2); if (z > 20) { const t = o.nom || OBRA[o.tipo].nombre; x.lineWidth = 3; x.strokeStyle = '#120c08'; x.strokeText(t, a + w / 2, b + h / 2 + 4); x.fillStyle = '#fff1d6'; x.fillText(t, a + w / 2, b + h / 2 + 4) } }
   }
   dibujar() {
     const c = this.c, x = this.x, r = Math.min(2, devicePixelRatio), W = c.clientWidth, A = c.clientHeight, z = this.zoom, j = this.j; if (!W) return; if (c.width !== Math.round(W * r)) { c.width = Math.round(W * r); c.height = Math.round(A * r) } x.setTransform(r, 0, 0, r, 0, 0)
@@ -74,7 +74,7 @@ export class Mapa {
     x.fillStyle = '#ff9d47'; for (const q of j.pared.lista) { if (!(casa ? q.p.y > -0.3 : cerca(q.p))) continue; x.beginPath(); x.arc(X(q.p.x), Z(q.p.z), 3.4, 0, 7); x.fill() }
     x.strokeStyle = '#ff4326'; x.lineWidth = 3; for (const [o, e] of j.estados.L) if (e[0] === 2) { const g = o.tipo in OBRA, q = g ? j.obra.centro(o) : o.p || o; if (g !== casa || (!g && !cerca(q))) continue; x.beginPath(); x.arc(X(q.x), Z(q.z), Math.max(7, z * (g ? 0.45 : 0.6)), 0, 7); x.stroke() }
     x.font = '600 13px Georgia, serif'; x.textAlign = 'center'; const et_ = [], pon = (k, p, et) => { const [d, col] = ICONOS[k], u = lim(X(p.x), 16, W - 16), w = lim(Z(p.z), 16, A - 34); x.save(); x.translate(u - 11, w - 11); x.scale(1.1, 1.1); const f = new Path2D(d); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.stroke(f); x.fillStyle = col; x.fill(f); x.restore(); let q = w + 24; while (et_.some((o) => Math.abs(o[0] - u) < 80 && Math.abs(o[1] - q) < 15)) q += 15; et_.push([u, q]); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.strokeText(et, u, q); x.fillStyle = col; x.fillText(et, u, q) }
-    const hondo = (p) => (p.y > -0.4 ? '' : ` ${Math.round(-p.y)} m`); pon('galpon', { x: (m.x0 + m.x1) / 2, z: m.z1 - 0.9 }, 'Galpón'); if (!j.ant.lleva && !j.ant.vendida) pon('antorcha', j.ant.pos, 'Antorcha' + hondo(j.ant.pos)); if (j.marca) pon('marca', j.marca, 'Tu marca' + hondo(j.marca)); for (const c of j.carros) pon('carro', c.pose.p, 'Carro' + hondo(c.pose.p))
+    const hondo = (p) => (p.y > -0.4 ? '' : ` ${Math.round(-p.y)} m`); if (!casa) pon('galpon', { x: (m.x0 + m.x1) / 2, z: m.z1 - 0.9 }, 'Galpón'); if (!j.ant.lleva && !j.ant.vendida) pon('antorcha', j.ant.pos, 'Antorcha' + hondo(j.ant.pos)); if (j.marca) pon('marca', j.marca, 'Tu marca' + hondo(j.marca)); for (const c of j.carros) pon('carro', c.pose.p, 'Carro' + hondo(c.pose.p))
     const p = j.jug.pose.p; x.save(); if (this.piso !== undefined && this.piso !== this.donde()) x.globalAlpha = 0.4; x.translate(X(p.x), Z(p.z)); x.rotate(-j.jug.giro); x.beginPath(); x.moveTo(0, -12); x.lineTo(8, 9); x.lineTo(0, 5); x.lineTo(-8, 9); x.closePath(); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.stroke(); x.fillStyle = '#fff6df'; x.fill(); x.restore()
     x.fillStyle = x.strokeStyle = '#cbb997'; x.lineWidth = 2; x.beginPath(); x.moveTo(18, A - 24); x.lineTo(18, A - 18); x.lineTo(18 + 5 * z, A - 18); x.lineTo(18 + 5 * z, A - 24); x.stroke(); x.fillText('5 m', 18 + 2.5 * z, A - 26); x.fillText('N', W - 24, 40); x.beginPath(); x.moveTo(W - 24, 10); x.lineTo(W - 18, 25); x.lineTo(W - 30, 25); x.fill()
   }
