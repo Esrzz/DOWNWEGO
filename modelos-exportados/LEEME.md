@@ -23,16 +23,22 @@ Copias de los modelos del juego para abrir en Blender o en otro programa. El jue
 | --- | --- |
 | `minero-elvira`, `-bruno`, `-nina`, `-anselmo` | Los cuatro personajes, con huesos |
 | `manos-elvira`, `-bruno`, `-nina`, `-anselmo` | Sus manos y mangas en primera persona |
-| `pala-1` a `4`, `pico-1` a `4`, `pison-1` y `2` | Herramientas, una por nivel |
+| `pala-1` a `4`, `pico-1` a `6`, `pison-1` y `2` | Herramientas, una por nivel |
 | `antorcha` | La de la mano y la de pared |
-| `trineo`, `carro`, `vagoneta` | Los tres carros que se tiran a mano |
+| `trineo`, `carro`, `vagoneta`, `vagon` | Los carros que se tiran a mano; los niveles de más usan los dos últimos |
 | `riel`, `riel-tope`, `palanca` | Vía derecha (las curvas y los desvíos salen de doblarla), tope y palanca del desvío |
-| `vagoneta-mina`, `cinta-mina` | Vagoneta sobre rieles y cinta de la mina |
-| `taladro-1` a `3`, `broca` | Taladro por nivel y la parte que gira |
+| `vagoneta-mina`, `-2`, `-3`, `-4` | Vagoneta sobre rieles, por nivel |
+| `cinta-mina`, `cinta-pata` | Cinta de la mina y la pata que la sostiene en las rampas |
+| `taladro-1` a `5`, `broca` | Taladro por nivel y la parte que gira |
 | `foco`, `caja-corriente` | Luz de la mina y caja de donde sale el cable |
 | `cinta`, `cinta-izquierda`, `cinta-derecha` | Cintas del galpón |
-| `almacen-1` a `3`, `ventanilla` | Almacenes por nivel y ventanilla de venta |
+| `almacen-1` a `7`, `ventanilla` | Almacenes por nivel y ventanilla de venta |
+| `contenedor-1` a `4` | Containers por nivel |
+| `compactador-1` a `3`, `pison-compactador` | Compactador por nivel y la parte que baja |
+| `escalera-galpon` | Escalera al segundo piso |
 | `horno-1` a `3`, `brasa` | Horno por nivel y su fuego |
 | `prensa-1` a `3`, `cabezal` | Prensa por nivel y la parte que baja |
 | `pulidora-1` a `3`, `rueda` | Pulidora por nivel y su piedra |
-| `montacargas-arriba`, `-abajo`, `-forro`, `-cajon`, `-polea` | Elevador de carga, por partes |
+| `montacargas-arriba`, `-abajo`, `-forro`, `-polea`, `-cajon-1` a `4` | Elevador de carga, por partes; el cajón, por nivel |
+
+Los brazos de carga, la empaquetadora, la entrega de paquetes y las menas se arman por código: no tienen archivo.
