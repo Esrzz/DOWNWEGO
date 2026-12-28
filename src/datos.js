@@ -569,14 +569,14 @@ export const aliviado = (e) => 1 - mas(e, 'fuerza')
 export const cupoCarro = (e) => (e.carro ? CARROS[e.carro - 1].cupo + mas(e, 'carga') : 0)
 /** El taladro con sus mejoras puestas */
 export const taladroDe = (e) => { const d = TALADROS[Math.max(1, e.taladro || 0)]; return { ...d, cupo: d.cupo + mas(e, 'tolva'), cada: d.cada / (1 + mas(e, 'mecha')), rinde: 1 + mas(e, 'filon'), mena: 1 + mas(e, 'brocamena') } }
-/** Cuánto más juntos van los minerales en las cintas */
 export const velVagon = (e) => (1 + mas(e, 'velvagon')) * (e.vias ? 1.5 : 1) * (e.tren ? 1.3 : 1)
+/** Cuánto más juntos van los minerales en las cintas */
 export const apretado = (e) => 1 + mas(e, 'apretada')
-/** El elevador de carga con las suyas */
 /** Las vías. vagon: minerales que entran en una vagoneta; vagones: cuántas puede haber en la mina; dep: minerales que entran en un container */
 export const tolvaDe = (e) => ({ vagon: Math.round(VAGONETAS[Math.max(1, e.vagonetas || 0)].cupo * (1 + mas(e, 'cajahonda'))), vagones: VAGONETAS_MAX + mas(e, 'cochera'), dep: CONTENEDORES[Math.max(1, e.contenedor || 0)].cupo, alm: obraDe(e).almacen })
 /** Un brazo de carga con sus mejoras: minerales por viaje y rapidez */
 export const brazoDe = (e) => ({ lleva: BRAZO.lleva + mas(e, 'gruafuerza'), vel: 1 + mas(e, 'gruavel') })
+/** El elevador de carga con las suyas */
 export const cargaDe = (e) => ({ cajon: Math.min(MONTA.cajones.length - 1, e.cajoncarga || 0), cupo: cajon(e.cajoncarga || 0) + mas(e, 'acopio'), v: MONTA.v * (1 + mas(e, 'velcarga')) * (e.tren ? 1.3 : 1) })
 /** Cuánto más pagan los compradores */
 export const trato = (e) => (1 + mas(e, 'trato')) * (1 + mas(e, 'fama')) * (e.feria ? 1.3 : 1) * (e.monumento ? 1.5 : 1)

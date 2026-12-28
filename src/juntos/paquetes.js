@@ -1,6 +1,6 @@
 // Cómo viajan los datos: números en binario, poses que llegan salteadas y lo que se revisa antes de creerle a la red.
 import * as T from 'three'
-/** Posiciones: 1/380 m alcanza y sobra, y entran en 16 bits hasta 86 m. A lo largo (z) van a 1/140 (hasta 234 m), porque el túnel tiene más de 210 m. */
+/** Posiciones: 1/360 m alcanza y sobra, y entran en 16 bits hasta 91 m. A lo largo (z) van a 1/90 (hasta 364 m), porque el túnel tiene 280 m. */
 const E = 360, EZ = 90
 export class Pluma {
   constructor(n = 1024) { this.b = new Uint8Array(n); this.v = new DataView(this.b.buffer); this.i = 0 }

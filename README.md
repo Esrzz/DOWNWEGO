@@ -1,6 +1,6 @@
 # DOWNWEGO
 
-Juego 3D de minería en primera persona (Three.js). Primer prototipo jugable.
+Juego 3D de minería en primera persona (Three.js y Rapier), para uno o hasta cuatro jugadores.
 
 Doble clic en `JUGAR.bat`, o:
 
@@ -12,6 +12,8 @@ npm run dev
 ## Publicar
 
 Es un Worker de Cloudflare que sirve `dist` (`wrangler.jsonc`). `npm run probar-worker` lo abre en la compu, en `localhost:5183`; `npm run publicar` lo compila y lo publica en https://downwego.gamingzone.workers.dev. En una compu nueva, antes: `npx wrangler login`.
+
+`npm run modelos` rehace los modelos 3D que no se retocaron a mano y `npm run exportar` los pasa a `.glb` (ver `modelos-exportados/LEEME.md`).
 
 Las partidas quedan atadas a la dirección del sitio: si cambia el dominio, los jugadores no las ven.
 
@@ -44,7 +46,7 @@ No van en ningún archivo del repo.
 | Tecla | Acción |
 | --- | --- |
 | W A S D, Shift, Espacio | Caminar, correr, saltar |
-| Clic (mantener) | Golpear con la herramienta. Con carbón en la mano, tirarlo |
+| Clic (mantener) | Golpear con la herramienta. Con mineral en la mano, tirarlo |
 | Clic derecho | Cambiar el modo del pisón: a nivel, libre o alisar. En una cinta, elegir su forma, los caminos y qué minerales salen por el costado; en un brazo, de dónde saca y dónde deja; en una vagoneta o un elevador de carga, cuándo sale (el primero muestra las opciones, los siguientes las cambian) |
 | 1 a 6 o rueda | Lo que haya en ese lugar de la barra |
 | I | Inventario: las herramientas y los minerales van en cualquier lugar de la barra o de la mochila. El mineral que se tiene en la mano es el único que se deja |
@@ -55,8 +57,8 @@ No van en ningún archivo del repo.
 | T (mantener) | Con el carro atado, cargarlo con lo guardado en lo que se mira o, si no hay, con lo que se lleva |
 | X | Mandar ya una vagoneta o un elevador de carga. En un taladro que terminó, correrlo hasta el fondo del túnel. Armando, cambiar la forma de la cinta: recta, F, T o +. En una de esas, cambiar el camino principal |
 | W y S, arriba de una vagoneta | Ir hacia donde se mira; frenar o ir para atrás |
-| B | Armar. En el galpón: cintas, almacenes, ventanillas, máquinas y elevadores de carga. En la mina: rieles, vagonetas, cintas, taladros y focos. Clic coloca, R gira, clic derecho saca (apretado, varios; lo que tiene mineral adentro pide mantenerlo un segundo) y E mueve una máquina con lo que tiene |
-| Clic apretado, con rieles o cintas | Trazar: se ve el tramo entero, en verde o en rojo desde donde no se puede, con el precio y el motivo. Al soltar se construye; clic derecho lo cancela. Dobla en L, hasta 40 piezas; volver para atrás lo acorta y R fija la esquina para doblar otra vez. Con rieles, la rueda elige a qué altura arranca y hasta dónde sube o baja; donde la vía no llega al piso, la sostiene un andamio En Opciones se puede trazar con dos clics, sin mantener apretado |
+| B | Armar. En el galpón: cintas, almacenes, containers, máquinas, ventanillas, elevadores y brazos de carga. En la mina: rieles, vagonetas, cintas, almacenes, containers, taladros, brazos de carga y focos. Clic coloca, R gira, clic derecho saca (apretado, varios; lo que tiene mineral adentro pide mantenerlo un segundo) y E mueve una máquina con lo que tiene |
+| Clic apretado, con rieles o cintas | Trazar: se ve el tramo entero, en verde o en rojo desde donde no se puede, con el precio y el motivo. Al soltar se construye; clic derecho lo cancela. Dobla en L, hasta 40 piezas; volver para atrás lo acorta y R fija la esquina para doblar otra vez. Con rieles, la rueda elige a qué altura arranca y hasta dónde sube o baja; donde la vía no llega al piso, la sostiene un andamio. En Opciones se puede trazar con dos clics, sin mantener apretado |
 | O | Elegir qué hace lo que mirás, también armando: filtro y forma de una cinta, de dónde saca un brazo, nombre y uso de un contenedor |
 | K | Copiar la pieza que mirás, con su giro, su forma y su filtro |
 | Z | Armando, deshacer lo último |
@@ -64,6 +66,9 @@ No van en ningún archivo del repo.
 | Y | Armando en el galpón, mover varias cosas juntas: dos esquinas y dónde van |
 | V | Armando, ver los recorridos: cada línea, de un color |
 | P | Marcar un punto para seguirlo con la brújula. También con un clic en el mapa |
+| J | Señalar lo que se mira: en una sala lo ven todos unos segundos |
+| H | Manual: minerales, pedidos y, con la tablet, el árbol de mejoras |
+| L | Apagar o prender la luz del casco |
 | G | Clavar o sacar una antorcha de pared |
 | F | Tomar o clavar la antorcha |
 | C (mantener) | Agacharse para pasar por túneles bajos |
@@ -87,22 +92,22 @@ Se empieza con una pala y una antorcha. Cada cinco paladas sale un montón de ti
 
 En el carro entra una cantidad fija de minerales: 15 en el primero, más con cada carro y con las barandas del árbol. La E los acomoda sola. Chocarlo no lo mueve: solo se lleva con la soga.
 
-El banco abre el árbol de mejoras, con tres líneas: Personal, Superficie y Mina. Cada nodo tiene niveles y abre los que siguen. Se arrastra para recorrerlo y se acerca con la rueda.
+El banco abre el árbol de mejoras, con cuatro ramas: Personal, Superficie, Mina y, abajo, Grandes obras. Cada nodo tiene niveles y abre los que siguen. Se arrastra para recorrerlo y se acerca con la rueda.
 
-En el galpón se arma el circuito: lo que se guarda en un almacén sale por las cintas que nacen en él, y cada ventanilla de venta despacha de a un mineral. Los almacenes, las cintas y las ventanillas extra se abren en el árbol. Una cinta también puede llevar a otro almacén o cerrarse sobre sí misma. En F, en T o en + reparte por varios caminos: primero el principal y, si está lleno o demorado, otro; o uno a cada uno (`src/ramales.js`). La empaquetadora arma paquetes de 20 del mismo mineral, que valen un 25 % más y se venden en la entrega de paquetes, un lugar marcado en el piso; entran dos en el galpón, y se elige qué minerales junta cada una. `src/cuellos.js` busca qué frena cada línea. Los pedidos del pueblo pagan un extra al completarlos (`src/pedidos.js`; se ven en el manual). Los brazos de carga pasan de a 100 minerales de un contenedor a otro, y cargan o vacían los elevadores de carga (`src/brazos.js`).
+En el galpón se arma el circuito: lo que se guarda en un almacén sale por las cintas que nacen en él, y cada ventanilla de venta despacha de a un mineral. Lo que se puede armar se abre en el árbol. Una cinta también puede llevar a otro almacén o cerrarse sobre sí misma. En F, en T o en + reparte por varios caminos: primero el principal y, si está lleno o demorado, otro; o uno a cada uno (`src/ramales.js`). La empaquetadora arma paquetes de 20 del mismo mineral, que valen un 25 % más y se venden en la entrega de paquetes, un lugar marcado en el piso; entran dos en el galpón, y se elige qué minerales junta cada una. `src/cuellos.js` busca qué frena cada línea. Los pedidos del pueblo pagan un extra al completarlos (`src/pedidos.js`; se ven en el manual). Los brazos de carga pasan de a 100 minerales de un contenedor a otro, y cargan o vacían los elevadores de carga (`src/brazos.js`).
 
-El horno hace lingotes. Las gemas pasan por la prensa y después por la pulidora, y salen como joyas. Las cintas les llevan y les sacan solas.
+El compactador hace abono con la tierra y adoquines con la piedra. El horno hace lingotes. Las gemas pasan por la prensa y después por la pulidora, y salen como joyas. Las cintas les llevan y les sacan solas.
 
-Las cintas, los containers y los almacenes son la misma pieza arriba y abajo: se levantan en el galpón, se ponen en la mina y solo cambia el modelo (`puestaEn` en `src/datos.js`); para armarlos en cada lugar hace falta la mejora de ese lugar. En cada piso de la mina entran 50 containers y 50 almacenes; en el galpón no hay tope.
+Las cintas, los containers y los almacenes son la misma pieza arriba y abajo: se levantan en el galpón, se ponen en la mina y solo cambia el modelo (`puestaEn` en `src/datos.js`); para armarlos en cada lugar hace falta la mejora de ese lugar. En cada piso de la mina entran 50 containers, 50 almacenes, 50 cintas y 8 brazos; en el galpón no hay tope.
 
-Los taladros, los rieles y las cintas que se sacan van al inventario, no devuelven plata: con uno elegido en la barra se lo coloca con un clic. Se pueden tener seis taladros secuenciales y seis vagonetas en toda la partida, y cada uno sale más caro que el anterior.
+Los taladros, los rieles, las cintas, los containers y los almacenes que se sacan van al inventario, no devuelven plata: con uno elegido en la barra se lo coloca con un clic. Se pueden tener seis taladros secuenciales y seis vagonetas en toda la partida (hasta diez con la cochera), y cada uno sale más caro que el anterior.
 
 El taladro secuencial, si tiene una vía o una cinta pegada, al terminar su túnel se corre solo al costado, al primer lugar sin cavar (la celda de al lado, o más lejos si ahí hay otro taladro o ya está cavado), y arranca otro mientras la línea siga; si no hay lugar, queda en rojo; una flecha verde marca para dónde, y con clic derecho se cambia o se lo deja fijo. El automático va contra una de las 30 menas que brillan en las paredes de roca madre, tres por zona (`src/menas.js`): no se mueve y la mena no se acaba. El primero sale $ 1.000 y cada uno, un 25 % más. Las mejoras de taladros sirven para los dos. Arriba a la derecha, y en el mapa, se ve qué porcentaje del piso está cavado.
 
-En la mina las vías llevan vagonetas que descargan en los elevadores de carga o en una cinta pegada a la vía, los taladros abren túneles de piso liso, a la altura de los pies o de la vía de al lado, y cargan solos las vagonetas: si una pasa con lugar, para, carga y sigue y los focos se cablean de uno a otro desde la caja del elevador. Una vía que llega a otra se empalma: con tres uniones es un desvío y con cuatro, un cruce. Un elevador de carga para en todos los pisos: va solo adonde hay carga esperando, sube cuando se llena y baja cuando se vacía; con E se lo llama. Se pueden tener hasta cinco. Tres vías que se juntan hacen un desvío; cuatro, un cruce. Debajo de cada pieza queda siempre una capa que no se puede cavar.
+En la mina las vías llevan vagonetas que descargan en los elevadores de carga o en una cinta pegada a la vía, los taladros abren túneles de piso liso, a la altura de los pies o de la vía de al lado, y cargan solos las vagonetas: si una pasa con lugar, para, carga y sigue. Los focos se cablean de uno a otro desde la caja del elevador. Una vía que llega a otra se empalma: con tres uniones es un desvío y con cuatro, un cruce. Un elevador de carga para en todos los pisos: va solo adonde hay carga esperando, sube cuando se llena y baja cuando se vacía; con E se lo llama. Se pueden tener hasta ocho. Debajo de cada pieza queda siempre una capa que no se puede cavar.
 
 Cada máquina tiene una luz: verde, anda; amarilla, espera; roja, está frenada. En la oficina del jefe, el tablero dice cuánto entra por minuto, qué está frenado y dónde.
 
-En la oficina del jefe se guardan copias de la partida y se ven los logros y los números.
+Ahí también se guardan copias de la partida y se ven los logros, los números y lo ganado con cada mineral.
 
 Se juega en pantalla completa para que Ctrl+W y otros atajos no cierren el juego (Chrome o Edge). En ventana, el navegador pide confirmar antes de cerrar.
