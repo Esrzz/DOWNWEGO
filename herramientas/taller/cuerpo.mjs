@@ -3,61 +3,12 @@ import * as T from 'three'
 import { el, cap, un, cut } from '../../src/nucleo/campo.js'
 import { ruido, mix, lim, suave } from '../../src/ruido.js'
 import { tallar, cortes } from './tallado.mjs'
+import { coserMano, huesosMano, MUNECA } from './mano.mjs'
+import { GMANO, radioDe } from '../../src/nucleo/dedos.js'
 import { cuelloDe, orejaDe, melena, Peinado } from './cabello.mjs'
 import { Costura, curva, TELA, CUERO, PIEL, METAL, PELO, VIDRIO } from './costura.mjs'
 const PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z), aLista = (c) => (Array.isArray(c) ? c : new T.Color(c).toArray()), tono = (c, k) => aLista(c).map((v) => v * k), mezcla = (a, b, t) => { const p = aLista(a), q = aLista(b); return p.map((v, i) => v + (q[i] - v) * t) }
 
-/* ---------- Manos ----------
-   Cerrada sobre un mango vertical (+y) que pasa por el origen; el antebrazo sale hacia +z. Es la derecha: el dorso mira a +x. */
-const DEDOS = {
-  puño: [[0.0305, -0.021], [-0.003, -0.0405], [-0.0345, -0.0185], [-0.029, 0.0125]],
-  suelta: [[0.0305, -0.025], [0.023, -0.064], [0.009, -0.088], [-0.009, -0.101]]
-}
-const PULGAR = { puño: [[0.0135, 0.027, 0.052], [-0.012, 0.0455, 0.031], [-0.0335, 0.0485, 0.005], [-0.031, 0.0465, -0.0185]], suelta: [[0.0135, 0.027, 0.052], [0.002, 0.0465, 0.026], [-0.005, 0.0535, -0.003], [-0.011, 0.0545, -0.025]] }
-/** La muñeca: acá se une con el antebrazo, que puede venir en otra dirección */
-const MUNECA = [0.0258, 0, 0.094], RD = [0.0102, 0.0106, 0.0101, 0.0088]
-const talladas = new Map()
-/** Tramos de cada dedo: [punta a, punta b, radio a, radio b, dedo, falange] */
-function huesosMano(pose) {
-  const S = DEDOS[pose], suelta = pose === 'suelta', L = []
-  for (let i = 0; i < 4; i++) { const y = 0.0325 - i * 0.0214, l = [0.95, 1.05, 1, 0.83][i], r = RD[i], ab = suelta ? (1.5 - i) * 0.0035 : 0, P = S.map(([x, z], k) => [k ? mix(S[0][0], x, l) : x - (i === 3 ? 0.002 : i === 1 ? -0.0012 : 0), y + ab * k, (k ? mix(S[0][1], z, l) : z) + (i === 3 ? 0.004 : 0)]); for (let k = 0; k < 3; k++) L.push([P[k], P[k + 1], r * [1.06, 0.97, 0.9][k], r * [0.99, 0.92, 0.8][k], i, k]) }
-  const Q = PULGAR[pose]; for (let k = 0; k < 3; k++) L.push([Q[k], Q[k + 1], [0.0148, 0.0118, 0.0112][k], [0.0118, 0.0108, 0.0088][k], 4, k]); return L
-}
-/** Mano entera de una pieza. Con guante, la tela engorda y termina en un borde a mitad de falange (mitones). */
-/** larga: sigue hasta adentro de la manga, para el cuerpo entero (en primera persona el antebrazo va aparte) */
-function tallaMano(pose, guantes, dedo = 0, larga = false) {
-  const clave = pose + guantes + dedo + larga; if (talladas.has(clave)) return talladas.get(clave)
-  const H = huesosMano(pose), gr = guantes === 'nada' ? 0 : guantes === 'gruesos' ? 0.0031 : 0.0017, corta = guantes === 'mitones', ca = (x, y, z, [a, b, r0, r1]) => cap(x, y, z, ...a, r0, ...b, r1)
-  const enDedo = (x, y, z, [a, b]) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; return ((x - a[0]) * u[0] + (y - a[1]) * u[1] + (z - a[2]) * u[2]) / (u[0] ** 2 + u[1] ** 2 + u[2] ** 2) }
-  /** Cuánto cubre el guante: 1 tapado, 0 dedo al aire */
-  const tapa = (x, y, z) => { if (!gr) return 0; if (!corta) return 1; let m = 9, q = null; for (const h of H) { const d = ca(x, y, z, h); if (d < m) { m = d; q = h } } const [, , , , i, k] = q, lim_ = i === 4 ? 1 : 0; if (k < lim_) return 1; if (k > lim_) return 0; return suave(0.6, 0.5, enDedo(x, y, z, q)) }
-  const f = (x, y, z) => {
-    let palma = cap(x, y, z, 0.0256, 0.0095, 0.066, 0.0172, 0.0258, 0.0092, 0.096, 0.0163); palma = un(palma, cap(x, y, z, 0.0256, -0.0095, 0.066, 0.017, 0.0258, -0.0092, 0.096, 0.0163), 0.01)
-    if (larga) { palma = un(palma, cap(x, y, z, 0.0256, 0.0088, 0.09, 0.0158, 0.0258, 0.0112, 0.17, 0.0192), 0.012); palma = un(palma, cap(x, y, z, 0.0258, -0.0088, 0.09, 0.0158, 0.0258, -0.0112, 0.17, 0.0192), 0.012); palma = un(palma, el(x, y, z, 0.0335, -0.0165, 0.108, 0.0075, 0.007, 0.009), 0.01) } // el hueso de la muñeca
-    for (let i = 0; i < 4; i++) { const a = H[i * 3][0]; palma = un(palma, cap(x, y, z, a[0] + 0.0004, a[1], a[2] + 0.002, 0.0112, 0.0262, a[1] * 0.42, 0.07, 0.0128), 0.007) } // metacarpos
-    palma = un(palma, cap(x, y, z, 0.0195, 0.0145, 0.064, 0.0142, 0.0085, 0.0305, 0.043, 0.0128), 0.012); palma = un(palma, cap(x, y, z, 0.0205, -0.0175, 0.06, 0.0142, 0.0205, -0.0285, 0.02, 0.0122), 0.01)
-    let d = palma; for (let i = 0; i < 5; i++) { let e = 9; for (let k = 0; k < 3; k++) { const q = H[i * 3 + k]; e = k ? un(e, ca(x, y, z, q), 0.0022) : ca(x, y, z, q) } const a = H[i * 3][0]; if (i < 4) e = un(e, el(x, y, z, a[0] + 0.0032, a[1], a[2] + 0.001, 0.0095, 0.0086, 0.0105), 0.005); const cerca = Math.hypot(x - a[0], y - a[1], z - a[2]); d = un(d, e, i === 4 ? 0.009 : mix(0.0062, 0.0011, suave(0.012, 0.024, cerca))) }
-    d -= dedo; return gr && d < 0.012 ? d - gr * tapa(x, y, z) : d
-  }
-  const c = larga ? 0.0042 : 0.0033, m = tallar(f, cortes(-0.054, [0.056, c]), cortes(pose === 'puño' ? -0.052 : -0.066, [0.072, c]), cortes(pose === 'puño' ? -0.06 : -0.142, [0.03, c], larga ? [0.16, 0.0075] : [0.118, 0.0055]))
-  // Qué es cada punto: guante o piel, uña, yema, nudillo y pliegue entre dedos
-  m.d = new Float32Array(m.P.length / 3 * 5); const U = H.filter((h) => h[5] === 2)
-  for (let v = 0; v < m.P.length / 3; v++) {
-    const x = m.P[v * 3], y = m.P[v * 3 + 1], z = m.P[v * 3 + 2], n = [m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]]; let una = 0, yema = 0, nud = 0, borde = 0
-    for (const h of U) { const t = enDedo(x, y, z, h), d = ca(x, y, z, h); if (d > 0.004) continue; const u = new T.Vector3(...h[1]).sub(V(...h[0])).normalize(), lad = h[4] === 4 ? V(0.05, 1, 0).normalize() : V(0, 1, 0), dor = h[4] === 4 ? lad : u.clone().cross(lad).normalize(), s = n[0] * dor.x + n[1] * dor.y + n[2] * dor.z; yema = Math.max(yema, suave(0.45, 1, t)); una = Math.max(una, suave(0.66, 0.8, s) * suave(0.42, 0.52, t) * suave(1.28, 1.16, t)) }
-    for (const h of H) if (h[5] < 2 || h[4] === 4) nud = Math.max(nud, Math.exp(-(((x - h[0][0]) ** 2 + (y - h[0][1]) ** 2 + (z - h[0][2]) ** 2) / 0.00016)))
-    const T_ = tapa(x, y, z); if (corta) borde = 4 * T_ * (1 - T_); m.d.set([T_, una * (1 - T_), yema * (1 - T_), nud, borde], v * 5)
-  }
-  talladas.set(clave, m); return m
-}
-export function coserMano(c, A, lado, { pose = 'puño', w, M, larga, pesos } = {}) {
-  const ini = c.marca(), con = A.guantes !== 'nada', m = tallaMano(pose, A.guantes, A.dedo, larga), hx = (q) => { const k = new T.Color(q); return [k.r, k.g, k.b] }, MF = pesos && M.clone().multiply(new T.Matrix4().makeScale(lado, 1, 1)), piel = hx(A.piel), cu = hx(A.cGuantes), rojo = mezcla(A.piel, '#a8402c', 0.16), sucio = mezcla(tono(A.piel, 0.5), '#2a1c12', 0.45), manch = mezcla(tono(A.piel, 0.55), '#7a4526', 0.4), una = mezcla(A.piel, '#e8c0a8', 0.2), M3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; let v = 0, u = 0
-  c.tallada(m, { w: pesos ? (q) => pesos(q.applyMatrix4(MF)) : w, pinta: () => { const [g, q, y, n, b] = m.d.subarray(v * 5, v++ * 5 + 5); const e = (v - 1) * 3, X = m.P[e], Y = m.P[e + 1], Z = m.P[e + 2]; let p = M3(piel, rojo, y * 0.55 + n * 0.4); p = M3(p, sucio, 0.34 * suave(0.05, 0.6, ruido(X * 60, Y * 60, Z * 60 + 3)) + 0.22 * n); if (A.manchas) p = M3(p, manch, 0.55 * suave(0.35, 0.6, ruido(X * 170, Y * 170, Z * 170))); p = M3(p, una, q); p = M3(p, sucio, q * (1 - q) * 2.2); const k = (1 + n * 0.22) * (1 - b * 0.45); return M3(p, [cu[0] * k, cu[1] * k, cu[2] * k], suave(0.3, 0.7, g)) }, inf: () => { const [g, q] = m.d.subarray(u * 5, u++ * 5 + 5); return g > 0.5 ? CUERO : q > 0.5 ? [0.34, 0.05, 0] : PIEL } })
-  if (con) { const costura = tono(A.cGuantes, 0.6); for (let i = 0; i < 3; i++) { const y = 0.0215 - i * 0.0214; c.tubo([[0.0452, y * 0.7, 0.047], [0.0455, y * 0.9, 0.022], [0.0445, y, 0.0], [0.0415, y, -0.012]], 0.0011, 0.0011, { n: 4, pasos: 5, frente: [0, 1, 0], col: costura, inf: CUERO, w }) } }
-  if (A.anillo && lado < 0) { const [a, b] = huesosMano(pose)[6], q = V(...a).lerp(V(...b), 0.55), t = V(...b).sub(V(...a)).normalize().multiplyScalar(0.0024); c.tubo([q.clone().sub(t).toArray(), q.clone().add(t).toArray()], 0.0118, 0.0118, { n: 16, frente: [0, 1, 0], col: '#d8ad4e', inf: METAL, w, punta: [0, 0] }) }
-  if (A.guantes === 'gruesos') for (const y of [0.011, -0.011]) c.tubo([[0.046, y, 0.055], [0.0475, y, 0.035], [0.047, y, 0.016]], 0.0016, 0.0016, { n: 5, pasos: 5, frente: [0, 1, 0], col: tono(A.cGuantes, 0.5), inf: CUERO, w })
-  const E = new T.Matrix4().makeScale(lado, 1, 1); c.mover(ini, M ? M.clone().multiply(E) : E); return c
-}
 /** De la muñeca (origen) hacia +z: piel o puño del guante. Arranca redondo, así dobla sin abrirse. */
 function coserAntebrazo(c, A, { w, M, largo = 0.075 } = {}) {
   const ini = c.marca(), con = A.guantes !== 'nada', g = con ? 0.0018 : 0, col = con ? A.cGuantes : A.piel, inf = con ? CUERO : PIEL
@@ -69,9 +20,9 @@ const telaManga = (A) => (['campera', 'corta'].includes(A.abrigo) ? A.cAbrigo : 
 /** Cuadros de una camisa: a lo largo y a lo ancho, en franjas */
 const cuadros = (A, a, b) => { const f = (q) => { const m = ((Math.floor(q) % 4) + 4) % 4; return m === 0 ? 1 : m === 2 ? 0.45 : 0 }, k = f(a), j = f(b); return mezcla(tono(A.cCamisa, 1 - 0.12 * (k + j)), A.cuadros, 0.42 * (k + j)) }
 /** En primera persona el lente achica lo que está cerca del borde: mano y brazo van más robustos. El físico elegido también cuenta. */
-const GMANO = 1.36, GBRAZO = 1.54
-/** Mano y manga en primera persona. lado: 1 derecha, -1 izquierda. */
-export function manoPropia(A, pose = 'puño') { const c = new Costura(); coserMano(c, A, 1, { pose }); c.mover([0, 0], new T.Matrix4().makeScale(GMANO, GMANO, GMANO)); return c }
+const GBRAZO = 1.54
+/** La mano derecha en primera persona, con sus huesos */
+export function manoPropia(A) { const H = huesosMano(), c = new Costura(Object.fromEntries(H.map(([n], i) => [n, i]))); coserMano(c, A, 1, { pose: 'base', viva: true }); c.mover([0, 0], new T.Matrix4().makeScale(GMANO, GMANO, GMANO)); return { c, huesos: H.map(([n, padre, a, b]) => ({ n, padre, a: a.clone().multiplyScalar(GMANO).toArray(), b: b.clone().multiplyScalar(GMANO).toArray(), r: +((radioDe(n) + A.dedo + (A.guantes === 'nada' || (A.guantes === 'mitones' && !/[0]$/.test(n)) ? 0 : A.guantes === 'gruesos' ? 0.0028 : 0.0016)) * GMANO).toFixed(5) })) } }
 /** Punto de la mano donde nace la manga */
 const munecaDe = (lado) => [MUNECA[0] * lado * GMANO, MUNECA[1], MUNECA[2] * GMANO]
 export function mangaPropia(A) { // la derecha: sale de la muñeca (origen) hacia +z; el ancho de la muñeca va en y

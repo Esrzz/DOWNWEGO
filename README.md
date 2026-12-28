@@ -68,6 +68,7 @@ No van en ningún archivo del repo.
 | P | Marcar un punto para seguirlo con la brújula. También con un clic en el mapa |
 | J | Señalar lo que se mira: en una sala lo ven todos unos segundos |
 | H | Manual: minerales, pedidos y, con la tablet, el árbol de mejoras |
+| La de la izquierda del 1 | Mirar de cerca la herramienta o las manos |
 | L | Apagar o prender la luz del casco |
 | G | Clavar o sacar una antorcha de pared |
 | F | Tomar o clavar la antorcha |
@@ -102,7 +103,7 @@ Las cintas, los containers y los almacenes son la misma pieza arriba y abajo: se
 
 Los taladros, los rieles, las cintas, los containers y los almacenes que se sacan van al inventario, no devuelven plata: con uno elegido en la barra se lo coloca con un clic. Se pueden tener seis taladros secuenciales y seis vagonetas en toda la partida (hasta diez con la cochera), y cada uno sale más caro que el anterior.
 
-El taladro secuencial, si tiene una vía o una cinta pegada, al terminar su túnel se corre solo al costado, al primer lugar sin cavar (la celda de al lado, o más lejos si ahí hay otro taladro o ya está cavado), y arranca otro mientras la línea siga; si no hay lugar, queda en rojo; una flecha verde marca para dónde, y con clic derecho se cambia o se lo deja fijo. El automático va contra una de las 30 menas que brillan en las paredes de roca madre, tres por zona (`src/menas.js`): no se mueve y la mena no se acaba. El primero sale $ 1.000 y cada uno, un 25 % más. Las mejoras de taladros sirven para los dos. Arriba a la derecha, y en el mapa, se ve qué porcentaje del piso está cavado.
+El taladro secuencial, si tiene una vía o una cinta pegada, al terminar su túnel se corre solo al costado, al primer lugar sin cavar (la celda de al lado, o más lejos si ahí hay otro taladro o ya está cavado), y arranca otro mientras la línea siga; si no hay lugar, queda en rojo; una flecha verde marca para dónde, y con clic derecho se cambia o se lo deja fijo. El automático va contra una de las 30 menas que brillan en las paredes de roca madre, repartidas al azar por cada zona (`src/menas.js`): no se mueve y la mena no se acaba. El primero sale $ 1.000 y cada uno, un 25 % más. Las mejoras de taladros sirven para los dos. Arriba a la derecha, y en el mapa, se ve qué porcentaje del piso está cavado.
 
 En la mina las vías llevan vagonetas que descargan en los elevadores de carga o en una cinta pegada a la vía, los taladros abren túneles de piso liso, a la altura de los pies o de la vía de al lado, y cargan solos las vagonetas: si una pasa con lugar, para, carga y sigue. Los focos se cablean de uno a otro desde la caja del elevador. Una vía que llega a otra se empalma: con tres uniones es un desvío y con cuatro, un cruce. Un elevador de carga para en todos los pisos: va solo adonde hay carga esperando, sube cuando se llena y baja cuando se vacía; con E se lo llama. Se pueden tener hasta ocho. Debajo de cada pieza queda siempre una capa que no se puede cavar.
 

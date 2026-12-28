@@ -8,7 +8,7 @@ import { crearMaterial } from './material.js'
 import { hash3 } from './ruido.js'
 import { PALAS, PICOS, PISONES, CARROS, MONTA } from './datos.js'
 
-export const MAT = crearMaterial(), MAT_MANO = crearMaterial({ mano: true })
+export const MAT = crearMaterial(), MAT_MANO = crearMaterial({ mano: true }), /** Manos y mangas en primera persona: se ven de cerca, así que llevan más ruido */ MAT_PIEL = crearMaterial({ mano: true, rico: true })
 /** Para los personajes que carga la gente: sus estampas y tatuajes son láminas y algunas miran para adentro. La sombra, como la de los demás. */
 export const MAT_PROPIO = Object.assign(crearMaterial(), { side: T.DoubleSide, shadowSide: T.BackSide })
 const por = (k, n) => Array.from({ length: n }, (_, i) => `${k}-${i + 1}`)

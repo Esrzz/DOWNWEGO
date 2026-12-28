@@ -1,5 +1,5 @@
-// Las menas de la roca madre: tres por bioma, pegadas a las paredes del túnel. No se gastan nunca y solo las saca un taladro automático.
-// No van en el terreno ni se guardan: salen siempre de la misma cuenta, así también aparecen en las partidas ya empezadas.
+// Las menas de la roca madre: repartidas al azar por su bioma, pegadas a las paredes del túnel. No se gastan nunca y solo las saca un taladro automático.
+// No van en el terreno: salen siempre de la misma cuenta. De una partida se guarda solo cuáles quedaron donde estaban antes (`dejarMenas`).
 import * as T from 'three'
 import { R, GR } from './fisica.js'
 import { TRAMO as C, POZOS, MUNDO, TUNEL, MINERALES, TALADROS } from './datos.js'
@@ -9,27 +9,47 @@ import { bajada } from './zonas.js'
 const POR_MINUTO = { 1: 30, 3: 30, 22: 30, 4: 20, 23: 10, 5: 10, 24: 6, 8: 4, 6: 4, 25: 4, 26: 4, 9: 3, 10: 3, 27: 3 }
 /** Lo que saca por minuto un taladro con estas mejoras (D: de `taladroDe`) */
 export const porMinuto = (t, D) => POR_MINUTO[t] * TALADROS[1].cada / D.cada * (D.mena || 1)
-/** De cada piso: [bioma, desde qué z, hasta cuál, sus minerales] */
+/** De cada piso: [bioma, desde qué z, hasta cuál, sus minerales]. La tierra toca la pared solo cerca del elevador, en unos 8 m de la derecha: ahí queda una de las suyas y las otras dos van más adelante en el mismo tramo, que ya es piedra. */
 const DONDE = [
+  [['tierra', -2, -7, [1]], ['piedra', -14, -126, [1, 3, 1, 3, 22]], ['arcilla', -138, -274, [3, 4, 22]]],
+  [['raices', -12, -85, [4, 3, 4]], ['pizarra', -97, -178, [22, 23, 8]], ['arenisca', -190, -274, [5, 23, 8]]],
+  [['geoda', -12, -135, [5, 23, 6]], ['sal', -147, -274, [24, 26, 25]]],
+  [['brasa', -12, -135, [24, 9, 24]], ['cristal', -147, -274, [25, 10, 27]]]
+]
+/** Dónde iban hasta las partidas de la versión 7: al principio, al medio y al final de cada bioma. En el mismo orden que las de ahora. */
+const DONDE_7 = [
   [['tierra', -2, -7, [1, 1, 3]], ['piedra', -24, -120, [1, 3, 22]], ['arcilla', -145, -268, [3, 4, 22]]],
   [['raices', -12, -78, [4, 3, 4]], ['pizarra', -104, -170, [22, 23, 8]], ['arenisca', -198, -268, [5, 23, 8]]],
   [['geoda', -14, -122, [5, 23, 6]], ['sal', -160, -268, [24, 26, 25]]],
   [['brasa', -14, -122, [24, 9, 24]], ['cristal', -160, -268, [25, 10, 27]]]
 ]
+const azar = (n) => { const s = Math.sin(n * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s) }
 const FRENTE = 0.6 /* cuánto sobresale de la pared (m) */, ALTO = 1.1 /* su centro: la broca le entra por abajo */, TAMANO = new T.Vector3(2.8, 2.8, 2) /* el modelo, agrandado; menos en hondo para que no se trague el taladro */
-/** Todas: { n, piso, zona, t: mineral, x, y, z: al pie, en la pared; i, k: la celda donde va su taladro; r: hacia dónde mira }. y: la del piso */
+/** Una mena: { n, piso, zona, t: mineral, x, y, z: al pie, en la pared; i, k: la celda donde va su taladro; r: hacia dónde mira }. y: la del piso */
+const mena = (n, piso, zona, t, der, k) => { const x = der ? TUNEL.x1 : TUNEL.x0, z = (k + 0.5) * C; return { n, piso, zona, t, x, z, y: POZOS[piso].y - 0.03 - bajada(x, z), i: der ? Math.round(x / C) - 2 : Math.round(x / C) + 1, k, r: der ? 1 : 3, s: der ? -1 : 1 } }
+function lasDe7() {
+  const L = []; DONDE_7.forEach((P, piso) => P.forEach(([zona, za, zb, M], b) => M.forEach((t, j) => {
+    const der = zona === 'tierra' || (j + b + piso) % 2 === 0, corre = zona === 'tierra' ? 0 : ((j * 37 + b * 53 + piso * 71) % 11 - 5) * 0.8; L.push(mena(L.length, piso, zona, t, der, Math.floor((za + (zb - za) * j / 2 + (j === 1 ? corre : 0)) / C)))
+  }))); return L
+}
+let fijas = []
+/** Las que no se mudan (sus números): las que ya tenían un taladro automático en una partida de la versión 7 o anterior. Hay que decirlo antes de armar la mina. */
+export const dejarMenas = (L) => { fijas = L }
+/** Cuáles de las de antes tienen un taladro puesto. P: las piezas guardadas de la mina */
+export const conTaladro = (P) => (MUNDO.v < 11 ? [] : lasDe7().filter((m) => P.some(([t, i, k, y]) => t === 'automatico' && i === m.i && k === m.k && Math.abs(y - m.y) < 1)).map((m) => m.n))
+/** Todas, cada una en un lugar al azar de su bioma y de cualquiera de las dos paredes, sin quedar encimadas. El azar es siempre el mismo. */
 export function lasMenas() {
-  if (MUNDO.v < 11) return []; const L = []
-  DONDE.forEach((P, piso) => P.forEach(([zona, za, zb, M], b) => M.forEach((t, j) => {
-    const der = zona === 'tierra' || (j + b + piso) % 2 === 0 /* la tierra llega solo a la pared de la derecha */, corre = zona === 'tierra' ? 0 : ((j * 37 + b * 53 + piso * 71) % 11 - 5) * 0.8, k = Math.floor((za + (zb - za) * j / 2 + (j === 1 ? corre : 0)) / C)
-    const x = der ? TUNEL.x1 : TUNEL.x0, i = der ? Math.round(x / C) - 2 : Math.round(x / C) + 1, z = (k + 0.5) * C; L.push({ n: L.length, piso, zona, t, x, z, y: POZOS[piso].y - 0.03 - bajada(x, z), i, k, r: der ? 1 : 3, s: der ? -1 : 1 })
+  if (MUNDO.v < 11) return []; const L = [], viejas = lasDe7(), quedan = viejas.filter((m) => fijas.includes(m.n)), llano = (k) => { const z = (k + 0.5) * C; return Math.abs(bajada(0, z - 1.2) - bajada(0, z + 1.2)) < 0.02 } // en una rampa el taladro quedaría torcido
+  let n = 0; DONDE.forEach((P, piso) => P.forEach(([zona, za, zb, M]) => M.forEach((t, j) => {
+    const q = quedan.find((m) => m.n === n); if (q) { L.push(q); n++; return } const aire = Math.min(16, (Math.abs(zb - za) / M.length) * 0.5), cerca = [...L, ...quedan].filter((m) => m.piso === piso); let k = 0, mejor = -1
+    for (let v = 0; v < 60 && mejor < aire; v++) { const c = Math.floor((za + (zb - za) * azar(n * 97 + v * 13 + 5)) / C); if (!llano(c) && zona !== 'tierra') continue; const d = Math.min(99, ...cerca.map((m) => Math.abs(m.z - (c + 0.5) * C))); if (d > mejor) { mejor = d; k = c } }
+    L.push(mena(n, piso, zona, t, zona === 'tierra' || azar(n * 31 + 7) < 0.5, k)); n++
   }))); return L
 }
 export const MENAS_MAX = DONDE.flat().reduce((n, q) => n + q[3].length, 0)
 
 // El modelo de cada mineral: sale de la pared hacia +z. Vienen con la luz pintada, así se ven a oscuras; el brillo es solo el de sus caras.
 const LUZ = new T.Vector3(0.35, 0.8, 0.5).normalize(), MEDIO = new T.Vector3(0, 0, 1).add(LUZ).normalize(), ARRIBA = new T.Vector3(0, 1, 0), DELANTE = new T.Vector3(0, 0, 1)
-const azar = (n) => { const s = Math.sin(n * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s) }
 /** Va sumando piezas a una sola malla. pieza(forma, color, { en, mira: hacia dónde apunta su eje, gira, escala, filo: cuánto destella, rugoso }) */
 function tallador() {
   const P = [], K = [], q = new T.Quaternion(), r = new T.Quaternion(), M = new T.Matrix4(), v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), n = new T.Vector3(), c = new T.Color(), BLANCO = new T.Color(1, 1, 1)
