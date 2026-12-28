@@ -100,9 +100,9 @@ export function crearGalpon(f0, nivel = 0, plat = 0, suelo = 0, luces = 0, of = 
   const g = 0.3, ex = (E.x0 + E.x1) / 2, ew = E.x1 - E.x0
   f.caja((A.x0 + E.x0) / 2, -g / 2, cz, E.x0 - A.x0, g, D); f.caja((E.x1 + A.x1) / 2, -g / 2, cz, A.x1 - E.x1, g, D)
   f.caja(ex, -g / 2, (E.z1 + A.z1) / 2, ew, g, A.z1 - E.z1); f.caja(ex, -g / 2, (A.z0 + E.z0) / 2, ew, g, E.z0 - A.z0)
-  if (of) { const [p, q] = OF.puerta, x = A.x1 + 0.06; f.caja(x, 1.9, (A.z0 - 0.5 + p) / 2, 0.12, 4.4 + PA * 2, p - A.z0 + 0.5); f.caja(x, 1.9, (A.z1 + 0.5 + q) / 2, 0.12, 4.4 + PA * 2, A.z1 + 0.5 - q); f.caja(x, 3.1 + PA / 2, (p + q) / 2, 0.12, 2 + PA, q - p) }
+  if (of) { const [p, q] = OF.puerta, x = A.x1 + 0.06; f.caja(x, 1.9 + PA / 2, (A.z0 - 0.5 + p) / 2, 0.12, 4.4 + PA, p - A.z0 + 0.5); f.caja(x, 1.9 + PA / 2, (A.z1 + 0.5 + q) / 2, 0.12, 4.4 + PA, A.z1 + 0.5 - q); f.caja(x, 3.1 + PA / 2, (p + q) / 2, 0.12, 2 + PA, q - p) }
   const escritorio = of ? oficina(c, f, A.x1) : null
-  for (const s of [-1, 1]) { if (s < 0 || !of) f.caja(cx + s * (W / 2 + 0.25), 1.9, cz, 0.5, 4.4 + PA * 2, D + 1); f.caja(cx, 1.9, cz + s * (D / 2 + 0.25), W + 1, 4.4 + PA * 2, 0.5) }
+  for (const s of [-1, 1]) { if (s < 0 || !of) f.caja(cx + s * (W / 2 + 0.25), 1.9 + PA / 2, cz, 0.5, 4.4 + PA, D + 1); f.caja(cx, 1.9 + PA / 2, cz + s * (D / 2 + 0.25), W + 1, 4.4 + PA, 0.5) }
   f.caja(cx, cumbre + 0.1, cz, W + 1, 0.5, D + 1)
   f.caja(bx, 0.45, bz, 1.32, 0.9, 0.66)
   return { malla: enPartes(c.malla(), 9, true), nivel, plat, suelo, luces, of, alt, huecos: huecos.join(), escritorio, banco: new T.Vector3(bx, 1.1, bz + 0.05), medidas: { ...A }, quitar() { for (const q of cajas) f0.mundo.removeCollider(q, true); this.malla.soltar() } }
