@@ -44,6 +44,12 @@ export const MINERALES = {
   38: { nombre: 'abono', precio: 1.5, color: '#3f2a1c', forma: 'bolsa' },
   39: { nombre: 'adoquín', precio: 1.9, color: '#9a938a', forma: 'adoquin' }
 }
+/** Paquetes de la empaquetadora: el número es 100 más el del mineral que llevan (de). Se encuentran por número, pero no salen al recorrer MINERALES: no son un mineral más de las listas. */
+export const PAQUETE = { n: 20, extra: 1.25 }, PAQUETES = Object.keys(MINERALES).map((t) => +t + 100)
+for (const t of PAQUETES) { const m = MINERALES[t - 100]; Object.defineProperty(MINERALES, t, { value: { nombre: `paquete de ${m.nombre}`, precio: m.precio * PAQUETE.extra, color: m.color, forma: 'paquete', de: t - 100 } }) }
+export const esPaquete = (t) => t > 100
+/** Tamaño con el que se ve un pedazo de tantos kilos. Los paquetes son todos iguales. */
+export const escala = (t, kg) => (esPaquete(t) ? 1 : Math.cbrt(kg / 3))
 const cifra = (n) => { const k = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 2); return Math.round(n / k) * k }
 /** Las mejoras de capacidad no terminan nunca: después de las que tienen precio propio, cada una sale un tercio más que la anterior. SIN_FIN es hasta dónde se calculan: nadie llega. */
 const SIN_FIN = 150, sinFin = (P) => { const L = [...P]; while (L.length < SIN_FIN) L.push(cifra(L.at(-1) * 1.33)); return L }
@@ -57,6 +63,8 @@ export const NUEVAS = [
 ]
 /** Qué hace cada máquina: de qué número a qué número. Lo demás pasa de largo por las cintas y no se acepta a mano. */
 export const RECETAS = { compactador: { 7: 38, 37: 39 }, horno: { 3: 11, 4: 12, 5: 13, 22: 28, 23: 29, 24: 30 }, prensa: { 6: 14, 8: 15, 9: 16, 10: 17, 25: 31, 26: 32, 27: 33 }, pulidora: { 14: 18, 15: 19, 16: 20, 17: 21, 31: 34, 32: 35, 33: 36 } }
+// La empaquetadora trabaja con todo: tampoco sale al recorrer las recetas
+Object.defineProperty(RECETAS, 'empaquetadora', { value: Object.fromEntries(PAQUETES.map((t) => [t - 100, t])) })
 /** Lugares de una máquina: lo que espera y lo que ya está hecho */
 export const ENTRA = 4, SALE = 16
 
@@ -80,14 +88,16 @@ export const PICOS = [
   { nombre: 'Pico de titanio', golpe: 7.6, muesca: 0.075, quiebre: 0.51, radio: 0.57, tiempo: 0.46, precio: 2000, metal: '#93abc9', nota: 'Parte de un golpe cobre y hierro con la punta afilada, y saca media pared' },
   { nombre: 'Pico de diamante', golpe: 11.5, muesca: 0.09, quiebre: 0.57, radio: 0.62, tiempo: 0.41, precio: 5100, metal: '#a9dcea', nota: 'El mejor pico que hay: hasta el diamante cae en tres golpes' }
 ]
+/** Lo que lleva encima cualquiera, sin mochila (kg). La mochila y los bolsillos se suman a esto. */
+export const ENCIMA = 20
 export const MOCHILAS = [
   { nombre: 'Sin mochila', kg: 0 },
-  { nombre: 'Morral', kg: 12, precio: 120, nota: 'Carga 12 kg' },
-  { nombre: 'Mochila de cuero', kg: 26, precio: 350, nota: 'Carga 26 kg' },
-  { nombre: 'Mochila de minero', kg: 50, precio: 2200, nota: 'Carga 50 kg' },
-  { nombre: 'Mochila con armazón', kg: 80, precio: 4700, nota: 'Carga 80 kg' }
+  { nombre: 'Morral', kg: 12, precio: 120, nota: 'Suma 12 kg a lo que cargás encima' },
+  { nombre: 'Mochila de cuero', kg: 26, precio: 350, nota: 'Suma 26 kg a lo que cargás encima' },
+  { nombre: 'Mochila de minero', kg: 50, precio: 2200, nota: 'Suma 50 kg a lo que cargás encima' },
+  { nombre: 'Mochila con armazón', kg: 80, precio: 4700, nota: 'Suma 80 kg a lo que cargás encima' }
 ]
-sigue(MOCHILAS, (u) => ({ kg: u.kg + 30, nota: `Carga ${u.kg + 30} kg` }))
+sigue(MOCHILAS, (u) => ({ kg: u.kg + 30, nota: `Suma ${u.kg + 30} kg a lo que cargás encima` }))
 export const PISONES = [
   { nombre: 'Sin pisón' },
   { nombre: 'Pisón de relleno', radio: 0.42, tiempo: 0.6, precio: 70, metal: '#6b6560', nota: 'Tapa de un golpe los pozos que dejan las vetas del piso, y levanta paredes' },
@@ -263,7 +273,16 @@ export const PULIDORAS = [
   { nombre: 'Pulidora de diamante', cada: 1.1, precio: 27000, nota: 'Una joya cada 1,1 segundos' },
   { nombre: 'Pulidora láser', cada: 0.6, precio: 100000, nota: 'Una joya cada 0,6 segundos' }
 ]
-export const MAQUINAS = { compactador: COMPACTADORES, horno: HORNOS, prensa: PRENSAS, pulidora: PULIDORAS }
+/** cada: segundos por mineral que mete en la caja */
+export const EMPAQUETADORAS = [
+  { nombre: 'Sin empaquetadora' },
+  { nombre: 'Empaquetadora a mano', cada: 0.5, precio: 450, nota: 'Ya podés armar empaquetadoras y entregas de paquetes. Junta 20 minerales iguales en un paquete, que en la entrega se paga un 25 % más' },
+  { nombre: 'Empaquetadora a pedal', cada: 0.3, precio: 1200, nota: 'Un paquete cada 6 segundos' },
+  { nombre: 'Empaquetadora a vapor', cada: 0.18, precio: 4000, nota: 'Un paquete cada 3,6 segundos' },
+  { nombre: 'Empaquetadora eléctrica', cada: 0.1, precio: 13000, nota: 'Un paquete cada 2 segundos' },
+  { nombre: 'Línea de empaque', cada: 0.06, precio: 45000, nota: 'Casi un paquete por segundo' }
+]
+export const MAQUINAS = { compactador: COMPACTADORES, horno: HORNOS, prensa: PRENSAS, pulidora: PULIDORAS, empaquetadora: EMPAQUETADORAS }
 /** Elevador de carga: una jaula con un cajón, sin mejoras. v (m/s). cajones: minerales que entran en cada nivel del cajón; son los de los contenedores del galpón, porque es el mismo cajón. Después del último sigue creciendo de a `mas`, sin que se vea. */
 export const MONTA = { v: 1.6, cajones: [80, 112, 144, 192], mas: 48 }
 const cajon = (n) => MONTA.cajones[n] ?? MONTA.cajones.at(-1) + (n + 1 - MONTA.cajones.length) * MONTA.mas
@@ -328,6 +347,8 @@ export const TALADROS = [
 export const TALADROS_MAX = 6
 /** Cuántas vagonetas puede haber en toda la mina */
 export const VAGONETAS_MAX = 6
+/** Las tres mejoras de pasar minerales más rápido ya no existen: lo que se pagó por cada nivel, para devolverlo */
+export const SACADAS = { rastra: [45, 200], descarga: [900, 2000, 4300, 11000, 27000], cargarapida: [1600, 3400, 9300, 24000] }
 /** Lo que sale la próxima pieza, teniendo ya `tengo` de esa clase */
 export const precioMina = (t, tengo) => { const { precio, precios, dobla, sube } = MINA[t] || OBRA[t]; return dobla ? precio * 2 ** tengo : sube ? Math.round(precio * sube ** tengo) : precios ? precios[Math.min(tengo, precios.length - 1)] : precio }
 /** Cuántas cintas entran en cada piso de la mina, conectadas o no */
@@ -386,6 +407,8 @@ export const OBRA = {
   horno: { nombre: 'Horno', w: 2, h: 2, precio: 90 },
   prensa: { nombre: 'Prensa', w: 2, h: 2, precio: 120 },
   pulidora: { nombre: 'Pulidora', w: 2, h: 2, precio: 150 },
+  empaquetadora: { nombre: 'Empaquetadora', w: 2, h: 2, precio: 200 },
+  entrega: { nombre: 'Entrega de paquetes', w: 3, h: 3, precio: 150, cupo: 18 },
   montacargas: { nombre: 'Elevador de carga', w: 2, h: 2, precio: 0 },
   grua: { nombre: 'Brazo de carga', w: 1, h: 1, precio: 800 }
 }
@@ -445,6 +468,7 @@ export const RED = {
   cinta: { rama: 'superficie', de: 'almacen', x: -1.65, y: 4.35, nombre: 'Cintas', L: CINTAS, piso: 0 },
   lavado: { rama: 'superficie', de: 'cinta', x: -2.85, y: 4.8, nombre: 'Lavado en cinta', paso: 0.05, precios: sinFin([400, 1000, 1900, 3200, 6100, 13000, 29000, 77000]), propios: 8, nota: 'Lo que llega a la ventanilla por una cinta sale limpio y se paga más', ver: (n) => `+${pc(n * 0.05)} al vender por cinta` },
   horno: { rama: 'superficie', de: 'compactador', x: -1.95, y: 6.7, nombre: 'Horno', L: HORNOS, piso: 0 },
+  empaquetadora: { rama: 'superficie', de: 'compactador', x: -0.95, y: 7, nombre: 'Empaquetadora', L: EMPAQUETADORAS, piso: 0 },
   compactador: { rama: 'superficie', de: 'cinta', x: -1.8, y: 5.5, nombre: 'Compactador', L: COMPACTADORES, piso: 0 },
   terminado: { rama: 'superficie', de: 'afinado', x: -3.75, y: 7.4, nombre: 'Terminado fino', paso: 0.1, precios: sinFin([900, 1800, 3200, 7400, 16000, 39000, 100000, 220000, 400000, 700000]), propios: 10, nota: 'Todo lo que hacen tus máquinas se vende más caro', ver: (n) => `+${pc(n * 0.1)} al vender lo trabajado` },
   altillo: { rama: 'superficie', de: 'oficina', x: 0, y: 7.6, nombre: 'Segundo piso', L: ALTILLOS, piso: 0 },
@@ -479,9 +503,9 @@ export const RED = {
   vagonetas: { rama: 'mina', de: 'rieles', x: 6.3, y: 1.95, nombre: 'Vagonetas', L: VAGONETAS, piso: 0 },
   cajahonda: { rama: 'mina', de: 'vagonetas', x: 6.05, y: 0.65, nombre: 'Caja honda', paso: 0.25, precios: sinFin([2900, 4300, 7400, 17000, 28000, 60000]), propios: 6, nota: 'En cada vagoneta entran más minerales, sea cual sea', ver: (n) => `+${pc(n * 0.25)} de capacidad` },
   velvagon: { rama: 'mina', de: 'vagonetas', x: 7.3, y: -0.65, nombre: 'Motor de vagoneta', paso: 2.25 / 7, precios: [1600, 3100, 8100, 20000, 55000, 140000, 210000], nota: 'Las vagonetas andan y arrancan más rápido, sean cuales sean', ver: (n) => `+${pc(n * 2.25 / 7)} de velocidad` },
-  descarga: { rama: 'mina', de: 'vagonetas', x: 7.65, y: 1.7, nombre: 'Tolva de descarga', paso: 4, precios: [900, 2000, 4300, 11000, 27000], nota: 'Donde una vía llega a un elevador de carga, la vagoneta vuelca varios minerales de una vez', ver: (n) => `${1 + n * 4} minerales por vez` },
-  cargarapida: { rama: 'mina', de: 'descarga', x: 9, y: 1.6, nombre: 'Boca de carga', paso: 1, precios: [1600, 3400, 9300, 24000], nota: 'Los taladros cargan más rápido las vagonetas y pasan más minerales de una vez a los elevadores de carga', ver: (n) => `${Math.round(15 + n * 8.75)} por segundo a las vagonetas` },
-  acopio: { rama: 'mina', de: 'descarga', x: 7.4, y: 0.5, nombre: 'Tolva de acopio', paso: 452, precios: sinFin([6800, 17000, 49000, 120000]), propios: 4, nota: 'Cada elevador de carga lleva más minerales por viaje de los que se ven en el cajón', ver: (n) => `+${n * 452} minerales por viaje` },
+  cochera: { rama: 'mina', de: 'vagonetas', x: 7.65, y: 1.7, nombre: 'Cochera de vagonetas', paso: 1, precios: [2000, 6000, 15000, 40000], nota: 'Una vagoneta más de las que puede haber en la mina', ver: (n) => `Hasta ${VAGONETAS_MAX + n} vagonetas` },
+  brocamena: { rama: 'mina', de: 'tolva', x: 9, y: 1.6, nombre: 'Broca de mena', paso: 0.15, precios: [1500, 3200, 7000, 15000, 33000, 72000, 150000, 300000], nota: 'Los taladros automáticos sacan más minerales por minuto de su mena', ver: (n) => `+${pc(n * 0.15)} de cada mena` },
+  acopio: { rama: 'mina', de: 'cochera', x: 7.4, y: 0.5, nombre: 'Tolva de acopio', paso: 452, precios: sinFin([6800, 17000, 49000, 120000]), propios: 4, nota: 'Cada elevador de carga lleva más minerales por viaje de los que se ven en el cajón', ver: (n) => `+${n * 452} minerales por viaje` },
   cintamina: { rama: 'mina', de: 'rieles', x: 5.3, y: 3.45, nombre: 'Cintas de mina', L: CINTAS_MINA, piso: 0 },
   taladro: { rama: 'mina', de: 'cintamina', x: 6.65, y: 3.3, nombre: 'Taladros', L: TALADROS, piso: 0 },
   tolva: { rama: 'mina', de: 'taladro', x: 8, y: 2.85, nombre: 'Tolva honda', paso: 40, precios: sinFin([350, 800, 1500, 2400, 3700, 5900, 9900, 17000]), propios: 8, nota: 'Cada taladro guarda más minerales antes de frenarse', ver: (n) => `+${n * 40} minerales` },
@@ -515,7 +539,7 @@ export const precioDe = (e, k) => { const n = nivelDe(e, k), q = RED[k]; return 
 export const abierto = (e, k) => { const { de, req = 1 } = RED[k]; return !de || nivelDe(e, de) >= req || (e[k] || 0) > 0 /* lo que ya se tiene sigue abierto aunque el árbol haya cambiado */ }
 const mas = (e, k) => (e[k] || 0) * RED[k].paso
 /** Lo que valen las mejoras sumadas */
-export const capacidad = (e) => MOCHILAS[e.mochila].kg + mas(e, 'bolsillos')
+export const capacidad = (e) => ENCIMA + MOCHILAS[e.mochila].kg + mas(e, 'bolsillos')
 /** Minerales por vez al agarrar, tirar y guardar */
 export const porVez = (e) => 1 + mas(e, 'manos')
 export const andar = (e) => 1 + mas(e, 'botas')
@@ -529,13 +553,13 @@ export const aliviado = (e) => 1 - mas(e, 'fuerza')
 /** Cuántos minerales entran en el carro */
 export const cupoCarro = (e) => (e.carro ? CARROS[e.carro - 1].cupo + mas(e, 'carga') : 0)
 /** El taladro con sus mejoras puestas */
-export const taladroDe = (e) => { const d = TALADROS[Math.max(1, e.taladro || 0)]; return { ...d, cupo: d.cupo + mas(e, 'tolva'), cada: d.cada / (1 + mas(e, 'mecha')), rinde: 1 + mas(e, 'filon') } }
+export const taladroDe = (e) => { const d = TALADROS[Math.max(1, e.taladro || 0)]; return { ...d, cupo: d.cupo + mas(e, 'tolva'), cada: d.cada / (1 + mas(e, 'mecha')), rinde: 1 + mas(e, 'filon'), mena: 1 + mas(e, 'brocamena') } }
 /** Cuánto más juntos van los minerales en las cintas */
 export const velVagon = (e) => (1 + mas(e, 'velvagon')) * (e.vias ? 1.5 : 1) * (e.tren ? 1.3 : 1)
 export const apretado = (e) => 1 + mas(e, 'apretada')
 /** El elevador de carga con las suyas */
-/** Tolvas de las vías. vagon: minerales que entran en una vagoneta; saca: minerales que una vagoneta deja por vez en un elevador de carga; mete: los que un taladro entrega por vez */
-export const tolvaDe = (e) => ({ vagon: Math.round(VAGONETAS[Math.max(1, e.vagonetas || 0)].cupo * (1 + mas(e, 'cajahonda'))), saca: 1 + mas(e, 'descarga'), mete: 1 + mas(e, 'cargarapida'), dep: CONTENEDORES[Math.max(1, e.contenedor || 0)].cupo /* minerales que entran en un container */, carga: 15 + mas(e, 'cargarapida') * 8.75 /* minerales por segundo de un taladro a las vagonetas */ })
+/** Las vías. vagon: minerales que entran en una vagoneta; vagones: cuántas puede haber en la mina; dep: minerales que entran en un container */
+export const tolvaDe = (e) => ({ vagon: Math.round(VAGONETAS[Math.max(1, e.vagonetas || 0)].cupo * (1 + mas(e, 'cajahonda'))), vagones: VAGONETAS_MAX + mas(e, 'cochera'), dep: CONTENEDORES[Math.max(1, e.contenedor || 0)].cupo })
 /** Un brazo de carga con sus mejoras: minerales por viaje y rapidez */
 export const brazoDe = (e) => ({ lleva: BRAZO.lleva + mas(e, 'gruafuerza'), vel: 1 + mas(e, 'gruavel') })
 export const cargaDe = (e) => ({ cajon: Math.min(MONTA.cajones.length - 1, e.cajoncarga || 0), cupo: cajon(e.cajoncarga || 0) + mas(e, 'acopio'), v: MONTA.v * (1 + mas(e, 'velcarga')) * (e.tren ? 1.3 : 1) })

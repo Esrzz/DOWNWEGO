@@ -46,13 +46,19 @@ export function ponerRamal(c, n, f, x, [y0, y1, y2], z, g) {
 }
 /** Cuerpo del taladro: caballete, motor y tolva */
 export const cuerpoTaladro = (c, p, r, nivel) => poner(c, `taladro-${Math.max(1, nivel)}`, p.x, p.y, p.z, -r * Math.PI / 2)
-/** El automático: el mismo taladro, anclado a la pared con cuatro brazos y con el collar pintado */
+/** El automático: el mismo taladro, colgado de un marco grande abulonado a la pared. Los tirantes van del cuerpo a las esquinas del marco. */
 let ANCLA = null
 export function cuerpoAuto(c, p, r, nivel) {
   cuerpoTaladro(c, p, r, nivel); if (!ANCLA) {
-    const a = ANCLA = new Carpintero(31), h = { torcido: 0, info: [0.4, 0.75, 0] }, am = { torcido: 0, info: [0.6, 0.2, 0] }
-    for (const s of [-1, 1]) { a.tabla(s * 0.32, 0.03, -0.12, 0.14, 0.06, 0.86, '#3c4046', h); for (const y of [0.2, 0.98]) a.tabla(s * 0.33, y, -0.42, 0.055, 0.055, 0.72, '#8d949c', h); a.tabla(s * 0.33, 0.59, -0.1, 0.06, 0.84, 0.06, '#3c4046', h); for (let i = 0; i < 4; i++) a.tabla(s * 0.335, 0.27 + i * 0.21, -0.1, 0.07, 0.1, 0.07, i % 2 ? '#1d1c1b' : '#f0b428', am); for (const y of [0.2, 0.98]) a.tabla(s * 0.33, y, -0.76, 0.15, 0.15, 0.05, '#f0b428', am) }
-    a.tabla(0, 1.0, -0.42, 0.7, 0.05, 0.05, '#8d949c', h); a.cerrar()
+    const a = ANCLA = new Carpintero(31), h = { torcido: 0, info: [0.4, 0.75, 0] }, am = { torcido: 0, info: [0.6, 0.2, 0] }, W = 0.78, B = 0.06, A = 1.66, Z = -0.62
+    const barra = (P, Q, g, col, o) => { const d = [0, 1, 2].map((i) => Q[i] - P[i]), L = Math.hypot(...d), m = [0, 1, 2].map((i) => (P[i] + Q[i]) / 2); a.tabla(...m, g, g, L, col, { ...o, rot: [Math.asin(-d[1] / L), Math.atan2(d[0], d[2]), 0, 'YXZ'] }) }
+    for (const s of [-1, 1]) {
+      a.tabla(s * W, (A + B) / 2, Z, 0.17, A - B, 0.12, '#f0b428', am); for (let i = 0; i < 4; i++) a.tabla(s * W, 0.42 + i * 0.3, Z, 0.176, 0.13, 0.126, '#1d1c1b', am) // parantes del marco, rayados
+      for (const y of [0.13, A - 0.07]) { a.tabla(s * W, y, Z + 0.03, 0.32, 0.32, 0.07, '#3c4046', h); for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { a.tabla(s * W + u * 0.105, y + v * 0.105, Z + 0.08, 0.065, 0.065, 0.05, '#c3c9d0', h); a.tabla(s * W + u * 0.105, y + v * 0.105, Z - 0.3, 0.035, 0.035, 0.6, '#8d949c', h) } } // chapas y bulones que entran en la roca
+      barra([s * W, A - 0.1, Z + 0.06], [s * 0.3, 0.95, 0.24], 0.06, '#8d949c', h); barra([s * W, 0.2, Z + 0.06], [s * 0.3, 0.3, 0.24], 0.06, '#8d949c', h); a.tabla(s * 0.325, 0.62, 0.24, 0.07, 0.8, 0.09, '#3c4046', h) // tirantes
+      for (const y of [0.34, 0.92]) a.tabla(s * 0.33, y, -0.2, 0.07, 0.07, 0.86, '#d0902a', am)
+    }
+    a.tabla(0, A - 0.07, Z, W * 2, 0.17, 0.12, '#f0b428', am); a.tabla(0, 0.92, Z, W * 2, 0.08, 0.09, '#3c4046', h); a.tabla(0, 0.34, Z, W * 2, 0.08, 0.09, '#3c4046', h); a.cerrar()
   }
   const g = -r * Math.PI / 2, co = Math.cos(g), se = Math.sin(g); c.lugar(c.n + ANCLA.n); for (let i = 0; i < ANCLA.n; i += 3) { const x = ANCLA.p[i], z = ANCLA.p[i + 2]; c.punto(p.x + x * co + z * se, p.y + ANCLA.p[i + 1], p.z - x * se + z * co, ANCLA.c[i], ANCLA.c[i + 1], ANCLA.c[i + 2], ANCLA.f[i], ANCLA.f[i + 1], ANCLA.f[i + 2]) }
 }

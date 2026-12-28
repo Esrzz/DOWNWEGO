@@ -1,6 +1,6 @@
 // Lo que los dos lados tienen que entender igual. Si cambia algo de acá o de los mensajes, subir PROTOCOLO.
 import { MINERALES } from '../datos.js'
-export const PROTOCOLO = 13
+export const PROTOCOLO = 14
 /** En la sala, antes de jugar: cómo viene cada uno */
 export const FASE = ['Esperando', 'Listo', 'Cargando la mina…', 'Adentro']
 /** Primer byte de un mensaje */
@@ -14,7 +14,7 @@ export const F = { AGACHADO: 1, ANTORCHA: 2, ELEVADOR: 4, VAGON: 8, LLEVA: 16, O
 /** Acciones que un invitado le pide al anfitrión: se llaman igual que en `main.js` y corren ahí, con su mochila y su mirada. Cada argumento dice qué se acepta: 'si' (sí o no), 'o' (una pieza), un par (número entre a y b).
     Una acción nueva que cambie la mina, el galpón, la plata o un mineral va en esta lista; si no, el invitado la haría solo en su pantalla. */
 export const ACCIONES = {
-  usar: [], poner: ['si'], alCarro: ['si'], despachar: [], cargar: [], volcar: [], juntar: ['o'], retirar: ['o', [0, 99]], tirar: [[0, 6]], tirarPila: [[1, 99]], cambiarSalida: ['o', [0, 3]], manejar: ['si'], bajarse: [], usarPared: [], volver: [], traerCarro: [], recoger: ['o'], invertir: ['o'], usarAntorcha: [], tirarParte: [[0, 20], [1, 9999]],
+  usar: [], poner: ['si'], alCarro: ['si'], despachar: [], cargar: [], volcar: [], juntar: ['o'], retirar: ['o', [0, 199]], tirar: [[0, 6]], tirarPila: [[1, 199]], cambiarPedido: [[0, 2]], cambiarSalida: ['o', [0, 3]], manejar: ['si'], bajarse: [], usarPared: [], volver: [], traerCarro: [], recoger: ['o'], invertir: ['o'], usarAntorcha: [], tirarParte: [[0, 20], [1, 9999]],
   deshacer: [], girarLinea: ['o'], sacarLinea: ['o'], adelantar: ['o'], ladoTaladro: ['o', [-1, 1]], usoDe: ['o', [0, 2]], moverZona: [[-450, 450], [-450, 450], [-450, 450], [-450, 450], [-1, 8], [-200, 200], [-200, 200]]
 }
 const TE = new TextEncoder(), TD = new TextDecoder()

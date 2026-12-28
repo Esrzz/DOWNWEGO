@@ -2,7 +2,7 @@
 // Camina, mira y arma por su cuenta; todo lo que cambia la partida se lo pide al anfitrión y espera a que él lo cuente. Las cintas y las máquinas se mueven solas entre aviso y aviso, sin vender ni cavar.
 import * as T from 'three'
 import { partesDe } from '../inventario.js'
-import { esTaladro, MINERALES, RECETAS, PIEZAS, LLENAS, precioDe, herramienta } from '../datos.js'
+import { esTaladro, escala, MINERALES, RECETAS, PIEZAS, LLENAS, precioDe, herramienta } from '../datos.js'
 import { R, PASO } from '../fisica.js'
 import { ALTO } from '../jugador.js'
 import { LOGROS } from '../logros.js'
@@ -204,7 +204,7 @@ export class Invitado {
     const w = m.v ? this.cosa(m.v, 'vagon') : null; if (w !== J.viaja) { if (w) { if (J.armando) J.armar(false); J.rumboW = undefined; J.sugerido.viaje = true } J.viaja = w }
     if (m.x !== this.gesto || this.apretado === null) return; const z = Array.isArray(m.t) ? { i: m.t[0], k: m.t[1] } : m.t ? this.cosa(m.t, 'mina', 'foco') : null; J.trazo = z; J.cuenta = m.c && m.c.tipo ? m.c : null; J.borra = m.b || null; J.falta = m.f
   }
-  cuentas({ cu, caja, reloj }) { const J = this.J, A = J.cu.logros; J.cu = { sacos: {}, ...cu, logros: cu.logros || {} }; for (const l of LOGROS) if (J.cu.logros[l.k] && !A[l.k]) { J.son.hallazgo(); J.ui.aviso(`Logro: ${l.nombre}`) } J.caja.L = caja.map((q) => ({ m: +q.m, v: +q.v })); this.desfase = reloj - J.reloj; J.verTrofeos() }
+  cuentas({ cu, caja, reloj }) { const J = this.J, A = J.cu.logros; if (cu.hechosPed > (J.cu.hechosPed || 0) && cu.ultPed) J.pedidoListo(+cu.ultPed[0], +cu.ultPed[1]); J.cu = { sacos: {}, ...cu, logros: cu.logros || {} }; for (const l of LOGROS) if (J.cu.logros[l.k] && !A[l.k]) { J.son.hallazgo(); J.ui.aviso(`Logro: ${l.nombre}`) } J.caja.L = caja.map((q) => ({ m: +q.m, v: +q.v })); this.desfase = reloj - J.reloj; J.verTrofeos() }
   /** Qué hay adentro de cada cosa. Lo que ya se movía acá se corrige de a poco; lo que cambió de lugar, vuela hasta el nuevo. */
   dentro(r) {
     const J = this.J, O = J.obra, M_ = J.tendido, vistos = []; r.u8()
@@ -212,9 +212,9 @@ export class Invitado {
       const id = r.u32(), q = this.cosas.get(id), o = q?.o, tipo = o?.tipo; if (!o) return /* algo que todavía no llegó: en el próximo aviso viene entero */; const cinta = tipo === 'cinta' || tipo === 'cintamina', sis = q.k === 'obra' ? O : M_; if (cinta) o.turno = r.u8()
       if (esBrazo(o)) { const est = r.u8(), t = r.u16() / 1000, n = r.u16(), a = r.u8(), b = r.u8(); if (est !== o.est || Math.abs(o.t - t) > 0.6) { o.est = est; o.t = t } if (o.n !== n) { o.n = n; o.vis = null; o.carga = [a, b].filter((t) => n && MINERALES[t]).map((t) => ({ t, kg: 2 })) } r.u16(); continue }
       if (tipo === 'montacargas') { const est = r.u8(), y = r.i16() / 400, piso = r.u8(), manda = r.u8(), llama = r.u8(); r.u16(); if (est !== o.est) { O.alMontar?.(est % 2 ? 'sale' : 'llega', o); o.saco = O.n; if (est % 2) { o.desde = est === 1 ? o.para : o.y; o.vel = 0 } } o.est = est; o.piso = Math.min(piso, o.P.length - 1); o.para = o.P[o.piso]; o.manda = !!manda; o.llama = llama === 255 ? null : llama; if (!(est % 2)) o.y = est ? o.techo : o.para; else o.atras = y - o.y /* se enteró tarde: lo alcanza de a poco */ }
-      else if (q.k === 'obra' && (esMaquina(o) || tipo === 'ventanilla')) { const t = r.u16() / 1000; if (Math.abs(o.t - t) > 0.4) o.t = t }
+      else if (q.k === 'obra' && (esMaquina(o) || tipo === 'ventanilla')) { const t = r.u16() / 1000; if (Math.abs(o.t - t) > 0.4) o.t = t; if (o.pila) { o.pila = {}; for (let k = r.u8(); k > 0; k--) { const t = r.u8(), n = r.u8(); if (MINERALES[t]) o.pila[t] = [n, n] } } }
       else if (tipo === 'contenedor') { o.G = {}; o.n = 0; for (let k = r.u8(); k > 0; k--) { const t = r.u8(), n = r.u32(), kg = r.u32() / 10; if (MINERALES[t]) { o.G[t] = [n, kg]; o.n += n } } }
-      else if (esTaladro(tipo)) { o.avance = r.u16() / 1000; const f = r.u8(), q = r.u16() / 1000, s = f & 2 ? 1 : f & 4 ? -1 : 0; o.anda = !!(f & 1); if (!!s !== !!o.mueve) { o.mueve = s ? { s, q, v: q } : null; M_.sucios.add(M_.sector(o.i, o.k, o.y)) } else if (s) o.mueve.q = q; o.dice = r.texto() }
+      else if (esTaladro(tipo)) { o.avance = r.u16() / 1000; const f = r.u8(), q = r.u16() / 1000, n = r.u8(), dy = r.i16() / 1000, s = f & 2 ? 1 : f & 4 ? -1 : 0; o.anda = !!(f & 1); if (!!s !== !!o.mueve) { o.mueve = s ? { s, q, v: q, n, dy } : null; M_.sucios.add(M_.sector(o.i, o.k, o.y)) } else if (s) o.mueve.q = q; o.dice = r.texto() }
       else if (tipo === 'vagoneta') {
         const x = this.cosa(r.u32(), 'mina'), ab = r.u8(), s = r.u8() / 200, f = r.u8(), sale = r.u8(), t = r.u16() / 100, traba = r.u8(); if (x) Object.assign(o, { riel: x, a: ab >> 2, b: ab & 3, s }); const anda = !!(f & 1); if (anda !== o.anda) M_.alVagon?.(anda ? 'sale' : 'para', o)
         Object.assign(o, { anda, manda: !!(f & 2), jinete: !!(f & 4), modo: f & 8 ? 'vaciar' : 'llenar', carga: !!(f & 16), tapan: f & 32 ? [o] : null, sale, t, traba }); if (!anda && x && !(o.rastro?.L.length && this.t - o.rastro.L.at(-1).t < 1000)) { M_.situar(o); o.p0.copy(o.p); o.cuerpo.setTranslation(o.p, true); o.cuerpo.setRotation(o.q, true) }
@@ -225,10 +225,10 @@ export class Invitado {
     for (const [o, sis, cinta, L] of vistos) L.forEach(([id, t, kg, a, b], i) => {
       if (!MINERALES[t]) return; let u = this.fichas.get(id); if (!u) { u = o.L[i] && !o.L[i].id && o.L[i].t === t ? o.L[i] : O.ficha(t, kg); u.id = id; this.fichas.set(id, u) } u.visto = ahora; const antes = u.en || (o.L.includes(u) ? o : null), s = a / 200, mueve = antes && antes !== o && !antes.fuera
       if (mueve && cinta && antes.tipo === o.tipo) { if (antes.bif && antes.lados.some((q) => q[0] === o)) { u.o = this.lugar(antes, u); u.v = 0 } if (o.va === antes && 1 + u.s - s < 0.45) { (va.get(antes) || va.set(antes, [...antes.L.filter((q) => q !== u)]).get(antes)).push(u); return } } else if (mueve && antes.L.includes(u)) { u.o = this.lugar(antes, u); u.v = 0 }
-      if (t !== u.t) { u.o = this.lugar(o, u); u.v = 0; u.t = t; u.f = 0; Q.setFromAxisAngle(V.set(0, 1, 0), -o.r * Math.PI / 2); u.q.copy(Q); O.alHacer?.(u, o) } u.kg = kg; u.e = Math.cbrt(kg / 3)
+      if (t !== u.t) { u.o = this.lugar(o, u); u.v = 0; u.t = t; u.f = 0; Q.setFromAxisAngle(V.set(0, 1, 0), -o.r * Math.PI / 2); u.q.copy(Q); O.alHacer?.(u, o) } u.kg = kg; u.e = escala(t, kg)
       if (cinta) { if (antes === o && Math.abs(s - u.s) < 0.3) u.s += (s - u.s) * 0.35; else u.s = s; u.de = b & 3 } else { u.n = a; u.fin = !!b; if (o.tipo === 'ventanilla' && antes !== o) u.x = undefined } u.en = o; va.get(o).push(u)
     })
-    for (const [o, L] of va) { if (o.tipo === 'cinta' || o.tipo === 'cintamina') L.sort((a, b) => b.s - a.s); else if (o.tipo === 'ventanilla') for (const u of o.L) if (!L.includes(u) && u.x !== undefined) { u.a = this.lugar(o, u); u.b = O.centro(o); const d = DIR[o.r]; u.b.x += d[0] * 0.2; u.b.z += d[1] * 0.2; u.b.y = 1.05; u.sale = 0; O.salen.push(u) } for (const u of o.L) if (!L.includes(u) && u.en === o) u.en = null; o.L = L; for (const [q] of vistos) if (q !== o && q.L.some((u) => L.includes(u))) q.L = q.L.filter((u) => !L.includes(u)) }
+    for (const [o, L] of va) { if (o.tipo === 'cinta' || o.tipo === 'cintamina') L.sort((a, b) => b.s - a.s); else if (o.tipo === 'ventanilla' || o.tipo === 'entrega') { for (const u of o.L) if (!L.includes(u) && (u.x !== undefined || o.tipo === 'entrega')) O.salir(u, o) } else if (o.pila) for (const u of L) if (u.fin && !o.L.includes(u) && MINERALES[u.t].de && o.L.length) O.alHacer?.(u, o); for (const u of o.L) if (!L.includes(u) && u.en === o) u.en = null; o.L = L; for (const [q] of vistos) if (q !== o && q.L.some((u) => L.includes(u))) q.L = q.L.filter((u) => !L.includes(u)) }
     if (this.fichas.size > 400) for (const [id, u] of this.fichas) if (!u.en && ahora - u.visto > 10) this.fichas.delete(id)
   }
   /** Alguien puso un mineral en una cinta, un almacén o una máquina: vuela desde donde estaba */
@@ -286,7 +286,7 @@ export class Invitado {
   pasoObra() {
     const O = this.J.obra; O.n++; O.fase = (O.fase + O.pasa) % 1; for (const o of O.cintas) this.correr(o, O, O.pasa)
     for (const o of O.lista) {
-      if (esMaquina(o)) { let k = 0, u = null; for (const q of o.L) if (!q.fin) { u ||= q; q.k = k++ } o.anda = !!(u && u.v >= 1 && o.L.length - k < O.D.sale && RECETAS[o.tipo][u.t]); if (!o.anda) continue; const tarda = O.tarda(o.tipo); o.t = Math.min(tarda, o.t + PASO); if (O.n % 20 === 0) O.alTrabajar?.(o, o.t / tarda) }
+      if (esMaquina(o)) { let k = 0, u = null; for (const q of o.L) if (!q.fin) { u ||= q; q.k = k++ } o.anda = !!(u && u.v >= 1 && o.L.length - k < O.tope(o) && RECETAS[o.tipo][u.t]); if (!o.anda) continue; const tarda = O.tarda(o.tipo); o.t = Math.min(tarda, o.t + PASO); if (O.n % 20 === 0) O.alTrabajar?.(o, o.t / tarda) }
       else if (o.tipo === 'ventanilla') o.L.forEach((u, n) => { O.enFila(u, n) })
       else if (o.tipo === 'montacargas' && o.est % 2) { if (o.atras) { const d = o.atras * 0.06; o.y += d; o.atras = Math.abs(o.atras) < 0.01 ? 0 : o.atras - d } const y1 = o.est === 1 ? 0 : o.para, falta = Math.abs(y1 - o.y); o.vel = Math.min(O.monta.v - Math.min(o.desde ?? 0, o.para) / 30, (o.vel || 0) + 1.6 * PASO, Math.sqrt(3.2 * falta) + 0.04); o.rumbo = Math.sign(y1 - o.y); o.y += o.rumbo * Math.min(falta, o.vel * PASO); if (falta < 1e-3) o.vel = 0 }
     }

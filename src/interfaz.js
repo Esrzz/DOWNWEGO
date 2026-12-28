@@ -11,7 +11,8 @@ import { PERSONAJES } from './aspecto.js'
 import { cargarPersonaje } from './minero.js'
 import { fichaPropia } from './vestidor-propio.js'
 import { OPCIONES, CALIDADES, calidadDe, nombreTecla, cambiarTecla, sirve } from './opciones.js'
-import { MINERALES, OBRA, MINA, TIERRA, RECETAS, RED, trato, precioDe } from './datos.js'
+import { MINERALES, OBRA, MINA, TIERRA, RECETAS, RED, trato, precioDe, esPaquete } from './datos.js'
+import { pintarPedidos, enCurso } from './pedidos.js'
 import { ZONAS } from './zonas.js'
 import { ANDA, nombreDe, lugarDe, frenado } from './estado.js'
 import { FORMAS, LADO, ramalDe, salidasDe } from './ramales.js'
@@ -117,7 +118,7 @@ export class Interfaz {
   /** Qué separa una cinta por el costado */
   filtro() {
     this.caminos(this.j.filtra); const ram = !!this.j.filtra.bif && !this.j.filtra.atras; for (const q of ['#fil-dice', '#fil-mas', '#fil-grupos', '#fil-lista']) this.ver(q, !ram)
-    const j = this.j, o = j.filtra, c = $('#fil-lista'), S = new Set(o.filtro || []), visto = (t) => S.has(t) || [1, ...TIERRA.de].includes(t) || j.cu.sacos[t] > 0, L = Object.keys(MINERALES).map(Number).filter((t) => visto(t) || Object.values(RECETAS).some((R) => Object.entries(R).some(([a, b]) => b === t && (visto(+a) || Object.values(RECETAS).some((Q) => Object.entries(Q).some(([x, y]) => y === +a && visto(+x)))))))
+    const j = this.j, o = j.filtra, c = $('#fil-lista'), S = new Set(o.filtro || []), visto = (t) => S.has(t) || [1, ...TIERRA.de].includes(t) || j.cu.sacos[t] > 0, paq = [...new Set([...(o.filtro || []), ...j.lineas.lleva(o)])].filter(esPaquete), L = [...Object.keys(MINERALES).map(Number), ...paq].filter((t) => esPaquete(t) || visto(t) || Object.values(RECETAS).some((R) => Object.entries(R).some(([a, b]) => b === t && (visto(+a) || Object.values(RECETAS).some((Q) => Object.entries(Q).some(([x, y]) => y === +a && visto(+x)))))))
     const poner = (N, por = o.por) => { const A = [...N]; j.filtrar(o, A.length ? A : null, por); this.filtro() }, pasa = j.lineas.lleva(o), dos = !o.atras && !o.bif && this.salidasDe_(o).filter((q) => q.l && q.n).length > 1, tipo = { lingote: (t) => MINERALES[t].forma === 'lingote', prensada: (t) => MINERALES[t].forma === 'prensada', joya: (t) => MINERALES[t].forma === 'joya', metal: (t) => t in RECETAS.horno, gema: (t) => t in RECETAS.prensa, comun: (t) => t === 1 || TIERRA.de.includes(t), compacto: (t) => Object.values(RECETAS.compactador).includes(t) }
     L.sort((a, b) => pasa.has(b) - pasa.has(a)); c.innerHTML = ''; for (const t of L) {
       const d = crear('div', 'min'), b = crear('button', 'mineral'), g = crear('img'); g.src = dibujoMineral(t); g.alt = ''; b.append(g, crear('span', '', MINERALES[t].nombre)); if (pasa.has(t)) b.append(crear('small', 'pasa', 'Pasa acá')); b.setAttribute('aria-pressed', S.has(t)); b.onclick = () => { S.has(t) ? S.delete(t) : S.add(t); poner(S); $(`#fil-lista [data-m="${t}"]`)?.focus() }; b.dataset.m = t; d.append(b)
@@ -125,7 +126,7 @@ export class Interfaz {
     }
     this.dibujoSalidas(o); const mas = $('#fil-mas'); mas.innerHTML = ''; const boton = (t, f, si = true) => { const b = crear('button', 'sec', t); b.disabled = !si; b.onclick = f; mas.append(b); return b }; boton('Todo menos esto', () => poner(new Set(Object.keys(MINERALES).map(Number).filter((t) => !S.has(t)))), S.size > 0); boton('Copiar', () => { j.copiaF = { L: [...S], por: o.por }; this.filtro() }, S.size > 0); boton('Pegar', () => poner(new Set(j.copiaF.L), j.copiaF.por), !!j.copiaF)
     for (const F of j.usados.filter((F) => F.every((t) => MINERALES[t]) && !(F.length === S.size && F.every((t) => S.has(t))))) { const b = boton('', () => poner(new Set(F), null)); b.classList.add('usado'); b.setAttribute('aria-label', `Volver a usar: ${F.map((t) => MINERALES[t].nombre).join(', ')}`); b.title = F.length > 8 ? `${F.length} minerales` : F.map((t) => MINERALES[t].nombre).join(', '); for (const t of F.slice(0, 4)) { const i = crear('img'); i.src = dibujoMineral(t); i.alt = ''; b.append(i) } if (F.length > 4) b.append(`+${F.length - 4}`) }
-    const g = $('#fil-grupos'); g.innerHTML = ''; for (const [n, f] of [['Nada', () => false], ['Tierra, piedra y carbón', tipo.comun], ['Metales', tipo.metal], ['Piedras preciosas', tipo.gema], ['Abono y adoquín', tipo.compacto], ['Lingotes', tipo.lingote], ['Prensadas', tipo.prensada], ['Joyas', tipo.joya]]) { const A = L.filter(f); if (n !== 'Nada' && !A.length) continue; const b = crear('button', '', n); b.setAttribute('aria-pressed', A.length === S.size && A.every((t) => S.has(t))); b.onclick = () => poner(new Set(A)); g.append(b) }
+    const g = $('#fil-grupos'); g.innerHTML = ''; for (const [n, f] of [['Nada', () => false], ['Tierra, piedra y carbón', tipo.comun], ['Metales', tipo.metal], ['Piedras preciosas', tipo.gema], ['Abono y adoquín', tipo.compacto], ['Lingotes', tipo.lingote], ['Prensadas', tipo.prensada], ['Joyas', tipo.joya], ['Paquetes', esPaquete]]) { const A = L.filter(f); if (n !== 'Nada' && !A.length) continue; const b = crear('button', '', n); b.setAttribute('aria-pressed', A.length === S.size && A.every((t) => S.has(t))); b.onclick = () => poner(new Set(A)); g.append(b) }
     this.txt('#filtro h2', o.atras ? 'Qué lleva esta cinta' : o.bif ? 'Caminos de la cinta' : 'Separar minerales'); this.txt('#fil-dice', o.atras ? (o.filtro ? `La cinta saca solo lo marcado de ${nombreDe(o.atras).toLowerCase()}. Lo demás queda adentro.` : `La cinta saca de todo de ${nombreDe(o.atras).toLowerCase()}. Marcá uno o varios para que saque solo eso.`) : !o.filtro ? 'Marcá lo que tiene que salir por el costado. Lo demás sigue derecho.' : o.lados?.length ? `Lo marcado sale por el costado hacia ${[...new Set(o.lados.map(([n]) => ({ cinta: 'la cinta', cintamina: 'la cinta', riel: 'los rieles', contenedor: 'el container' }[n.tipo] || nombreDe(n).toLowerCase())))].join(' y ')}. Lo demás sigue derecho.` : 'Al costado de esta cinta no hay nada que reciba: poné otra cinta, un contenedor o una máquina. Mientras tanto, todo sigue derecho.')
   }
   oficina() {
@@ -194,6 +195,7 @@ export class Interfaz {
   cuentas() {
     const J = this.j, { reloj, e } = J; if (Math.abs(reloj - (this.tCue ?? -9)) < 0.5) return; this.tCue = reloj; const v = J.caja.cuentas(reloj).ultimo, n = J.frenadas || 0; this.ver('#h-caja', v >= 1); if (v >= 1) this.txt('#caja-min', plata(v)); this.ver('#h-mal', n > 0); if (n) this.txt('#caja-mal', n > 1 ? `${n} cosas` : 'una cosa')
     const k = J.meta && RED[J.meta] ? J.meta : null, p = k && precioDe(e, k); if (k && p === null) J.meta = null; this.ver('#h-meta', k && p !== null); if (k && p !== null) { const f = p - e.dinero, ya = f <= 1e-6; this.txt('#meta', `${RED[k].nombre} · ${ya ? 'ya te alcanza' : `faltan ${plata(Math.ceil(f))}`}`); this.clase('#h-meta', 'ya', ya) }
+    const ped = enCurso(J.cu); this.ver('#h-ped', !!ped); if (ped) this.txt('#ped', ped); if (J.enBanco && this.actual === 'manual') this.pedidos()
     const m = J.marca; this.ver('#h-marca', m); if (m) { const q = J.jug.pies, y = Math.round(m.y - q.y); this.txt('#marca', `a ${Math.round(Math.hypot(m.x - q.x, m.z - q.z))} m${Math.abs(y) > 3 ? `, ${Math.abs(y)} m más ${y > 0 ? 'arriba' : 'abajo'}` : ''}`) }
   }
   /** Con Tab apretada: quiénes están, dónde, a cuánto y con qué demora */
@@ -240,7 +242,8 @@ export class Interfaz {
   mapa() { const J = this.j, y = J.jug.pies.y, n = J.pisoDe(); this.txt('#mapa h2', y < -2 ? `Mapa · Piso ${n + 1}: ${J.cavado()} cavado` : 'Mapa') }
   inventario() { this.inv.abrir() }
   manual() { this.ver('[data-mejoras]', this.j.e.tablet); pintarManual(this.j); this.hojaDe(this.hojaM || 'minerales') }
-  hojaDe(h) { this.hojaM = h; for (const b of document.querySelectorAll('[data-hoja]')) b.setAttribute('aria-selected', b.dataset.hoja === h); this.ver('#man-conecta', h === 'conecta'); this.ver('#man-tabla', h === 'minerales'); this.ver('#man-dice', h === 'minerales') }
+  pedidos() { pintarPedidos($('#man-pedidos'), this.j.cu, (i) => this.j.cambiarPedido(i)) }
+  hojaDe(h) { this.hojaM = h; this.ver('#man-pedidos', h === 'pedidos'); if (h === 'pedidos') this.pedidos(); for (const b of document.querySelectorAll('[data-hoja]')) b.setAttribute('aria-selected', b.dataset.hoja === h); this.ver('#man-conecta', h === 'conecta'); this.ver('#man-tabla', h === 'minerales'); this.ver('#man-dice', h === 'minerales') }
   /** Un contenedor: su nombre, qué se saca y, en la mina, qué hacen ahí las vagonetas */
   deposito() {
     const j = this.j, o = j.filtra, mina = o.tipo === 'contenedor', G = j.adentro(o), L = Object.entries(G).sort((a, b) => b[1][0] - a[1][0]), t0 = j.sacaDe(o), i = $('#dep-nombre'); this.txt('#deposito h2', mina ? 'Container' : 'Contenedor'); if (document.activeElement !== i) i.value = o.nom || ''

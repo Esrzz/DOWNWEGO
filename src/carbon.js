@@ -3,7 +3,7 @@ import * as T from 'three'
 import { R, GR, PASO, Pose } from './fisica.js'
 import { MAT, pintar } from './modelos.js'
 import { azar, hash3 } from './ruido.js'
-import { MINERALES, TIERRA } from './datos.js'
+import { MINERALES, TIERRA, PAQUETES, escala } from './datos.js'
 import { Quietos, doble } from './quietos.js'
 const VAR = 4, MAX = 500, DIB = 512 /* para empezar: `crecer` */, VOL_KG = 0.021 / 3 // m³ de veta por kilo
 export const kgDe = (vol) => vol / VOL_KG
@@ -12,6 +12,8 @@ export const kgDe = (vol) => vol / VOL_KG
 const VETEADO = { 3: ['#4a3a33', 0.58, 0.36, 0.62, 0], 4: ['#4a3a33', 0.58, 0.42, 0.62, 0], 5: ['#8d8a84', 0.58, 0.26, 0.62, 0.06], 6: ['#4c3f5e', 0.8, 0.14, 0.1, 0.06], 8: ['#38443c', 0.72, 0.3, 0.08, 0.03], 9: ['#4a3034', 0.72, 0.12, 0.1, 0.08], 10: ['#4d545c', 0.68, 0.06, 0.1, 0.1], 22: ['#4a4038', 0.55, 0.42, 0.5, 0], 23: ['#4b4c52', 0.58, 0.2, 0.8, 0.02], 24: ['#3a3d46', 0.6, 0.22, 0.8, 0.02], 25: ['#30364c', 0.74, 0.1, 0.1, 0.08], 26: ['#36402f', 0.72, 0.1, 0.1, 0.08], 27: ['#4a342c', 0.74, 0.1, 0.1, 0.16] }
 /** Lo que sale de las máquinas, a 3 kg: lingote, piedra prensada, joya, bolsa y adoquín */
 export const FORMAS = {
+  /** Cajón de madera con dos zunchos del color de lo que lleva: los primeros 36 vértices son la madera */
+  paquete() { const P = []; for (const [x, y, z] of [[0.24, 0.186, 0.24], [0.05, 0.196, 0.25], [0.25, 0.196, 0.05]]) P.push(...new T.BoxGeometry(x, y, z).toNonIndexed().attributes.position.array); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); return g },
   lingote() { const g = new T.CylinderGeometry(0.075, 0.105, 0.085, 4, 1); g.rotateY(Math.PI / 4); g.scale(1.75, 1, 0.8); return g },
   prensada() { const g = new T.CylinderGeometry(0.105, 0.115, 0.062, 8, 1); return g },
   joya() { const g = new T.LatheGeometry([[0.0001, 0.062], [0.066, 0.058], [0.112, 0.022], [0.108, 0.01], [0.0001, -0.085]].map((p) => new T.Vector2(...p)).reverse(), 10); return g },
@@ -20,7 +22,7 @@ export const FORMAS = {
   /** Adoquín: bloque con los cantos gastados y la cara de arriba apenas abombada */
   adoquin() { const g = new T.BoxGeometry(0.21, 0.095, 0.135, 3, 2, 2), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), e = (Math.abs(x) > 0.1) + (Math.abs(y) > 0.045) + (Math.abs(z) > 0.065), k = e > 2 ? 0.87 : e > 1 ? 0.94 : 1.02, j = (n) => (hash3(Math.round(x * 90), Math.round(y * 90) + n, Math.round(z * 90)) - 0.5) * 0.006; a.setXYZ(i, x * k + j(1), y * k + j(2), z * k + j(3)) } return g }
 }
-export const PULIDO = { lingote: [0.24, 0.85, 0.05], prensada: [0.3, 0.1, 0.05], joya: [0.05, 0.1, 0.3], bolsa: [0.95, 0, 0], adoquin: [0.9, 0, 0] }
+export const PULIDO = { lingote: [0.24, 0.85, 0.05], prensada: [0.3, 0.1, 0.05], joya: [0.05, 0.1, 0.3], bolsa: [0.95, 0, 0], adoquin: [0.9, 0, 0], paquete: [0.5, 0.15, 0.04] }
 /** Cuántas formas distintas tiene un tipo */
 const GEO = {}
 /** Un pedazo suelto para mostrar, sin cuerpo: el que se lleva en la mano */
@@ -42,6 +44,7 @@ export class Carbon {
       this.formas.push(new Float32Array(a.array)); for (const t of Object.keys(MINERALES)) { if (MINERALES[t].forma) continue; const m = new T.InstancedMesh(+t === 1 ? pintar(g, c, [0.26, 0.12, 0], i + 1) : TIERRA.de.includes(+t) ? pintar(g, new T.Color(MINERALES[t].color), [0.96, 0, 0], i + 5) : veteada(g, +t, i), MAT, DIB); this.sumar(t, m, escena) }
     }
     for (const t of Object.keys(MINERALES)) { const q = MINERALES[t].forma; if (!q) continue; const g = pintar(FORMAS[q](), new T.Color(MINERALES[t].color), PULIDO[q], +t); this.sumar(t, new T.InstancedMesh(g, MAT, DIB), escena); this.hechas[t] = new Float32Array(g.attributes.position.array) }
+    for (const t of PAQUETES) { const g = pintar(FORMAS.paquete(), new T.Color(MINERALES[t].color), PULIDO.paquete, t), a = g.attributes.color, f = g.attributes.info, w = new T.Color('#a8743e'); for (let i = 0; i < 36; i++) { const k = 0.8 + hash3((i / 6) | 0, 3, 7) * 0.4; a.setXYZ(i, w.r * k, w.g * k, w.b * k); f.setXYZ(i, 0.85, 0, 0) } this.sumar(t, new T.InstancedMesh(g, MAT, 64), escena); this.hechas[t] = new Float32Array(g.attributes.position.array) }
     this.quietos = new Quietos(this.mallas)
   }
   sumar(t, m, escena) { GEO[t] ||= m.geometry; m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; (this.mallas[t] ||= []).push(m); escena.add(m) }
@@ -56,7 +59,7 @@ export class Carbon {
   /** forma: cuál de sus piedras es; si no se dice, al azar */
   crear(kg, pos, vel, rot, tipo = 1, forma) {
     if (this.sueltos >= MAX) return null
-    const p = { kg, tipo, forma: forma ?? Math.floor(Math.random() * formasDe(tipo)), esc: Math.cbrt(kg / 3), quieto: 0, carro: null }
+    const p = { kg, tipo, forma: forma ?? Math.floor(Math.random() * formasDe(tipo)), esc: escala(tipo, kg), quieto: 0, carro: null }
     this.soltarCuerpo(p, pos, rot || new T.Quaternion().random(), vel); p.pose = new Pose(p.cuerpo.translation(), p.cuerpo.rotation()); this.lista.push(p); return p
   }
   soltarCuerpo(p, pos, rot, vel) {

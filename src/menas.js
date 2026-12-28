@@ -8,7 +8,7 @@ import { bajada } from './zonas.js'
 /** Minerales por minuto que da una mena con el primer taladro, sin mejoras */
 const POR_MINUTO = { 1: 30, 3: 30, 22: 30, 4: 20, 23: 10, 5: 10, 24: 6, 8: 4, 6: 4, 25: 4, 26: 4, 9: 3, 10: 3, 27: 3 }
 /** Lo que saca por minuto un taladro con estas mejoras (D: de `taladroDe`) */
-export const porMinuto = (t, D) => POR_MINUTO[t] * TALADROS[1].cada / D.cada
+export const porMinuto = (t, D) => POR_MINUTO[t] * TALADROS[1].cada / D.cada * (D.mena || 1)
 /** De cada piso: [bioma, desde qué z, hasta cuál, sus minerales] */
 const DONDE = [
   [['tierra', -2, -7, [1, 1, 3]], ['piedra', -24, -120, [1, 3, 22]], ['arcilla', -145, -268, [3, 4, 22]]],

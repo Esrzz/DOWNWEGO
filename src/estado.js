@@ -15,11 +15,13 @@ const nada = [ANDA, '']
 
 const esCinta = (o) => o?.tipo === 'cinta' || o?.tipo === 'cintamina'
 export const nombreEn = (o) => (o.nom ? `«${o.nom}»` : { vagoneta: 'la vagoneta', riel: 'el riel', cinta: 'la cinta', cintamina: 'la cinta', taladro: 'el taladro', automatico: 'el taladro automático', contenedor: 'el container', grua: 'el brazo', gruamina: 'el brazo', montacargas: 'el elevador de carga', almacen: 'el contenedor', compactador: 'el compactador', ventanilla: 'la ventanilla', horno: 'el horno' }[o.tipo] || 'la ' + o.tipo)
+/** En la punta de la cinta hay algo que ahí adelante no se vende. '' si no pasa */
+function noVa(o, O) { const n = o.va, u = o.L[0]; return !o.bif && u?.s >= 1 && (n?.tipo === 'ventanilla' || n?.tipo === 'entrega') && !O.acepta(n, u.t) ? n.tipo === 'entrega' ? 'la entrega solo recibe paquetes' : 'los paquetes no se venden en la ventanilla: van a la entrega' : '' }
 /** Qué está esperando una cinta con el primero parado en la punta o en el costado. '' si corre */
 function espera(o, O, Mi) {
   const u = o.L[0], S = o.tipo === 'cinta' ? O : Mi; if (!u || u.mov) return ''; if (o.bif) return u.s >= 0.49 && o.ex.every((x) => (x.lado ? !S.cabe(x.n) : !o.va || !S.cabe(o.va))) ? 'espera lugar en todos sus caminos' : ''
   if (o.filtro && u.s >= 0.5 && u.s < 1 && o.filtro.includes(u.t)) { const q = o.lados.find((q) => porAca(o, o.tipo === 'cinta' ? q[1] : (q[1] + 2) % 4, u.t)); return q ? `espera lugar por el costado, en ${nombreEn(q[0])}` : '' }
-  if (u.s < 1) return ''; if (o.baja) return 'espera el elevador de carga'; let n = o.va; if (!n || S.cabe(n)) return ''; for (let i = 0; esCinta(n) && i < 200; i++) { if (n.bif) return 'espera: el ramal de adelante está lleno'; if (!n.va && !n.baja) return 'está llena: la línea termina en el piso, más adelante'; n = n.va || n.baja } return n.tipo === 'riel' ? 'espera una vagoneta' : `espera lugar en ${nombreEn(n)}`
+  if (u.s < 1) return ''; const no = noVa(o, O); if (no) return no; if (o.baja) return 'espera el elevador de carga'; let n = o.va; if (!n || S.cabe(n)) return ''; for (let i = 0; esCinta(n) && i < 200; i++) { if (n.bif) return 'espera: el ramal de adelante está lleno'; if (!n.va && !n.baja) return 'está llena: la línea termina en el piso, más adelante'; n = n.va || n.baja } return n.tipo === 'riel' ? 'espera una vagoneta' : `espera lugar en ${nombreEn(n)}`
 }
 /** [luz, por qué]. Solo lo rojo necesita que uno haga algo. */
 export function estadoDe(o, O, Mi) {
@@ -35,7 +37,7 @@ export function estadoDe(o, O, Mi) {
     return o.L.length ? nada : [ESPERA, 'esperando carga']
   }
   if (o.bif) return o.L[0]?.s >= 0.49 && !o.lados.length && !o.va && !o.baja ? [FRENADA, 'no lleva a ningún lado'] : cola(o, O, Mi)
-  if (o.tipo === 'cinta') return o.L[0]?.s >= 1 && !o.va ? [FRENADA, 'termina en el piso: no entrega en nada'] : cola(o, O, Mi)
+  if (o.tipo === 'cinta') return noVa(o, O) ? [FRENADA, noVa(o, O)] : o.L[0]?.s >= 1 && !o.va ? [FRENADA, 'termina en el piso: no entrega en nada'] : cola(o, O, Mi)
   if (o.tipo === 'cintamina') return o.L[0]?.s >= 1 && !o.va && !o.baja ? [FRENADA, 'termina en el piso: no entrega en nada'] : o.L[0]?.s >= 1 && o.va?.tipo === 'riel' && !Mi.vagones.some((w) => w.riel.comp === o.va.comp) ? [FRENADA, 'necesita una vagoneta en esa vía'] : cola(o, O, Mi)
   return nada
 }
@@ -63,7 +65,7 @@ export class Luces {
   }
   de(o) { return estadoDe(o, this.O, this.Mi) }
   /** Todo lo que tiene estado, con el suyo */
-  todas() { const L = []; for (const o of this.O.lista) if (o.tipo !== 'ventanilla') L.push([o, this.de(o)]); for (const o of this.Mi.lista) if (o.tipo !== 'riel') L.push([o, this.de(o)]); for (const o of this.Mi.vagones) L.push([o, this.de(o)]); return L }
+  todas() { const L = []; for (const o of this.O.lista) if (o.tipo !== 'ventanilla' && o.tipo !== 'entrega') L.push([o, this.de(o)]); for (const o of this.Mi.lista) if (o.tipo !== 'riel') L.push([o, this.de(o)]); for (const o of this.Mi.vagones) L.push([o, this.de(o)]); return L }
   cuadro(dt, reloj, ojo) {
     if ((this.t -= dt) < 0) { this.t = 0.25; this.L = this.todas(); this.vez = (this.vez || 0) + 1 } let n = 0, m = 0, h = 0, r = 0; const mv = modeloDe(this.Mi.nivel.vagonetas, NIVELES.vagonetas) - 1, late = Math.sin(reloj * 7) > -0.2
     // solo(): el vidrio, en el portalámpara que ya trae el modelo. pon(): con su soporte, para lo que no lo trae.
