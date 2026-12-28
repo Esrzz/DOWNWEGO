@@ -58,7 +58,7 @@ No van en ningún archivo del repo.
 | Z | Armando, deshacer lo último |
 | N / U | Armando, dar vuelta o sacar toda la línea que apuntás (U, dos veces) |
 | Y | Armando en el galpón, mover varias cosas juntas: dos esquinas y dónde van |
-| V | Ver los recorridos: cada línea, de un color |
+| V | Armando, ver los recorridos: cada línea, de un color |
 | P | Marcar un punto para seguirlo con la brújula. También con un clic en el mapa |
 | G | Clavar o sacar una antorcha de pared |
 | F | Tomar o clavar la antorcha |

@@ -107,7 +107,7 @@ export const PASOS = {
   abrirDe(o) { const cual = esCinta(o) ? 'filtro' : ['grua', 'gruamina'].includes(o?.tipo) ? 'brazo' : ['almacen', 'contenedor'].includes(o?.tipo) ? 'deposito' : ''; if (!cual) { this.son.no(); return this.ui.aviso(o ? `Para ${nombreEn(o)} no hay nada que elegir` : 'Mirá una cinta, un contenedor o un brazo', true) } this.filtra = o; this.abrirBanco(cual) },
 
   // ---------- Seguir ----------
-  rutas() { this.verRutas = !this.verRutas; this.guias.t = 0; this.son.boton(); this.ui.aviso(this.verRutas ? 'Recorridos: cada línea, de un color' : 'Recorridos ocultos', true) },
+  rutas() { if (!this.armando || this.conParte) { this.son.no(); return this.ui.aviso(`Los recorridos se ven en el modo construcción: entrá con ${nombreTecla(this.op, 'KeyB')}`, true) } this.verRutas = !this.verRutas; this.guias.t = 0; this.son.boton(); this.ui.aviso(this.verRutas ? 'Recorridos: cada línea, de un color' : 'Recorridos ocultos', true) },
   marcar(p = this.jug.pies) { const m = this.marca; if (m && Math.hypot(m.x - p.x, m.z - p.z) < 3) { this.marca = null; this.ui.aviso('Se borró el punto marcado', true) } else { this.marca = { x: p.x, y: p.y, z: p.z }; this.ui.aviso('Punto marcado: seguilo con la brújula', true) } this.son.boton(); this.sucio = true },
   anotarMeta(k) { this.meta = this.meta === k ? null : k; this.sucio = true; this.son.boton() },
   /** «Cobre → lingote de cobre: $ 2 → $ 6,5 el kilo» */

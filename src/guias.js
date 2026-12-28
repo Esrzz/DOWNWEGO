@@ -34,7 +34,7 @@ export class Guias {
     for (const o of casa ? O.lista : Mi.lista) if (o.nom) { const c = casa ? O.centro(o, W) : o; if (cerca(c.x, c.y ?? 0, c.z, 14)) C.push([0, 't' + o.nom, c.x, (casa ? o.alt : o.y) + 1.75, c.z, 0.2]) }
     if (!casa) {
       for (const q of Mi.desvios || []) if (cerca(q.x, q.y, q.z, 12)) { const [a, b] = Mi.lados(q); for (const [s, r] of [[0.88, b], [0.12, a]]) { Mi.traza(q, a, b, s, V); F.push([V.x, V.y + 0.2, V.z, r, '#8fe6ff', 0.9]) } }
-      const via = J.verRutas || J.armando === 'mina' || J.mira?.o?.tipo === 'vagoneta' || J.viaja, ya = new Set(); if (via) for (const q of Mi.lista) if (q.tipo === 'riel' && cerca(q.x, q.y, q.z, 14)) {
+      const via = J.armando === 'mina' || J.mira?.o?.tipo === 'vagoneta' || J.viaja, ya = new Set(); if (via) for (const q of Mi.lista) if (q.tipo === 'riel' && cerca(q.x, q.y, q.z, 14)) {
         const dan = q.da || q.dan[0], toma = q.recibe || q.baja || q.suelta?.[0]?.[0]; for (const [n, et] of [[dan, 'Carga'], [toma, 'Descarga']]) if (n && !ya.has(n)) { ya.add(n); C.push([1, (et === 'Carga' ? 'v' : 'n') + et, q.x, q.y + (et === 'Carga' ? 1.15 : 1.45), q.z, 0.17]) }
       }
       const t = J.armando === 'mina' && ['taladro', 'automatico'].includes(J.parte) && J.salT; if (t) for (const q of t) F.push(q); const m = J.mira?.o; for (const q of Mi.lista) if (q.tipo === 'taladro' && cerca(q.x, q.y, q.z, 16)) { const s = Mi.ladoDe(q); if (s) { const r = (q.r + (s > 0 ? 1 : 3)) % 4, D = [[0, -1], [1, 0], [0, 1], [-1, 0]][r]; F.push([q.x + Mi.corridoX(q) + D[0] * 0.62, q.y + 1.15, q.z + Mi.corridoZ(q) + D[1] * 0.62, r, '#3fe06a', 1.5]) } } /* para dónde se va a correr */ if (m?.tipo === 'taladro' || m?.tipo === 'automatico') for (const [n] of m.salidas || []) F.push([n.x, n.y + 0.45, n.z, Math.abs(n.x - m.x) > Math.abs(n.z - m.z) ? (n.x > m.x ? 1 : 3) : n.z > m.z ? 2 : 0, '#ffd98a', 0.9])
@@ -43,7 +43,7 @@ export class Guias {
   }
   /** Cada línea de un color, a través de las cosas */
   rutas(cintas, casa) {
-    const J = this.j, L = []; if (!J.verRutas) { if (this.rec.visible) this.rec.visible = false; return } const ojo = J.cam.position, Z = new Map(); let n = 0
+    const J = this.j, L = []; if (!J.verRutas || !J.armando || J.conParte /* solo al construir, no por llevar una pieza en la mano */) { if (this.rec.visible) this.rec.visible = false; return } const ojo = J.cam.position, Z = new Map(); let n = 0
     for (const o of cintas) if (!Z.has(o)) { const { C } = J.lineas.recorre(o, 'viene', 'sigue'), c = '#' + K.setHSL((0.09 + n++ * 0.618) % 1, 0.85, 0.55).getHexString(); for (const q of C) Z.set(q, c) }
     for (const [o, c] of Z) { const [x, y, z] = this.sobre(o); if (Math.abs(y - ojo.y) < 6 && Math.hypot(x - ojo.x, z - ojo.z) < 40) L.push([x, y - 0.13, z, o.r, c, casa ? 0.2 : 0.26, 1, casa ? 0.48 : 0.78]) }
     if (!casa) { const V_ = new Map(); for (const q of J.tendido.lista) if (q.tipo === 'riel' && Math.abs(q.y - ojo.y) < 6 && Math.hypot(q.x - ojo.x, q.z - ojo.z) < 40) { let c = V_.get(q.comp); if (!c) V_.set(q.comp, c = '#' + K.setHSL((0.55 + n++ * 0.618) % 1, 0.7, 0.65).getHexString()); L.push([q.x, q.y + 0.12, q.z, 0, c, 0.3]) } }
