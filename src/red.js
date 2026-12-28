@@ -14,6 +14,8 @@ const notaDe = (k, n) => { const q = RED[k]; return q.nota || (k === 'carro' ? C
 
 /** En qué nivel va, con cuántos son si terminan */
 const nivelEn = (k, n, junto) => (sinTope(k) ? (junto ? `${n}` : `Nivel ${n}`) : junto ? `${n}/${topeDe(k)}` : `Nivel ${n} de ${topeDe(k)}`)
+/** Un precio que entre abajo de un nodo: $ 850, $ 1,2 mil, $ 3,4 M */
+const corta = (p) => { const f = (v, s) => '$ ' + v.toLocaleString('es-AR', { maximumFractionDigits: v < 10 ? 1 : 0 }) + s; return p < 1000 ? f(Math.ceil(p), '') : p < 1e6 ? f(p / 1000, ' mil') : p < 1e9 ? f(p / 1e6, ' M') : f(p / 1e9, ' MM') }
 export class Red {
   constructor(j) {
     this.j = j; this.elegido = 'pala'; this.nodos = {}; this.vista = { x: 0, y: 0, k: 1 }; const c = this.lona = $('#lona'), s = trazo('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, 'aria-hidden': 'true' }); c.style.width = W + 'px'; c.style.height = H + 'px'; c.append(s)
@@ -23,9 +25,9 @@ export class Red {
     this.hilos = Object.entries(RED).map(([k, q]) => ({ k, e: une(q.de ? RED[q.de] : RAMAS[q.rama], q, q.rama) }))
     const pon = (q, clase, rama) => { const e = crear(clase === 'nodo' ? 'button' : 'div', clase), [x, y] = lugar(q); e.style.left = x + 'px'; e.style.top = y + 'px'; if (rama) e.dataset.rama = rama; c.append(e); return e }
     pon({ x: 0, y: 0 }, 'raiz').innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 14c0-6 3-9 8-9s8 3 8 9M2.500 14h19v2.500h-19zM10 5h4v5h-4z"/></svg>'
-    for (const [r, q] of Object.entries(RAMAS)) { const e = pon(q, 'rama', r), i = crear('img'); i.src = imagen(r, r); i.alt = ''; e.append(i, crear('b', '', q.nombre)); const b = crear('button', 'sec', q.nombre); b.dataset.rama = r; b.onclick = () => this.enfocar(r); $('#ramas').append(b) } const t = crear('button', 'sec', 'Todo'); t.onclick = () => this.enfocar(); $('#ramas').append(t)
+    for (const [r, q] of Object.entries(RAMAS)) { const e = pon(q, 'rama', r), i = crear('img'); i.src = imagen(r, r); i.alt = ''; e.append(i, crear('b', '', q.nombre)); const b = crear('button', 'sec', q.nombre); b.dataset.rama = r; b.onclick = () => this.enfocar(r); $('#ramas').append(b) } const t = crear('button', 'sec', 'Todo'), v = this.alcanza = crear('button', 'sec', 'Lo que me alcanza'); t.onclick = () => this.enfocar(); v.onclick = () => { this.solo = !this.solo; this.pintar() }; $('#ramas').append(t, v)
     for (const [k, q] of Object.entries(RED)) { const b = pon(q, 'nodo', q.rama), i = crear('img'), n = crear('i'); i.src = imagen(k, q.rama); i.alt = ''; i.draggable = false; b.append(i, n, crear('span', '', q.nombre)); b.onclick = () => { this.elegido = k; this.pintar() }; b.ondblclick = () => this.comprar(); b.onfocus = () => { if (b.matches(':focus-visible')) this.traer(q) }; this.nodos[k] = { b, n } }
-    this.boton = $('#nodo-comprar'); this.boton.onclick = () => this.comprar(); this.mover()
+    this.boton = $('#nodo-comprar'); this.boton.onclick = () => this.comprar(); this.meta = $('#nodo-meta'); this.meta.onclick = () => { this.j.anotarMeta(this.elegido); this.pintar() }; this.mover()
   }
   /** Arrastrar para recorrerlo, rueda para acercar */
   mover() {
@@ -45,20 +47,21 @@ export class Red {
   abrir() { this.pintar(); this.enfocar(this.rama, false) }
   comprar() { const k = this.elegido; if (!this.j.comprar(k)) return; this.pintar(); const b = this.nodos[k].b; b.classList.remove('sube'); void b.offsetWidth; b.classList.add('sube') }
   pintar() {
-    const { e } = this.j; $('#b-dinero').textContent = plata(e.dinero)
+    const { e } = this.j; $('#b-dinero').textContent = plata(e.dinero); this.lona.classList.toggle('solo', !!this.solo); this.alcanza.setAttribute('aria-pressed', !!this.solo); let hay = 0
     for (const k in RED) {
       const { b, n: et } = this.nodos[k], q = RED[k], n = nivelDe(e, k), p = q.pronto ? null : precioDe(e, k), ab = !q.pronto && abierto(e, k), puede = p !== null && ab && e.dinero + 1e-6 >= p, lleno = !q.pronto && p === null
-      b.className = 'nodo' + (n ? ' tiene' : '') + (lleno ? ' todo' : '') + (ab ? '' : ' cerrado') + (puede ? ' puede' : ''); b.setAttribute('aria-pressed', k === this.elegido); et.textContent = q.pronto ? 'Más adelante' : nivelEn(k, n, true); b.setAttribute('aria-label', q.pronto ? `${q.nombre}, más adelante` : `${q.nombre}, ${nivelEn(k, n).toLowerCase()}${ab ? '' : ', cerrado'}${puede ? ', alcanza para mejorarlo' : ''}`)
+      b.className = 'nodo' + (n ? ' tiene' : '') + (lleno ? ' todo' : '') + (ab ? '' : ' cerrado') + (puede ? ' puede' : ''); b.setAttribute('aria-pressed', k === this.elegido); if (puede) hay++; b.classList.toggle('meta', this.j.meta === k); et.textContent = q.pronto ? 'Más adelante' : (n || lleno ? nivelEn(k, n, true) : '') + (p === null ? '' : (n ? ' · ' : '') + corta(p)); b.setAttribute('aria-label', q.pronto ? `${q.nombre}, más adelante` : `${q.nombre}, ${nivelEn(k, n).toLowerCase()}${ab ? '' : ', cerrado'}${puede ? ', alcanza para mejorarlo' : ''}`)
     }
+    this.alcanza.textContent = `Lo que me alcanza (${hay})`
     for (const { k, e: h } of this.hilos) h.setAttribute('class', RED[k].pronto ? 'lejos' : nivelDe(e, k) > 0 ? 'lleno' : abierto(e, k) ? 'medio' : '')
     this.detalle()
   }
   detalle() {
     const k = this.elegido, { j } = this, q = RED[k], pon = (id, v) => { const o = $(id); o.textContent = v; o.hidden = !v }; $('#nodo-icono').src = imagen(k, q.rama); pon('#nodo-nombre', q.nombre)
-    if (q.pronto) { pon('#nodo-nivel', RAMAS[q.rama].nombre); for (const i of ['#nodo-hoy', '#nodo-sig', '#nodo-traba']) pon(i, ''); $('#nodo-paso').hidden = this.boton.hidden = true; return pon('#nodo-nota', q.nota + '. Llega más adelante.') }
+    if (q.pronto) { pon('#nodo-nivel', RAMAS[q.rama].nombre); for (const i of ['#nodo-hoy', '#nodo-sig', '#nodo-traba']) pon(i, ''); $('#nodo-paso').hidden = this.boton.hidden = this.meta.hidden = true; return pon('#nodo-nota', q.nota + '. Llega más adelante.') }
     const n = nivelDe(j.e, k), p = precioDe(j.e, k), t = j.traba(k), falta = p === null ? 0 : Math.ceil(p - j.e.dinero - 1e-6)
     pon('#nodo-nivel', sinTope(k) ? `Nivel ${n}. Se puede mejorar siempre` : nivelEn(k, n)); pon('#nodo-hoy', da(k, n)); pon('#nodo-sig', p === null ? '' : da(k, n + 1)); $('#nodo-paso').hidden = p === null; pon('#nodo-nota', p === null ? 'No se puede mejorar más' : notaDe(k, n + 1)); pon('#nodo-traba', p === null ? '' : t || (falta > 0 ? `Te faltan $ ${falta.toLocaleString('es-AR')}` : ''))
-    this.boton.hidden = p === null; if (p !== null) { this.boton.textContent = `${n ? 'Mejorar' : 'Comprar'} ${plata(p)}`; this.boton.disabled = !!t || falta > 0 }
+    this.meta.hidden = p === null; this.meta.textContent = j.meta === k ? 'Dejar de anotarla' : 'Anotar como meta'; this.boton.hidden = p === null; if (p !== null) { this.boton.textContent = `${n ? 'Mejorar' : 'Comprar'} ${plata(p)}`; this.boton.disabled = !!t || falta > 0 }
   }
 
   // ---------- Desarrollador ----------

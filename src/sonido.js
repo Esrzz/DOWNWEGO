@@ -131,6 +131,8 @@ export class Sonido {
   martillo() { this.tabla(az(215, 245), 0.42); this.metal(1900, 0.02, 0.09); this.tabla(az(235, 265), 0.32, 0.13); this.metal(2100, 0.016, 0.09, 0.13) }
   desarma() { this.cruje(400, 0.16, 0.1); this.tabla(170, 0.35, 0.12); this.tabla(130, 0.25, 0.21) }
   compra() { [523, 659, 784].forEach((f, i) => { this.tono(f, 0.5, 0.085, { tipo: 'triangle', en: i * 0.075, ataque: 0.006 }) }); this.metal(1250, 0.03, 0.4, 0.2); this.tabla(160, 0.2) }
+  /** Algo se frenó: dos notas que bajan, bajito */
+  frena() { if (!this.cada('frena', 1.5)) return; this.tono(392, 0.3, 0.06, { tipo: 'triangle', ataque: 0.01 }); this.tono(294, 0.5, 0.06, { tipo: 'triangle', en: 0.17, ataque: 0.01 }) }
   no() { this.tabla(135, 0.24); this.tabla(108, 0.24, 0.1) }
   boton() { this.iniciar(); this.tabla(330, 0.12) }
   panel(abre) { this.ruido(abre ? 500 : 900, 0.13, 0.08, { tipo: 'bandpass', hasta: abre ? 1000 : 450, ataque: 0.04 }); this.tabla(abre ? 190 : 150, 0.15, abre ? 0 : 0.05) }

@@ -12,6 +12,15 @@ export const sumar = (b, lado) => { const S = new Set([...SALE[b ? b[0] : 0], la
 /** Al trazar para el costado desde el medio de una línea: en vez de torcer la cinta y cortarla, le saca un ramal. null: no hace falta */
 export const abre = (o, d) => { const l = (d - o.r + 4) % 4; return (o.va || o.baja || o.bif) && l !== 2 && (l || o.bif) && !(o.filtro && !o.atras) ? sumar(o.bif, l) : null }
 
+/** Una cinta con filtro: ¿ese mineral puede salir por el lado d? `por`: { mineral: 1 (derecha) o 3 (izquierda) }; sin nada, por cualquiera de los dos */
+export const porAca = (o, d, t) => !o.por?.[t] || (d - o.r + 4) % 4 === o.por[t]
+/** ¿Se aparta por el costado? lado(q): hacia dónde queda esa salida */
+export const aparta = (o, t, lado) => o.filtro.includes(t) && o.lados.some((q) => porAca(o, lado(q), t))
+/** Limpio de cualquier cosa rara: solo minerales que están en el filtro */
+export const porDe = (v, F) => { if (!v || typeof v !== 'object' || !F) return null; const L = Object.entries(v).filter(([t, l]) => F.includes(+t) && (l === 1 || l === 3)); return L.length ? Object.fromEntries(L) : null }
+/** Anota que entró un mineral, para saber cuántos pasan por minuto (`Lineas.ritmo`) */
+export const anota = (o, n) => { const d = n - (o.nE ?? -1e9); o.nE = n; o.cada = d > 900 ? 0 : o.cada ? o.cada * 0.8 + d * 0.2 : d }
+
 /** La salida para un mineral, o null si espera. D: ver `pasoRamal` */
 function elige(o, j, D) {
   const u = o.L[j], a = o.L[j - 1], E = o.ex, n = E.length, k = o.bif[2] ? (o.turno || 0) % n : 0; let L = k ? [...E.slice(k), ...E.slice(0, k)] : E; const S = L.filter((x) => D.sirve(x, u)); if (S.length) L = S // lo que una máquina no trabaja va por el otro lado, si hay

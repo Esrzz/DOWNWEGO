@@ -9,7 +9,20 @@ const pasos = (t) => { const a = RECETAS.compactador[t] || RECETAS.horno[t] || R
 const crear = (t, clase, texto) => { const e = document.createElement(t); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e }
 const plata = (n) => '$ ' + n.toLocaleString('es-AR', { maximumFractionDigits: 1 })
 
+/** Dibujos de cómo se arma cada conexión, vistos desde arriba */
+const P = { cinta: (x, y, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-13" y="-15" width="26" height="30" rx="2" fill="#8d5f36" stroke="#4d3118"/><path d="M0 9V-8M-6-2 0-9l6 7" fill="none" stroke="#fff1d0" stroke-width="3"/></g>`, caja: (x, y, t, c = '#5f8d6b', w = 46, h = 46) => `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="3" fill="${c}" stroke="#2f2114"/><text y="4" text-anchor="middle" font-size="11" fill="#fff8e8">${t}</text></g>`, riel: (x, y) => `<g transform="translate(${x} ${y})" stroke="#4a3a2a"><path d="M-15-9V9M-5-9V9M5-9V9M15-9V9" stroke-width="4" stroke="#8a6238"/><path d="M-18-6H18M-18 6H18" stroke-width="2.500"/></g>` }
+const CONECTA = [
+  ['Sacar de un contenedor', 'La cinta nace pegada al contenedor y sale derecho para afuera. Con clic derecho elegís qué lleva.', P.caja(34, 45, 'Cont.') + P.cinta(75, 45, 90) + P.cinta(107, 45, 90) + P.cinta(139, 45, 90)],
+  ['Entregar en una máquina', 'La punta de la cinta tiene que apuntar a la máquina. Si termina pegada al costado, dobla sola.', P.cinta(24, 45, 90) + P.cinta(56, 45, 90) + P.cinta(88, 45, 90) + P.caja(132, 45, 'Horno', '#a5512f')],
+  ['Separar por el costado', 'Lo que marcás en el filtro sale para el costado, si hay algo que lo reciba. Lo demás sigue.', P.cinta(24, 60, 90) + P.cinta(56, 60, 90) + P.cinta(88, 60, 90) + P.cinta(120, 60, 90) + P.cinta(56, 27, 0) + '<text x="78" y="30" font-size="11" fill="#5c3412">Oro</text>'],
+  ['Repartir en varios caminos', 'Con la tecla de forma, la cinta se hace en F, en T o en +. Elegís el camino principal o que vaya uno a cada uno.', P.cinta(40, 45, 90) + P.cinta(74, 45, 90) + P.cinta(74, 14, 0) + P.cinta(74, 76, 180) + P.cinta(108, 45, 90)],
+  ['Taladro y vía', 'El taladro entrega atrás y a los costados. La vagoneta para al lado, se llena y se va.', P.caja(84, 26, 'Taladro', '#b9801f', 58, 30) + P.riel(40, 62) + P.riel(76, 62) + P.riel(112, 62) + P.riel(148, 62) + P.caja(76, 62, '', '#5a7f9d', 24, 16)],
+  ['Descargar una vagoneta', 'En un container, en una cinta pegada a la vía o en un elevador de carga. En un container podés elegir si ahí carga o descarga.', P.riel(30, 62) + P.riel(66, 62) + P.riel(102, 62) + P.riel(138, 62) + P.caja(50, 25, 'Cont.', '#5f8d6b', 50, 34) + P.caja(120, 25, 'Elev.', '#4f8a4a', 50, 34)],
+  ['Subir al galpón', 'Una cinta, una vía o un taladro pegados al elevador de carga lo llenan. Arriba, una cinta que nace pegada lo vacía.', P.cinta(30, 45, 90) + P.cinta(62, 45, 90) + P.caja(100, 45, 'Elev.', '#4f8a4a') + P.cinta(141, 45, 90)],
+  ['Brazo de carga', 'Saca de lo que tiene atrás y deja en lo que tiene adelante. Con clic derecho lo cambiás.', P.caja(30, 45, 'Saca') + P.caja(85, 45, 'Brazo', '#b9801f', 38, 38) + P.caja(140, 45, 'Deja') + '<path d="M54 45h9M106 45h9" stroke="#5c3412" stroke-width="3"/>']
+]
 export function pintarManual(j) {
+  const con = document.querySelector('#man-conecta'); if (!con.children.length) for (const [t, d, s] of CONECTA) { const f = crear('figure'); f.innerHTML = `<svg viewBox="0 0 170 90" aria-hidden="true">${s}</svg>`; const c = crear('figcaption'); c.append(crear('b', '', t), crear('span', '', d)); f.append(c); con.append(f) }
   const filas = document.querySelector('#man-filas'), k = trato(j.e), conocido = (t) => [t, ...pasos(t)].some((q) => q && (j.cu.sacos?.[q] > 0 || j.mochila.some((u) => u.t === q)))
   const celda = (t, si) => {
     const td = crear('td'); if (!t) { td.append(crear('span', 'no', '—')); return td }

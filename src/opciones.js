@@ -16,6 +16,9 @@ export const OPCIONES = [
   { g: 'Juego', k: 'brujula', et: 'Brújula', def: true },
   { g: 'Juego', k: 'vaiven', et: 'Vaivén de la cámara', def: true },
   { g: 'Juego', k: 'guia', et: 'Guía de las herramientas', nota: 'El aro que muestra dónde vas a cavar o rellenar', def: true },
+  { g: 'Juego', k: 'ayudas', et: 'Ayuda de teclas en pantalla', nota: 'La lista de abajo a la izquierda y la de abajo al armar', def: true },
+  { g: 'Juego', k: 'dosclics', et: 'Trazar con dos clics', nota: 'Un clic empieza la cinta o la vía y otro la termina, sin mantener apretado', def: false },
+  { g: 'Juego', k: 'rejilla', et: 'Cuadrícula al armar', def: true },
   { g: 'Juego', k: 'consejos', et: 'Consejos al empezar', def: true },
   { g: 'Juego', k: 'nombres', et: 'Nombres a través de las paredes', nota: 'Jugando con otros, ves dónde está cada uno aunque haya roca en el medio', def: true },
   { g: 'Juego', k: 'nombresO', et: 'Opacidad de esos nombres', min: 0.1, max: 1, paso: 0.05, def: 0.55, ver: pct },
@@ -46,7 +49,7 @@ const leer = (k) => { try { return JSON.parse(localStorage.getItem('downwego.' +
 export const calidadDe = (o) => Object.keys(CALIDADES).find((c) => Object.entries(CALIDADES[c]).every(([k, v]) => o[k] === v)) || ''
 export function leerOpciones() { const g = leer('opciones') || {}; if (g.calidad && g.res === undefined) Object.assign(g, CALIDADES[g.calidad]) /* opciones de antes: la calidad mandaba sobre todo */; const teclas = Object.fromEntries(Object.entries(g.teclas || {}).filter(([k, c]) => TECLAS[k] && sirve(c))); if (!g.conI && teclas.Tab) { teclas.KeyI = teclas.Tab; delete teclas.Tab } /* el inventario estaba en Tab */ destrabar(teclas); return Object.fromEntries([['conI', true], ['teclas', teclas], ...OPCIONES.map((o) => { const v = g[o.k]; return [o.k, typeof v !== typeof o.def || (o.op && !o.op[v]) ? o.def : o.op || typeof v === 'boolean' ? v : Math.min(o.max, Math.max(o.min, v))] })]) }
 /** Teclas que se pueden cambiar. El juego siempre usa las de fábrica: `op.teclas` dice cuál se aprieta en su lugar. */
-export const TECLAS = { KeyW: 'Caminar', KeyA: 'Caminar', KeyS: 'Caminar', KeyD: 'Caminar', ShiftLeft: 'Correr', KeyC: 'Agacharse', KeyI: 'Inventario', Tab: 'Jugadores', KeyM: 'Mapa', KeyH: 'Manual', Space: 'Saltar', KeyE: 'Usar', KeyQ: 'Dejar', KeyR: 'Sacar y girar', KeyT: 'Cargar el carro', KeyX: 'Mandar', KeyB: 'Armar', KeyF: 'Antorcha', KeyG: 'Antorcha de pared', KeyL: 'Luz del casco' }
+export const TECLAS = { KeyW: 'Caminar', KeyA: 'Caminar', KeyS: 'Caminar', KeyD: 'Caminar', ShiftLeft: 'Correr', KeyC: 'Agacharse', KeyI: 'Inventario', Tab: 'Jugadores', KeyM: 'Mapa', KeyH: 'Manual', Space: 'Saltar', KeyE: 'Usar', KeyQ: 'Dejar', KeyR: 'Sacar y girar', KeyT: 'Cargar el carro', KeyX: 'Mandar', KeyB: 'Armar', KeyF: 'Antorcha', KeyG: 'Antorcha de pared', KeyL: 'Luz del casco', KeyV: 'Recorridos', KeyP: 'Marcar un punto', KeyO: 'Elegir', KeyK: 'Copiar', KeyZ: 'Deshacer', KeyN: 'Dar vuelta una línea', KeyU: 'Sacar una línea', KeyY: 'Mover una zona' }
 /** Teclas elegidas antes de que existiera una acción nueva: si le ocuparon la suya, a la nueva le toca una que haya quedado libre */
 function destrabar(t) { for (const k in TECLAS) if (!t[k] && Object.values(t).includes(k)) t[k] = Object.keys(TECLAS).find((c) => t[c] && !Object.values(t).includes(c)) }
 /** De la tecla apretada a la de fábrica. null: esa tecla quedó libre. */

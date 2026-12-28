@@ -16,7 +16,7 @@ import { esPiedra } from './zonas.js'
 import { hecho } from './modelos.js'
 import { nuevoBrazo, datoBrazo } from './brazos.js'
 import { placa, atraso, hunde } from './banda.js'
-import { ramalDe, salidasDe, abre, pasoRamal } from './ramales.js'
+import { ramalDe, salidasDe, abre, pasoRamal, porAca, aparta, porDe, anota } from './ramales.js'
 import { flechas, verFlechas } from './obra.js'
 import { modeloVagoneta, modeloRamal, ponerRamal, tramoRiel, tramoCinta, cuerpoTaladro, palanca, modeloBroca, modeloFoco, modeloCaja } from './modelos-mina.js'
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
@@ -128,7 +128,7 @@ export class Tendido {
 
   // ---------- Poner y sacar ----------
   poner(tipo, i, k, y, r, pagado = 0, mas = {}, asienta = true) {
-    const m = tipo === 'contenedor' ? 1 : 0.5, p = { tipo, i, k, y, r, x: (i + m) * C, z: (k + m) * C, pagado, L: [], cols: [], con: new Set(mas.con || []), ag: mas.ag || 0, filtro: mas.filtro || null, bif: tipo === 'cintamina' ? ramalDe(mas.bif) : null, sen: mas.sen }; this.lista.push(p); for (const [a, b] of celdasDe(tipo, i, k)) { const c = a + ',' + b; this.celdas.has(c) ? this.celdas.get(c).push(p) : this.celdas.set(c, [p]) } if (tipo === 'contenedor') { p.G = {}; p.n = 0; for (const t in mas.G || {}) this.guardarEn(p, t, mas.G[t][1], mas.G[t][0]) }
+    const m = tipo === 'contenedor' ? 1 : 0.5, p = { tipo, i, k, y, r, x: (i + m) * C, z: (k + m) * C, pagado, L: [], cols: [], con: new Set(mas.con || []), ag: mas.ag || 0, filtro: mas.filtro || null, por: porDe(mas.por, mas.filtro), nom: mas.nom || '', uso: mas.uso || 0, bif: tipo === 'cintamina' ? ramalDe(mas.bif) : null, sen: mas.sen }; this.lista.push(p); for (const [a, b] of celdasDe(tipo, i, k)) { const c = a + ',' + b; this.celdas.has(c) ? this.celdas.get(c).push(p) : this.celdas.set(c, [p]) } if (tipo === 'contenedor') { p.G = {}; p.n = 0; for (const t in mas.G || {}) this.guardarEn(p, t, mas.G[t][1], mas.G[t][0]) }
     if (tipo === 'taladro') Object.assign(p, { avance: mas.avance || 0, t: 0, resto: mas.resto || {}, golpes: 0, gira: 0, dice: '' }); if (tipo === 'gruamina') nuevoBrazo(p, mas); for (const u of mas.L || []) { const q = this.ficha(u[0], u[1]); if (tipo === 'cintamina') { q.s = u[2]; q.de = u[3] } p.L.push(q) }
     if (asienta && tipo === 'contenedor') for (const [a, b] of celdasDe(tipo, i, k)) this.t.asentar((a + 0.5) * C, y, (b + 0.5) * C); else if (asienta) this.t.asentar(p.x, y, p.z, tipo === 'riel' && y - this.suelo(p.x, p.z, y) > 0.12); this.chocar(p); this.unir(p); return p
   }
@@ -189,9 +189,9 @@ export class Tendido {
     for (const q of this.lista) if (q.tipo === 'riel') { q.suelta = this.sueltaEn(q); if (q.baja || q.suelta.length) q.comp.bajan++ }
     this.usos()
   }
-  /** Qué hace una vagoneta al parar al lado de un container: si lo llena una cinta o un taladro, carga ahí. Si no, descarga, salvo que la vía ya tenga dónde y nada se lleve lo del container. */
+  /** Qué hace una vagoneta al parar al lado de un container: si lo llena una cinta o un taladro, carga ahí. Si no, descarga, salvo que la vía ya tenga dónde y nada se lleve lo del container. `uso`: lo elegido a mano (1: carga, 2: descarga). */
   usos() {
-    const S = new Map(); for (const q of this.lista) if (q.tipo === 'riel' && q.dep) { const k = q.comp, f = q.dep.dan.some((o) => o.tipo !== 'riel') || q.dep.entra > 0; if (!S.has(k)) S.set(k, k.bajan > 0); if (f || (S.get(k) && !q.dep.salidas.length)) { q.da = q.dep; k.suben++ } else { q.recibe = q.dep; k.bajan++ } }
+    const S = new Map(); for (const q of this.lista) if (q.tipo === 'riel' && q.dep) { const k = q.comp, f = q.dep.dan.some((o) => o.tipo !== 'riel') || q.dep.entra > 0; if (!S.has(k)) S.set(k, k.bajan > 0); if (q.dep.uso ? q.dep.uso === 1 : f || (S.get(k) && !q.dep.salidas.length)) { q.da = q.dep; k.suben++ } else { q.recibe = q.dep; k.bajan++ } }
   }
   /** Las cintas pegadas a un riel donde puede descargar una vagoneta: [cinta, lado por el que entra]. No cuentan las que apuntan al riel ni las que terminan en esa misma vía. */
   sueltaEn(p) {
@@ -227,10 +227,10 @@ export class Tendido {
     const R = this.E.carga * PASO; for (const q of p.rieles) if (q.da === p) { q.cred = Math.min((q.cred || 0) + R, 1 + R); while (p.n && q.cred >= 1 && this.cabe(q)) { q.cred--; this.meter(q, this.deAdentro(p)) } }
   }
   cabe(p) { if (p.tipo === 'gruamina') return false; if (p.tipo === 'contenedor') return p.n < this.tope(p); if (p.tipo === 'vagoneta') return !w_lleno(this, p) && !p.anda; if (p.tipo === 'cintamina') return !p.L.length || p.L.at(-1).s >= this.gap; if (p.tipo === 'riel') return !!this.junta(p); return false }
-  meter(p, u, lado) { if (p.tipo === 'riel') p = this.junta(p); if (!p || !this.cabe(p)) return false; if (p.tipo === 'contenedor') { this.guardarEn(p, u.t, u.kg); if (u.v < 1 && p.L.length < 60) p.L.push(u); this.alEntrar?.(p, u); return true } if (p.tipo === 'cintamina') { u.s = u.d = 0; u.de = lado === undefined || lado === p.r ? op(p.r) : lado; u.mov = true } p.L.push(u); this.alEntrar?.(p, u); return true }
+  meter(p, u, lado) { if (p.tipo === 'riel') p = this.junta(p); if (!p || !this.cabe(p)) return false; if (p.tipo === 'contenedor') { this.guardarEn(p, u.t, u.kg); if (u.v < 1 && p.L.length < 60) p.L.push(u); this.alEntrar?.(p, u); return true } if (p.tipo === 'cintamina') { anota(p, this.n); u.s = u.d = 0; u.de = lado === undefined || lado === p.r ? op(p.r) : lado; u.mov = true } p.L.push(u); this.alEntrar?.(p, u); return true }
   alElevador(o, u) { if (!this.obra.cabe(o, true)) return false; return this.obra.meter(o, u, 0, true) }
-  proximo(p) { if (p.tipo === 'contenedor') return p.n ? (p.prox ||= this.unoDe(p)) : null; return p.tipo === 'vagoneta' && p.anda ? null : (p.tipo === 'cintamina' ? p.L[0] : p.L.at(-1)) || null }
-  sacar(p) { if (p.tipo === 'contenedor') { const u = this.proximo(p); if (u) this.descontar(p, u); return u } return p.tipo === 'cintamina' ? p.L.shift() : p.L.pop() }
+  proximo(p, mano, va) { if (va) { if (p.tipo === 'contenedor') return this.unoDe(p, (t) => va({ t })); if (p.tipo === 'vagoneta' && p.anda) return null; return p.L.findLast(va) || null } if (p.tipo === 'contenedor') return p.n ? (p.prox ||= this.unoDe(p)) : null; return p.tipo === 'vagoneta' && p.anda ? null : (p.tipo === 'cintamina' ? p.L[0] : p.L.at(-1)) || null }
+  sacar(p, mano, va) { if (va) { const u = this.proximo(p, mano, va); if (u) p.tipo === 'contenedor' ? this.descontar(p, u) : p.L.splice(p.L.indexOf(u), 1); return u } if (p.tipo === 'contenedor') { const u = this.proximo(p); if (u) this.descontar(p, u); return u } return p.tipo === 'cintamina' ? p.L.shift() : p.L.pop() }
   donde(p, u, out, mas = 0, n = p.L.indexOf(u)) {
     if (p.tipo === 'cintamina') { this.traza(p, u.de, p.r, Math.min(1, u.s + (u.mov ? mas : 0)), out); out.y += 0.31 + 0.085 * u.e; return out }
     if (p.tipo === 'contenedor') { if (u.px === undefined) { u.px = (Math.random() - 0.5) * 1.1; u.pz = (Math.random() - 0.5) * 1.1 } return out.set(p.x + u.px, p.y + this.alturaDe(p) + 0.1, p.z + u.pz) }
@@ -444,9 +444,9 @@ export class Tendido {
     for (let i = 0; i < N; i++) {
       const p = this.lista[al ? i : N - 1 - i]; if (p.tipo === 'taladro') { if (p !== this.salvo) this.perforar(p); continue } if (p.tipo === 'contenedor') { this.repartir(p); continue } if (p.tipo !== 'cintamina') continue; const F = p.L; if (!F.length) continue
       if (p.bif) { this.autos = carros; pasoRamal(p, this); if (!F.length) continue }
-      const va = !p.bif && p.filtro && p.lados.length && p.filtro.includes(F[0].t) // se aparta por el costado
+      const va = !p.bif && p.filtro && aparta(p, F[0].t, LADO_Q) // se aparta por el costado
       if (!p.bif) for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - this.gap : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + this.pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
-      const u = F[0], punta = () => { u.o = this.donde(p, u, new T.Vector3()); u.v = 0; F.shift() }; if (va) { const q = u.s >= 0.5 && p.lados.find((q) => this.cabe(q[0])); if (q) { punta(); this.meter(q[0], u, q[1]) } continue } if (u.s < 1) continue
+      const u = F[0], punta = () => { u.o = this.donde(p, u, new T.Vector3()); u.v = 0; F.shift() }; if (va) { const q = u.s >= 0.5 && p.lados.find((q) => porAca(p, op(q[1]), u.t) && this.cabe(q[0])); if (q) { punta(); this.meter(q[0], u, q[1]) } continue } if (u.s < 1) continue
       if (p.va) { if (!this.cabe(p.va)) continue; if (p.va.tipo === 'cintamina') F.shift(); else punta(); this.meter(p.va, u, op(p.r)) } else if (p.baja) { if (this.obra.recibe(p.baja, p.y)) { punta(); this.alElevador(p.baja, u); this.alPasar?.(u.o) } }
       else { const c = this.carroEn(p, carros); if (c) { punta(); this.alCarro?.(u, c) } }
     }
@@ -532,9 +532,10 @@ export class Tendido {
   // ---------- Guardado ----------
   datos() { const d = (n) => Math.round(n * 1000) / 1000, id = new Map(this.lista.map((p, i) => [p, i])), fi = new Map(this.focos.map((p, i) => [p, i])); return { P: this.lista.map((p) => [p.tipo, p.i, p.k, d(p.y), p.r, p.pagado, this.dato(p)]), V: this.vagones.map((w) => [id.get(w.riel), w.pagado, this.dato(w)]), F: this.focos.map((f) => [f.p.toArray().map(d), f.n.map(d), f.pagado, f.de ? (f.de.caja ? -1 - this.cajas.indexOf(f.de) : fi.get(f.de)) : null]) } }
   /** Lo que lleva adentro y cómo está una pieza: para guardarla o cambiarla de lugar */
-  dato(p) { const d = (n) => Math.round(n * 1000) / 1000, L = p.L.map((u) => (p.tipo === 'cintamina' ? [u.t, u.kg, d(u.s), u.de] : [u.t, u.kg])); return p.tipo === 'vagoneta' ? { a: p.a, b: p.b, s: d(p.s), anda: p.anda, modo: p.modo, sale: p.sale, junta: d(p.junta || 0) || undefined, L } : { ...(p.tipo === 'gruamina' && datoBrazo(p)), con: [...p.con], ag: p.ag || undefined, filtro: p.filtro || undefined, bif: p.bif || undefined, sen: p.sen, G: p.G, L: p.G ? [] : L, avance: p.avance && d(p.avance), resto: p.resto } }
+  dato(p) { const d = (n) => Math.round(n * 1000) / 1000, L = p.L.map((u) => (p.tipo === 'cintamina' ? [u.t, u.kg, d(u.s), u.de] : [u.t, u.kg])); return p.tipo === 'vagoneta' ? { a: p.a, b: p.b, s: d(p.s), anda: p.anda, modo: p.modo, sale: p.sale, junta: d(p.junta || 0) || undefined, L } : { ...(p.tipo === 'gruamina' && datoBrazo(p)), con: [...p.con], ag: p.ag || undefined, filtro: p.filtro || undefined, por: p.por || undefined, nom: p.nom || undefined, uso: p.uso || undefined, bif: p.bif || undefined, sen: p.sen, G: p.G, L: p.G ? [] : L, avance: p.avance && d(p.avance), resto: p.resto } }
   cargar(D) { if (!D) return; this.carga = true; for (const [t, i, k, y, r, p, mas] of D.P) if (MINA[t]) this.poner(t, i, k, y, r, p, mas, false); this.carga = false; this.unir(); for (const [i, p, mas] of D.V) if (this.lista[i]) this.ponerVagon(this.lista[i], p, mas); this.carga = true; for (const [p, n, pag] of D.F) this.ponerFoco(new T.Vector3(...p), { x: n[0], y: n[1], z: n[2] }, pag); D.F.forEach((q, i) => { if (q[3] !== null) this.focos[i].de = q[3] < 0 ? this.cajas[-1 - q[3]] || null : this.focos[q[3]] }); this.carga = false; this.recablear() }
 }
+const LADO_Q = (q) => op(q[1])
 const K = new T.Color(), W2 = new T.Vector3(), V2 = new T.Vector3(), EU = new T.Euler(), w_lleno = (t, w) => w.L.length >= t.tope(w)
 const semilla = (s) => () => { s = (s * 16807 + 11) % 2147483647; return s / 2147483647 }
 /** Cables que cuelgan entre pares de puntos, en una sola malla */

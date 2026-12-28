@@ -12,7 +12,7 @@ import { enPartes, tapado, ENTREPISO } from './recorte.js'
 import { formasDe } from './carbon.js'
 import { volar, doble } from './quietos.js'
 import { altoAlmacen, modeloHorno, modeloPrensa, modeloPulidora, modeloCompactador, modeloBrasa, modeloCabezal, modeloRueda, modeloPison, PISON, SITIO } from './maquinas.js'
-import { ramalDe, salidasDe, abre, pasoRamal } from './ramales.js'
+import { ramalDe, salidasDe, abre, pasoRamal, porAca, aparta, porDe, anota } from './ramales.js'
 import { modeloRamal } from './modelos-mina.js'
 import { nuevoBrazo, datoBrazo } from './brazos.js'
 import { andar, crearJaula, crearPolea, alturas, ABAJO, ARRIBA, SUBE, BAJA, ESCALA } from './montacargas.js'
@@ -38,6 +38,7 @@ function flecha() { const s = new T.Shape([[-0.12, 0.1], [0, 0.2], [0.12, 0.1], 
 export function flechas(g) { const G = new T.Group(); for (let i = 0; i < 3; i++) { const m = new T.Mesh(g, new T.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthTest: false, fog: false })); m.renderOrder = 7; G.add(m) } return G }
 export function verFlechas(G, bif, lado, y) { const L = bif ? salidasDe(bif) : []; G.children.forEach((m, i) => { const l = L[i]; if (!(m.visible = l !== undefined)) return; const d = DIR[l], e = lado * 0.42; m.position.set(d[0] * e, y, d[1] * e); m.rotation.y = -l * Math.PI / 2; m.scale.setScalar(lado * 1.3); m.material.color.set(!i || bif[2] ? '#ffc83d' : '#e9e2d2') }) }
 const V = new T.Vector3(), W = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), LADO = new T.Vector3(1, 0, 0), GIRO = new T.Quaternion(), CJ = new T.Box3()
+const LADO_Q = (q) => q[1]
 const facil = (t) => t * t * (3 - 2 * t)
 let OCUPADO = new Uint8Array(1024) // lugares tomados de un cajón, para `hueco`
 
@@ -76,12 +77,12 @@ export class Obra {
     if (x0 < L.x0 - e || x1 > L.x1 + e || z0 < L.z0 - e || z1 > L.z1 + e) return 'No entra en el galpón'
     if (tipo === 'cinta' && y > (alt ? ALTO_PISO : 0) + TECHO) return alt ? 'Más arriba está el techo' : 'Más arriba está el techo: hace falta el segundo piso'
     for (const q of L.libres) if (x1 > q[0] + e && x0 < q[1] - e && z1 > q[2] + e && z0 < q[3] - e) return q[4]
-    for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) for (const q of this.celdas.get((i + a) + ',' + (k + b)) || []) { if (q === this.salvo) continue; const [a0, a1] = tramoY(q.tipo, q.alt, q.sube); if (y0 < a1 - e && y1 > a0 + e) return 'Ya hay algo ahí' }
+    for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) for (const q of this.celdas.get((i + a) + ',' + (k + b)) || []) { if (q === this.salvo || this.salvos?.has(q)) continue; const [a0, a1] = tramoY(q.tipo, q.alt, q.sube); if (y0 < a1 - e && y1 > a0 + e) return 'Ya hay algo ahí' }
     return ocupa?.(x0, x1, z0, z1, y0, Math.min(y1, y0 + 1)) || ''
   }
   /** mas: en un elevador de carga, a qué piso va y cómo estaba; en una máquina, cuánto lleva hecho */
   poner(tipo, i, k, r, pagado = 0, fichas = [], mas = {}) {
-    const [w, h] = medidas(tipo, r), o = { tipo, i, k, r, w, h, pagado, L: [], t: 0, turno: 0, cols: [], P: alturas(this.nivel.pozo), filtro: mas.filtro || null, bif: tipo === 'cinta' ? ramalDe(mas.bif) : null, sale: mas.sale || 0, alt: mas.alt || 0, sube: mas.sube ? 1 : 0 }; o.ya = o.yb = o.alt; o.techo = o.sube ? ALTO_PISO : 0; o.fondo = o.P.at(-1); this.lista.push(o); this.cargasL = null; for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) { const c = i + a + ',' + (k + b), L = this.celdas.get(c); L ? L.push(o) : this.celdas.set(c, [o]) }
+    const [w, h] = medidas(tipo, r), o = { tipo, i, k, r, w, h, pagado, L: [], t: 0, turno: 0, cols: [], P: alturas(this.nivel.pozo), filtro: mas.filtro || null, por: porDe(mas.por, mas.filtro), nom: mas.nom || '', bif: tipo === 'cinta' ? ramalDe(mas.bif) : null, sale: mas.sale || 0, alt: mas.alt || 0, sube: mas.sube ? 1 : 0 }; o.ya = o.yb = o.alt; o.techo = o.sube ? ALTO_PISO : 0; o.fondo = o.P.at(-1); this.lista.push(o); this.cargasL = null; for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) { const c = i + a + ',' + (k + b), L = this.celdas.get(c); L ? L.push(o) : this.celdas.set(c, [o]) }
     this.chocar(o)
     for (const q of fichas) { const u = this.ficha(q[0], q[1]); if (tipo === 'cinta') { u.s = q[2]; u.de = q[3] } if (tipo === 'almacen' || tipo === 'montacargas') u.n = this.hueco(o); if (tipo in MAQUINAS && q[2]) { u.fin = true; u.n = this.hueco(o) } o.L.push(u) }
     if (tipo in MAQUINAS) o.t = mas.t || 0; if (tipo === 'montacargas') { o.piso = Math.min(mas.piso || 0, o.P.length - 1); o.para = o.P[o.piso]; o.pide = new Map(); o.llama = null; o.hechos = mas.hechos || 0; o.est = mas.est ?? ARRIBA; o.y = o.est === ARRIBA ? o.techo : mas.y ?? 0; o.manda = !!mas.manda; o.junta = mas.junta || 0; this.jaulaDe(o) } if (tipo === 'grua') nuevoBrazo(o, mas)
@@ -126,9 +127,10 @@ export class Obra {
   /** Lo que no se mueve se dibuja por sectores de 8 m (las máquinas y ventanillas, que son pocas, todas juntas), así ni la vista ni la sombra cargan con el galpón entero */
   sector(tipo) { const m = new T.InstancedMesh(this.mod[tipo].geometry, MAT, LUGAR * LUGAR); m.count = m.van = 0; m.tipo = tipo; m.justa = true; m.castShadow = m.receiveShadow = true; m.frustumCulled = m.matrixAutoUpdate = false; this.escena.add(m); this.alSector?.(m); return m }
   unir() {
+    if (this.junta) return // se está moviendo una zona entera: se une todo al final
     for (const o of this.lista) { o.salidas = []; o.entra = [] }
     for (const o of this.lista) if (o.tipo === 'cinta') { o.va = o.bif?.[0] === 3 ? null : this.destino(o); o.va?.entra.push(o); const a = this.alLado(o, (o.r + 2) % 4, true); if (a && DA.has(a.tipo)) { a.salidas.push(o); o.atras = a } else o.atras = null }
-    for (const o of this.lista) if (o.tipo === 'cinta') { o.lados = []; if (o.bif || (o.filtro && !o.atras)) for (const d of o.bif ? salidasDe(o.bif).filter((l) => l).map((l) => (o.r + l) % 4) : [(o.r + 3) % 4, (o.r + 1) % 4]) { const n = this.alLado(o, d); if (!n || n.tipo === 'montacargas' || (n.tipo === 'cinta' && n.r === (d + 2) % 4)) continue; o.lados.push([n, d]); n.entra.push({ r: d }) } if (o.bif) o.ex = salidasDe(o.bif).flatMap((l) => { if (!l) return [{ lado: 0 }]; const q = o.lados.find((q) => q[1] === (o.r + l) % 4); return q ? [{ lado: l, n: q[0], de: q[1] }] : [] }) }
+    for (const o of this.lista) if (o.tipo === 'cinta') { o.lados = []; if (o.bif || (o.filtro && !o.atras)) for (const d of o.bif ? salidasDe(o.bif).filter((l) => l).map((l) => (o.r + l) % 4) : [(o.r + 3) % 4, (o.r + 1) % 4]) { const n = this.alLado(o, d); if (!n || n.tipo === 'montacargas' || (n.tipo === 'cinta' && n.r === (d + 2) % 4)) continue; o.lados.push([n, d]); n.entra.push({ r: d, de: o }) } if (o.bif) o.ex = salidasDe(o.bif).flatMap((l) => { if (!l) return [{ lado: 0 }]; const q = o.lados.find((q) => q[1] === (o.r + l) % 4); return q ? [{ lado: l, n: q[0], de: q[1] }] : [] }) }
     for (const o of this.lista) if (o.tipo === 'cinta') { const e = o.entra.filter((u) => u.r !== o.r); o.forma = o.bif ? 'ramal' + o.bif[0] : !o.atras && o.entra.length === 1 && e.length ? ((e[0].r - o.r + 4) % 4 === 1 ? 'izq' : 'der') : 'recta'; o.curva = o.bif || o.forma === 'recta' ? null : e[0].r; o.ya = o.yb = o.alt }
     // La altura de cada borde: a medio camino entre una y otra. Las que doblan van planas, y las de al lado llegan hasta ellas.
     for (const o of this.lista) if (o.tipo === 'cinta' && o.va?.tipo === 'cinta') { const n = o.va, y = o.curva !== null ? o.alt : n.curva !== null || n.r !== o.r ? n.alt : (o.alt + n.alt) / 2; if (o.curva === null) o.yb = y; if (n.curva === null && n.r === o.r) n.ya = y }
@@ -163,7 +165,7 @@ export class Obra {
   /** ¿Hay lugar para uno más? El elevador de carga solo recibe a mano, y abajo. */
   cabe(o, mano = false) { if (o.tipo === 'grua') return false; if (o.tipo === 'montacargas') return mano && o.est === ABAJO && !o.manda && o.L.length < this.monta.cupo; if (esMaquina(o)) return this.esperan(o) < ENTRA; return o.tipo === 'cinta' ? !o.L.length || o.L.at(-1).s >= this.gap : o.L.length < this.tope(o) }
   /** Mete una ficha. de: rumbo con el que llega a una cinta. */
-  meter(o, u, de = o.r, mano = false) { if (!this.cabe(o, mano)) return false; u.fin = false; u.nm = -1; if (o.tipo === 'cinta') { u.s = u.d = 0; u.de = de; u.mov = true } if (o.tipo === 'almacen' || o.tipo === 'montacargas') u.n = this.hueco(o); if (esMaquina(o)) u.k = this.esperan(o); if (o.tipo === 'ventanilla') { u.x = undefined; u.lav = !mano && !!u.cin } u.cin = o.tipo === 'cinta'; o.L.push(u); this.alEntrar?.(o, u); return true }
+  meter(o, u, de = o.r, mano = false) { if (!this.cabe(o, mano)) return false; u.fin = false; u.nm = -1; if (o.tipo === 'cinta') { anota(o, this.n); u.s = u.d = 0; u.de = de; u.mov = true } if (o.tipo === 'almacen' || o.tipo === 'montacargas') u.n = this.hueco(o); if (esMaquina(o)) u.k = this.esperan(o); if (o.tipo === 'ventanilla') { u.x = undefined; u.lav = !mano && !!u.cin } u.cin = o.tipo === 'cinta'; o.L.push(u); this.alEntrar?.(o, u); return true }
   /** Lo próximo que se puede sacar: de un cajón, lo de más arriba; de una máquina, lo terminado. O null. */
   proximo(o, mano = false, va = null) { if (o.tipo === 'montacargas' && o.est !== ARRIBA && !(mano && o.est === ABAJO && !o.manda)) return null; const m = esMaquina(o); let a = null; for (const q of o.L) if ((!m || q.fin) && (!a || q.n > a.n) && (!va || va(q))) a = q; return a }
   sacar(o, mano, va) { const u = this.proximo(o, mano, va); if (u) o.L.splice(o.L.indexOf(u), 1); return u }
@@ -197,9 +199,9 @@ export class Obra {
     for (let i = 0; i < N; i++) {
       const o = L[al ? i : N - 1 - i], F = o.L
       if (o.bif) pasoRamal(o, this)
-      const va = !o.bif && F.length && o.filtro && o.lados.length && o.filtro.includes(F[0].t) // se aparta por el costado
+      const va = !o.bif && F.length && o.filtro && aparta(o, F[0].t, LADO_Q) // se aparta por el costado
       if (!o.bif) for (let j = 0; j < F.length; j++) { const u = F[j], m = j ? F[j - 1].s - this.gap : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + PASA, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
-      const u = F[0]; if (va) { const q = u.s >= 0.5 && o.lados.find((q) => this.cabe(q[0]) && this.acepta(q[0], u.t)); if (q) { u.o = this.donde(o, u, new T.Vector3()); u.v = 0; F.shift(); this.meter(q[0], u, q[1]) } continue }
+      const u = F[0]; if (va) { const q = u.s >= 0.5 && o.lados.find((q) => porAca(o, q[1], u.t) && this.cabe(q[0]) && this.acepta(q[0], u.t)); if (q) { u.o = this.donde(o, u, new T.Vector3()); u.v = 0; F.shift(); this.meter(q[0], u, q[1]) } continue }
       if (u && u.s >= 1 && o.va && this.cabe(o.va)) { F.shift(); if (o.va.tipo !== 'cinta') { u.o = this.punta(o); u.v = 0 } this.meter(o.va, u, o.r) }
     }
     for (const o of this.lista) {
@@ -279,7 +281,7 @@ export class Obra {
 
   // ---------- Guardado ----------
   datos() { return this.lista.map((o) => this.dato(o)) }
-  dato(o) { const d = (n) => Math.round(n * 1000) / 1000; return [o.tipo, o.i, o.k, o.r, o.pagado, o.L.map((u) => (o.tipo === 'cinta' ? [u.t, u.kg, d(u.s), u.de] : u.fin ? [u.t, u.kg, 1] : [u.t, u.kg])), o.tipo === 'montacargas' ? { piso: o.piso, hechos: o.hechos, est: o.est, y: d(o.y), manda: o.manda, sale: o.sale, junta: d(o.junta || 0) || undefined, sube: o.sube || undefined } : o.tipo === 'grua' ? { ...datoBrazo(o), alt: o.alt || undefined } : esMaquina(o) ? { t: d(o.t), alt: o.alt || undefined } : o.filtro || o.alt || o.bif ? { filtro: o.filtro || undefined, bif: o.bif || undefined, alt: o.alt || undefined } : undefined] }
+  dato(o) { const d = (n) => Math.round(n * 1000) / 1000; return [o.tipo, o.i, o.k, o.r, o.pagado, o.L.map((u) => (o.tipo === 'cinta' ? [u.t, u.kg, d(u.s), u.de] : u.fin ? [u.t, u.kg, 1] : [u.t, u.kg])), o.tipo === 'montacargas' ? { piso: o.piso, hechos: o.hechos, est: o.est, y: d(o.y), manda: o.manda, sale: o.sale, junta: d(o.junta || 0) || undefined, sube: o.sube || undefined } : o.tipo === 'grua' ? { ...datoBrazo(o), alt: o.alt || undefined } : esMaquina(o) ? { t: d(o.t), alt: o.alt || undefined } : o.filtro || o.alt || o.bif || o.nom ? { filtro: o.filtro || undefined, por: o.por || undefined, bif: o.bif || undefined, alt: o.alt || undefined, nom: o.nom || undefined } : undefined] }
   cargar(D) { for (const [t, i, k, r, p, L, mas] of D) if (OBRA[t]) this.poner(t, i, k, r, p, L, mas) }
 }
 /** e: las mejoras de la partida */

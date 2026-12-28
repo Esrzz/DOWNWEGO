@@ -15,7 +15,7 @@ import { Senal, Lazo, PORQUE, PASAJERO, TOPE } from './sala.js'
 import { Pluma, Lector, Hora, Rastro, soltar, abrir, limpio, nombreOk } from './paquetes.js'
 import { TRAZABLES } from '../trazado.js'
 import { esBrazo } from '../brazos.js'
-import { pasoRamal, ramalDe } from '../ramales.js'
+import { pasoRamal, ramalDe, porDe, aparta } from '../ramales.js'
 import { M, EN_MANO, ACCIONES, FASE, empacar, desempacar } from './protocolo.js'
 import { ponerPose, leerPose, poseDe } from './pose.js'
 import { Compa, latir } from './gente.js'
@@ -85,15 +85,16 @@ export class Invitado {
     J.poner = (sigue) => { if (!sigue) J.fijoP = J.enMano ? null : J.inv.pieza; if (J.fijoP && !(J.receptor() && J.fuente(J.receptor()))) return J.partes[J.fijoP] > 0 && this.pedir('poner', [!!sigue]); if (sigue && !J.enMano && !J.mochila.length && !(J.receptor() && J.fuente(J.receptor()))) return; if (J.mira || J.enMano || J.mochila.length) this.pedir('poner', [!!sigue]) }
     J.volver = () => { this.pedir('volver', []); return '' }; J.llevarPiezas = () => { const f = J.tirar; J.tirar = nada; try { P.llevarPiezas.call(J) } finally { J.tirar = f } }
     J.comprar = (k) => { const p = precioDe(J.e, k); if (p === null || J.traba(k)) return false; if (J.e.dinero + 1e-6 < p) { J.son.no(); return false } this.di({ a: 'comprar', v: k }); return false }
-    J.filtrar = (o, L) => { this.di({ a: 'filtrar', i: o.nid, v: L || [] }); P.filtrar.call(J, o, L) }
+    J.filtrar = (o, L, por) => { this.di({ a: 'filtrar', i: o.nid, v: L || [], p: por || 0 }); P.filtrar.call(J, o, L, por) }
+    J.nombrar = (o, t) => { this.di({ a: 'nombre', i: o.nid, v: String(t) }); P.nombrar.call(J, o, t) }; const uso = J.usoDe; J.usoDe = (o, n) => { P.usoDe.call(J, o, n); uso(o, n) }
     J.brazo = (o, s, d) => { this.di({ a: 'brazo', i: o.nid, s, d }); P.brazo.call(J, o, s, d) }
     J.ramal = (o, b) => { this.di({ a: 'ramal', i: o.nid, v: b || 0 }); P.ramal.call(J, o, b) }
     J.pegar = () => { const n = J.plano !== this.plano; this.plano = J.plano; this.di({ a: 'golpe', h: EN_MANO.indexOf(J.manos.tipo), r: J.modos.rellenar, n: n ? 1 : 0, ...this.donde() }); return 0.03 }
     // Armar: se ve acá y se pone allá
     J.colocar = J.colocarMina = (nuevo) => { if (nuevo) this.clic(0) }; J.clicArmar = (b) => { if (J.guion) P.clicArmar.call(J, b); else if (b === 0) { if (J.armando && !J.mueve && TRAZABLES.includes(J.parte)) (J.armando === 'mina' ? P.colocarMina : P.colocar).call(J, true); else this.clic(0) } else if (b === 2) { if (J.mueve) return J.dejarMover(); J.saca = null; J.mantener(); this.clic(2) } }
-    J.construir = (t) => { const f = (v) => Math.round(v * 1000) / 1000; this.di({ a: 'trazar', t: J.armando, k: t.tipo, l: t.celdas, y: f(t.y), s: t.sube0, u: t.sube, r: J.rumbo, fo: t.forma || 0, ...this.donde() }) } // el recorrido entero, de una vez: allá se revisa de nuevo
+    J.construir = (t) => { const f = (v) => Math.round(v * 1000) / 1000; this.di({ a: 'trazar', t: J.armando, k: t.tipo, l: t.celdas, y: f(t.y), s: t.sube0, u: t.sube, r: J.rumbo, fo: t.forma || 0, ca: t.calco, ...this.donde() }) } // el recorrido entero, de una vez: allá se revisa de nuevo
     J.terminarSacar = nada; const salida = J.cambiarSalida; J.cambiarSalida = (o, n) => { o.sale = n; salida(o, n) }; J.soltarArmar = (b) => { if (this.apretado === b) { this.di({ a: 'armarFin', x: this.gesto, v: b }); this.apretado = null } P.soltarArmar.call(J, b) }
-    J.armar = (si, t) => { if (this.apretado !== null) J.soltarArmar(this.apretado); return P.armar.call(J, si, t) }; J.seguirSacando = nada; J.sacarMina = (o) => { if (o) this.quitar(o) }; J.sacarParte = (o) => { if (o) this.quitar(o) }; J.limpiarMina = () => Mi.unir()
+    J.armar = (si, t) => { if (this.apretado !== null) J.soltarArmar(this.apretado); return P.armar.call(J, si, t) }; J.seguirSacando = nada; J.anotar = nada; J.sacarMina = (o) => { if (o) this.quitar(o) }; J.sacarParte = (o) => { if (o) this.quitar(o) }; J.limpiarMina = () => Mi.unir()
     // Lo que decide el anfitrión
     J.guardar = async () => true; J.copiar = J.traerCopia = async () => false; J.mirarLogros = nada; J.cuidarAntorcha = () => J.caerAntorcha(); J.vestir = (A) => { P.vestir.call(J, A); this.di({ a: 'aspecto', v: A }) }
     J.llevar = () => { if (Mi.vagones.includes(J.viaja)) P.llevar.call(J); else J.viaja = null }; const cc = J.cambiarCarro, ct = J.contarCarros; J.contarCarros = () => { ct.call(J); this.carro() }; J.cambiarCarro = (n) => { cc.call(J, n); this.carro(); for (const p of C.lista) if (p.cuerpo && !p.rastro) this.quieta(p) }
@@ -171,10 +172,10 @@ export class Invitado {
       let o = this.cosa(id, k)
       if (k === 'obra') {
         const [tipo, i, c, r, pag, mas = {}] = d; if (o && (o.i !== i || o.k !== c || o.tipo !== tipo || o.alt !== (mas.alt || 0))) { this.quitar(o); o = null }
-        if (!o) { o = O.poner(tipo, i, c, r, pag, [], mas); if (tipo === 'montacargas') { o.hechos = o.P.length; pozos = true } this.anota(id, o, k) } else { o.pagado = pag; o.filtro = mas.filtro || null; o.bif = ramalDe(mas.bif); if (tipo === 'grua') { o.saca = mas.saca || null; o.deja = mas.deja || null; J.brazos.ver(o) } o.sale = mas.sale || 0; if (tipo === 'montacargas' && o.sube !== (mas.sube || 0)) O.alPiso(o, mas.sube || 0); o.r === r ? O.unir() : O.girar(o, r) }
+        if (!o) { o = O.poner(tipo, i, c, r, pag, [], mas); if (tipo === 'montacargas') { o.hechos = o.P.length; pozos = true } this.anota(id, o, k) } else { o.pagado = pag; o.filtro = mas.filtro || null; o.por = porDe(mas.por, o.filtro); o.nom = mas.nom || ''; o.bif = ramalDe(mas.bif); if (tipo === 'grua') { o.saca = mas.saca || null; o.deja = mas.deja || null; J.brazos.ver(o) } o.sale = mas.sale || 0; if (tipo === 'montacargas' && o.sube !== (mas.sube || 0)) O.alPiso(o, mas.sube || 0); o.r === r ? O.unir() : O.girar(o, r) }
       } else if (k === 'mina') {
-        const [tipo, i, c, y, r, pag, con, ag, filtro, sen, bif, saca, deja] = d; if (o && (o.i !== i || o.k !== c || o.y !== y || o.tipo !== tipo)) { this.quitar(o); o = null }
-        if (!o) { M_.carga = true; try { o = M_.poner(tipo, i, c, y, r, pag, { con, ag, filtro, sen, bif, saca, deja }, false) } finally { M_.carga = false } this.anota(id, o, k) } else { if (o.comp) { o.comp.ida = null; if (sen >= 0 && sen !== null) for (const u of o.comp.L) u.sen = undefined } /* el sentido lo dice un solo riel: el del anfitrión */ Object.assign(o, { r, pagado: pag, con: new Set(con), ag, filtro: filtro || null, bif: ramalDe(bif), sen, saca, deja }); if (tipo === 'gruamina') J.brazos.ver(o) } unir.push(o)
+        const [tipo, i, c, y, r, pag, con, ag, filtro, sen, bif, saca, deja, por, nom, uso] = d; if (o && (o.i !== i || o.k !== c || o.y !== y || o.tipo !== tipo)) { this.quitar(o); o = null }
+        if (!o) { M_.carga = true; try { o = M_.poner(tipo, i, c, y, r, pag, { con, ag, filtro, sen, bif, saca, deja, por, nom, uso }, false) } finally { M_.carga = false } this.anota(id, o, k) } else { if (o.comp) { o.comp.ida = null; if (sen >= 0 && sen !== null) for (const u of o.comp.L) u.sen = undefined } /* el sentido lo dice un solo riel: el del anfitrión */ Object.assign(o, { r, pagado: pag, con: new Set(con), ag, filtro: filtro || null, por: porDe(por, filtro), nom: nom || '', uso: uso || 0, bif: ramalDe(bif), sen, saca, deja }); if (tipo === 'gruamina') J.brazos.ver(o) } unir.push(o)
       } else if (k === 'vagon') { const [riel, pag, a, b, s, modo, sale] = d; if (o) { o.pagado = pag; continue } for (const u of unir.splice(0)) M_.unir(u); const x = this.cosa(riel, 'mina'); if (x) this.anota(id, M_.ponerVagon(x, pag, { a, b, s, modo, sale }), k) }
       else if (k === 'foco') { if (!o) { M_.carga = true; try { o = M_.ponerFoco(V3(d[0]), new T.Vector3(...d[1]), d[2]) } finally { M_.carga = false } this.anota(id, o, k) } focos.push([o, d[3]]) }
       else if (k === 'bulto') { const [t, n, p, q] = d; if (!o) { if (!PIEZAS.includes(t)) continue; o = J.bultos.crear(t, n, null, V3(p), null, Q4(q)); this.anota(id, o, k); this.quietoB(o) } else o.n = n; o.rastro.pon({ t: this.t, p: V3(p), q: Q4(q), fin: true }); o.dorm = false }
@@ -279,7 +280,7 @@ export class Invitado {
   /** Las cintas siguen solas; lo que llega a la punta pasa a la que sigue si es otra cinta, y si no, espera */
   correr(o, sis, pasa) {
     if (o.bif) pasoRamal(o, this.D(sis))
-    const L = o.L, G = sis.gap, va = !o.bif && L.length && o.filtro && o.lados?.length && o.filtro.includes(L[0].t); if (!o.bif) for (let j = 0; j < L.length; j++) { const u = L[j], m = j ? L[j - 1].s - G : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
+    const L = o.L, G = sis.gap, va = !o.bif && L.length && o.filtro && o.lados?.length && aparta(o, L[0].t, sis === this.J.obra ? (q) => q[1] : (q) => (q[1] + 2) % 4); if (!o.bif) for (let j = 0; j < L.length; j++) { const u = L[j], m = j ? L[j - 1].s - G : va ? Math.max(0.5, u.s) : 1, s = Math.min(u.s + pasa, m); u.mov = s > u.s + 1e-6; if (s > u.s) u.s = s }
     const u = L[0]; if (!u || va || u.s < 1 || o.va?.tipo !== o.tipo || !sis.cabe(o.va)) return; L.shift(); sis === this.J.obra ? sis.meter(o.va, u, o.r) : sis.meter(o.va, u, (o.r + 2) % 4); u.en = o.va
   }
   pasoObra() {
