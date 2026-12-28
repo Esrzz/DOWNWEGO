@@ -1,10 +1,10 @@
 // Inventario: qué hay en cada número de la barra y en la mochila. Las herramientas y los minerales van en cualquier lugar.
-import { HERRAMIENTAS, MINERALES, RECETAS, OBRA, MINA, PIEZAS, LLENAS, capacidad, trato } from './datos.js'
+import { HERRAMIENTAS, MINERALES, RECETAS, OBRA, MINA, PIEZAS, LLENAS, piezaDe, puestaEn, capacidad, trato } from './datos.js'
 import { dibujo, dibujoMineral } from './iconos.js'
 const DIBUJO = { riel: 'rieles' } // las demás piezas se llaman igual que su ícono
 export const esPieza = (t) => PIEZAS.includes(t)
 /** Cuántas piezas de cada clase se llevan, limpio de cualquier cosa rara: { taladro: 2, riel: 14 } */
-export const partesDe = (d) => ({ ...Object.fromEntries(PIEZAS.map((t) => [t, Math.min(9999, Math.max(0, Math.floor(+d?.[t]) || 0))])), cargas: cargasDe(d?.cargas) })
+export const partesDe = (d) => ({ ...Object.fromEntries(PIEZAS.map((t) => [t, Math.min(9999, [t, ...(puestaEn(t, true) !== t ? [puestaEn(t, true)] : [])].reduce((n, k) => n + Math.max(0, Math.floor(+d?.[k]) || 0), 0)) /* las cintas de la mina eran otra pieza */])), cargas: cargasDe(d?.cargas) })
 /** Lo que tienen adentro los taladros y los contenedores que se llevan: de cada clase, una lista con la cuenta de cada uno ({ mineral: [pedazos, kg] }), del primero levantado al último */
 const cargasDe = (d) => { const D = Array.isArray(d) ? { taladro: d.map((c) => (Array.isArray(c) ? juntas(c) : {})) } /* antes era solo de los taladros */ : d || {}; return Object.fromEntries(LLENAS.map((t) => [t, (Array.isArray(D[t]) ? D[t] : []).slice(-60).map(cuenta)])) }
 const cuenta = (G) => { const R = {}; for (const [t, q] of Object.entries(G || {})) if (Object.hasOwn(MINERALES, t) && Array.isArray(q) && q[0] > 0 && q[1] > 0) R[t] = [Math.min(1e6, Math.floor(q[0])), Math.min(1e8, +q[1])]; return R }
@@ -30,7 +30,7 @@ export function pilas(mochila, k = 1) { const P = new Map(); for (const u of moc
 export class Inventario {
   /** d: lo guardado en la partida. mano: herramienta en mano de las partidas de antes, sin inventario */
   constructor(d, mano) {
-    const L = (a, n) => Array.from({ length: n }, (_, i) => (vale(a?.[i]) ? a[i] : null)); this.barra = L(d?.barra, BARRA); this.bolso = L(d?.bolso, Math.min(TOPE, Math.max(BOLSO, Math.ceil((d?.bolso?.length || 0) / 6) * 6))); this.sel = d ? Math.min(BARRA - 1, Math.max(0, d.sel | 0)) : Math.max(0, Object.keys(HERRAMIENTAS).indexOf(mano)); this.casa = new Map()
+    const L = (a, n) => Array.from({ length: n }, (_, i) => { const t = piezaDe(a?.[i]); return vale(t) ? t : null }); this.barra = L(d?.barra, BARRA); this.bolso = L(d?.bolso, Math.min(TOPE, Math.max(BOLSO, Math.ceil((d?.bolso?.length || 0) / 6) * 6))); this.sel = d ? Math.min(BARRA - 1, Math.max(0, d.sel | 0)) : Math.max(0, Object.keys(HERRAMIENTAS).indexOf(mano)); this.casa = new Map()
   }
   /** La herramienta que va en la mano, o null */
   get tipo() { const t = this.barra[this.sel]; return esMineral(t) || esPieza(t) ? null : t }
@@ -85,7 +85,7 @@ export class Ventana {
   decir(t, d = '') { $('#inv-dice').replaceChildren(crear('b', '', t), crear('span', '', d)) }
   contar(c) {
     const j = this.j, t = c?.dataset.cosa && j.inv[c.dataset.z]?.[c.dataset.i]; if (t === null || t === undefined || t === '') return this.decir('Todo va en cualquier lugar', 'Arrastralo, o señalalo y apretá un número para ponerlo en la barra. El mineral que tengas en la mano es el único que se deja. Para tirarlo, arrastralo afuera.')
-    if (esPieza(t)) return this.decir(`${rotulo(t)}: ${j.partes[t]}`, `Con un número de la barra la tenés en la mano y la colocás con un clic, ${t in MINA ? 'adentro de la mina' : 'en el galpón'}, sin pagarla de nuevo.${LLENAS.includes(t) && cargadas(j.partes, t) ? ` Adentro: ${num(cargadas(j.partes, t), 0)} minerales.` : ''} Para dejarla en el piso, arrastrala afuera.`)
+    if (esPieza(t)) return this.decir(`${rotulo(t)}: ${j.partes[t]}`, `Con un número de la barra la tenés en la mano y la colocás con un clic, ${puestaEn(t, true) in MINA ? (puestaEn(t, false) in OBRA ? 'en el galpón o en la mina' : 'adentro de la mina') : 'en el galpón'}, sin pagarla de nuevo.${LLENAS.includes(t) && cargadas(j.partes, t) ? ` Adentro: ${num(cargadas(j.partes, t), 0)} minerales.` : ''} Para dejarla en el piso, arrastrala afuera.`)
     if (!esMineral(t)) { const { L, dice } = HERRAMIENTAS[t]; return this.decir(L[j.e[t]].nombre, dice) } const p = pilas(j.mochila, trato(j.e)).get(t), q = MINERALES[t], maq = Object.keys(RECETAS).find((k) => RECETAS[k][t]); if (!p) return this.decir(mayus(q.nombre))
     this.decir(mayus(q.nombre), `${num(p.kg)} kg en ${p.n} ${p.n > 1 ? 'pedazos' : 'pedazo'}: $ ${num(p.$, 0)}, a $ ${num(q.precio)} el kilo.${maq ? ` ${OBRA[maq].nombre}: sale ${MINERALES[RECETAS[maq][t]].nombre}, que vale $ ${num(MINERALES[RECETAS[maq][t]].precio)} el kilo.` : ''}`)
   }

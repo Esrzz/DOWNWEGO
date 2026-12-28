@@ -14,7 +14,7 @@ export class Lineas {
   /** Qué le entrega a una cinta */
   viene(o) {
     const L = o.atras ? [o.atras] : []; if (o.tipo === 'cinta') return [...new Set([...L, ...o.entra.map((u) => (u.tipo ? u : u.de)).filter(Boolean)])]
-    for (const q of o.dan) L.push(q); for (const q of this.Mi.lista) if (q.salidas && q.tipo !== 'contenedor' ? q.salidas?.some((s) => s[0] === o) : q.tipo === 'riel' && q.suelta?.some((s) => s[0] === o)) L.push(q); return [...new Set(L)]
+    for (const q of o.dan) L.push(q); for (const q of this.Mi.lista) if (q.salidas && !q.G ? q.salidas?.some((s) => s[0] === o) : q.tipo === 'riel' && q.suelta?.some((s) => s[0] === o)) L.push(q); return [...new Set(L)]
   }
   /** C: las cintas por las que se pasa; F: dónde se corta (contenedores, máquinas, vías). como: 'viene', 'sigue' o los dos */
   recorre(o, ...como) { const C = new Set([o]), F = new Set(), P = [o]; while (P.length) { const a = P.pop(); for (const k of como) for (const b of this[k](a)) if (!esCinta(b)) F.add(b); else if (!C.has(b)) { C.add(b); P.push(b) } } return { C, F } }
@@ -36,7 +36,7 @@ export class Lineas {
     const v = this.v.get(o); if (v && Math.abs(reloj - v.t) < 0.5) return v.d; const A = this.recorre(o, 'viene'), B = this.recorre(o, 'sigue'), de = [...A.F].map((q) => (q.tipo === 'riel' ? 'de las vagonetas' : deEl(q))), a = [...B.F].map((q) => (q.tipo === 'riel' ? 'a las vagonetas' : aEl(q)))
     let d = de.length && a.length ? `Viene ${juntar(de)} y va ${juntar(a)}` : a.length ? `Va ${juntar(a)}` : de.length ? `Viene ${juntar(de)}` : '', no = ''
     if (!this.sigue(o).length) no = 'Termina en el piso: no entrega en nada'; else if (!a.length) no = 'Más adelante la línea termina en el piso: no entrega en nada'
-    if (!A.F.size && A.C.size === 1 && !o.L.length) { const n = this.costados(o).find((q) => ['almacen', 'contenedor', 'montacargas'].includes(q.tipo) && !this.sigue(o).includes(q)); if (n) d = `Pasa al lado ${deEl(n)}, pero no saca: para eso tiene que nacer pegada y salir derecho para afuera${d ? '. ' + d : ''}` }
+    if (!A.F.size && A.C.size === 1 && !o.L.length) { const n = this.costados(o).find((q) => (q.G || ['almacen', 'montacargas'].includes(q.tipo)) && !this.sigue(o).includes(q)); if (n) d = `Pasa al lado ${deEl(n)}, pero no saca: para eso tiene que nacer pegada y salir derecho para afuera${d ? '. ' + d : ''}` }
     const r = { d, no }; if (this.v.size > 40) this.v.clear(); this.v.set(o, { t: reloj, d: r }); return r
   }
   costados(o) { return [1, 3].map((l) => (o.r + l) % 4).map((d) => (o.tipo === 'cinta' ? this.O.alLado(o, d, true) : this.Mi.en(o.i + DIR[d][0], o.k + DIR[d][1], o.y, 0.6))).filter(Boolean) }

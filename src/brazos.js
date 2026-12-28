@@ -14,7 +14,7 @@ const EJE = new T.Vector3(0, 1, 0), LADO = new T.Vector3(1, 0, 0), UNO = new T.V
 const suave = (k) => k * k * (3 - 2 * k), lim = (v, a, b) => Math.min(b, Math.max(a, v)), entre = (a, b, k) => a + (b - a) * k
 export const esBrazo = (o) => o?.tipo === 'grua' || o?.tipo === 'gruamina'
 export const claveDe = (o) => `${o.tipo},${o.i},${o.k}`
-const clave = (v) => (typeof v === 'string' && /^(almacen|contenedor|montacargas),-?\d{1,4},-?\d{1,4}$/.test(v) ? v : null)
+const clave = (v) => (typeof v === 'string' && /^(almacen|contenedor|almacenmina|contgalpon|montacargas),-?\d{1,4},-?\d{1,4}$/.test(v) ? v : null)
 /** Lo propio de un brazo, sobre una pieza recién puesta. saca y deja: lo elegido a mano (null: lo que tenga atrás y adelante) */
 export function nuevoBrazo(o, { saca, deja, carga } = {}) {
   o.saca = clave(saca); o.deja = clave(deja); o.carga = []; for (const t in carga || {}) { const [n, kg] = carga[t]; for (let i = 0; i < n; i++) o.carga.push({ t: +t, kg: kg / n }) } o.est = o.carga.length ? DEJA : QUIETO; o.t = 0; o.n = o.carga.length; o.mira = 0; o.S = o.D = null
@@ -54,7 +54,7 @@ export class Brazos {
   /** Lo que alcanza: [pieza, x, z, distancia]. Arriba el elevador de carga solo se vacía; abajo solo se llena. */
   alcanza(o) {
     const p = this.pie(o), L = [], ve = (q, x, z) => { const d = Math.hypot(x - p.x, z - p.z); if (d <= BRAZO.alcance && d > 0.3) L.push([q, x, z, d]) }, a = o.tipo === 'grua'
-    if (a) { for (const q of this.O.lista) if (q.tipo === 'almacen' ? Math.abs(q.alt - p.y) < 0.6 : q.tipo === 'montacargas' && Math.abs(q.techo - p.y) < 0.6) ve(q, (q.i + 1) * CELDA, (q.k + 1) * CELDA) } else { for (const q of this.Mi.lista) if (q.tipo === 'contenedor' && Math.abs(q.y - p.y) < 1) ve(q, q.x, q.z); for (const q of this.O.cargas) if (this.O.pisoEn(q, p.y, 1) >= 0) ve(q, (q.i + 1) * CELDA, (q.k + 1) * CELDA) }
+    if (a) { for (const q of this.O.lista) if (q.tipo === 'almacen' || q.G ? Math.abs(q.alt - p.y) < 0.6 : q.tipo === 'montacargas' && Math.abs(q.techo - p.y) < 0.6) ve(q, (q.i + q.w / 2) * CELDA, (q.k + q.h / 2) * CELDA) } else { for (const q of this.Mi.lista) if (q.G && Math.abs(q.y - p.y) < 1) ve(q, q.x, q.z); for (const q of this.O.cargas) if (this.O.pisoEn(q, p.y, 1) >= 0) ve(q, (q.i + 1) * CELDA, (q.k + 1) * CELDA) }
     return L
   }
   da(o, q) { return q.tipo !== 'montacargas' || o.tipo === 'grua' }
@@ -67,9 +67,9 @@ export class Brazos {
   }
   ver(o) { const [A, D] = this.puntas(o); o.pS = A; o.pD = D; o.S = A?.[0] || null; o.D = D?.[0] || null }
   /** Cuánto hay para agarrar */
-  hay(o) { const q = o.S; if (!q) return 0; return q.tipo === 'contenedor' ? q.n : q.tipo === 'almacen' || q.est === ARRIBA ? q.L.length : 0 }
+  hay(o) { const q = o.S; if (!q) return 0; return q.G ? q.n : q.tipo === 'almacen' || q.est === ARRIBA ? q.L.length : 0 }
   /** Cuánto entra donde deja. El elevador de carga va y viene: se espera al lado del pozo con la carga lista */
-  lugar(o) { const q = o.D; return !q ? 0 : q.tipo === 'montacargas' ? Infinity : q.tipo === 'contenedor' ? this.Mi.tope(q) - q.n : this.O.tope(q) - q.L.length }
+  lugar(o) { const q = o.D; return !q ? 0 : q.tipo === 'montacargas' ? Infinity : q.G ? this.Mi.tope(q) - q.n : this.O.tope(q) - q.L.length }
 
   // ---------- Marcha ----------
   /** visita: en la partida de otro solo se mueve; qué agarra y cuándo lo dice el anfitrión */
@@ -87,22 +87,22 @@ export class Brazos {
     if (o.t >= T2) { if (visita) return void (o.t = T2); o.est = QUIETO; o.t = 0 }
   }
   agarrar(o, k) {
-    const q = o.S, s = q.tipo === 'contenedor' ? this.Mi : this.O; for (; k > 0; k--) { const u = s.sacar(q); if (!u) break; o.carga.push({ t: u.t, kg: u.kg }) } if (q.tipo === 'montacargas') q.saco = this.O.n; o.n = o.carga.length; o.vis = null; this.alSonar?.(this.garra(o), 'agarra')
+    const q = o.S, s = q.G ? this.Mi : this.O; for (; k > 0; k--) { const u = s.sacar(q); if (!u) break; o.carga.push({ t: u.t, kg: u.kg }) } if (q.tipo === 'montacargas') q.saco = this.O.n; o.n = o.carga.length; o.vis = null; this.alSonar?.(this.garra(o), 'agarra')
   }
   dejar(o) {
     const q = o.D; if (!q) return false; const p = this.garra(o), y = this.pie(o).y; let n = 0; while (o.carga.length) {
-      if (q.tipo === 'montacargas' ? !this.O.recibe(q, y) : !(q.tipo === 'contenedor' ? this.Mi : this.O).cabe(q)) break; const c = o.carga.pop(), u = this.O.ficha(c.t, c.kg, n < 24 ? V.set(p.x + (Math.random() - 0.5) * 0.2, p.y - 0.25, p.z + (Math.random() - 0.5) * 0.2) : undefined) // vuelan los primeros: todos juntos no se distinguen
-      if (q.tipo === 'contenedor') this.Mi.meter(q, u); else this.O.meter(q, u, 0, true); n++
+      if (q.tipo === 'montacargas' ? !this.O.recibe(q, y) : !(q.G ? this.Mi : this.O).cabe(q)) break; const c = o.carga.pop(), u = this.O.ficha(c.t, c.kg, n < 24 ? V.set(p.x + (Math.random() - 0.5) * 0.2, p.y - 0.25, p.z + (Math.random() - 0.5) * 0.2) : undefined) // vuelan los primeros: todos juntos no se distinguen
+      if (q.G) this.Mi.meter(q, u); else this.O.meter(q, u, 0, true); n++
     } if (n) { o.n = o.carga.length; o.vis = null; this.alSonar?.(p, 'deja') } return n > 0
   }
   /** Al sacarlo: lo que llevaba vuelve a donde estaba. Devuelve lo que no entró. */
-  soltar(o) { for (const q of [o.S, o.D]) if (q && q.tipo !== 'montacargas') { const s = q.tipo === 'contenedor' ? this.Mi : this.O; while (o.carga.length && s.cabe(q)) { const c = o.carga.pop(); s.meter(q, this.O.ficha(c.t, c.kg)) } } return o.carga.splice(0) }
+  soltar(o) { for (const q of [o.S, o.D]) if (q && q.tipo !== 'montacargas') { const s = q.G ? this.Mi : this.O; while (o.carga.length && s.cabe(q)) { const c = o.carga.pop(); s.meter(q, this.O.ficha(c.t, c.kg)) } } return o.carga.splice(0) }
 
   // ---------- Dibujo ----------
   /** Hacia dónde y a qué altura queda la muñeca sobre una punta: [ángulo, distancia, altura] */
   sobre(o, P, atras) {
     const p = this.pie(o); if (!P) { const d = DIR[o.r], s = atras ? -1 : 1; return [Math.atan2(-d[0] * s, -d[1] * s), 1.3, p.y + 1.9] } const [q, x, z, d] = P
-    return [Math.atan2(p.x - x, p.z - z), d, p.y + (q.tipo === 'montacargas' ? 1.62 : q.tipo === 'almacen' ? 1.5 + this.O.altoDe(q) : 1.98)]
+    return [Math.atan2(p.x - x, p.z - z), d, p.y + (q.tipo === 'montacargas' ? 1.62 : q.tipo === 'almacen' ? 1.5 + this.O.altoDe(q) : q.tipo === 'almacenmina' ? 0.75 + this.Mi.altoA : 1.98)]
   }
   /** La postura de ahora: { g, d, y, abre } */
   pose(o) {

@@ -1,6 +1,6 @@
 // Las acciones de armar que abarcan más de una pieza: deshacer, dar vuelta o sacar una línea, copiar, mover una zona y correr un taladro. Son métodos de `Juego`: lo que cambia el mundo va también en ACCIONES (`juntos/protocolo.js`).
 import { porMinuto } from './menas.js'
-import { esTaladro, MINA, PIEZAS, LLENAS, MINERALES, TRAMO, CELDA, RED, ALTO_PISO } from './datos.js'
+import { esTaladro, MINA, esParte, esLlena, piezaDe, guarda, MINERALES, TRAMO, CELDA, RED, ALTO_PISO } from './datos.js'
 import { DIR } from './obra.js'
 import { conNombre } from './trazado.js'
 import { nombreTecla } from './opciones.js'
@@ -17,14 +17,14 @@ export const PASOS = {
   /** Lo que hace falta para volver a poner algo que se saca. Lo de adentro no vuelve: queda en el piso, en la mochila o en la pieza guardada. */
   fichaDe(o) {
     if (o.tipo === 'vagoneta') return { t: o.tipo, riel: o.riel, pagado: o.pagado, sale: o.sale }; if (o.tipo === 'foco') return { t: o.tipo, p: o.p.clone(), n: { x: o.n[0], y: o.n[1], z: o.n[2] }, pagado: o.pagado, de: o.de }
-    if (o.tipo in MINA) return { t: o.tipo, i: o.i, k: o.k, y: o.y, r: o.r, pagado: o.pagado, mas: { ...this.tendido.dato(o), L: [], G: undefined, con: [], carga: undefined }, con: [...o.con] }; const d = this.obra.dato(o); return { t: o.tipo, d, gratis: o.tipo === 'ventanilla' && !o.pagado }
+    if (o.tipo in MINA) return { t: o.tipo, i: o.i, k: o.k, y: o.y, r: o.r, pagado: o.pagado, mas: { ...this.tendido.dato(o), L: [], G: undefined, con: [], carga: undefined }, con: [...o.con] }; const d = this.obra.dato(o); if (o.G) d[6] = { ...d[6], G: undefined }; return { t: o.tipo, d, gratis: o.tipo === 'ventanilla' && !o.pagado }
   },
   deshacer() {
     const p = this.hist?.pop(), O = this.obra, Mi = this.tendido, esta = (o) => O.lista.includes(o) || Mi.lista.includes(o) || Mi.vagones.includes(o) || Mi.focos.includes(o); if (!p) { this.son.no(); return this.ui.aviso('No hay nada para deshacer', true) } let n = 0, no = ''; this.sinNota = true; try {
       if (p.linea) { if (esta(p.linea)) { this.girarLinea(p.linea); n++ } } else if (p.zona) n += this.moverZona(...p.zona) ? 1 : 0
       else if (p.mueve) { const { o, q, r, y } = p.mueve; if (esta(o)) { O.salvo = o; const t = o.tipo === 'gruamina' ? '' : O.traba(o.tipo, ...q, r, this.estorba(o.tipo), y); O.salvo = null; if (t) no = t; else { this.antesParte = this.parte; this.mueve = o; this.mudar(o.tipo === 'gruamina' ? { i: q[0], k: q[1], y } : q, r, y); n++ } } }
       else {
-        const [t, k = 0, precio = 0] = p.compra || []; let v = 0; const de0 = (p.pon || []).length > 8; Mi.carga = de0; try { for (const o of [...(p.pon || [])].reverse()) if (esta(o) && (o.tipo in MINA ? this.sacarMina(o) : this.sacarParte(o, true))) { n++; if (PIEZAS.includes(t) && v < k && this.partes[t] > 0) { if (LLENAS.includes(t)) { const C = this.partes.cargas[t]; if (Object.keys(C.at(-1) || {}).length) continue; C.pop() } v++; this.partes[t]--; this.e.dinero += precio } } } finally { Mi.carga = false; if (de0) Mi.unir() }
+        const [t, k = 0, precio = 0] = p.compra || []; let v = 0; const de0 = (p.pon || []).length > 8; Mi.carga = de0; try { for (const o of [...(p.pon || [])].reverse()) if (esta(o) && (o.tipo in MINA ? this.sacarMina(o) : this.sacarParte(o, true))) { n++; if (esParte(t) && v < k && this.partes[piezaDe(t)] > 0) { if (esLlena(t)) { const C = this.partes.cargas[piezaDe(t)]; if (Object.keys(C.at(-1) || {}).length) continue; C.pop() } v++; this.partes[piezaDe(t)]--; this.e.dinero += precio } } } finally { Mi.carga = false; if (de0) Mi.unir() }
         for (const q of [...(p.saca || [])].reverse()) { const r = this.reponer(q); if (r) no = r; else n++ }
         for (const [o, r, bif, filtro, por] of p.eran || []) if (esta(o)) { this.ramal(o, bif); this.sis(o).girar(o, r); this.filtrar(o, filtro, por); n++ }
       }
@@ -32,10 +32,10 @@ export const PASOS = {
   },
   /** Vuelve a poner lo que se sacó y a cobrar lo que se devolvió. Da por qué no, o ''. */
   reponer(q) {
-    const { t } = q, O = this.obra, Mi = this.tendido, pieza = PIEZAS.includes(t), pagado = q.d ? q.d[4] : q.pagado || 0; if (pieza ? !(this.partes[t] > 0) : this.e.dinero + 1e-6 < pagado) return pieza ? 'Esa pieza ya no está en el inventario' : 'No alcanza la plata para volver a ponerlo'
-    let o; const cobra = () => { if (!pieza) this.e.dinero -= pagado; else { this.partes[t]--; if (LLENAS.includes(t)) return this.partes.cargas[t].pop() } }
+    const { t } = q, O = this.obra, Mi = this.tendido, pz = piezaDe(t), pieza = esParte(t), pagado = q.d ? q.d[4] : q.pagado || 0; if (pieza ? !(this.partes[pz] > 0) : this.e.dinero + 1e-6 < pagado) return pieza ? 'Esa pieza ya no está en el inventario' : 'No alcanza la plata para volver a ponerlo'
+    let o; const cobra = () => { if (!pieza) this.e.dinero -= pagado; else { this.partes[pz]--; if (esLlena(t)) return this.partes.cargas[pz].pop() } }
     if (t === 'vagoneta') { const R = q.riel, r = Mi.lista.includes(R) ? R : Mi.en(R.i, R.k, R.y, 0.3), no = r?.tipo === 'riel' ? Mi.trabaVagon(r) : 'La vía ya no está'; if (no) return no; cobra(); Mi.ponerVagon(r, pagado, { sale: q.sale }); return '' } if (t === 'foco') { cobra(); Mi.ponerFoco(q.p, q.n, pagado, Mi.focos.includes(q.de) || q.de?.caja ? q.de : undefined); return '' }
-    if (q.d) { const [, i, k, r, pag, , mas] = q.d, no = O.traba(t, i, k, r, this.estorba(t), mas?.alt || 0); if (no) return no; const G = cobra(); if (q.gratis) this.e.regalo = Math.max(0, (this.e.regalo || 0) - 1); o = O.poner(t, i, k, r, pag, G ? sueltas(G) : [], t === 'montacargas' ? { ...mas, hechos: 0 } : mas); if (t === 'montacargas') this.cavarCarga(o); return '' }
+    if (q.d) { const [, i, k, r, pag, , mas] = q.d, no = O.traba(t, i, k, r, this.estorba(t), mas?.alt || 0); if (no) return no; const G = cobra(); if (q.gratis) this.e.regalo = Math.max(0, (this.e.regalo || 0) - 1); o = O.poner(t, i, k, r, pag, G && t !== 'contgalpon' ? sueltas(G) : [], t === 'montacargas' ? { ...mas, hechos: 0 } : t === 'contgalpon' ? { ...mas, G } : mas); if (t === 'montacargas') this.cavarCarga(o); return '' }
     if (Mi.en(q.i, q.k, q.y, 0.5)) return 'Ya hay algo ahí'; const l = t === 'contenedor' ? Mi.lugar(t, q.i, q.k, q.y, null, this.entorno) : null; if (l?.no) return l.no; const G = cobra(); o = Mi.poner(t, q.i, q.k, q.y, q.r, pagado, { ...q.mas, ...(G && (esTaladro(t) ? { L: sueltas(G) } : { G })) }); for (const d of q.con) { const v = t === 'riel' && Mi.vecino(o, d); if (v?.tipo === 'riel') Mi.enlazar(o, v) } this.mallas.actualizar(); this.revisar = 2; return ''
   },
 
@@ -96,15 +96,15 @@ export const PASOS = {
   menaMirada() { const { o, d } = this.ojo(), t = this.terreno.rayo(o, d, 4.6), m = t && this.tendido.menas.cerca(t.p.x, t.p.y, t.p.z, 1.4); return m && this.tendido.menas.vista(m) && !this.tendido.en(m.i, m.k, m.y) ? m : null },
 
   // ---------- Contenedores ----------
-  nombrar(o, t) { if (!['almacen', 'contenedor'].includes(o?.tipo)) return; o.nom = String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 18); this.sucio = true },
+  nombrar(o, t) { if (!guarda(o?.tipo)) return; o.nom = String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 18); this.sucio = true },
   /** Qué hace una vagoneta al parar al lado: 0, lo decide sola; 1, carga; 2, descarga */
-  usoDe(o, n) { if (o?.tipo !== 'contenedor') return; o.uso = Math.round(n) || 0; this.tendido.unir(o); this.sucio = true },
+  usoDe(o, n) { if (!o?.rieles) return; o.uso = Math.round(n) || 0; this.tendido.unir(o); this.sucio = true },
   /** El mineral que se saca de un contenedor. null: cualquiera */
   sacaDe(o) { const t = this.elegidos?.get(o); return t && this.adentro(o)[t] ? t : null },
   /** Lo que hay adentro: { mineral: [pedazos, kg] } */
   adentro(o) { if (o.G) return o.G; const c = o.cuenta_; if (c && c.n === o.L.length && Math.abs(this.reloj - c.t) < 0.5) return c.G; const G = {}; for (const u of o.L) { const q = G[u.t] ||= [0, 0]; q[0]++; q[1] += u.kg } o.cuenta_ = { n: o.L.length, t: this.reloj, G }; return G },
   /** Abre la ventana de lo que se mira o se apunta */
-  abrirDe(o) { const cual = esCinta(o) ? 'filtro' : ['grua', 'gruamina'].includes(o?.tipo) ? 'brazo' : ['almacen', 'contenedor'].includes(o?.tipo) ? 'deposito' : ''; if (!cual) { this.son.no(); return this.ui.aviso(o ? `Para ${nombreEn(o)} no hay nada que elegir` : 'Mirá una cinta, un contenedor o un brazo', true) } this.filtra = o; this.abrirBanco(cual) },
+  abrirDe(o) { const cual = esCinta(o) ? 'filtro' : ['grua', 'gruamina'].includes(o?.tipo) ? 'brazo' : guarda(o?.tipo) ? 'deposito' : ''; if (!cual) { this.son.no(); return this.ui.aviso(o ? `Para ${nombreEn(o)} no hay nada que elegir` : 'Mirá una cinta, un contenedor o un brazo', true) } this.filtra = o; this.abrirBanco(cual) },
 
   // ---------- Seguir ----------
   rutas() { if (!this.armando || this.conParte) { this.son.no(); return this.ui.aviso(`Los recorridos se ven en el modo construcción: entrá con ${nombreTecla(this.op, 'KeyB')}`, true) } this.verRutas = !this.verRutas; this.guias.t = 0; this.son.boton(); this.ui.aviso(this.verRutas ? 'Recorridos: cada línea, de un color' : 'Recorridos ocultos', true) },

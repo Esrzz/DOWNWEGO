@@ -14,7 +14,7 @@ const COLOR = ['#5fd64a', '#f2b632', '#ff4326'], TOPE = 300, V = new T.Vector3()
 const nada = [ANDA, '']
 
 const esCinta = (o) => o?.tipo === 'cinta' || o?.tipo === 'cintamina'
-export const nombreEn = (o) => (o.nom ? `«${o.nom}»` : { vagoneta: 'la vagoneta', riel: 'el riel', cinta: 'la cinta', cintamina: 'la cinta', taladro: 'el taladro', automatico: 'el taladro automático', contenedor: 'el container', grua: 'el brazo', gruamina: 'el brazo', montacargas: 'el elevador de carga', almacen: 'el contenedor', compactador: 'el compactador', ventanilla: 'la ventanilla', horno: 'el horno' }[o.tipo] || 'la ' + o.tipo)
+export const nombreEn = (o) => (o.nom ? `«${o.nom}»` : { vagoneta: 'la vagoneta', riel: 'el riel', cinta: 'la cinta', cintamina: 'la cinta', taladro: 'el taladro', automatico: 'el taladro automático', contenedor: 'el container', contgalpon: 'el container', almacenmina: 'el almacén', grua: 'el brazo', gruamina: 'el brazo', montacargas: 'el elevador de carga', almacen: 'el almacén', compactador: 'el compactador', ventanilla: 'la ventanilla', horno: 'el horno' }[o.tipo] || 'la ' + o.tipo)
 /** En la punta de la cinta hay algo que ahí adelante no se vende. '' si no pasa */
 function noVa(o, O) { const n = o.va, u = o.L[0]; return !o.bif && u?.s >= 1 && (n?.tipo === 'ventanilla' || n?.tipo === 'entrega') && !O.acepta(n, u.t) ? n.tipo === 'entrega' ? 'la entrega solo recibe paquetes' : 'los paquetes no se venden en la ventanilla: van a la entrega' : '' }
 /** Qué está esperando una cinta con el primero parado en la punta o en el costado. '' si corre */
@@ -26,7 +26,7 @@ function espera(o, O, Mi) {
 /** [luz, por qué]. Solo lo rojo necesita que uno haga algo. */
 export function estadoDe(o, O, Mi) {
   if (o.tipo === 'almacen') return o.L.length < O.tope(o) ? nada : [FRENADA, 'lleno']
-  if (o.tipo === 'contenedor') return Mi.cabe(o) ? nada : [FRENADA, 'lleno']
+  if (o.G) return Mi.cabe(o) ? nada : [FRENADA, 'lleno']
   if (esMaquina(o)) return O.hechos(o) >= O.tope(o) ? [FRENADA, 'con la bandeja llena'] : o.anda ? nada : [ESPERA, 'sin trabajo']
   if (o.tipo === 'montacargas') { o.saco ??= O.n; return o.est === ARRIBA && o.L.length && O.n - o.saco > 480 ? [FRENADA, 'arriba y nadie lo vacía'] : o.est === ABAJO && !o.L.length ? [ESPERA, 'esperando carga'] : nada }
   if (esBrazo(o)) return !o.S || !o.D ? [FRENADA, !o.S && !o.D ? 'no llega a ningún contenedor' : !o.S ? 'no tiene de dónde sacar' : 'no tiene dónde dejar'] : o.traba ? [FRENADA, 'está lleno donde deja'] : o.est === QUIETO ? [ESPERA, 'espera que haya para sacar'] : o.est === DEJA && o.t > 1 ? [ESPERA, 'espera el elevador de carga'] : nada
@@ -79,7 +79,9 @@ export class Luces {
         if (!o.filtro || (o.bif && !o.atras) || m >= TOPE || Math.abs((o.y || 0) - ojo.y) > 14) continue; const a = o.tipo === 'cinta', c = a ? this.O.centro(o, V) : V.set(o.x, o.y, o.z), w = a ? 0.215 : 0.265, y = a ? 0.2 : 0.2; Q.setFromAxisAngle(EJE, -o.r * Math.PI / 2 + Math.PI / 2); K.set(MINERALES[o.filtro[0]].color).multiplyScalar(1.5)
         for (const s of [-1, 1]) { W.set(s * w, y, 0).applyAxisAngle(EJE, -o.r * Math.PI / 2).add(c); if (m < TOPE) { this.marca.setMatrixAt(m, M.compose(W, Q, S.set(0.2, 1, 0.12))); this.marca.setColorAt(m++, K) } } S.set(1, 1, 1); continue
       }
+      if (o.tipo === 'contgalpon') { if (e === FRENADA) pon(o.x + 0.65, o.y + ALTO_CONT[this.O.mc - 1], o.z + 0.65, e); continue }
       if (o.tipo === 'almacen') { if (e === FRENADA) { const c = this.O.centro(o, V); pon(c.x + 0.44, c.y + 0.72 + this.O.altoDe(o), c.z + 0.44, e) } continue }
+      if (o.tipo === 'almacenmina') { if (e === FRENADA) pon(o.x + 0.35, o.y + this.Mi.altoA, o.z + 0.35, e); continue }
       if (o.tipo === 'contenedor') { if (e === FRENADA) pon(o.x + 0.7, o.y + ALTO_CONT[modeloDe(this.Mi.nivel.contenedor, NIVELES.contenedor) - 1], o.z + 0.7, e); continue }
       if (o.tipo === 'montacargas') { const c = this.O.centro(o, V), x = c.x, z = c.z; pon(x + 0.465, o.techo + 2.35, z + 0.465, e); for (const f of o.P) pon(x + 0.465, f + 2.02, z + 0.465, e); continue }
       if (esBrazo(o)) { const a = o.tipo === 'grua', c = a ? this.O.centro(o, V) : V.set(o.x, o.y, o.z); pon(c.x + 0.19, c.y + 0.6, c.z + 0.19, e); continue }

@@ -85,9 +85,11 @@ En el carro entra una cantidad fija de minerales: 15 en el primero, más con cad
 
 El banco abre el árbol de mejoras, con tres líneas: Personal, Superficie y Mina. Cada nodo tiene niveles y abre los que siguen. Se arrastra para recorrerlo y se acerca con la rueda.
 
-En el galpón se arma el circuito: lo que se guarda en un almacén sale por las cintas que nacen en él, y cada ventanilla de venta despacha de a un mineral. Los almacenes, las cintas y las ventanillas extra se abren en el árbol. Una cinta también puede llevar a otro almacén o cerrarse sobre sí misma. En F, en T o en + reparte por varios caminos: primero el principal y, si está lleno o demorado, otro; o uno a cada uno (`src/ramales.js`). Los brazos de carga pasan de a 100 minerales de un contenedor a otro, y cargan o vacían los elevadores de carga (`src/brazos.js`).
+En el galpón se arma el circuito: lo que se guarda en un almacén sale por las cintas que nacen en él, y cada ventanilla de venta despacha de a un mineral. Los almacenes, las cintas y las ventanillas extra se abren en el árbol. Una cinta también puede llevar a otro almacén o cerrarse sobre sí misma. En F, en T o en + reparte por varios caminos: primero el principal y, si está lleno o demorado, otro; o uno a cada uno (`src/ramales.js`). La empaquetadora arma paquetes de 20 del mismo mineral, que valen un 25 % más y se venden en la entrega de paquetes, un lugar marcado en el piso. Los pedidos del pueblo pagan un extra al completarlos (`src/pedidos.js`; se ven en el manual). Los brazos de carga pasan de a 100 minerales de un contenedor a otro, y cargan o vacían los elevadores de carga (`src/brazos.js`).
 
 El horno hace lingotes. Las gemas pasan por la prensa y después por la pulidora, y salen como joyas. Las cintas les llevan y les sacan solas.
+
+Las cintas, los containers y los almacenes son la misma pieza arriba y abajo: se levantan en el galpón, se ponen en la mina y solo cambia el modelo (`puestaEn` en `src/datos.js`); para armarlos en cada lugar hace falta la mejora de ese lugar. En cada piso de la mina entran 50 containers y 50 almacenes; en el galpón no hay tope.
 
 Los taladros, los rieles y las cintas que se sacan van al inventario, no devuelven plata: con uno elegido en la barra se lo coloca con un clic. Se pueden tener seis taladros secuenciales y seis vagonetas en toda la partida, y cada uno sale más caro que el anterior.
 

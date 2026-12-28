@@ -18,19 +18,19 @@ import { nuevoBrazo, datoBrazo } from './brazos.js'
 import { andar, crearJaula, crearPolea, alturas, ABAJO, ARRIBA, SUBE, BAJA, ESCALA } from './montacargas.js'
 /** Rumbos: 0 es -z y siguen en el sentido del reloj, vistos desde arriba */
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
-const LUGAR = 16 /* celdas de un sector */, LISTONES = 4, ALTO = { cinta: 0.3, almacen: 0.74, ventanilla: 0.88, compactador: 1.12, horno: 1.02, prensa: 0.56, pulidora: 0.56, empaquetadora: 1.1, entrega: 0.02, montacargas: 2.3, grua: 1.05 }, VUELO = 0.42
+const LUGAR = 16 /* celdas de un sector */, LISTONES = 4, ALTO = { cinta: 0.3, almacen: 0.74, contgalpon: 1.2, ventanilla: 0.88, compactador: 1.12, horno: 1.02, prensa: 0.56, pulidora: 0.56, empaquetadora: 1.1, entrega: 0.02, montacargas: 2.3, grua: 1.05 }, VUELO = 0.42
 /** De acá puede sacar una cinta que nazca pegada */
-const DA = new Set(['almacen', 'montacargas', ...Object.keys(MAQUINAS)]), MODELO = { compactador: modeloCompactador, horno: modeloHorno, prensa: modeloPrensa, pulidora: modeloPulidora, empaquetadora: modeloEmpaquetadora }
+const DA = new Set(['almacen', 'contgalpon', 'montacargas', ...Object.keys(MAQUINAS)]), MODELO = { compactador: modeloCompactador, horno: modeloHorno, prensa: modeloPrensa, pulidora: modeloPulidora, empaquetadora: modeloEmpaquetadora }
 export const esMaquina = (o) => o.tipo in MAQUINAS
 /** Cintas en alto. SUBE_G: cuánto sube como mucho de una celda a la otra. OCUPA: hasta qué altura no entra otra cosa encima. */
 export const SUBE_G = 0.35
-const OCUPA = { cinta: 0.5, almacen: 1.3, ventanilla: 2.1, compactador: 1.7, horno: 2.3, prensa: 1.5, pulidora: 1.3, empaquetadora: 1.7, entrega: 0.9, grua: 1.7 }, LOSA = ALTO_PISO - 0.2
+const OCUPA = { cinta: 0.5, almacen: 1.3, contgalpon: 1.7, ventanilla: 2.1, compactador: 1.7, horno: 2.3, prensa: 1.5, pulidora: 1.3, empaquetadora: 1.7, entrega: 0.9, grua: 1.7 }, LOSA = ALTO_PISO - 0.2
 /** Desde y hasta qué altura ocupa. Una cinta que asoma por el piso de arriba lo ocupa también ahí. */
 const tramoY = (tipo, y, sube) => (tipo === 'montacargas' ? [0, (sube ? ALTO_PISO : 0) + 2.4] : [y, tipo === 'cinta' && y + 0.5 > LOSA && y < ALTO_PISO ? ALTO_PISO + 0.1 : y + (tipo === 'almacen' ? Math.max(OCUPA.almacen, ALTO.almacen + 0.05) /* crece con las mejoras */ : OCUPA[tipo])])
 const medidas = (tipo, r) => { const { w, h } = OBRA[tipo]; return r % 2 ? [h, w] : [w, h] }
 
 // ---------- Modelos ----------
-const modeloCinta = (vuelta) => hecho(['cinta', 'cinta-izquierda', 'cinta-derecha'][vuelta]), modeloAlmacen = (nivel) => hecho(`almacen-${Math.min(7, Math.max(1, nivel))}`), modeloVentanilla = () => hecho('ventanilla')
+const modeloCinta = (vuelta) => hecho(['cinta', 'cinta-izquierda', 'cinta-derecha'][vuelta]), contGalpon = (n) => hecho('contenedor-' + n).malla().geometry.clone().scale(0.94, 1, 0.94), modeloAlmacen = (nivel) => hecho(`almacen-${Math.min(7, Math.max(1, nivel))}`), modeloVentanilla = () => hecho('ventanilla')
 /** Alto del cajón. Entran de a 16 por piso. */
 function flecha() { const s = new T.Shape([[-0.12, 0.1], [0, 0.2], [0.12, 0.1], [0.045, 0.1], [0.045, -0.16], [-0.045, -0.16], [-0.045, 0.1]].map((p) => new T.Vector2(...p))), g = new T.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g }
 
@@ -47,17 +47,17 @@ export class Obra {
   constructor(f, escena) {
     this.f = f; this.escena = escena; this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.fase = 0; this.n = 0; this.salen = []; this.nivel = { venta: 0, almacen: 1, cinta: 1, compactador: 1, horno: 1, prensa: 1, pulidora: 1, empaquetadora: 1 }; this.alfa = 0; this.pasa = CINTAS[1].rapidez / C * PASO
     const inst = (c, max) => { const m = new T.InstancedMesh(c.malla().geometry, MAT, max); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; escena.add(m); return m }
-    this.sect = new Map(); this.mod = { recta: inst(modeloCinta(0), 1), izq: inst(modeloCinta(1), 1), der: inst(modeloCinta(2), 1), ramal1: inst(modeloRamal('cinta', 1), 1), ramal2: inst(modeloRamal('cinta', 2), 1), ramal3: inst(modeloRamal('cinta', 3), 1), ramal4: inst(modeloRamal('cinta', 4), 1), almacen: inst(modeloAlmacen(1), 1), ventanilla: inst(modeloVentanilla(), 1), compactador: inst(modeloCompactador(1), 1), pison: inst(modeloPison(), 60), horno: inst(modeloHorno(1), 1), prensa: inst(modeloPrensa(1), 1), pulidora: inst(modeloPulidora(1), 1), empaquetadora: inst(modeloEmpaquetadora(1), 1), entrega: inst(modeloEntrega(), 1), sello: inst(modeloSello(), 60), brasa: inst(modeloBrasa(), 60), cabezal: inst(modeloCabezal(), 60), rueda: inst(modeloRueda(), 60), pata: inst(hecho('cinta-pata'), 600), liston: inst({ malla: () => ({ geometry: placa(0.378, C / LISTONES) }) }, 1200 * LISTONES) }
+    this.sect = new Map(); this.mod = { recta: inst(modeloCinta(0), 1), izq: inst(modeloCinta(1), 1), der: inst(modeloCinta(2), 1), ramal1: inst(modeloRamal('cinta', 1), 1), ramal2: inst(modeloRamal('cinta', 2), 1), ramal3: inst(modeloRamal('cinta', 3), 1), ramal4: inst(modeloRamal('cinta', 4), 1), almacen: inst(modeloAlmacen(1), 1), contgalpon: inst({ malla: () => ({ geometry: contGalpon(1) }) }, 1), relleno: inst(new Carpintero(7).tabla(0, 0, 0, 1.33, 1, 1.33, '#2a2420', { torcido: 0, info: [0.95, 0, 0] }), 400), ventanilla: inst(modeloVentanilla(), 1), compactador: inst(modeloCompactador(1), 1), pison: inst(modeloPison(), 60), horno: inst(modeloHorno(1), 1), prensa: inst(modeloPrensa(1), 1), pulidora: inst(modeloPulidora(1), 1), empaquetadora: inst(modeloEmpaquetadora(1), 1), entrega: inst(modeloEntrega(), 1), sello: inst(modeloSello(), 60), brasa: inst(modeloBrasa(), 60), cabezal: inst(modeloCabezal(), 60), rueda: inst(modeloRueda(), 60), pata: inst(hecho('cinta-pata'), 600), liston: inst({ malla: () => ({ geometry: placa(0.378, C / LISTONES) }) }, 1200 * LISTONES) }
     this.monta = cargaDe({}); this.jaula = { cajon: geometria('montacargas-cajon-1'), polea: crearPolea(), soga: new T.CylinderGeometry(0.012, 0.012, 1, 5), matSoga: new T.MeshStandardMaterial({ color: '#8d744d', roughness: 1 }) }
     // Vista previa de lo que se va a colocar
     this.fan = new T.Group(); this.matFan = new T.MeshBasicMaterial({ color: '#8fd07a', transparent: true, opacity: 0.42, depthWrite: false, fog: false }); this.fanM = {}
-    for (const [t, m] of [['cinta', this.mod.recta], ['almacen', this.mod.almacen], ['ventanilla', this.mod.ventanilla], ['compactador', this.mod.compactador], ['horno', this.mod.horno], ['prensa', this.mod.prensa], ['pulidora', this.mod.pulidora], ['empaquetadora', this.mod.empaquetadora], ['entrega', this.mod.entrega], ['montacargas', { geometry: crearJaula([-0.3]) }]]) { const q = this.fanM[t] = new T.Mesh(m.geometry, this.matFan); this.fan.add(q) }
+    for (const [t, m] of [['cinta', this.mod.recta], ['almacen', this.mod.almacen], ['contgalpon', this.mod.contgalpon], ['ventanilla', this.mod.ventanilla], ['compactador', this.mod.compactador], ['horno', this.mod.horno], ['prensa', this.mod.prensa], ['pulidora', this.mod.pulidora], ['empaquetadora', this.mod.empaquetadora], ['entrega', this.mod.entrega], ['montacargas', { geometry: crearJaula([-0.3]) }]]) { const q = this.fanM[t] = new T.Mesh(m.geometry, this.matFan); this.fan.add(q) }
     this.flecha = new T.Mesh(flecha(), new T.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.9, depthTest: false, fog: false })); this.flecha.renderOrder = 6; this.fan.add(this.flecha); this.salen3 = flechas(this.flecha.geometry); this.fan.add(this.salen3); this.fan.visible = false; escena.add(this.fan)
   }
 
   /** Lleva las mejoras a lo armado: ritmo de venta, cupo y alto de los almacenes, rapidez de las cintas */
   mejorar(e) {
-    this.D = obraDe(e); this.gap = 0.5 / apretado(e) // cuánto dejan entre uno y otro en las cintas, en celdas
+    this.D = obraDe(e); const mc = modeloDe(Math.max(1, e.contenedor || 0), NIVELES.contenedor); if (this.mc !== mc) { this.mc = mc; const m = this.mod.contgalpon; m.geometry.dispose(); this.fanM.contgalpon.geometry = m.geometry = contGalpon(mc) } this.gap = 0.5 / apretado(e) // cuánto dejan entre uno y otro en las cintas, en celdas
     const n = this.nivel = { venta: e.venta, almacen: Math.max(1, e.almacen), cinta: Math.max(1, e.cinta), pozo: e.pozo || 0 }, antes = this.maq || {}; this.maq = {}; for (const t in MAQUINAS) { n[t] = Math.max(1, e[t]); this.maq[t] = n[t]; if (antes[t] !== n[t] && (antes[t] || n[t] > 1)) { this.mod[t].geometry.dispose(); this.fanM[t].geometry = this.mod[t].geometry = MODELO[t](n[t]).malla().geometry } } this.pasa = CINTAS[n.cinta].rapidez / C * PASO; const mo = modeloDe(n.almacen, NIVELES.almacen), alto = altoAlmacen(mo); if (Math.abs(alto - ALTO.almacen) < 0.001) return this.cajones(e)
     ALTO.almacen = alto; const m = this.mod.almacen; m.geometry.dispose(); this.fanM.almacen.geometry = m.geometry = modeloAlmacen(mo).malla().geometry
     for (const o of this.lista) if (o.tipo === 'almacen') { for (const c of o.cols) { this.porCol.delete(c.handle); this.f.mundo.removeCollider(c, true) } o.cols = []; this.chocar(o) } this.cajones(e)
@@ -83,6 +83,7 @@ export class Obra {
   /** mas: en un elevador de carga, a qué piso va y cómo estaba; en una máquina, cuánto lleva hecho */
   poner(tipo, i, k, r, pagado = 0, fichas = [], mas = {}) {
     const [w, h] = medidas(tipo, r), o = { tipo, i, k, r, w, h, pagado, L: [], t: 0, turno: 0, cols: [], P: alturas(this.nivel.pozo), filtro: mas.filtro || null, por: porDe(mas.por, mas.filtro), nom: mas.nom || '', bif: tipo === 'cinta' ? ramalDe(mas.bif) : null, sale: mas.sale || 0, alt: mas.alt || 0, sube: mas.sube ? 1 : 0 }; o.ya = o.yb = o.alt; o.techo = o.sube ? ALTO_PISO : 0; o.fondo = o.P.at(-1); this.lista.push(o); this.cargasL = null; for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) { const c = i + a + ',' + (k + b), L = this.celdas.get(c); L ? L.push(o) : this.celdas.set(c, [o]) }
+    if (tipo === 'contgalpon') { this.centro(o, V); o.G = {}; o.n = 0; o.x = V.x; o.y = V.y; o.z = V.z; for (const t in mas.G || {}) if (MINERALES[t]) this.mina.guardarEn(o, t, mas.G[t][1], mas.G[t][0]) }
     this.chocar(o)
     for (const q of fichas) { const u = this.ficha(q[0], q[1]); if (tipo === 'cinta') { u.s = q[2]; u.de = q[3] } if (tipo === 'almacen' || tipo === 'montacargas' || tipo === 'entrega') u.n = this.puesto(o); if (tipo in MAQUINAS && q[2]) { u.fin = true; u.n = this.puesto(o) } o.L.push(u) }
     if (tipo in MAQUINAS) o.t = mas.t || 0; if (tipo === 'empaquetadora') { o.pila = {}; for (const [t, q] of Object.entries(mas.pila || {})) if (MINERALES[t] && q[0] > 0) o.pila[t] = [q[0], q[1]] } if (tipo === 'montacargas') { o.piso = Math.min(mas.piso || 0, o.P.length - 1); o.para = o.P[o.piso]; o.pide = new Map(); o.llama = null; o.hechos = mas.hechos || 0; o.est = mas.est ?? ARRIBA; o.y = o.est === ARRIBA ? o.techo : mas.y ?? 0; o.manda = !!mas.manda; o.junta = mas.junta || 0; this.jaulaDe(o) } if (tipo === 'grua') nuevoBrazo(o, mas)
@@ -148,7 +149,7 @@ export class Obra {
 
   // ---------- Fichas ----------
   ficha(t, kg, desde) { return { t, kg, f: Math.floor(Math.random() * formasDe(t)), e: escala(t, kg), q: MINERALES[t].forma ? new T.Quaternion().setFromAxisAngle(EJE, Math.random() * 6.283) : new T.Quaternion().random(), o: desde ? new T.Vector3().copy(desde) : null, v: desde ? 0 : 1, s: 0, de: 0 } }
-  tope(o) { return o.tipo === 'almacen' ? this.D.almacen : o.tipo === 'montacargas' ? this.monta.cupo : o.tipo === 'empaquetadora' ? this.D.sale / 2 | 0 /* los paquetes ocupan más */ : esMaquina(o) ? this.D.sale : o.tipo === 'ventanilla' ? this.D.mostrador : OBRA[o.tipo].cupo }
+  tope(o) { return o.G ? this.mina.E.dep : o.tipo === 'almacen' ? this.D.almacen : o.tipo === 'montacargas' ? this.monta.cupo : o.tipo === 'empaquetadora' ? this.D.sale / 2 | 0 /* los paquetes ocupan más */ : esMaquina(o) ? this.D.sale : o.tipo === 'ventanilla' ? this.D.mostrador : OBRA[o.tipo].cupo }
   /** En el mostrador: de a diez, y lo demás encima */
   enFila(u, n) { const x = -0.44 + ((n % 10 / 2) | 0) * 0.2, z = n % 2 ? 0.12 : -0.05, h = ((n / 10) | 0) * 0.12; if (u.x === undefined) { u.x = x; u.z = z; u.h = h } u.h += (h - u.h) * 0.12; u.x += (x - u.x) * 0.12; u.z += (z - u.z) * 0.12 }
   /** Segundos por pieza de una máquina */
@@ -158,7 +159,7 @@ export class Obra {
   /** Lo que espera su turno en una máquina */
   esperan(o) { let n = 0; for (const u of o.L) if (!u.fin) n++; return n }
   /** Lo que se cuenta al mirar una pieza: en las máquinas, lo terminado */
-  hechos(o) { return esMaquina(o) ? o.L.length - this.esperan(o) : o.L.length }
+  hechos(o) { return o.G ? o.n : esMaquina(o) ? o.L.length - this.esperan(o) : o.L.length }
   /** ¿Sirve este mineral para esta pieza? */
   acepta(o, t) { return o.tipo === 'ventanilla' ? !esPaquete(t) : o.tipo === 'entrega' ? esPaquete(t) : !esMaquina(o) || t in RECETAS[o.tipo] }
   /** ¿Entra una ficha que llega por una cinta? Las máquinas dejan pasar lo que no trabajan; los lugares de venta, no. */
@@ -166,15 +167,15 @@ export class Obra {
   /** El primer lugar libre */
   puesto(o) { const m = esMaquina(o), L = o.L, k = L.length; if (OCUPADO.length <= k) OCUPADO = new Uint8Array(k * 2); else OCUPADO.fill(0, 0, k + 1); for (const q of L) if (q.n <= k && !(m && !q.fin)) OCUPADO[q.n] = 1; let n = 0; while (OCUPADO[n]) n++; return n }
   /** ¿Hay lugar para uno más? El elevador de carga solo recibe a mano, y abajo. */
-  cabe(o, mano = false) { if (o.tipo === 'grua') return false; if (o.tipo === 'montacargas') return mano && o.est === ABAJO && !o.manda && o.L.length < this.monta.cupo; if (esMaquina(o)) return this.esperan(o) < ENTRA; return o.tipo === 'cinta' ? !o.L.length || o.L.at(-1).s >= this.gap : o.L.length < this.tope(o) }
+  cabe(o, mano = false) { if (o.G) return o.n < this.tope(o); if (o.tipo === 'grua') return false; if (o.tipo === 'montacargas') return mano && o.est === ABAJO && !o.manda && o.L.length < this.monta.cupo; if (esMaquina(o)) return this.esperan(o) < ENTRA; return o.tipo === 'cinta' ? !o.L.length || o.L.at(-1).s >= this.gap : o.L.length < this.tope(o) }
   /** Mete una ficha. de: rumbo con el que llega a una cinta. */
-  meter(o, u, de = o.r, mano = false) { if (!this.cabe(o, mano)) return false; u.fin = false; u.nm = -1; if (o.tipo === 'cinta') { anota(o, this.n); u.s = u.d = 0; u.de = de; u.mov = true } if (o.tipo === 'almacen' || o.tipo === 'montacargas' || o.tipo === 'entrega') u.n = this.puesto(o); if (esMaquina(o)) u.k = this.esperan(o); if (o.tipo === 'ventanilla') { u.x = undefined; u.lav = !mano && !!u.cin } u.cin = o.tipo === 'cinta'; o.L.push(u); this.alEntrar?.(o, u); return true }
+  meter(o, u, de = o.r, mano = false) { if (!this.cabe(o, mano)) return false; if (o.G) return this.mina.meter(o, u); u.fin = false; u.nm = -1; if (o.tipo === 'cinta') { anota(o, this.n); u.s = u.d = 0; u.de = de; u.mov = true } if (o.tipo === 'almacen' || o.tipo === 'montacargas' || o.tipo === 'entrega') u.n = this.puesto(o); if (esMaquina(o)) u.k = this.esperan(o); if (o.tipo === 'ventanilla') { u.x = undefined; u.lav = !mano && !!u.cin } u.cin = o.tipo === 'cinta'; o.L.push(u); this.alEntrar?.(o, u); return true }
   /** Lo próximo que se puede sacar: de un cajón, lo de más arriba; de una máquina, lo terminado. O null. */
-  proximo(o, mano = false, va = null) { if (o.tipo === 'montacargas' && o.est !== ARRIBA && !(mano && o.est === ABAJO && !o.manda)) return null; const m = esMaquina(o); let a = null; for (const q of o.L) if ((!m || q.fin) && (!a || q.n > a.n) && (!va || va(q))) a = q; return a }
-  sacar(o, mano, va) { const u = this.proximo(o, mano, va); if (u) o.L.splice(o.L.indexOf(u), 1); return u }
+  proximo(o, mano = false, va = null) { if (o.G) return this.mina.proximo(o, mano, va); if (o.tipo === 'montacargas' && o.est !== ARRIBA && !(mano && o.est === ABAJO && !o.manda)) return null; const m = esMaquina(o); let a = null; for (const q of o.L) if ((!m || q.fin) && (!a || q.n > a.n) && (!va || va(q))) a = q; return a }
+  sacar(o, mano, va) { if (o.G) return this.mina.sacar(o, mano, va); const u = this.proximo(o, mano, va); if (u) o.L.splice(o.L.indexOf(u), 1); return u }
   /** Dónde está una ficha adentro de su pieza */
   donde(o, u, out, mas = 0) {
-    const c = this.centro(o, out)
+    if (o.G) return this.mina.donde(o, u, out); const c = this.centro(o, out)
     if (o.tipo === 'cinta') {
       const d = DIR[o.r], g = DIR[u.de], s = Math.min(1, u.s + (u.mov ? mas : 0)), y = o.ya + (o.yb - o.ya) * s; if (u.de === o.r) return out.set(c.x + d[0] * (s - 0.5) * C, y + 0.3 + 0.085 * u.e, c.z + d[1] * (s - 0.5) * C)
       const f = s * Math.PI / 2, a = C / 2, p = Math.cos(f), q = Math.sin(f); return out.set(c.x + a * (-g[0] + d[0] - d[0] * p + g[0] * q), y + 0.3 + 0.085 * u.e, c.z + a * (-g[1] + d[1] - d[1] * p + g[1] * q))
@@ -210,7 +211,7 @@ export class Obra {
     }
     for (const o of this.lista) {
       // Una cinta con filtro que nace acá se lleva solo lo que deja pasar. Si no había nada, no vuelve a buscar hasta que entre o salga algo.
-      if (o.salidas.length && o.L.length) for (let i = 0; i < o.salidas.length; i++) { const c = o.salidas[(o.turno + i) % o.salidas.length], ult = o.L.at(-1); if (!this.cabe(c) || (c.filtro && c.nadaU === ult && c.nadaN === o.L.length && !esMaquina(o))) continue; const u = this.sacar(o, false, c.filtro && ((q) => c.filtro.includes(q.t))); if (!u) { if (o.tipo === 'montacargas' && o.est !== ARRIBA) break; c.nadaU = ult; c.nadaN = o.L.length; continue } c.nadaU = null; o.saco = this.n; u.o = this.donde(o, u, new T.Vector3()); u.v = 0; this.meter(c, u); o.turno = (o.turno + i + 1) % o.salidas.length; break }
+      const hay = o.G ? o.n : o.L.length; if (o.salidas.length && hay) for (let i = 0; i < o.salidas.length; i++) { const c = o.salidas[(o.turno + i) % o.salidas.length], ult = o.G || o.L.at(-1); if (!this.cabe(c) || (c.filtro && c.nadaU === ult && c.nadaN === hay && !esMaquina(o))) continue; const u = this.sacar(o, false, c.filtro && ((q) => c.filtro.includes(q.t))); if (!u) { if (o.tipo === 'montacargas' && o.est !== ARRIBA) break; c.nadaU = ult; c.nadaN = hay; continue } c.nadaU = null; o.saco = this.n; u.o = this.donde(o, u, new T.Vector3()); u.v = 0; this.meter(c, u); o.turno = (o.turno + i + 1) % o.salidas.length; break }
       if (o.tipo === 'montacargas') { const q = andar(o, this.n, this.monta); if (q) o.saco = this.n; if (q) this.alMontar?.(q, o) }
       if (esMaquina(o)) this.elaborar(o)
       if (o.tipo === 'entrega') { // de a un paquete, del que quedó más arriba: tarda más que un mineral suelto, pero son veinte
@@ -258,12 +259,13 @@ export class Obra {
     const clave = this.nivel.almacen, hasta = ALMACENES[clave].ve, lugar = this.fijo ||= (o, u) => M.compose(this.donde(o, u, V), u.q, S.setScalar(u.e)); for (const o of this.lista) if (o.tipo === 'almacen') { if ((o.oculto = this.escondido(o, ojo, luz))) { if (o.qd) F.soltar(o) } else F.almacen(o, clave, hasta, lugar) } }
   /** pon(tipo, forma, matriz): agrega un mineral a los que dibuja Carbon. lejos: desde dónde se mira, si es en la mina y el galpón no se ve. */
   dibujar(a, dt, pon, lejos = null) {
-    const mas = this.pasa * a; this.alfa = a; this.partes(dt); const tope = MONTA.cajones[this.monta.cajon]
-    for (const o of this.lista) { if (lejos && (o.tipo !== 'montacargas' || Math.abs(o.y - lejos.y) > 12)) { volar(o, dt / VUELO); continue } if (o.tipo === 'almacen' ? o.oculto : o.tipo === 'cinta' && o.dib?.nada) { volar(o, dt / VUELO); continue } const guarda = o.tipo === 'almacen', monta = o.tipo === 'montacargas'; if (guarda && !o.qv) continue; const alto = monta && this.altura(o); for (const u of o.L) {
+    const mas = this.pasa * a; this.alfa = a; this.partes(dt); let nr = 0; const tope = MONTA.cajones[this.monta.cajon]
+    for (const o of this.lista) { if (lejos && (o.tipo !== 'montacargas' || Math.abs(o.y - lejos.y) > 12)) { volar(o, dt / VUELO); continue } if (o.tipo === 'almacen' ? o.oculto : o.tipo === 'cinta' && o.dib?.nada) { volar(o, dt / VUELO); continue } if (o.G) { if (o.dib?.nada) { o.L.length = 0; continue } for (const q of this.mina.capaDe(o)) pon(q.t, q.f, q.m); if (o.n > 49 && nr < 400) { const h = this.mina.alturaDe(o) - 0.06; this.mod.relleno.setMatrixAt(nr++, M.compose(V.set(o.x, o.y + h / 2, o.z), Q.identity(), S.set(1, h, 1))) } if (o.L.some((u) => u.v >= 1)) o.L = o.L.filter((u) => u.v < 1) } const guarda = o.tipo === 'almacen', monta = o.tipo === 'montacargas'; if (guarda && !o.qv) continue; const alto = monta && this.altura(o); for (const u of o.L) {
       if (u.v >= 1 && guarda) continue
       if (u.v >= 1 && monta) { if (u.n >= tope) continue /* lo de la tolva de acopio va adentro */; if (u.nm !== u.n) { u.nm = u.n; (u.m ||= new T.Matrix4()).compose(this.donde(o, u, V), u.q, S.setScalar(u.e)); u.my = V.y - alto } u.m.elements[13] = u.my + alto; pon(u.t, u.f, u.m); continue } // adentro del cajón no se mueven: la cuenta se hace una vez
       u.nm = -1; this.donde(o, u, V, mas); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v), y = V.y; V.lerpVectors(u.o, V, k); V.y += Math.sin(u.v * Math.PI) * (0.12 + Math.abs(y - u.o.y) * 0.35) } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e)))
     } }
+    { const r = this.mod.relleno; r.count = nr; r.visible = nr > 0; if (nr) r.instanceMatrix.needsUpdate = true }
     for (let i = this.salen.length - 1; i >= 0; i--) { const u = this.salen[i]; u.sale += dt / 0.4; if (u.sale >= 1) { this.salen.splice(i, 1); continue } if (lejos) continue; V.lerpVectors(u.a, u.b, facil(u.sale)); V.y += Math.sin(u.sale * Math.PI) * 0.1; pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e * (1 - u.sale * u.sale * 0.8)))) }
     const m = this.mod.liston, fase = this.fase + mas + 1, corre = this.pasa * dt * 60, u = { e: 0, mov: false }; let n = 0; S.set(1, 1, 1)
     const A = m.instanceMatrix.array, van = m.instanceMatrix.count - LISTONES; if (!lejos) for (const o of this.cintas) { if (o.dib?.nada) continue; if (n > van) break; const cu = o.curva, f = (fase - atraso(o, corre, LISTONES)) * LISTONES % 1, ini = !o.entra.length, fin = o.va?.tipo !== 'cinta'
@@ -300,7 +302,7 @@ export class Obra {
 
   // ---------- Guardado ----------
   datos() { return this.lista.map((o) => this.dato(o)) }
-  dato(o) { const d = (n) => Math.round(n * 1000) / 1000; return [o.tipo, o.i, o.k, o.r, o.pagado, o.L.map((u) => (o.tipo === 'cinta' ? [u.t, u.kg, d(u.s), u.de] : u.fin ? [u.t, u.kg, 1] : [u.t, u.kg])), o.tipo === 'montacargas' ? { piso: o.piso, hechos: o.hechos, est: o.est, y: d(o.y), manda: o.manda, sale: o.sale, junta: d(o.junta || 0) || undefined, sube: o.sube || undefined } : o.tipo === 'grua' ? { ...datoBrazo(o), alt: o.alt || undefined } : esMaquina(o) ? { t: d(o.t), alt: o.alt || undefined, pila: o.pila && { ...o.pila } } : o.filtro || o.alt || o.bif || o.nom ? { filtro: o.filtro || undefined, por: o.por || undefined, bif: o.bif || undefined, alt: o.alt || undefined, nom: o.nom || undefined } : undefined] }
+  dato(o) { const d = (n) => Math.round(n * 1000) / 1000; return [o.tipo, o.i, o.k, o.r, o.pagado, (o.G ? [] : o.L).map((u) => (o.tipo === 'cinta' ? [u.t, u.kg, d(u.s), u.de] : u.fin ? [u.t, u.kg, 1] : [u.t, u.kg])), o.tipo === 'montacargas' ? { piso: o.piso, hechos: o.hechos, est: o.est, y: d(o.y), manda: o.manda, sale: o.sale, junta: d(o.junta || 0) || undefined, sube: o.sube || undefined } : o.tipo === 'grua' ? { ...datoBrazo(o), alt: o.alt || undefined } : esMaquina(o) ? { t: d(o.t), alt: o.alt || undefined, pila: o.pila && { ...o.pila } } : o.G ? { G: structuredClone(o.G), nom: o.nom || undefined, alt: o.alt || undefined } : o.filtro || o.alt || o.bif || o.nom ? { filtro: o.filtro || undefined, por: o.por || undefined, bif: o.bif || undefined, alt: o.alt || undefined, nom: o.nom || undefined } : undefined] }
   cargar(D) { for (const [t, i, k, r, p, L, mas] of D) if (OBRA[t]) this.poner(t, i, k, r, p, L, mas) }
 }
 /** e: las mejoras de la partida */
