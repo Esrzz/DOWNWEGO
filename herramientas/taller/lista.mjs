@@ -23,6 +23,7 @@ for (const p of PERSONAJES) {
   MODELOS['minero-' + p.id] = { nombre: p.nombre, uso: 'Personaje entero, con huesos. Mira a +z, su izquierda es +x y los pies están en y = 0. Cada mano viene abierta y cerrada; las cerradas van ocultas y el juego las muestra cuando agarra algo.', arma: () => cuerpo(p.id) }
   MODELOS['manos-' + p.id] = { nombre: 'Manos de ' + p.nombre, uso: 'La derecha en primera persona; el juego espeja la izquierda. "mano" tiene un hueso por falange y el juego la cierra sobre cada mango; el dorso mira a +x y el pulgar va hacia +y. "antebrazo" sale de la muñeca (origen) hacia +z.', arma: () => manos(p.id) }
 }
+MODELOS['manos-molde'] = { nombre: 'Manos sin dueño', uso: 'Las que se pintan con los colores de un personaje cargado por alguien. No tiene manga: el brazo es el de cada uno.', arma: () => manos('molde').filter((p) => p.nombre.startsWith('mano')) }
 import * as nuevos from './nuevos.mjs'
 nuevos.CONTENEDOR.forEach((c, i) => pon(`contenedor-${i + 1}`, `Container de la mina, nivel ${i + 1}`, `Ocupa 2 × 2 tramos (${(c.medio * 2).toFixed(2)} m) y mide ${c.alto} m de alto. Por dentro, ${(c.dentro * 2).toFixed(1)} × ${(c.dentro * 2).toFixed(1)} m desde y = ${c.piso}.`, nuevos.contenedor(i + 1)))
 for (const n of [1, 2, 3]) pon(`compactador-${n}`, `Compactador, nivel ${n}`, MQ + ' Recibe por atrás (-z), en la tolva.', nuevos.compactador(n)); pon('pison-compactador', 'Pisón del compactador', 'El origen es la cara que aplasta. Sube y baja sobre y.', nuevos.pison, { rincon: 0.08, apoya: false })
