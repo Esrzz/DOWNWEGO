@@ -37,7 +37,7 @@
 <main class="menu" id="menu" hidden>
   <h1>DOWNWEGO</h1>
   <nav>
-    <button id="jugar">Jugar</button><button class="sec" data-sala>Jugar con otros</button>
+    <button id="jugar">Jugar</button><button class="sec" data-sala>Jugar con otros</button><button class="sec" data-amigos>Amigos</button>
     <button class="sec" id="ir-vestidor">Elegir personaje</button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button>
   </nav>
 </main>
@@ -47,7 +47,7 @@
 </section>
 <p id="pista" hidden>Arrastrá para girarlo</p>
 
-<div class="panel" id="pausa" hidden><div class="caja"><h2>Pausa</h2><p id="guardado" role="status"></p><nav><button id="volver">Seguir</button><button class="sec" id="ir-galpon" hidden>Volver al galpón<small>Con la antorcha. El mineral que llevás encima queda ahí</small></button><button class="sec" id="traer" hidden>Traer el carro al galpón<small>Llega vacío: la carga queda en el lugar</small></button><button class="sec" data-sala>Jugar con otros</button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button><button class="sec" id="al-menu">Menú principal</button></nav><details id="viejos" hidden><summary>Últimos mensajes</summary><ul id="viejos-lista"></ul></details></div></div>
+<div class="panel" id="pausa" hidden><div class="caja"><h2>Pausa</h2><p id="guardado" role="status"></p><nav><button id="volver">Seguir</button><button class="sec" id="ir-galpon" hidden>Volver al galpón<small>Con la antorcha. El mineral que llevás encima queda ahí</small></button><button class="sec" id="traer" hidden>Traer el carro al galpón<small>Llega vacío: la carga queda en el lugar</small></button><button class="sec" data-sala>Jugar con otros</button><button class="sec" data-amigos>Amigos</button><button class="sec" data-ver="opciones">Opciones</button><button class="sec" data-ver="controles">Controles</button><button class="sec" id="al-menu">Menú principal</button></nav><details id="viejos" hidden><summary>Últimos mensajes</summary><ul id="viejos-lista"></ul></details></div></div>
 <div class="panel" id="opciones" hidden><div class="caja"><h2>Opciones</h2><div id="grupos" role="tablist"></div><div id="ajustes"></div><div class="pie"><button class="sec" id="fabrica">Restablecer</button><button data-cerrar>Listo</button></div></div></div>
 <div class="panel" id="controles" hidden><div class="caja"><h2>Controles</h2><p id="tecla-ayuda" role="status"></p><dl class="teclas">
   <dt><button class="tec" data-tecla="KeyW"></button><button class="tec" data-tecla="KeyA"></button><button class="tec" data-tecla="KeyS"></button><button class="tec" data-tecla="KeyD"></button></dt><dd>Caminar</dd>
@@ -91,6 +91,7 @@
 <div class="panel" id="borrar" hidden><div class="caja chica"><h2 id="borrar-cual">¿Borrar la partida?</h2><p>Se borran su mina, su dinero y sus mejoras. No se puede deshacer. Las copias que guardaste en su oficina quedan.</p><div class="pie"><button class="sec" id="no">Conservarla</button><button class="mal" id="si">Borrar</button></div></div></div>
 <div class="panel" id="mudar" hidden><div class="caja chica"><h2 id="mudar-cual">¿Pasar la partida a la mina nueva?</h2><p>La mina nueva es un túnel de 28 m de ancho y 280 m de largo con cuatro pisos, y los minerales mejoran a medida que entrás. Empieza sin cavar: lo que cavaste en la de ahora se pierde.</p><p>Conservás la plata, las mejoras, el galpón, lo que llevás encima y el carro con su carga. Los taladros, containers, rieles y cintas de abajo van a tu inventario, con lo que tengan adentro; las vagonetas y los focos devuelven lo pagado, y el mineral que quedó abajo se vende. Si tenías comprados más pisos de los que hay ahora, se devuelve lo que costaron.</p><p id="mudar-copia" role="status"></p><div class="pie"><button class="sec" id="mudar-no">Dejarla como está</button><button id="mudar-si">Pasar a la mina nueva</button></div></div></div>
 <div class="panel" id="sala" hidden><div class="caja chica"><h2>Jugar con otros</h2><div id="sala-cuerpo"></div><p id="sala-dice" role="status"></p><div class="pie"><button class="sec" data-cerrar>Volver</button></div></div></div>
+<div class="panel" id="amigos" hidden><div class="caja"><h2>Amigos</h2><div id="amigos-cuerpo"></div><p id="amigos-dice" role="status"></p><div class="pie"><button class="sec" data-cerrar>Volver</button></div></div></div>
 <div id="cargando"><h1>DOWNWEGO</h1><p id="carga-ini" role="status">Encendiendo la antorcha…</p><ul id="carga-gente" hidden></ul><button class="sec" id="carga-ya" hidden>Arrancar sin esperar</button><button class="sec" id="carga-no" hidden>Volver al menú</button></div>
 <script type="module" src="/src/main.js"></script>
 </body></html>

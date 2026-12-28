@@ -19,6 +19,7 @@ import { M, F, EN_MANO, ACCIONES, FASE, empacar, desempacar } from './protocolo.
 import { ponerPose, leerPose, poseDe } from './pose.js'
 import { Compa, latir } from './gente.js'
 import { marcas, abrirSala } from './puerta.js'
+import { miCodigo, CODIGO } from './amigos.js'
 /** Lo que es de cada jugador y no de la partida */
 const PROPIO = ['jug', 'cam', 'manos', 'inv', 'mochila', 'partes', 'conParte', 'fijo', 'llevo', 'mira', 'armando', 'parte', 'rumbo', 'guion', 'tramo', 'trazo', 'cuenta', 'mueve', 'borra', 'saca', 'salidas', 'tE', 'apuntada', 'antesParte', 'fijoP', 'tVende', 'via', 'falta', 'puede', 'dondeV', 'dondeC', 'dondeT', 'largoT', 'viaja', 'rumboW', 'plano', 'ultPlano', 'cava', 'modos', 'gacho', 'apreta', 'apreta2', 'avisoMochila', 'avisoRoca', 'tLleno', 'tTope', 'tPiedra', 'verModo', 'repetir', 'ui', 'op', 'enBanco', 'jugando', 'sinCaptura', 'tecla', 'hist']
 /** Ruidos de una acción que también oyen los que están cerca, y los que son solo para quien la hizo */
@@ -33,7 +34,7 @@ export class Anfitrion {
   constructor(juego, sala, nombre) {
     Object.assign(this, { J: juego, codigo: sala.codigo, llave: sala.llave, nombre, gente: new Map(), n: 0, cosas: new Map(), copias: new Map(), llevados: juego.llevo, actor: null, dentro: 0, nuevos: [], tP: 0, tC: 0, tD: 0, tN: 0, tick: 0, estado: 'abriendo' }); this.enPausa = ''
   }
-  get jugadores() { return [{ n: 0, nombre: this.nombre, yo: true, jefe: true, jug: this.J.jug }, ...[...this.gente.values()].filter((g) => g.listo).map((g) => ({ n: g.n, nombre: g.nombre, via: g.via, ms: g.ms, jug: g.jug }))] }
+  get jugadores() { return [{ n: 0, nombre: this.nombre, yo: true, jefe: true, jug: this.J.jug, am: miCodigo() }, ...[...this.gente.values()].filter((g) => g.listo).map((g) => ({ n: g.n, nombre: g.nombre, via: g.via, ms: g.ms, jug: g.jug, am: g.am }))] }
   /** Cada 2 segundos se mide a todos y se le cuenta a todos */
   async pings() { const L = [...this.gente.values()].filter((g) => g.listo); await Promise.all(L.map(async (g) => { g.ms = await g.lazo.ping() })); this.todos({ k: 'ping', L: L.map((g) => [g.n, g.ms]) }) }
 
@@ -54,7 +55,7 @@ export class Anfitrion {
   /** Los que todavía no pusieron Listo */
   get faltan() { return this.quienes.filter((g) => !g.pronto).map((g) => g.nombre) }
   /** [número, nombre, cómo viene (`FASE`)] */
-  get fases() { return [[0, this.nombre, this.montada ? 3 : this.carga ? 2 : 1], ...this.quienes.map((g) => [g.n, g.nombre, g.listo ? 3 : this.carga ? 2 : g.pronto ? 1 : 0])] }
+  get fases() { return [[0, this.nombre, this.montada ? 3 : this.carga ? 2 : 1, miCodigo()], ...this.quienes.map((g) => [g.n, g.nombre, g.listo ? 3 : this.carga ? 2 : g.pronto ? 1 : 0, g.am])] }
   verSala() { const m = { k: 'sala', L: this.fases }; if (!this.corre) for (const g of this.quienes) this.dile(g, m); if (this.carga && this.montada && !this.corre) this.J.ui.espera(this.fases.map(([, n, f]) => [n, FASE[f], f === 3]), () => this.arrancar()); this.alCambiar?.() }
   /** El anfitrión eligió la partida: empiezan a cargar todos */
   empezar() { this.carga = true; this.verSala() }
@@ -119,7 +120,7 @@ export class Anfitrion {
   llego(g) { if (g.listo || !g.mandada) return; g.listo = true; this.modelos.falta(g.compa.aspecto, g); this.ordenar(); this.lista(); if (this.corre) this.di(g, { k: 'arranca' }); if (!g.antes) this.J.ui.aviso(`${g.nombre} entró a la mina`); this.J.sucio = true; g.lazo.via().then((v) => { g.via = v; this.alCambiar?.() }); this.verSala(); this.revisar() }
   ordenar() { const L = [...this.gente.values()].filter((g) => g.listo); this.J.gente = [this.J.jug, ...L.map((g) => g.jug)]; this.J.tendido.otros = this.J.gente }
   /** Quiénes están, con su personaje y su antorcha */
-  lista() { this.todos({ k: 'gente', L: [[0, this.nombre, this.J.aspecto], ...[...this.gente.values()].filter((g) => g.listo).map((g) => [g.n, g.nombre, g.compa.aspecto])], a: this.antorcha }) }
+  lista() { this.todos({ k: 'gente', L: [[0, this.nombre, this.J.aspecto, miCodigo()], ...[...this.gente.values()].filter((g) => g.listo).map((g) => [g.n, g.nombre, g.compa.aspecto, g.am])], a: this.antorcha }) }
   /** Quién lleva la antorcha (-1: nadie) o dónde quedó clavada */
   get antorcha() { const J = this.J, a = J.ant, q = a.lleva; return [!q ? -1 : q === J.jug ? 0 : [...this.gente.values()].find((g) => g.jug === q)?.n ?? -1, v3(a.pos), J.antN.map(r3)] }
   teclas(g, t) { const o = {}; if (t && typeof t === 'object') for (const k in TECLAS) if (Object.hasOwn(t, k) && typeof t[k] === 'string' && /^[A-Za-z0-9]{1,16}$/.test(t[k])) o[k] = t[k]; g.s.op.teclas = o }
@@ -165,7 +166,7 @@ export class Anfitrion {
   /** Los personajes cargados por la gente: al anfitrión se los da cada uno, y él se los da al resto */
   get modelos() { return this.modelos_ ||= new Reparto((g, id) => this.di(g, { k: 'dame', v: id }), (id) => { for (const g of this.gente.values()) if (g.compa?.aspecto === id) g.compa.vestir(id) }) }
   oye(g, b) {
-    if (b[0] === M.MODELO) return this.modelos.llega(g, b); if (b[0] !== M.JSON) return; const m = desempacar(b); if (!m || typeof m !== 'object') return; if (!g.freno.pasa()) return; if (m.a === 'hola') { g.hola = m; if (!this.montada) return this.verSala() } if (m.a === 'listo' && !this.montada) { g.pronto = !!m.v; if (g.hola) g.hola.aspecto = m.aspecto; return this.verSala() } if (m.a === 'hola') return void this.recibir(g, m).catch((e) => { console.warn('No se pudo mandar la partida', e); this.sacar(g) }); if (!g.s || !g.mandada) return; if (m.a === 'llegue') return this.llego(g); if (!g.listo) return
+    if (b[0] === M.MODELO) return this.modelos.llega(g, b); if (b[0] !== M.JSON) return; const m = desempacar(b); if (!m || typeof m !== 'object') return; if (!g.freno.pasa()) return; if (m.a === 'hola') { g.hola = m; g.am = CODIGO.test(m.am) ? m.am : ''; if (!this.montada) return this.verSala() } if (m.a === 'listo' && !this.montada) { g.pronto = !!m.v; if (g.hola) g.hola.aspecto = m.aspecto; return this.verSala() } if (m.a === 'hola') return void this.recibir(g, m).catch((e) => { console.warn('No se pudo mandar la partida', e); this.sacar(g) }); if (!g.s || !g.mandada) return; if (m.a === 'llegue') return this.llego(g); if (!g.listo) return
     const J = this.J; this.mio = J.llevo // lo que el anfitrión tiene en las manos
     if (Object.hasOwn(ACCIONES, m.a)) return this.desde(g, m, (J) => {
       const V = ACCIONES[m.a].map((t, i) => { const v = Array.isArray(m.v) ? m.v[i] : undefined; return t === 'si' ? !!v : t === 'o' ? this.cosa(g, v, m.a === 'juntar' ? ['pieza'] : ['obra', 'mina', 'vagon']) : num(v, ...t, t[0]) }); if (V.includes(null) || (m.a === 'juntar' && !V[0].cuerpo) || (m.a === 'cambiarSalida' && !['vagoneta', 'montacargas'].includes(V[0].tipo)) || (m.a === 'manejar' && !J.viaja) || (m.a === 'bajarse' && !J.viaja) || (m.a === 'traerCarro' && !J.puedeTraer) || (m.a === 'recoger' && !esParte(V[0].tipo)) || (m.a === 'invertir' && V[0].tipo !== 'riel') || (m.a === 'cargar' && !J.carro)) return

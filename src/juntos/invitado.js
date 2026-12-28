@@ -1,4 +1,4 @@
-// Quien entra a la sala de otro. Juega sobre una copia de la partida del anfitrión, que nunca se guarda: la propia no se toca.
+// Quien entra a la sala de otro. Juega sobre una copia de la partida del anfitrión, que se guarda en un lugar aparte para que le quede: las propias no se tocan.
 // Camina, mira y arma por su cuenta; todo lo que cambia la partida se lo pide al anfitrión y espera a que él lo cuente. Las cintas y las máquinas se mueven solas entre aviso y aviso, sin vender ni cavar.
 import * as T from 'three'
 import { partesDe } from '../inventario.js'
@@ -20,6 +20,8 @@ import { M, EN_MANO, ACCIONES, FASE, empacar, desempacar } from './protocolo.js'
 import { ponerPose, leerPose, poseDe } from './pose.js'
 import { Compa, latir } from './gente.js'
 import { marcas } from './puerta.js'
+import { Guardado, RANURAS } from '../guardado.js'
+import { miCodigo } from './amigos.js'
 const nada = () => {}, espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), KIN = R.RigidBodyType.KinematicPositionBased, V = new T.Vector3(), Q = new T.Quaternion(), V3 = (a) => new T.Vector3(...a), Q4 = (a) => new T.Quaternion(...a).normalize()
 const SONIDOS = new Set(['pala', 'tierra', 'pica', 'carbon', 'quiebre', 'roca', 'madera', 'pison', 'rasca', 'martillo', 'desarma', 'clavar', 'antorcha', 'agarrar', 'guarda', 'piedra', 'sogaToma', 'sogaSuelta', 'palanca', 'prende', 'compra', 'no', 'boton', 'llena', 'hallazgo', 'tope', 'sogaCorta', 'campana'])
 /** Quién es uno para las salas en las que entra: así el anfitrión le guarda la mochila. Es un número al azar. */
@@ -44,7 +46,7 @@ export class Invitado {
       let listo = false; const ya = () => { if (listo) return; listo = true; clearTimeout(reloj); this.lazo.alCorte = () => this.corte(); marcas.pon('otra', { codigo: this.codigo, nombre: this.nombre }); this.J.sala = this; ok() }; const fin = (por) => { if (listo) return; listo = true; clearTimeout(reloj); this.cerrar(); mal(Object.assign(new Error(PORQUE[por] || PORQUE.red), { por })) }; let reloj = setTimeout(() => fin('red'), 15000)
       this.senal = new Senal(this.codigo, { id: quien(), nombre: this.nombre }, (m) => {
         if (m.k === 'va') return this.lazo?.oye(m.d); if (m.k !== 'sala') return; this.n = m.n; di('Buscando a quien creó la sala…'); clearTimeout(reloj); reloj = setTimeout(() => fin('p2p'), 25000)
-        const l = this.lazo = new Lazo(m.ice, (d) => this.senal.di({ k: 'va', d }), true, 1 << 26); l.alAbrir = () => { clearTimeout(reloj); reloj = setTimeout(() => fin('p2p'), 60000); di('Trayendo la mina…'); this.di({ a: 'hola', aspecto: leerAspecto(), teclas: leerOpciones().teclas }); l.via().then((v) => { this.via = v }) }
+        const l = this.lazo = new Lazo(m.ice, (d) => this.senal.di({ k: 'va', d }), true, 1 << 26); l.alAbrir = () => { clearTimeout(reloj); reloj = setTimeout(() => fin('p2p'), 60000); di('Trayendo la mina…'); this.di({ a: 'hola', am: miCodigo(), aspecto: leerAspecto(), teclas: leerOpciones().teclas }); l.via().then((v) => { this.via = v }) }
         l.alParte = (n) => { const t = `Trayendo la mina… ${(n / 1048576).toFixed(1)} MB`; if (listo) return this.J.ui.cargando(t); clearTimeout(reloj); reloj = setTimeout(() => fin('p2p'), 60000); di(t) }; l.alCorte = () => fin('p2p'); l.alRapido = (b) => this.poses(b)
         l.alMensaje = (b) => {
           if (b[0] === M.JSON && !this.partida && !this.trae) { const m = limpio(desempacar(b)); if (m.k === 'chau') return this.afuera('cerrada'); if (m.k !== 'sala') return this.cola.push(b); this.enSala = true; this.alSala(m); return ya() }
@@ -55,7 +57,7 @@ export class Invitado {
   }
   /** Cómo viene cada uno. Cuando arranca, tapa la portada hasta que estén todos adentro. */
   alSala({ L }) {
-    const G = L.map(([n, nombre, f]) => ({ n, nombre: nombreOk(nombre) || 'Minero', yo: n === this.n, jefe: !n, f, via: n ? '' : this.via })), J = this.J; if (!this.montada) this.jugadores = G
+    const G = L.map(([n, nombre, f, am]) => ({ n, am, nombre: nombreOk(nombre) || 'Minero', yo: n === this.n, jefe: !n, f, via: n ? '' : this.via })), J = this.J; if (!this.montada) this.jugadores = G
     if (L[0][2] > 1 && !this.corre) { if (!J.abriendo) { J.ui.sobre(null); J.ui.cargando('Arranca la partida. Esperando la mina…', 'Salir de la sala', () => this.salir()) } J.ui.espera(G.map((q) => [q.nombre, FASE[q.f] || '', q.f === 3])) } this.alCambiar?.()
   }
   /** Listo, o todavía no */
@@ -63,14 +65,24 @@ export class Invitado {
   cerrar() { if (this.lazo) { this.lazo.alCorte = null; this.lazo.cortar() } this.senal?.cerrar() }
   async foto(b) {
     const q = await abrir(b.subarray(1)), r = new Lector(q), n = r.u32(), d = limpio(JSON.parse(new TextDecoder().decode(q.subarray(4, 4 + n)))), trozos = []; r.i = 4 + n; while (r.queda >= 8194) { const c = r.u16(); trozos.push([c, q.subarray(r.i, r.i += 8192)]) } for (const o of d.estado.obra) o[6] ||= undefined /* JSON lo pasa a null */; this.ids = d.ids; this.reloj0 = d.reloj; this.partida = { estado: d.estado, trozos }
-    this.guardado = { db: null, abrir: async () => {}, leer: async () => this.partida, guardar: async () => true, copias: async () => [], copiar: async () => false, traer: async () => false, borrar: async () => {} } // acá no se guarda nada
+    this.guardado = { db: null, abrir: async () => {}, leer: async () => this.partida, guardar: async () => true, copias: async () => [], copiar: async () => false, traer: async () => false, borrar: async () => {} } // hasta que haya un lugar para la copia (`guardarCopia`) no se guarda nada
   }
   /** Se cortó: vuelve a entrar sola */
   corte() { if (this.yendo) return; marcas.pon('otra', { codigo: this.codigo, nombre: this.nombre, hasta: Date.now() + 120000 }); this.recargar() }
   /** Se terminó: a la partida propia */
   afuera(por) { if (this.yendo) return; marcas.pon('otra', null); if (por) marcas.pon('dice', PORQUE[por] || por); this.recargar() }
+    /** Le deja a cada uno la partida: en el lugar de la copia anterior de esta misma, o en uno vacío. Las otras no se pisan. Después se guarda sola, como cualquiera. */
+  async guardarCopia() {
+    const J = this.J, P = Object.getPrototypeOf(J), id = J.idMundo, L = await Guardado.todas().catch(() => []); if (!L.length || !id || this.yendo) return; const q = L.find((x) => x.estado?.copiaDe?.id === id) || L.find((x) => !x.estado)
+    if (!q) return J.ui.aviso(`Tus ${RANURAS} partidas están ocupadas: no hay lugar para que te quede una copia de esta. Borrá una y volvé a entrar.`, true)
+    const g = new Guardado(q.n), de = this.jugadores.find((x) => x.jefe)?.nombre || 'otro'; await g.abrir(); if (!g.db || this.yendo) return
+    J.foto = () => { const e = P.foto.call(J), a = J.ant; delete e.gente; e.ant.enMano = !a.vendida && !!a.lleva; e.copiaDe = { id, de }; return e } /* si la antorcha la lleva otro, en la copia la lleva uno */; J.guardado = g; J.convertir = true /* la primera vez va entera */; for (const c of J.modificados) J.terreno.tocados.add(c); J.guardar = P.guardar; this.copia = q.n; if (await J.guardar()) J.ui.aviso(`Te queda una copia de esta partida en tu lugar ${q.n}`)
+  }
   salir() { this.lazo.alCorte = null /* que al cortar el otro lado no quiera volver */; this.di({ a: 'chau' }); setTimeout(() => this.afuera(), 150) }
-  recargar() { this.yendo = true; this.J.borrando = true; this.parar?.(); location.reload() }
+  async recargar() {
+    this.yendo = true; const J = this.J; if (this.copia && J.terreno) { J.ui.cargando('Guardando tu copia…'); try { await Promise.race([(async () => { await J.guardando?.fin; await J.guardar(true) })(), espera(5000)]) } catch (e) { console.warn(e) } }
+    J.borrando = true; this.parar?.(); location.reload()
+  }
   di(m) { this.lazo.seguro(empacar(m)) }
 
   // ---------- Montar ----------
@@ -163,7 +175,7 @@ export class Invitado {
       const c = r.u16(), a = t.leerTrozo(c), q = a.slice(); if (!r.u8()) q.set(soltar(r, N * 2)); else for (let n = r.u16(); n > 0; n--) { const i = r.u16(), l = r.u8(); q.set(r.b.subarray(r.i, r.i += l), i); q.set(r.b.subarray(r.i, r.i += l), i + N) }
       t.ponerTrozo(c, q); t.porTrozo(c, (n, i) => { if (q[i] !== a[i] || q[i + N] !== a[i + N]) { t.tocar(n); hubo = true; cerca ||= t.junto(c, yo, 3) } })
     }
-    if (!hubo) return; t.tocados.clear(); cerca ? M.actualizar() : M.empezar() /* lo que cavó a mano se ve ya; lo de lejos, de a poco */; this.J.revisar = 2
+    if (!hubo) return; cerca ? M.actualizar() : M.empezar() /* lo que cavó a mano se ve ya; lo de lejos, de a poco */; this.J.revisar = 2
   }
   quitar(o) {
     const J = this.J, M_ = J.tendido, k = this.cosas.get(o.nid)?.k; if (!k) return; this.cosas.delete(o.nid); if (J.viaja === o) J.viaja = null
@@ -193,7 +205,7 @@ export class Invitado {
     for (const [id, l, a, b, tarda] of c) { const p = this.cosa(id, 'pieza'); if (!p) continue; if (l >= 0) alCarro(p, l, b, tarda); else { if (p.carro) { C.sacarDelCarro(p); this.quieta(p) } p.dorm = false; const m = { t, p: V3(a), q: Q4(b), fin: l === -2 }; if (!p.rastro.pon(m)) p.rastro.L[p.rastro.L.length - 1] = m } }
   }
   gente(L, a) {
-    const J = this.J, hay = new Set(), antes = this.jugadores; this.jugadores = L.map(([n, nombre]) => ({ n, nombre: nombreOk(nombre) || 'Minero', yo: n === this.n, jefe: !n, ms: this.ms?.get(n), via: n === 0 ? this.via : '' }))
+    const J = this.J, hay = new Set(), antes = this.jugadores; this.jugadores = L.map(([n, nombre, , am]) => ({ n, am, nombre: nombreOk(nombre) || 'Minero', yo: n === this.n, jefe: !n, ms: this.ms?.get(n), via: n === 0 ? this.via : '' }))
     for (const [n, , aspecto] of L) { if (n === this.n || n >= TOPE) continue; hay.add(n); const no = this.jugadores.find((q) => q.n === n).nombre; let c = this.compas.get(n); if (c && c.nombre !== no) { c.quitar(); this.compas.delete(n); c = null } if (!c) { c = new Compa(J, n, no, revisar(aspecto)); this.compas.set(n, c); if (antes.length) J.ui.aviso(`${no} entró a la mina`) } if (c.aspecto !== revisar(aspecto)) c.vestir(revisar(aspecto)); }
     for (const c of this.compas.values()) this.modelos.falta(c.aspecto, 0)
     for (const q of this.jugadores) q.jug = q.yo ? J.jug : this.compas.get(q.n)?.jug
@@ -300,7 +312,7 @@ export class Invitado {
   }
   cuadro(dt, a) {
     this.modelos_?.cuadro(dt)
-    const J = this.J; if (J.pantalla === 'menu' || J.pantalla === 'carga' || this.yendo) return; if (!this.montada) { this.montada = true; this.di({ a: 'llegue' }); J.ui.cargando('Esperando a que carguen todos…', 'Salir de la sala', () => this.salir()); this.lazo.visto = performance.now() }
+    const J = this.J; if (J.pantalla === 'menu' || J.pantalla === 'carga' || this.yendo) return; if (!this.montada) { this.montada = true; this.di({ a: 'llegue' }); J.ui.cargando('Esperando a que carguen todos…', 'Salir de la sala', () => this.salir()); this.lazo.visto = performance.now(); this.guardarCopia().catch((e) => console.warn('Sin copia:', e)) }
     for (const b of this.cola.splice(0)) try { this.oye(b) } catch (e) { console.warn('No se entendió un aviso del anfitrión', e) } this.lazo.alMensaje = this.alLlegar ||= (b) => this.cola.push(b)
     if (performance.now() - this.lazo.visto > 12000) return this.lazo.cortar(); for (const c of this.compas.values()) c.dibujar(a, dt)
     if ((this.tP += dt) >= 0.05) { this.tP %= 0.05; const w = new Pluma(64), t = performance.now(); w.u8(M.POSE); ponerPose(w, poseDe(J, !J.viaja && J.elev.lleva(J.jug.pose.p)), t); this.lazo.rapido(w.fin) }
