@@ -51,7 +51,7 @@ import { leerOpciones, guardarOpciones, leerAspecto, guardarAspecto, canon, nomb
 const ALCANCE = 2.5
 /** Cuánto hay que mantener el clic derecho para sacar algo con mineral adentro (s) */
 const MANTENER = 1
-const CERO = new T.Vector3(); let nLleva = 0
+const CERO = new T.Vector3()
 /** Cómo trabaja cada herramienta: [nombre, sentido de la pendiente; null: sin guía]. La pala y el pico comparten el modo. */
 const CAVAR = [['a nivel', 0]], RELLENAR = [['a nivel', 0], ['libre', null], ['alisar', null]], MODOS = { pala: CAVAR, pico: CAVAR, pison: RELLENAR }
 /** Cómo se acomodan los minerales que van en las manos: derecha, arriba, adelante (m) */
@@ -991,8 +991,8 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
   }
   /** Lo que sostienen las manos, para que se cierren sobre su forma: las piedras, vistas desde la cámara y contando desde la primera, y cuáles son */
   queLleva(a, muestra) {
-    if (muestra) { const g = this.manos.gema; return [[{ geo: g.geometry, p: CERO, q: g.quaternion, s: g.scale.x }], 'm' + this.manos.mineral] } const M = this.cam.matrixWorldInverse, P = this.vPza ||= new T.Vector3(), Q = this.qPza ||= new T.Quaternion(), C = (this.qCam ||= new T.Quaternion()).copy(this.cam.quaternion).invert(); let k = ''
-    return [this.llevo.map((p) => { p.nl ||= ++nLleva; k += p.nl + ','; p.pose.en(a, P, Q); return { geo: this.carbon.mallas[p.tipo][p.forma].geometry, p: P.clone().applyMatrix4(M).sub(this.vLocal), q: Q.clone().premultiply(C), s: p.esc } }), k]
+    if (muestra) { const g = this.manos.gema; return [{ geo: g.geometry, p: CERO, q: g.quaternion, s: g.scale.x }] } const M = this.cam.matrixWorldInverse, P = this.vPza ||= new T.Vector3(), Q = this.qPza ||= new T.Quaternion(), C = (this.qCam ||= new T.Quaternion()).copy(this.cam.quaternion).invert()
+    return this.llevo.map((p) => { p.pose.en(a, P, Q); return { geo: this.carbon.mallas[p.tipo][p.forma].geometry, p: P.clone().applyMatrix4(M).sub(this.vLocal), q: Q.clone().premultiply(C), s: p.esc } })
   }
   /** Correr gasta el aire; sin aire se camina hasta recuperar un tercio */
   respirar(e) {
@@ -1009,7 +1009,7 @@ const T_ = this.terreno, libre = this.libre(), techo = this.techoRelleno(this.pl
       const o = this.mira?.o; if (o && !this.viaja && !this.armando && this.tecla.has('KeyR') && this.sale(o) && (this.repetir -= dt) < 0 && (this.mochilaKg + 0.8 < capacidad(this.e))) { this.repetir = 0.13; this.retirar(o, this.sacaDe(o) || 0) } }
     this.gestos.cuadro(); if (this.manos.gesto && (this.armando || this.viaja || this.enMano)) this.manos.dejarGesto()
     this.manos.corre = cuantoCorre(j) * j.balanceo; this.manos.actualizar(dt, !!this.enMano || !!this.armando, this.mdx, this.mdy, j.balanceo, j.andado, !this.ant.enMano, !this.tengo && !this.viaja); this.mdx = this.mdy = 0; this.cuerpo.actualizar(j, this.cam, !this.viaja); this.post.resplandor(this.fuego, this.op.bloom, suave(-1.5, -4, this.cam.position.y));
-    if (this.verModo > 0) this.verModo -= dt; this.verGuia(); let lleva = this.enMano?.pose.en(a, this.vLleva, this.qLleva) || (this.enMano && this.vLleva); const muestra = this.manos.tener(!lleva && !this.armando && !this.viaja && !(this.manos.gesto?.mano === 0 && this.manos.gesto.t < 0.78) ? this.tengo : null, dt, j.balanceo, j.andado); if (muestra) lleva = this.cam.localToWorld(this.vLleva.copy(muestra)); this.manos.llevar(lleva ? this.cam.worldToLocal(this.vLocal.copy(lleva)) : null, !this.ant.enMano && !muestra, ...this.queLleva(a, muestra), dt)
+    if (this.verModo > 0) this.verModo -= dt; this.verGuia(); let lleva = this.enMano?.pose.en(a, this.vLleva, this.qLleva) || (this.enMano && this.vLleva); const muestra = this.manos.tener(!lleva && !this.armando && !this.viaja && !(this.manos.gesto?.mano === 0 && this.manos.gesto.t < 0.78) ? this.tengo : null, dt, j.balanceo, j.andado); if (muestra) lleva = this.cam.localToWorld(this.vLleva.copy(muestra)); this.manos.llevar(lleva ? this.cam.worldToLocal(this.vLocal.copy(lleva)) : null, !this.ant.enMano && !muestra, this.queLleva(a, muestra), dt)
     this.sombra.actualizar({ ver: !this.ant.enMano, jug: j, cam: this.cam, manos: this.manos, carga: lleva, una: !!muestra, soga: this.carro?.tirando ? this.carro.mano(j) : null, gesto: this.manos.gesto })
     for (const c of this.carros) c.dibujar(a, j.ojoY - j.ojo.y, this.cam); this.carbon.dibujar(a); this.bultos.dibujar(a); this.ant.actualizar(dt, lim(j.rapidez / 5 || 0)); if (!this.ant.ajena || this.ant.vendida) this.luzGente.intensity = 0; this.pared.actualizar(dt, alumbra(this.e)); this.estados.cuadro(dt, this.reloj, this.cam.position); this.cuellos.cuadro(dt); this.guias.cuadro(dt); this.vigilar(); this.elev.dibujar(a, dt); this.lampara.position.y = 2.05 + pisoG(this.cam.position.y - 1.4); this.lampara.intensity = [0, 4.5, 7.5, 13][this.e.luces] * suave(-2.4, -0.3, this.cam.position.y); this.luzOf.intensity = (this.e.oficina ? 5 : 0) * suave(-2, -0.3, this.cam.position.y) * suave(9, 6, this.cam.position.distanceTo(this.luzOf.position)); this.part.actualizar(dt, this.cam.position, this.ant.luz.position, this.alto)
     const c = this.carro, dist = this.ant.boca.distanceTo(this.cam.position); this.son.cuadro(dt, this.oir(c, dist))
