@@ -329,7 +329,7 @@ export class Tendido {
   }
   libreHasta(w, d) { const f = this.delante(w, d); return !f || f[1] >= d - 0.02 }
   /** Con otra esperando atrás, se corre un riel más, si ahí también puede hacer lo suyo: así entran varias a la vez */
-  correrse(w) { const q = w.riel.con.has(w.b) && this.vecino(w.riel, w.b); if (!q || !this.parada(w, q) || this.porQue(w, q) !== this.porQue(w, w.riel) || !this.libreHasta(w, C + SEP)) return false; w.anda = w.corre = true; w.empuja = false; return true }
+  arrimarse(w) { const q = w.riel.con.has(w.b) && this.vecino(w.riel, w.b); if (!q || !this.parada(w, q) || this.porQue(w, q) !== this.porQue(w, w.riel) || !this.libreHasta(w, C + SEP)) return false; w.anda = w.corre = true; w.empuja = false; return true }
   /** La primera vagoneta que hay más adelante por la vía: [cuál, a cuánto de centro a centro, si viene de frente]. hasta: hasta dónde mirar (m) */
   delante(w, hasta) {
     let p = w.riel, { a, b, s } = w, d = 0; for (let n = 0; n < 40; n++) {
@@ -352,7 +352,7 @@ export class Tendido {
   andarVagon(w, jug, carros) {
     w.p0.copy(w.p); w.t += PASO; const d = VAGONETAS[this.nivel.vagonetas]
     if (!w.anda) {
-      w.v = 0; w.tapan = null; if (w.paseo) return; if (w.empuja && w.L.every((u) => u.v >= 1) && this.correrse(w)) return
+      w.v = 0; w.tapan = null; if (w.paseo) return; if (w.empuja && w.L.every((u) => u.v >= 1) && this.arrimarse(w)) return
       if (w.carga) { if (w_lleno(this, w) || !this.hayCarga(w.riel)) { if ((w.nada = (w.nada || 0) + PASO) > 1.2 || w_lleno(this, w)) { w.carga = false; w.nada = 0; w.va = true } } else w.nada = 0 }
       else if (w.modo === 'vaciar') {
         const P = w.riel
