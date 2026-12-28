@@ -9,12 +9,10 @@ import { cuelloDe, orejaDe, melena, Peinado } from './cabello.mjs'
 import { Costura, curva, TELA, CUERO, PIEL, METAL, PELO, VIDRIO } from './costura.mjs'
 const PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z), aLista = (c) => (Array.isArray(c) ? c : new T.Color(c).toArray()), tono = (c, k) => aLista(c).map((v) => v * k), mezcla = (a, b, t) => { const p = aLista(a), q = aLista(b); return p.map((v, i) => v + (q[i] - v) * t) }
 
-/** De la muñeca (origen) hacia +z: piel o puño del guante. Arranca redondo, así dobla sin abrirse. */
-function coserAntebrazo(c, A, { w, M, largo = 0.075 } = {}) {
-  const ini = c.marca(), con = A.guantes !== 'nada', g = con ? 0.0018 : 0, col = con ? A.cGuantes : A.piel, inf = con ? CUERO : PIEL
-  c.tubo([[0, 0, -0.014], [0, 0, 0.0], [0, 0, 0.022], [0, 0, largo]], [0.0235 + g, 0.0262 + g, 0.0272 + g, 0.034 + g], [0.0155 + g, 0.0172 + g, 0.0188 + g, 0.029 + g], { n: 20, pasos: 9, frente: [1, 0, 0], col, inf, w, punta: [1, 0] })
-  if (con) { const t = tono(A.cGuantes, 0.62); c.tubo([[0, 0, 0.006], [0, 0, 0.0165]], 0.0296, 0.0207, { n: 20, frente: [1, 0, 0], col: t, inf, w, punta: [0.12, 0.12] }); c.bola([0.0212, 0.004, 0.0112], [0.0028, 0.0052, 0.0044], { nu: 8, nv: 5, col: '#8d8478', inf: METAL, w }) }
-  if (M) c.mover(ini, M); return c
+/** La correa del guante, sobre la muñeca de la mano en primera persona. La piel y el guante siguen hasta adentro de la manga: ver `mano.mjs`. */
+function correa(c, A) {
+  const g = A.guantes === 'gruesos' ? 0.0026 : 0.0016, w = [['ante', 1]], [x, , z] = MUNECA
+  c.tubo([[x, 0, z + 0.0175], [x, 0, z + 0.0265]], 0.0276 + g + A.dedo, 0.0178 + g + A.dedo, { n: 32, frente: [1, 0, 0], cuadrado: 2.5, col: tono(A.cGuantes, 0.62), inf: CUERO, w, punta: [0.12, 0.12] }); c.bola([x + 0.0178 + g + A.dedo, 0.003, z + 0.022], [0.0022, 0.0042, 0.0036], { nu: 10, nv: 6, col: '#8d8478', inf: METAL, w })
 }
 const telaManga = (A) => (['campera', 'corta'].includes(A.abrigo) ? A.cAbrigo : A.cCamisa)
 /** Cuadros de una camisa: a lo largo y a lo ancho, en franjas */
@@ -22,17 +20,17 @@ const cuadros = (A, a, b) => { const f = (q) => { const m = ((Math.floor(q) % 4)
 /** En primera persona el lente achica lo que está cerca del borde: mano y brazo van más robustos. El físico elegido también cuenta. */
 const GBRAZO = 1.54
 /** La mano derecha en primera persona, con sus huesos */
-export function manoPropia(A) { const H = huesosMano(), c = new Costura(Object.fromEntries(H.map(([n], i) => [n, i]))); coserMano(c, A, 1, { pose: 'base', viva: true }); c.mover([0, 0], new T.Matrix4().makeScale(GMANO, GMANO, GMANO)); return { c, huesos: H.map(([n, padre, a, b]) => ({ n, padre, a: a.clone().multiplyScalar(GMANO).toArray(), b: b.clone().multiplyScalar(GMANO).toArray(), r: +((radioDe(n) + A.dedo + (A.guantes === 'nada' || (A.guantes === 'mitones' && !/[0]$/.test(n)) ? 0 : A.guantes === 'gruesos' ? 0.0028 : 0.0016)) * GMANO).toFixed(5) })) } }
+export function manoPropia(A) { const H = huesosMano(), c = new Costura(Object.fromEntries(H.map(([n], i) => [n, i]))); coserMano(c, A, 1, { pose: 'base', viva: true }); if (A.guantes !== 'nada') correa(c, A); c.mover([0, 0], new T.Matrix4().makeScale(GMANO, GMANO, GMANO)); return { c, huesos: H.map(([n, padre, a, b]) => ({ n, padre, a: a.clone().multiplyScalar(GMANO).toArray(), b: b.clone().multiplyScalar(GMANO).toArray(), r: +((radioDe(n) + A.dedo + (A.guantes === 'nada' || (A.guantes === 'mitones' && !/[0]$/.test(n)) ? 0 : A.guantes === 'gruesos' ? 0.0026 : 0.0016)) * GMANO).toFixed(5) })) } }
 /** Punto de la mano donde nace la manga */
 const munecaDe = (lado) => [MUNECA[0] * lado * GMANO, MUNECA[1], MUNECA[2] * GMANO]
 export function mangaPropia(A) { // la derecha: sale de la muñeca (origen) hacia +z; el ancho de la muñeca va en y
   const c = new Costura(), t = telaManga(A), P = [[0, 0, 0.036], [0, 0, 0.11], [0, 0.002, 0.23], [0, 0, 0.38], [0, -0.004, 0.86]], frente = [1, 0, 0], tela = A.cuadros && A.abrigo !== 'corta' ? (q, g) => cuadros(A, q * 30, g / 6.2832 * 20) : t
   if (A.mangas === 'arremangadas') { // antebrazo al aire y la manga doblada cerca del codo
-    const piel = (q, g) => mezcla(mezcla(A.piel, '#a8402c', 0.08 + 0.1 * Math.max(0, Math.sin(g))), '#2a1c12', 0.3 * suave(0.1, 0.6, ruido(Math.cos(g) * 2, Math.sin(g) * 2, q * 14))); coserAntebrazo(c, A, {})
+    const piel = (q, g) => mezcla(mezcla(A.piel, '#a8402c', 0.08 + 0.1 * Math.max(0, Math.sin(g))), '#2a1c12', 0.3 * suave(0.1, 0.6, ruido(Math.cos(g) * 2, Math.sin(g) * 2, q * 14)))
     c.tubo([[0, 0, 0.02], [0, 0, 0.07], [0, 0.002, 0.16], [0, 0.001, 0.26], [0, 0, 0.34]], [0.028, 0.034, 0.043, 0.048, 0.049], [0.021, 0.029, 0.041, 0.047, 0.048], { n: 24, pasos: 22, frente, col: piel, inf: PIEL, punta: [0, 0], bulto: (g, q) => 1 + 0.035 * Math.sin(g * 3 + 0.6) * Math.sin(q * PI) })
     if (A.guantes === 'gruesos') { c.tubo([[0, 0, 0.004], [0, 0, 0.03], [0, 0, 0.1]], [0.031, 0.036, 0.049], [0.0225, 0.0295, 0.046], { n: 24, pasos: 8, frente, col: A.cGuantes, inf: CUERO, punta: [0, 0] }); c.tubo([[0, 0, 0.092], [0, 0, 0.104]], 0.0508, 0.0478, { n: 24, frente, col: tono(A.cGuantes, 0.6), inf: CUERO, punta: [0.12, 0.3] }) } // puño ancho
     for (const [z, k, q] of [[0.262, 0.062, 0.8], [0.284, 0.065, 0.92], [0.31, 0.066, 0.74]]) c.tubo([[0, 0, z - 0.012], [0, 0, z], [0, 0, z + 0.014]], [k * 0.94, k, k * 0.96], [k * 0.9, k * 0.96, k * 0.93], { n: 24, pasos: 4, frente, col: tono(t, q), inf: TELA, punta: [0.2, 0.2], bulto: (g) => 1 + 0.02 * Math.sin(g * 5 + z * 90) }); c.tubo([[0, 0, 0.3], [0, 0, 0.5], [0, 0, 0.86]], [0.062, 0.066, 0.074], [0.06, 0.064, 0.072], { n: 20, pasos: 8, frente, col: tela, inf: TELA, punta: [0, 0] })
-  } else { coserAntebrazo(c, A, {})
+  } else {
     c.tubo(P, [0.039, 0.045, 0.056, 0.062, 0.074], [0.034, 0.041, 0.053, 0.06, 0.072], { n: 24, pasos: 34, frente, col: tela, inf: TELA, punta: [0, 0], bulto: (g, q) => 1 + 0.055 * Math.sin(q * 34 + Math.sin(g + 1) * 2.4) * suave(0.02, 0.2, q) + 0.05 * ruido(Math.cos(g) * 2, Math.sin(g) * 2, q * 9) })
     c.tubo([[0, 0, 0.026], [0, 0, 0.033], [0, 0, 0.072]], [0.0395, 0.0415, 0.044], [0.0335, 0.0355, 0.0385], { n: 24, pasos: 3, frente, col: tono(t, 0.8), inf: TELA, punta: [0, 0] }); c.tubo([[0, 0, 0.069], [0, 0, 0.0745]], 0.0452, 0.0398, { n: 24, frente, col: tono(t, 0.55), inf: TELA, punta: [0, 0] })
     c.bola([0.0385, 0.022, 0.05], [0.004, 0.0068, 0.0068], { nu: 9, nv: 5, col: '#a08c63', inf: METAL }); c.pano((g, v, o) => { const r = mix(0.0395, 0.028, v); return V(Math.cos(g) * r * 0.86, Math.sin(g) * r, 0.0262 + v * 0.016 + o) }, [PI, -PI, 24], [0, 1, 1], { col: tono(t, 0.3), w: null })
@@ -163,7 +161,7 @@ export function coserCuerpo(A) {
     if (campera || corta || A.abrigo === 'chaleco') { const q = L(0.285, -0.0475 * g); c.bola(q, [0.031 * g, 0.045, 0.0125], { nu: 14, nv: 6, col: tono(A.cAbrigo, corta ? 0.62 : 1.25), inf: CUERO, w: [[hB, 0.5], [hA, 0.5]] }) } // codera
     // La mano: del marco del puño (antebrazo +z, mango +y) al brazo caído
     const y = V(0, 0, 1), z = V(-DIR[0] * s, -DIR[1], 0), x = y.clone().cross(z), M = new T.Matrix4().makeBasis(x, y, z), fin = V(...L(0.53)); M.setPosition(fin.clone().sub(V(...munecaDe(s > 0 ? -1 : 1)).applyMatrix4(M)))
-    const wm = [[hM, 1]], pesos = (q) => { const t = (q.x * s - hom[0]) * DIR[0] + (q.y - hom[1]) * DIR[1], k = suave(0.5, 0.552, t); return [[hA, 1 - k], [hM, k]] }, o = { w: wm, M, larga: true, pesos }
+    const wm = [[hM, 1]], pesos = (q) => { const t = (q.x * s - hom[0]) * DIR[0] + (q.y - hom[1]) * DIR[1], k = suave(0.5, 0.552, t); return [[hA, 1 - k], [hM, k]] }, o = { w: wm, M, pesos }
     for (const [i, pose] of ['suelta', 'puño'].entries()) coserMano(manos[(s > 0 ? 0 : 2) + i][1], A, -s, { ...o, pose })
     if (A.guantes === 'largos' || A.guantes === 'mitones') c.tubo([L(0.505), L(0.527), L(0.531)], [0.0305, 0.0312, 0.0275], [0.026, 0.0262, 0.0225], { n: 20, pasos: 3, col: tono(A.cGuantes, 0.72), inf: CUERO, w: [[hA, 1]], punta: [0, 0.3] })
   }

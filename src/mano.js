@@ -1,45 +1,91 @@
-// Una mano en primera persona con un hueso por falange: se cierra sobre cada mango según su grosor, y se abre, afloja o hace puño.
+// Una mano en primera persona con un hueso por falange: se cierra sobre lo que haya según su forma de verdad, y se abre, afloja, hace puño o un gesto.
 import * as T from 'three'
 import { BASE } from './nucleo/dedos.js'
 import { mallaMano } from './minero.js'
 import { lim } from './ruido.js'
-const G = Math.PI / 180, V = (...p) => new T.Vector3(...p), EJE_Y = V(0, 1, 0), EJE_X = V(1, 0, 0), qy = (a) => new T.Quaternion().setFromAxisAngle(EJE_Y, a), qx = (a) => new T.Quaternion().setFromAxisAngle(EJE_X, a)
-/** d: cuánto se dobla cada falange de índice a meñique (grados, desde estirada). abre: separación. p: hacia dónde va cada tramo del pulgar. Para la mano derecha: -z adelante, +y del lado del pulgar, -x la palma. */
+const G = Math.PI / 180, V = (...p) => new T.Vector3(...p), gq = (e, a) => new T.Quaternion().setFromAxisAngle(e, a), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1)
+/** Ejes de los tres tramos del pulgar como está tallado: u a lo largo, l el de doblar (igual que en herramientas/taller/mano.mjs) */
+const PUL = BASE.p.map((p, k) => { const u = V(...p).normalize(), o = V(-0.45, 0.9, 0).addScaledVector(u, -V(-0.45, 0.9, 0).dot(u)).normalize().applyAxisAngle(u, BASE.tuerce * [0.5, 0.8, 1][k]); return { u, o, l: o.clone().cross(u) } })
+/** d: cuánto se dobla cada falange de índice a meñique (grados, desde estirada). abre: separación. p: el pulgar, en grados desde como está tallado: cuánto se cruza sobre la palma, se separa, se tuerce y dobla sus dos falanges. Para la mano derecha: -z adelante, +y del lado del pulgar, -x la palma. */
 export const POSES_MANO = {
-  quieta: { d: [[14, 36, 54], [21, 48, 68], [27, 57, 79], [33, 65, 88]], abre: [0.06, 0.015, -0.03, -0.09], p: [[-0.42, 0.52, -0.74], [-0.3, 0.26, -0.92], [-0.34, 0.08, -0.94]] },
-  abierta: { d: [[-3, 4, 9], [-1, 7, 12], [1, 10, 16], [3, 13, 20]], abre: [0.15, 0.04, -0.08, -0.22], p: [[-0.3, 0.74, -0.6], [-0.2, 0.62, -0.76], [-0.18, 0.52, -0.84]] },
-  puño: { d: [[74, 168, 232], [76, 172, 238], [77, 174, 240], [78, 174, 238]], abre: [0, 0, 0, 0], p: [[-0.72, 0.42, -0.55], [-0.8, -0.18, -0.57], [-0.2, -0.62, -0.76]] },
+  quieta: { d: [[12, 32, 46], [18, 43, 60], [24, 52, 72], [30, 60, 82]], abre: [0.06, 0.015, -0.03, -0.09], p: [4, -3, 6, 4, 6] },
+  abierta: { d: [[-3, 3, 7], [-1, 6, 11], [1, 9, 15], [3, 12, 19]], abre: [0.15, 0.04, -0.08, -0.22], p: [-6, 20, -8, -8, -8] },
+  puño: { d: [[72, 170, 236], [76, 174, 242], [79, 177, 244], [82, 178, 242]], abre: [0.03, 0.005, -0.015, -0.045], p: [54, 9, 35, 3, 15] },
   /** Sosteniendo algo ancho entre las dos palmas */
-  carga: { d: [[22, 42, 58], [22, 43, 60], [24, 46, 64], [27, 50, 69]], abre: [0.13, 0.04, -0.06, -0.17], p: [[-0.5, 0.62, -0.6], [-0.42, 0.42, -0.8], [-0.5, 0.24, -0.83]] },
+  carga: { d: [[14, 26, 36], [14, 28, 38], [15, 30, 42], [18, 34, 48]], abre: [0.13, 0.04, -0.06, -0.17], p: [16, 14, 0, -2, 4] },
+  // Gestos
+  ok: { d: [[46, 104, 138], [16, 32, 42], [6, 16, 24], [-2, 4, 12]], abre: [0.02, 0.0, -0.09, -0.24], p: [9, 0, 30, 10, 32] },
+  senala: { d: [[-3, 2, 6], [74, 170, 236], [78, 174, 240], [82, 176, 240]], abre: [0.02, 0, -0.012, -0.04], p: [41, 19, 24, 16, 31] },
+  saluda: { d: [[-5, 0, 5], [-3, 3, 8], [-1, 5, 11], [1, 9, 16]], abre: [0.17, 0.045, -0.085, -0.25], p: [-8, 24, -10, -10, -8] },
+  /** Dedos estirados y sueltos, para rodear algo antes de cerrar */
+  floja: { d: [[30, 62, 84], [32, 65, 88], [34, 68, 92], [38, 72, 96]], abre: [0.09, 0.025, -0.045, -0.13], p: [14, 6, 14, 8, 10] },
 }
+const giroDedo = (i, k, dobla, abre) => gq(X, k ? BASE.abre[i] : abre).multiply(gq(Y, (dobla - (BASE.d[i][k] - (k ? BASE.d[i][k - 1] : 0))) * G)).multiply(gq(X, -BASE.abre[i]))
+const giroPulgar = (k, p) => (k ? gq(PUL[k].l, p[2 + k] * G) : gq(Z, p[0] * G).multiply(gq(X, p[1] * G)).multiply(gq(PUL[0].u, p[2] * G)))
 /** Los 15 giros de una pose, cada uno contra el hueso anterior */
-export function giros({ d, abre, p }) {
-  const L = []; for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) { const g = (d[i][k] - BASE.d[i][k] - (k ? d[i][k - 1] - BASE.d[i][k - 1] : 0)) * G; L.push(qx(k ? BASE.abre[i] : abre[i]).multiply(qy(g)).multiply(qx(-BASE.abre[i]))) }
-  let antes = new T.Quaternion(); for (let k = 0; k < 3; k++) { const q = new T.Quaternion().setFromUnitVectors(V(...BASE.p[k]).normalize(), V(...p[k]).normalize()); L.push(antes.clone().invert().multiply(q)); antes = q } return L
-}
+export function giros({ d, abre, p }) { const L = []; for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) L.push(giroDedo(i, k, d[i][k] - (k ? d[i][k - 1] : 0), abre[i])); for (let k = 0; k < 3; k++) L.push(giroPulgar(k, p)); return L }
 const hechos = {}; const pose = (n) => (hechos[n] ||= giros(POSES_MANO[n]))
-/** Lo que mide un mango a cierta altura: medio ancho y centro, cortando sus caras */
-export function mangoEn(obj, y) {
-  let a = 9, b = -9, c = 9, d = -9; const A = V(), B = V(); obj.updateMatrixWorld(true); const M = obj.matrixWorld.clone().invert(), W = new T.Matrix4()
-  obj.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : p.count; W.multiplyMatrices(M, o.matrixWorld); for (let t = 0; t < n; t += 3) for (let e = 0; e < 3; e++) { const i = I ? I.getX(t + e) : t + e, j = I ? I.getX(t + ((e + 1) % 3)) : t + ((e + 1) % 3); A.fromBufferAttribute(p, i).applyMatrix4(W); B.fromBufferAttribute(p, j).applyMatrix4(W); const u = A.y - y, v = B.y - y; if (u * v > 0 || u === v) continue; A.lerp(B, u / (u - v)); a = Math.min(a, A.x); b = Math.max(b, A.x); c = Math.min(c, A.z); d = Math.max(d, A.z) } })
-  return b < a ? { r: 0.022, x: 0, z: 0 } : { r: lim((b - a + d - c) / 4, 0.012, 0.045), x: (a + b) / 2, z: (c + d) / 2 }
+
+// ---------- La forma de lo que se agarra ----------
+/** Recorre los triángulos de un modelo, en sus propias medidas */
+function caras(obj, f) { const A = V(), B = V(), C = V(), W = new T.Matrix4(); obj.updateMatrixWorld(true); const M = obj.matrixWorld.clone().invert(); obj.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : p.count, en = (t) => (I ? I.getX(t) : t); W.multiplyMatrices(M, o.matrixWorld); for (let t = 0; t < n; t += 3) f(A.fromBufferAttribute(p, en(t)).applyMatrix4(W), B.fromBufferAttribute(p, en(t + 1)).applyMatrix4(W), C.fromBufferAttribute(p, en(t + 2)).applyMatrix4(W)) }) }
+const VU = 72, FILAS = 61, ALTO = 0.12
+/** Un mango cerca de una altura: hasta dónde llega hacia cada lado, corte por corte. Sirve para cualquier perfil: torcido, con nudos, vendas o caras planas. en(x, y, z): a cuánto queda un punto de su superficie (negativo: adentro). */
+export function mangoEn(obj, alto) {
+  const S = [], y0 = alto - ALTO, dy = 2 * ALTO / (FILAS - 1), R = new Float32Array(FILAS * VU); caras(obj, (a, b, c) => { const m = Math.min(a.y, b.y, c.y), M = Math.max(a.y, b.y, c.y); if (M < y0 - 0.01 || m > alto + ALTO + 0.01) return; const T_ = [a.clone(), b.clone(), c.clone()]; T_.m = m; T_.M = M; S.push(T_) })
+  const corte = (y, f) => { for (const t of S) { if (t.m > y || t.M < y) continue; const L = []; for (let e = 0; e < 3; e++) { const a = t[e], b = t[(e + 1) % 3], u = a.y - y, v = b.y - y; if (u * v > 0 || u === v) continue; const k = u / (u - v); L.push(a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k) } if (L.length >= 4) f(L[0], L[1], L[2], L[3]) } }
+  let a = 9, b = -9, c = 9, d = -9; corte(alto, (x, z, u, w) => { a = Math.min(a, x, u); b = Math.max(b, x, u); c = Math.min(c, z, w); d = Math.max(d, z, w) }); if (b < a) { a = c = -0.022; b = d = 0.022 } const x = (a + b) / 2, z = (c + d) / 2
+  for (let j = 0; j < FILAS; j++) corte(y0 + j * dy + 1e-5, (x0, z0, x1, z1) => { x0 -= x; x1 -= x; z0 -= z; z1 -= z; let g0 = Math.atan2(z0, x0), dg = Math.atan2(z1, x1) - g0; if (dg > Math.PI) dg -= 2 * Math.PI; if (dg < -Math.PI) dg += 2 * Math.PI; if (dg < 0) { g0 += dg; dg = -dg } const paso = 2 * Math.PI / VU; for (let i = Math.ceil(g0 / paso); i * paso <= g0 + dg + 1e-9; i++) { const co = Math.cos(i * paso), si = Math.sin(i * paso), dx = x1 - x0, dz = z1 - z0, den = co * dz - si * dx; if (Math.abs(den) < 1e-9) continue; const r = (x0 * dz - z0 * dx) / den, q = j * VU + ((i % VU) + VU) % VU; if (r > R[q]) R[q] = r } })
+  return { r: lim((b - a + d - c) / 4, 0.012, 0.045), x, z, en(px, py, pz) { const f = lim((py - y0) / dy, 0, FILAS - 1.001), j = f | 0, t = f - j, g = (Math.atan2(pz, px) / (2 * Math.PI) + 1) * VU, i = Math.floor(g), s = g - i, A = j * VU + i % VU, B = j * VU + (i + 1) % VU; return Math.hypot(px, pz) - ((R[A] * (1 - s) + R[B] * s) * (1 - t) + (R[A + VU] * (1 - s) + R[B + VU] * s) * t) } }
 }
-/** A qué distancia de la palma queda el eje del mango sin correr la mano */
-const PALMA = 0.0212
-/** Cierra los dedos sobre un mango redondo de radio r. Devuelve los giros y cuánto se corre la mano para que la palma apoye. */
-export function agarre(huesos, r) {
-  const H = Object.fromEntries(huesos.map((h) => [h.n, h])), corre = Math.max(0, r - PALMA), d = [], u = V(), a = V(), b = V(), q = V()
-  /** Lo que hay entre un tramo y el mango */
-  const libre = (a, b, rad) => { let m = 9; for (let i = 1; i <= 6; i++) { q.lerpVectors(a, b, i / 6); m = Math.min(m, Math.hypot(q.x + corre, q.z)) } return m - r - rad * 0.9 }, dedos = []
-  for (let i = 0; i < 4; i++) { a.set(...H[`d${i}0`].a); let antes = 4; const D = []; for (let k = 0; k < 3; k++) { const h = H[`d${i}${k}`], largo = V(...h.b).distanceTo(V(...h.a)), tope = antes + [82, 100, 62][k]; let g = antes + [0, 8, 6][k]; for (; g < tope; g += 1) { u.set(-Math.sin((g + 1) * G), 0, -Math.cos((g + 1) * G)); b.copy(a).addScaledVector(u, largo); if (libre(a, b, h.r) < 0) break } u.set(-Math.sin(g * G), 0, -Math.cos(g * G)); b.copy(a).addScaledVector(u, largo); dedos.push([a.clone(), b.clone(), h.r]); a.copy(b); D.push(g); antes = g } d.push(D) }
-  // El pulgar cierra del otro lado hasta tocar el mango o los dedos
-  const A = [[-0.36, 0.62, -0.7], [-0.4, 0.42, -0.82], [-0.3, 0.24, -0.92]], B = [[-0.86, 0.36, -0.36], [-0.72, -0.16, -0.68], [0.3, -0.3, -0.9]], p = [], choca = (a, b, rad) => { if (libre(a, b, rad) < 0) return true; for (const [c, e, s] of dedos) for (let i = 1; i <= 4; i++) for (let j = 0; j <= 4; j++) if (q.lerpVectors(a, b, i / 4).distanceTo(u.lerpVectors(c, e, j / 4)) < (rad + s) * 0.86) return true; return false }
-  a.set(...H.d40.a); for (let k = 0; k < 3; k++) { const h = H[`d4${k}`], largo = V(...h.b).distanceTo(V(...h.a)), dir = (t) => V(...A[k]).lerp(V(...B[k]), t).normalize(); let t = 0; for (; t < 1; t += 0.03) if (choca(a, b.copy(a).addScaledVector(dir(t + 0.03), largo), h.r)) break; const e = dir(t); p.push(e.toArray()); a.addScaledVector(e, largo) }
-  return { giros: giros({ d, abre: [0.02, 0.005, -0.01, -0.025], p }), corre }
+const NP = 48, NQ = 25
+/** Una piedra o cualquier cosa maciza: hasta dónde llega desde su centro en cada dirección */
+export function bultoEn(geo) {
+  const R = new Float32Array(NP * NQ), p = geo.attributes.position, I = geo.index, n = I ? I.count : p.count, en = (t) => (I ? I.getX(t) : t), A = V(), B = V(), C = V(), rayo = new T.Ray(), Q = V(); let mayor = 0; for (let j = 0; j < NQ; j++) for (let i = 0; i < NP; i++) { const f = j / (NQ - 1) * Math.PI, g = i / NP * 2 * Math.PI; rayo.direction.set(Math.sin(f) * Math.cos(g), Math.cos(f), Math.sin(f) * Math.sin(g)); let r = 0; for (let t = 0; t < n; t += 3) { A.fromBufferAttribute(p, en(t)); B.fromBufferAttribute(p, en(t + 1)); C.fromBufferAttribute(p, en(t + 2)); if (rayo.intersectTriangle(A, B, C, false, Q)) r = Math.max(r, Q.length()) } R[j * NP + i] = r; mayor = Math.max(mayor, r) }
+  return { mayor, en(x, y, z) { const d = Math.hypot(x, y, z) || 1e-6, f = Math.acos(lim(y / d, -1, 1)) / Math.PI * (NQ - 1), j = Math.min(NQ - 2, f | 0), t = f - j, g = (Math.atan2(z, x) / (2 * Math.PI) + 1) * NP, i = Math.floor(g), s = g - i, a = j * NP + i % NP, b = j * NP + (i + 1) % NP; return (d - ((R[a] * (1 - s) + R[b] * s) * (1 - t) + (R[a + NP] * (1 - s) + R[b + NP] * s) * t)) * 0.93 } }
 }
+
+// ---------- Cerrar la mano ----------
+const tocan = new WeakMap()
+/** Puntos de la piel que pueden tocar algo: los que siguen casi solo a un hueso, uno cada 4 mm. Con los lugares de la mano derecha. */
+function puntosDe(malla, lado) {
+  const g = malla.geometry; if (tocan.has(g)) return tocan.get(g); const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, L = Array.from({ length: 16 }, () => []), M = Array.from({ length: 16 }, () => new Set())
+  for (let v = 0; v < P.count; v++) { const h = I.getX(v), w = W.getX(v); if (h > 15 || w < (h ? 0.8 : 0.6)) continue; const x = P.getX(v) * lado, y = P.getY(v), z = P.getZ(v); if (!h && (x > 0.036 || z > 0.1)) continue; const c = 0.004, k = `${Math.round(x / c)},${Math.round(y / c)},${Math.round(z / c)}`; if (M[h].has(k)) continue; M[h].add(k); L[h].push(x, y, z) } const R = L.map((q) => Float32Array.from(q)); tocan.set(g, R); return R
+}
+const QA = new T.Quaternion(), P1 = V(), P2 = V(), P3 = V()
+/** Baja por la cuesta de a un número por vez, con pasos cada vez más chicos */
+function buscar(f, x, paso, min, max, vueltas) { let c = f(x); const s = paso.slice(); for (let n = 0; n < vueltas; n++) { let mejora = false; for (let i = 0; i < x.length; i++) for (const g of [1, -1]) { const a = x[i]; x[i] = lim(a + g * s[i], min[i], max[i]); if (x[i] === a) continue; const e = f(x); if (e < c - 1e-9) { c = e; mejora = true; s[i] *= 1.3; break } x[i] = a } if (!mejora) { for (let i = 0; i < s.length; i++) s[i] *= 0.5; if (s[0] < 0.35) break } } return c }
+/** Los huesos de un dedo con unos giros: dónde nace y cómo está girado cada tramo */
+function cadena(H, e, Q3, S) { let q = null; for (let k = 0; k < 3; k++) { const s = S[k], h = H[e + k]; if (k) { P1.set(h.a[0] - H[e + k - 1].a[0], h.a[1] - H[e + k - 1].a[1], h.a[2] - H[e + k - 1].a[2]).applyQuaternion(S[k - 1].q); s.p.copy(S[k - 1].p).add(P1); s.q.copy(q).multiply(Q3[k]) } else { s.p.set(...h.a); s.q.copy(Q3[k]) } q = s.q; s.b.set(h.b[0] - h.a[0], h.b[1] - h.a[1], h.b[2] - h.a[2]).applyQuaternion(q).add(s.p) } }
+const eslabones = () => [0, 1, 2].map(() => ({ p: V(), q: new T.Quaternion(), b: V() }))
+/** Entre dos tramos (redondos): cuánto aire hay */
+function entreTramos(a, b, ra, c, d, rb) { const u = P1.subVectors(b, a), v = P2.subVectors(d, c), w = P3.subVectors(a, c), A = u.dot(u), B = u.dot(v), C = v.dot(v), D = u.dot(w), E = v.dot(w), den = A * C - B * B; let s = den > 1e-12 ? lim((B * E - C * D) / den) : 0, t = lim((B * s + E) / C); s = lim((B * t - D) / A); return Math.hypot(w.x + u.x * s - v.x * t, w.y + u.y * s - v.y * t, w.z + u.z * s - v.z * t) - ra - rb }
+/** Cuánto aprieta la piel (m): apoyada justo se ve flotar por el borde */
+const HUNDE = 0.0006
+/** Cierra la mano sobre una forma. en(x, y, z): distancia a su superficie, visto desde la mano derecha. palma: si la mano se arrima hasta apoyar la palma. Devuelve los giros y cuánto se corre la mano hacia el dorso. */
+export function cerrarSobre(malla, datos, lado, en, { palma = true, tope = 0.06, atras = [0, 0.008, 0.016] } = {}) {
+  let mejor = null; const va = (z, salto, desde) => { const c = cerrarEn(malla, datos, lado, (x, y, q) => en(x, y, q + z), palma, tope, salto, desde); c.atras = z; return c }
+  for (const z of atras) { const c = va(z, 5); if (!mejor || c.costo < mejor.costo) mejor = c } return va(mejor.atras, 1, mejor.x) // primero a grandes rasgos, después fino
+}
+function cerrarEn(malla, datos, lado, en, palma, tope, salto, desde) {
+  let costo = 0; const xs = []; const N = puntosDe(malla, lado), H = datos.slice(1, 16); let corre = 0
+  if (palma) { let a = -0.03, b = tope; const L = N[0], cae = (c) => { let m = 9; for (let i = 0; i < L.length; i += 3) m = Math.min(m, en(L[i] + c, L[i + 1], L[i + 2])); return m }; for (let i = 0; i < 14; i++) { const c = (a + b) / 2; if (cae(c) < -HUNDE) a = c; else b = c } corre = (a + b) / 2 }
+  const toca = (s, h, n) => { let m = 9; const L = N[n]; for (let i = 0; i < L.length; i += 3 * salto) { P1.set(L[i] - h.a[0], L[i + 1] - h.a[1], L[i + 2] - h.a[2]).applyQuaternion(s.q).add(s.p); const d = en(P1.x + corre, P1.y, P1.z); if (d < m) m = d } return m }, malo = (m, w) => { const e = (m + HUNDE) * 1000; return e < 0 ? e * e * 12 : w * Math.min(e, 14) ** 2 }
+  const S = [], sale = [], sep = Math.max(0, (H[0].r + H[3].r - Math.hypot(H[0].a[1] - H[3].a[1], H[0].a[2] - H[3].a[2])) / 0.055)
+  for (let i = 0; i < 4; i++) {
+    const e = i * 3, s = eslabones(), Q3 = [], ab = [0.03, 0.008, -0.012, -0.035][i] + sep * [0.75, 0.25, -0.25, -0.75][i], f = ([g0, g1, g2, a]) => { Q3[0] = giroDedo(i, 0, g0, a * 0.01); Q3[1] = giroDedo(i, 1, g1, 0); Q3[2] = giroDedo(i, 2, g2, 0); cadena(H, e, Q3, s); return malo(toca(s[0], H[e], 1 + e), 0.12) + malo(toca(s[1], H[e + 1], 2 + e), 0.8) + malo(toca(s[2], H[e + 2], 3 + e), 1.3) + ((g2 - 0.62 * g1) / 26) ** 2 + ((g0 - 38) / 60) ** 2 + ((a * 0.01 - ab) / 0.05) ** 2 }
+    let mejor = null, c = 1e9; for (const x of desde ? [desde[i]] : [[20, 35, 22, ab * 100], [48, 62, 40, ab * 100], [30, 90, 50, ab * 100]]) { const q = buscar(f, x, desde ? [3, 3, 3, 1.5] : [12, 14, 10, 3], [-6, 0, 0, ab * 100 - 7], [92, 108, 74, ab * 100 + 7], desde ? 30 : 14); if (q < c) { c = q; mejor = x } } costo += c; f(mejor); xs.push(mejor); S.push(s); sale.push(...Q3)
+  }
+  // El pulgar cierra del otro lado, con la yema hacia lo que agarra, hasta tocarlo o apoyarse sobre los dedos
+  const s = eslabones(), Q3 = [], yema = V(), palmas = [0, 1, 2, 3].map((i) => { const a = V(...H[i * 3].a); return [a, V(a.x * 0.5 + 0.012, a.y * 0.62, 0.075)] }), dedos = (k) => { let m = 9; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) m = Math.min(m, entreTramos(s[k].p, s[k].b, H[12 + k].r, S[i][j].p, S[i][j].b, H[i * 3 + j].r)); if (k) for (const [a, b] of palmas) m = Math.min(m, entreTramos(s[k].p, s[k].b, H[12 + k].r, a, b, 0.0145)); return m }
+  const f = (p) => { for (let k = 0; k < 3; k++) Q3[k] = giroPulgar(k, p); cadena(H, 12, Q3, s); let c = 0; for (let k = 0; k < 3; k++) { const m = toca(s[k], H[12 + k], 13 + k), d = dedos(k) - 0.0008; c += malo(Math.min(m, d), [0, 0.5, 1.3][k]) } const u = s[2]; yema.copy(PUL[2].o).applyQuaternion(u.q); P1.addVectors(u.p, u.b).multiplyScalar(0.5); const e = 0.004, x = P1.x + corre, d0 = en(x, P1.y, P1.z), nx = en(x + e, P1.y, P1.z) - d0, ny = en(x, P1.y + e, P1.z) - d0, nz = en(x, P1.y, P1.z + e) - d0, l = Math.hypot(nx, ny, nz) || 1; c += 7 * (1 - (yema.x * nx + yema.y * ny + yema.z * nz) / l) + 30 * Math.max(0, nz / l + 0.1) ** 2; return c + ((p[0] - 38) / 40) ** 2 + ((p[1] - 10) / 25) ** 2 + ((p[2] - 26) / 40) ** 2 + ((p[3] - 16) / 34) ** 2 + ((p[4] - 22) / 34) ** 2 }
+  let mejor = null, c = 1e9; for (const x of desde ? [desde[4]] : [[12, 4, 20, 8, 10], [40, -8, 35, 20, 25], [52, 15, 46, 24, 8]]) { const q = buscar(f, x, desde ? [4, 4, 4, 4, 4] : [12, 9, 12, 12, 12], [-8, -10, 0, -4, -7], [66, 28, 52, 48, 52], desde ? 36 : 20); if (q < c) { c = q; mejor = x } } f(mejor); sale.push(...Q3); return { giros: sale.map((q) => q.clone()), corre, costo: costo + c, x: [...xs, mejor] }
+}
+/** Agarra un mango. rueda: la mano girada alrededor de él; ladea: cuánto lo cruza en diagonal por la palma. */
+export function agarre(malla, datos, lado, w, alto, rueda = 0, ladea = 0) { const cr = Math.cos(rueda), sr = Math.sin(rueda), cl = Math.cos(ladea), sl = Math.sin(ladea); return cerrarSobre(malla, datos, lado, (x, y, z) => { x *= lado; const y1 = y * cl - z * sl, z1 = y * sl + z * cl; return w.en(x * cr + z1 * sr, y1 + alto, z1 * cr - x * sr) }) }
 const Q = new T.Quaternion()
 export class Mano {
-  constructor(id, lado) { const { malla, huesos, datos } = mallaMano(id, lado); this.lado = lado; this.malla = malla; this.huesos = huesos; this.datos = datos; this.poner(pose('quieta')) }
+  constructor(id, lado) { const { malla, huesos, ante, datos } = mallaMano(id, lado); this.lado = lado; this.malla = malla; this.huesos = huesos; this.ante = ante; this.datos = datos; this.poner(pose('quieta')) }
   /** Dedos ya en una pose. L: 15 giros de la mano derecha; la izquierda es su espejo. */
   poner(L, k = 1) { const s = this.lado; for (let i = 0; i < 15; i++) { const q = L[i]; Q.set(q.x, q.y * s, q.z * s, q.w); if (k >= 1) this.huesos[i].quaternion.copy(Q); else this.huesos[i].quaternion.slerp(Q, k) } }
   /** Mezcla de dos poses (con nombre o ya en giros). k: cuánto de la segunda, o una función que lo dice para cada dedo (0 índice a 3 meñique, 4 pulgar) */
@@ -47,3 +93,4 @@ export class Mano {
   pose(n) { return pose(n) }
   quitar() { this.malla.skeleton.dispose(); this.malla.removeFromParent() }
 }
+export { cadena, entreTramos, buscar, eslabones, giroPulgar, giroDedo, PUL } // ZZ

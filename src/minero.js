@@ -51,7 +51,7 @@ export const mangaPropia = (id, lado) => { const m = new T.Mesh(propia(id, 'ante
 /** Mano en primera persona. huesos: las 15 falanges, de índice a pulgar; datos: lugar, punta y radio de cada una (los de la derecha). */
 export function mallaMano(id, lado) {
   const datos = de(id).manos.find((x) => x.parte.params.esqueleto).parte.params.esqueleto.huesos, B = {}, L = datos.map((h) => { const b = new T.Bone(), o = h.padre ? datos.find((x) => x.n === h.padre).a : [0, 0, 0]; b.position.set((h.a[0] - o[0]) * lado, h.a[1] - o[1], h.a[2] - o[2]); B[h.n] = b; B[h.padre]?.add(b); return b })
-  for (const x of de(id).manos) if (x.HI) x.mapa ||= datos.map((_, i) => i); const m = new T.SkinnedMesh(propia(id, 'mano', lado, true), MAT_PIEL); m.receiveShadow = false; m.frustumCulled = false; m.add(L[0]); m.updateMatrixWorld(true); m.bind(new T.Skeleton(L, datos.map((h) => new T.Matrix4().makeTranslation(-h.a[0] * lado, -h.a[1], -h.a[2]))), new T.Matrix4()); return { malla: m, huesos: L.slice(1), datos }
+  for (const x of de(id).manos) if (x.HI) x.mapa ||= datos.map((_, i) => i); const m = new T.SkinnedMesh(propia(id, 'mano', lado, true), MAT_PIEL); m.receiveShadow = false; m.frustumCulled = false; m.add(L[0]); m.updateMatrixWorld(true); m.bind(new T.Skeleton(L, datos.map((h) => new T.Matrix4().makeTranslation(-h.a[0] * lado, -h.a[1], -h.a[2]))), new T.Matrix4()); return { malla: m, huesos: L.slice(1), /** La piel de la muñeca sigue al antebrazo */ ante: B.ante, datos }
 }
 
 /** Para las sombras: a qué punto va cada uno si se juntan los que caen en el mismo cubito de 1,1 cm y siguen al mismo hueso. Los puntos son los mismos, así que no ocupa otra copia, y una sombra no deja ver la diferencia. */

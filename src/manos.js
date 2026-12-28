@@ -11,7 +11,7 @@ const v = (a, b, c) => new T.Vector3(a, b, c), pose = (p, r) => ({ p: v(...p), q
 const archivoDe = (tipo, d) => { const L = HERRAMIENTAS[tipo].L, n = L.findIndex((q) => q.nombre === d.nombre); return `${tipo}-${Math.max(1, n + (L[0].metal ? 1 : 0))}` }
 const POSES = {
   pico: { agarre: 0.14, otra: 0.42, quieto: pose([0.36, -0.5, -0.62], [-0.32, 0.18, -0.12]), arriba: pose([0.4, -0.3, -0.42], [0.75, 0.1, -0.22]), golpe: pose([0.2, -0.3, -0.72], [-1.32, 0.06, 0.1]) },
-  pala: { agarre: 0.24, otra: 0.55, quieto: pose([0.5, -0.5, -0.42], [-0.92, 0.3, 0.06]), arriba: pose([0.42, -0.42, -0.12], [-1.2, 0.2, 0]), golpe: pose([0.2, -0.32, -0.78], [-1.5, 0.12, 0]), saca: pose([0.3, -0.36, -0.5], [-0.75, 0.3, 0.3]) },
+  pala: { agarre: 0.24, otra: 0.5, quieto: pose([0.5, -0.5, -0.42], [-0.92, 0.3, 0.06]), arriba: pose([0.42, -0.42, -0.12], [-1.2, 0.2, 0]), golpe: pose([0.2, -0.32, -0.78], [-1.5, 0.12, 0]), saca: pose([0.3, -0.36, -0.5], [-0.75, 0.3, 0.3]) },
   pison: { agarre: 0.2, otra: 0.5, quieto: pose([0.36, -0.58, -0.6], [-0.5, 0.15, -0.1]), arriba: pose([0.34, -0.42, -0.25], [-1.1, 0.1, 0]), golpe: pose([0.16, -0.32, -0.74], [-1.52, 0.05, 0]) },
 }
 /** Cómo se da vuelta cada herramienta al mirarla: [momento (0 a 1), pose] */
@@ -29,24 +29,30 @@ const MIRARSE = [[0, REPOSO], [0.14, libre([0.13, -0.17, -0.4], [-0.14, 0.86, -0
 const suaviza = (t) => t * t * (3 - 2 * t)
 /** Entre qué dos momentos de una lista cae t; deja la mezcla en p y q */
 function enLista(L, t, p, q) { let i = 0; while (i < L.length - 2 && t > L[i + 1][0]) i++; const [a, A] = L[i], [b, B] = L[i + 1], k = suaviza(lim((t - a) / (b - a))); p.lerpVectors(A.p, B.p, k); q.slerpQuaternions(A.q, B.q, k) }
-const cierres = new Map()
+const cierres = new Map(), GQ = new T.Quaternion(), UNO = new T.Quaternion()
 /** Una mano con su antebrazo, que siempre viene desde el codo por más que gire lo que agarra */
 export class Brazo {
   /** dedos: la pose cuando no agarra un mango */
-  constructor(camara, lado, codo, dedos = 'quieta') { this.dedos = dedos; this.lado = lado; this.codo = codo; this.cam = camara; this.o = new T.Group(); camara.add(this.o); this.mano = new T.Group(); this.a = v(0, 0, 0); this.d = v(0, 0, 0); this.i = new T.Quaternion(); this.x = v(0, 0, 0); this.y = v(0, 0, 0); this.M = new T.Matrix4(); this.suelta = new T.Group(); camara.add(this.suelta); this.corre = 0; this.centro = v(0, 0, 0) }
-  vestir(A) { this.m?.quitar(); this.o.clear(); this.mano.clear(); this.A = A; this.m = new Mano(A, this.lado); this.o.add(mangaPropia(A, this.lado)); this.mano.add(this.m.malla); this.cerrada = null; if (this.mango) this.empunar(...this.mango); else this.abrir() }
-  abrir() { this.mango = null; this.cierre = null; this.corre = 0; this.centro.set(0, 0, 0); if (this.m) { this.m.malla.position.x = 0; this.m.poner(this.m.pose(this.dedos)) } }
-  /** Cierra los dedos sobre el mango de una herramienta. obj: su modelo; alto: por dónde; clave: para no volver a medir la misma. */
-  empunar(obj, alto, clave) {
-    this.mango = [obj, alto, clave]; if (!this.m) return; const k = `${this.A} ${clave} ${alto}`; let c = cierres.get(k); if (!c) { const w = mangoEn(obj, alto); c = { w, ...agarre(this.m.datos, w.r) }; if (cierres.size > 60) cierres.clear(); cierres.set(k, c) }
-    this.cierre = c; this.corre = c.corre; this.centro.set(c.w.x, 0, c.w.z); this.m.malla.position.x = c.corre * this.lado; this.m.poner(c.giros)
+  constructor(camara, lado, codo, dedos = 'quieta') { this.dedos = dedos; this.lado = lado; this.codo = codo; this.cam = camara; this.o = new T.Group(); camara.add(this.o); this.mano = new T.Group(); this.a = v(0, 0, 0); this.d = v(0, 0, 0); this.i = new T.Quaternion(); this.x = v(0, 0, 0); this.y = v(0, 0, 0); this.M = new T.Matrix4(); this.suelta = new T.Group(); camara.add(this.suelta); this.corre = this.atras = 0; this.centro = v(0, 0, 0); /** Cómo quedó puesta la mano en el mango: girada alrededor y cruzada en diagonal */ this.rueda = this.ladea = 0 }
+  vestir(A) { this.m?.quitar(); this.o.clear(); this.mano.clear(); this.A = A; this.m = new Mano(A, this.lado); this.o.add(mangaPropia(A, this.lado)); this.mano.add(this.m.malla); if (this.mango) this.empunar(...this.mango); else this.abrir() }
+  abrir() { this.mango = null; this.cierre = null; this.corre = this.atras = 0; this.centro.set(0, 0, 0); if (this.m) { this.m.malla.position.set(0, 0, 0); this.m.poner(this.m.pose(this.dedos)) } }
+  /** Hacia dónde queda el codo, visto desde lo que agarra: cuánto girar la mano alrededor del mango y cuánto cruzarla */
+  haciaCodo(p, q, alto, gira = 1.3) { const c = this.d.copy(this.codo); c.y += p.y * 0.35; const L = this.a.copy(c).sub(p).applyQuaternion(this.i.copy(q).invert()); L.y -= alto; return [lim(Math.atan2(L.x, L.z), -gira, gira), -lim(Math.atan2(L.y, Math.hypot(L.x, L.z)) * 0.6, -0.3, 0.3)] }
+  /** Cierra los dedos sobre el mango de una herramienta, con la forma que tiene ahí. obj: su modelo; alto: por dónde; clave: para no volver a medir la misma; P: dónde se la tiene quieta, que decide cómo se pone la mano. */
+  empunar(obj, alto, clave, P) {
+    this.mango = [obj, alto, clave, P]; if (!this.m) return; [this.rueda, this.ladea] = P ? this.haciaCodo(P.p, P.q, alto) : [0, 0]; this.cierre = this.cerrar(this.rueda); this.corre = this.cierre.corre; this.atras = this.cierre.atras; this.centro.set(this.cierre.w.x, 0, this.cierre.w.z); this.m.malla.position.set(this.corre * this.lado, 0, this.atras); this.m.poner(this.cierre.giros)
+  }
+  /** El agarre con la mano girada así alrededor del mango. Se calcula una vez. */
+  cerrar(rueda) {
+    const [obj, alto, clave] = this.mango, k = `${this.A} ${this.lado} ${clave} ${alto} ${rueda.toFixed(2)} ${this.ladea.toFixed(2)}`; let c = cierres.get(k); if (c) return c; const kw = `${clave} ${alto}`; let w = cierres.get(kw); if (cierres.size > 90) cierres.clear(); if (!w) cierres.set(kw, w = mangoEn(obj, alto)); c = { w, ...agarre(this.m.malla, this.m.datos, this.lado, w, alto, rueda, this.ladea) }; cierres.set(k, c); return c
   }
   /** Afloja los dedos sobre el mango: 0 firme, 1 sueltos */
-  aflojar(k) { if (this.m && this.cierre && (k > 0.001 || this.flojo)) { this.flojo = k > 0.001; this.m.entre(this.cierre.giros, 'quieta', k) } }
-  /** agarre: a qué altura del mango. La muñeca gira sobre el mango para mirar al codo. gira: hasta cuánto. */
-  seguir(grupo, agarre, ver = grupo.visible, gira = 1.3) {
-    ver &&= !!this.m; this.o.visible = this.mano.visible = ver; if (!ver) return; if (this.mano.parent !== grupo) grupo.add(this.mano); this.mano.position.set(this.centro.x, agarre, this.centro.z); const codo = this.d.copy(this.codo); codo.y += grupo.position.y * 0.35
-    const L = this.a.copy(codo).sub(grupo.position).applyQuaternion(this.i.copy(grupo.quaternion).invert()); this.mano.rotation.set(-lim(Math.atan2(L.y, Math.hypot(L.x, L.z)) * 0.75, -0.42, 0.42), lim(Math.atan2(L.x, L.z), -gira, gira), 0, 'YXZ'); this.manga(grupo, codo) // la palma también se inclina sobre el mango
+  aflojar(k) { if (this.m && this.cierre && (k > 0.001 || this.flojo)) { this.flojo = k > 0.001; this.m.entre(this.cierre.giros, 'floja', k) } }
+  /** alto: a qué altura del mango. La mano queda como agarró y la muñeca acompaña al codo; suelta: cuánto puede correrse alrededor del mango. */
+  seguir(grupo, alto, ver = grupo.visible, suelta = 0.22) {
+    ver &&= !!this.m; this.o.visible = this.mano.visible = ver; if (!ver) return; if (this.mano.parent !== grupo) grupo.add(this.mano); this.mano.position.set(this.centro.x, alto, this.centro.z)
+    if (this.mango) { const [r] = this.haciaCodo(grupo.position, grupo.quaternion, alto, 3); this.mano.rotation.set(this.ladea, this.rueda + lim(r - this.rueda, -suelta, suelta), 0, 'YXZ') } else { const [r, l] = this.haciaCodo(grupo.position, grupo.quaternion, 0); this.mano.rotation.set(l, r, 0, 'YXZ') }
+    const codo = this.d.copy(this.codo); codo.y += grupo.position.y * 0.35; this.manga(grupo, codo)
   }
   /** La mano libre, sin nada: palma en p con el giro q (los de la derecha; la izquierda es su espejo) */
   poner(p, q, ver) {
@@ -54,7 +60,8 @@ export class Brazo {
   }
   /** Lleva el antebrazo de la muñeca al codo */
   manga(grupo, codo) {
-    this.mano.updateMatrix(); this.a.set(...munecaDe(this.lado)); this.a.x += this.corre * this.lado; this.a.applyMatrix4(this.mano.matrix).applyQuaternion(grupo.quaternion).add(grupo.position); this.o.position.copy(this.a); const z = codo.sub(this.a).normalize(), y = this.y.set(0, 1, 0).applyQuaternion(this.mano.quaternion).applyQuaternion(grupo.quaternion); y.addScaledVector(z, -y.dot(z)).normalize(); this.o.quaternion.setFromRotationMatrix(this.M.makeBasis(this.x.crossVectors(y, z), y, z)) // el antebrazo gira con la mano
+    this.mano.updateMatrix(); this.a.set(...munecaDe(this.lado)); this.a.x += this.corre * this.lado; this.a.z += this.atras; this.a.applyMatrix4(this.mano.matrix).applyQuaternion(grupo.quaternion).add(grupo.position); this.o.position.copy(this.a); const z = codo.sub(this.a).normalize(), m = this.i.copy(grupo.quaternion).multiply(this.mano.quaternion), y = this.y.set(0, 1, 0).applyQuaternion(m); y.addScaledVector(z, -y.dot(z)).normalize(); this.o.quaternion.setFromRotationMatrix(this.M.makeBasis(this.x.crossVectors(y, z), y, z)) // el antebrazo gira con la mano
+    if (this.m.ante) { this.m.ante.quaternion.copy(m.invert()).multiply(this.o.quaternion); this.dobla = 2 * Math.acos(Math.min(1, Math.abs(this.m.ante.quaternion.w))) } // la piel de la muñeca los une
   }
 }
 const sal = (t) => 1 - (1 - t) ** 3, ent = (t) => t * t * t, IMPACTO = 0.46
@@ -63,7 +70,7 @@ export class Manos {
   /** tipo: null, manos vacías. d: datos de la herramienta con sus mejoras */
   poner(tipo, d) {
     this.tipo = tipo; this.d = d; if (this.obj) this.g.remove(this.obj); this.t = 1; this.tm = 1; this.saca = 0; if (!tipo) { this.obj = null; this.brazo.abrir(); this.izq.abrir(); return }
-    this.g.add(this.obj = modelo(this.archivo = archivoDe(tipo, d), { material: MAT_MANO, sombra: false })); const P = POSES[tipo]; this.brazo.empunar(this.obj, P.agarre, this.archivo); this.izq.empunar(this.obj, P.otra, this.archivo)
+    this.g.add(this.obj = modelo(this.archivo = archivoDe(tipo, d), { material: MAT_MANO, sombra: false })); const P = POSES[tipo]; this.brazo.empunar(this.obj, P.agarre, this.archivo, P.quieto); this.izq.empunar(this.obj, P.otra, this.archivo, P.quieto)
   }
   /** El mineral elegido en la barra, en la palma derecha. Devuelve dónde está, visto desde la cámara, o null. */
   tener(t, dt, balanceo, andado) {
