@@ -69,6 +69,7 @@ No van en ningún archivo del repo.
 | J | Señalar lo que se mira: en una sala lo ven todos unos segundos |
 | H | Manual: minerales, pedidos y, con la tablet, el árbol de mejoras |
 | La de la izquierda del 1 | Mirar de cerca la herramienta o las manos |
+| Rueda del mouse apretada | Elegir un gesto con el mouse: todo bien, señalar o saludar. Se hace al soltarla y en una sala lo ven todos |
 | L | Apagar o prender la luz del casco |
 | G | Clavar o sacar una antorcha de pared |
 | F | Tomar o clavar la antorcha |

@@ -1,11 +1,12 @@
 // La sombra del jugador: su propio cuerpo, que no se ve pero tapa la luz. Copia lo que se ve en primera persona: manos, herramienta y golpe.
 import * as T from 'three'
-import { crearMinero, poseAndar, enElAire } from './minero.js'
+import { crearMinero, enElAire } from './minero.js'
+import { poseAndar } from './andar.js'
 import { modelo, MAT_PROPIO } from './modelos.js'
 import { OJOS } from './jugador.js'
-import { lim } from './ruido.js'
+import { lim, suave } from './ruido.js'
 /** El minero mide más que la altura de los ojos en primera persona */
-const ESC = OJOS / 1.625, v = () => new T.Vector3(), A = v(), B = v(), C = v(), D = v(), E = v(), F = v(), Q = new T.Quaternion(), G = v(), H = v(), W = v(), X = v(), Y = v(), Z = v(), N = new T.Matrix4(), RQ = new T.Quaternion()
+const ESC = OJOS / 1.625, v = () => new T.Vector3(), A = v(), B = v(), C = v(), D = v(), E = v(), F = v(), Q = new T.Quaternion(), G = v(), H = v(), W = v(), X = v(), Y = v(), Z = v(), N = new T.Matrix4(), RQ = new T.Quaternion(), ARRIBA = new T.Vector3(0, 1, 0)
 
 export class Sombra {
   constructor(escena) { this.g = new T.Group(); this.g.scale.setScalar(ESC); this.util = new T.Group(); this.util.matrixAutoUpdate = false; escena.add(this.g, this.util); this.mat = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); this.mods = {}; this.x = v(); this.d = v(); this.i = v() }
@@ -32,10 +33,18 @@ export class Sombra {
   }
   /** Arrima una herramienta hasta que el brazo llegue a su mango */
   arrimar(l, K, alto) { const o = this.min.huesos['brazo' + l].getWorldPosition(H), d = F.copy(this.puño(l, K, alto, o)).sub(o), L = d.length(), m = this.largo(l); if (L > m) { d.multiplyScalar(m / L - 1); K.elements[12] += d.x; K.elements[13] += d.y; K.elements[14] += d.z } }
-  /** ver: si hace falta (con la antorcha en la mano la luz sale de uno mismo). carga: centro de lo que lleva en las manos, o null. soga: mano que tira del carro, o null. una: lo que lleva entra en la mano derecha. otra: en la izquierda tiene otra cosa, no la herramienta. */
-  actualizar({ ver, jug: j, cam, manos: M, carga, soga, una, otra }) {
+  /** Hace un gesto con un brazo, para que lo vean los demás. n: cuál; t: por dónde va (0 a 1). La mano va contada desde el hombro, así sirve para cualquier cuerpo. */
+  gesto(l, s, { n, t }, j) {
+    const h = this.min.huesos, B_ = ['brazo', 'ante', 'mano'].map((x) => h[x + l]), antes = B_.map((b) => b.quaternion.clone()), k = suave(0, 0.2, t) * suave(1, 0.8, t), L = this.largo(l), g = l === 'D' ? this.min.agarreD : this.min.agarre, giro = j.giro + Math.PI, f = (t - 0.2) * 2 * Math.PI * 3 / 0.58, va = suave(0.17, 0.26, t) * suave(0.82, 0.74, t)
+    // afuera, arriba y adelante: la muñeca; hacia dónde van los dedos; hacia dónde mira el dorso
+    const c = lim(j.cabeceo, -0.9, 0.9), w = Math.sin(f) * va, [p, d, o] = n === 'senala' ? [[-0.1, Math.sin(c) * 0.95 + 0.04, Math.cos(c) * 0.95], [-0.05, Math.sin(c), Math.cos(c)], [0.55, 0.85, 0]] : n === 'saluda' ? [[0.42 + w * 0.13, 0.34 - Math.abs(w) * 0.02, 0.4], [0.12 + w * 0.42, 1, 0.08], [0.05, 0.05, -1]] : [[0.12, 0.02, 0.66 + 0.06 * suave(0.24, 0.4, t) * suave(0.52, 0.4, t)], [0.02, 1, 0.12], [0.3, 0.1, -1]]
+    const mundo = (q, a) => q.set(a[0] * s, a[1], a[2]).applyAxisAngle(ARRIBA, giro); this.g.updateMatrixWorld(true); B_[0].getWorldPosition(H); mundo(W, p).multiplyScalar(L).add(H); this.tender(l, s, W); B_[0].updateMatrixWorld(true)
+    mundo(Z, d).normalize().negate(); mundo(X, o).multiplyScalar(-s); X.addScaledVector(Z, -X.dot(Z)).normalize(); RQ.setFromRotationMatrix(N.makeBasis(X, Y.crossVectors(Z, X), Z)).multiply(Q.copy(g.q).invert()); B_[2].quaternion.copy(B_[1].getWorldQuaternion(Q).invert()).multiply(RQ); B_.forEach((b, i) => { const q = b.quaternion.clone(); b.quaternion.slerpQuaternions(antes[i], q, k) }); return k > 0.45 ? n : false
+  }
+  /** ver: si hace falta (con la antorcha en la mano la luz sale de uno mismo). carga: centro de lo que lleva en las manos, o null. soga: mano que tira del carro, o null. una: lo que lleva entra en la mano derecha. otra: en la izquierda tiene otra cosa, no la herramienta. gesto: el que hace, { n, t, mano }, o null. */
+  actualizar({ ver, jug: j, cam, manos: M, carga, soga, una, otra, gesto }) {
     this.g.visible = this.util.visible = ver && !!this.min; if (!this.g.visible) return; const h = this.min.huesos, p = j.pies; this.g.position.set(cam.position.x, p.y, cam.position.z); this.g.rotation.y = j.giro + Math.PI;
-    poseAndar(h, (j.andado / 1.05) * Math.PI, j.balanceo, j.baja / ESC, Math.sin(performance.now() * 0.0016)); if (j.aire > 0.02) enElAire(h, j.aire); let ci = !!otra, cd = false; h.pecho.rotation.x += lim(-j.cabeceo, -0.3, 1.2) * 0.16; h.cabeza.rotation.x = -j.cabeceo * 0.6 - Math.min(1, j.baja / 0.54) * 0.5; const con = M.g.visible && M.obj, dos = con && !otra; if (dos) { h.pecho.rotation.y -= 0.42; h.cabeza.rotation.y = 0.36 } else h.cabeza.rotation.y = 0 /* con las dos manos en el mango, el hombro izquierdo va adelante */; this.g.updateMatrixWorld(true)
+    poseAndar(h, j, ESC, Math.sin(performance.now() * 0.0016)); if (j.aire > 0.02) enElAire(h, j.aire); let ci = !!otra, cd = false; h.pecho.rotation.x += lim(-j.cabeceo, -0.3, 1.2) * 0.16; h.cabeza.rotation.x = -j.cabeceo * 0.6 - Math.min(1, j.baja / 0.54) * 0.5; const con = M.g.visible && M.obj, dos = con && !otra; if (dos) { h.pecho.rotation.y -= 0.42; h.cabeza.rotation.y += 0.36 } /* con las dos manos en el mango, el hombro izquierdo va adelante */; this.g.updateMatrixWorld(true)
     this.util.visible = !!con
     if (con) {
       if (this.tipo !== M.archivo) { if (this.tipo) this.util.remove(this.mods[this.tipo]); this.tipo = M.archivo; this.util.add(this.mods[M.archivo] ||= modelo(M.archivo, { material: this.mat })) }
@@ -45,6 +54,7 @@ export class Sombra {
       // si no llega, toma el mango más abajo
     } else if (carga) { const lado = this.x.setFromMatrixColumn(cam.matrixWorld, 0), atras = E.setFromMatrixColumn(cam.matrixWorld, 2).clone(); this.tender('D', -1, this.d.copy(carga).addScaledVector(lado, una ? 0 : 0.15).addScaledVector(atras, 0.09)); if (!una && !otra) this.tender('I', 1, this.i.copy(carga).addScaledVector(lado, -0.15).addScaledVector(atras, 0.09)) }
     if (soga && !carga && !con) { this.tender('D', -1, soga); cd = true }
+    if (gesto) { if (gesto.mano) ci = this.gesto('I', 1, gesto, j); else cd = this.gesto('D', -1, gesto, j) }
     this.min.cerrar(ci, cd)
   }
 }

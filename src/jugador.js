@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { R, G, GR, grupos, PASO, Pose } from './fisica.js'
 import { lim } from './ruido.js'
+import { medirPaso, PASO_ } from './andar.js'
 export const RADIO = 0.28, MEDIO = 0.5, OJOS = 1.46, ALTO = (RADIO + MEDIO) * 2
 /** Agachado: media altura del cuerpo y cuánto baja la vista (m). Los pies quedan donde estaban. */
 const MEDIO_AG = 0.2, BAJA = 0.62, BAJO = MEDIO - MEDIO_AG, PARADO = new R.Capsule(MEDIO - 0.03, RADIO - 0.05), RECTO = { x: 0, y: 0, z: 0, w: 1 }
@@ -43,14 +44,14 @@ export class Jugador {
     // Si quedó enterrado (relleno, piso raro), sale hacia el aire
     const cy = q.y - (this.agachado ? BAJO : 0); if (q.y < -0.9 && this.t.valor(q.x, cy, q.z) < -0.12) { const n = this.t.normal(q.x, cy, q.z); q.x += n[0] * 0.08; q.y += Math.max(0.05, n[1] * 0.08); q.z += n[2] * 0.08 }
     this.cuerpo.setNextKinematicTranslation(q)
-    const d = Math.hypot(r.x, r.z); this.rapidez = d / PASO; if (this.piso) { this.andado += d; this.balanceo += (Math.min(1, this.rapidez / 3) - this.balanceo) * 0.12; const n = Math.floor(this.andado / 1.05); if (n !== this.nPaso) { this.nPaso = n; if (d > 0.01) this.alPisar?.(0.6 + this.rapidez * 0.1) } } else this.balanceo *= 0.9
+    const d = Math.hypot(r.x, r.z); this.rapidez = d / PASO; if (this.piso) { medirPaso(this, r.x, r.z, PASO); this.balanceo += (Math.min(1, this.rapidez / 3) - this.balanceo) * 0.12; const n = Math.floor(this.andado / PASO_); if (n !== this.nPaso) { this.nPaso = n; if (d > 0.01) this.alPisar?.(0.6 + this.rapidez * 0.1) } } else this.balanceo *= 0.9
   }
   /** Sentado en una vagoneta: lo lleva ella */
   sentado(p) { this.agachar(true); this.vel.set(0, 0, 0); this.rapidez = 0; this.balanceo *= 0.9; this.piso = true; this.sube = 0; this.cuerpo.setNextKinematicTranslation(p) }
   tras() { this.pose.leer(this.cuerpo) }
   camara(a, dt) {
     this.pose.en(a, this.ojo); this.ojoY = this.ojoY === undefined || Math.abs(this.ojoY - this.ojo.y) > 1 ? this.ojo.y : (this.ojoY += (this.sube || 0) * dt) + (this.ojo.y - this.ojoY) * (1 - Math.exp(-dt * 22))
-    const f = (this.andado / 1.05) * Math.PI, b = this.balanceo * this.vaiven, g = this.vaiven; this.golpeCam.multiplyScalar(Math.exp(-dt * 11))
+    const f = (this.andado / PASO_) * Math.PI, b = this.balanceo * this.vaiven, g = this.vaiven; this.golpeCam.multiplyScalar(Math.exp(-dt * 11))
     this.baja += ((this.agachado ? BAJA : 0) - this.baja) * (1 - Math.exp(-dt * 13)); this.cam.position.set(this.ojo.x, this.ojoY - ALTO / 2 + OJOS - this.baja + Math.abs(Math.sin(f)) * 0.035 * b, this.ojo.z)
     this.cam.rotation.set(this.cabeceo + this.golpeCam.x * g, this.giro + this.golpeCam.y * g, Math.cos(f) * 0.0045 * b, 'YXZ')
   }

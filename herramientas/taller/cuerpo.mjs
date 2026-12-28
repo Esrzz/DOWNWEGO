@@ -42,12 +42,14 @@ export function mangaPropia(A) { // la derecha: sale de la muñeca (origen) haci
 const CUERPOS = { medio: { h: 1, p: 1, c: 1, q: 1, m: 1 }, menudo: { h: 0.86, p: 0.92, c: 0.85, q: 0.98, m: 0.83 }, fornido: { h: 1.12, p: 1.1, c: 1.04, q: 1.02, m: 1.14 }, curvo: { h: 0.93, p: 1.06, c: 0.9, q: 1.1, m: 0.95 }, robusta: { h: 0.93, p: 1.06, c: 1.03, q: 1.14, m: 0.97 }, herrero: { h: 1.15, p: 1.15, c: 1.13, q: 1.04, m: 1.24 }, flaco: { h: 0.97, p: 0.9, c: 0.88, q: 0.93, m: 0.86 } }
 const ANG = 0.3, DIR = [Math.sin(ANG), -Math.cos(ANG)], CAB = [0, 1.628, 0.006], ESC_CAB = 1.05
 
-/** Devuelve lo cosido, los huesos y las dos manos derechas (suelta y cerrada), que van aparte */
+/** Los gestos de la mano derecha; el juego espeja los de la izquierda */
+const GESTOS = ['ok', 'senala', 'saluda']
+/** Devuelve lo cosido, los huesos y las manos (sueltas, cerradas y con los gestos), que van aparte */
 export function coserCuerpo(A) {
   const B = CUERPOS[A.cuerpo], F = A.cara, [nLar, nAn] = A.nariz, xh = 0.17 * B.h, hom = [xh, 1.39, -0.008], cod = [xh + DIR[0] * 0.28, 1.39 + DIR[1] * 0.28, -0.012], mun = [xh + DIR[0] * 0.53, 1.39 + DIR[1] * 0.53, 0], xc = 0.092 * B.q
   const def = [['cadera', null, [0, 0.96, 0]], ['pecho', 'cadera', [0, 1.14, 0]], ['cabeza', 'pecho', [0, 1.5, -0.006]]]
   for (const [l, s] of [['I', 1], ['D', -1]]) def.push(['brazo' + l, 'pecho', [hom[0] * s, hom[1], hom[2]]], ['ante' + l, 'brazo' + l, [cod[0] * s, cod[1], cod[2]]], ['mano' + l, 'ante' + l, [mun[0] * s, mun[1], mun[2]]], ['muslo' + l, 'cadera', [xc * s, 0.92, 0]], ['pierna' + l, 'muslo' + l, [(xc + 0.006) * s, 0.5, 0.008]], ['pie' + l, 'pierna' + l, [(xc + 0.01) * s, 0.09, -0.012]])
-  const pos = {}, ind = {}; def.forEach(([n, , p], i) => { pos[n] = p; ind[n] = i }); const c = new Costura(ind), manos = ['I', 'D'].flatMap((l) => ['abierta', 'cerrada'].map((p) => [`mano ${l === 'I' ? 'izquierda' : 'derecha'} ${p}`, new Costura(ind), p === 'cerrada'])), cab = [['cabeza', 1]]
+  const pos = {}, ind = {}; def.forEach(([n, , p], i) => { pos[n] = p; ind[n] = i }); const c = new Costura(ind), manos = ['I', 'D'].flatMap((l) => ['abierta', 'cerrada', ...(l === 'D' ? GESTOS : [])].map((p) => [`mano ${l === 'I' ? 'izquierda' : 'derecha'} ${p}`, new Costura(ind), p !== 'abierta'])), cab = [['cabeza', 1]]
   const campera = A.abrigo === 'campera', jard = A.abrigo === 'jardinero', corta = A.abrigo === 'corta', delantal = A.abrigo === 'delantal', manga = telaManga(A), pant = jard ? A.cAbrigo : A.cPantalon
 
   /* Torso */
@@ -162,7 +164,7 @@ export function coserCuerpo(A) {
     // La mano: del marco del puño (antebrazo +z, mango +y) al brazo caído
     const y = V(0, 0, 1), z = V(-DIR[0] * s, -DIR[1], 0), x = y.clone().cross(z), M = new T.Matrix4().makeBasis(x, y, z), fin = V(...L(0.53)); M.setPosition(fin.clone().sub(V(...munecaDe(s > 0 ? -1 : 1)).applyMatrix4(M)))
     const wm = [[hM, 1]], pesos = (q) => { const t = (q.x * s - hom[0]) * DIR[0] + (q.y - hom[1]) * DIR[1], k = suave(0.5, 0.552, t); return [[hA, 1 - k], [hM, k]] }, o = { w: wm, M, pesos }
-    for (const [i, pose] of ['suelta', 'puño'].entries()) coserMano(manos[(s > 0 ? 0 : 2) + i][1], A, -s, { ...o, pose })
+    for (const [i, pose] of ['suelta', 'puño', ...(s < 0 ? GESTOS : [])].entries()) coserMano(manos[(s > 0 ? 0 : 2) + i][1], A, -s, { ...o, pose })
     if (A.guantes === 'largos' || A.guantes === 'mitones') c.tubo([L(0.505), L(0.527), L(0.531)], [0.0305, 0.0312, 0.0275], [0.026, 0.0262, 0.0225], { n: 20, pasos: 3, col: tono(A.cGuantes, 0.72), inf: CUERO, w: [[hA, 1]], punta: [0, 0.3] })
   }
 

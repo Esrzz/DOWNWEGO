@@ -160,4 +160,12 @@ const BULTO = {
 }
 /** El dibujo de un mineral, con su color y según salga de la mina o de una máquina */
 export const dibujoMineral = (t) => (memo['m' + t] ||= (() => { const q = MINERALES[t], [d, L] = BULTO[q.forma || 'piedra']; return dato(64, '', `<g filter="url(#cae)">${L.map(([p, k, c = q.color]) => cara(p, tono(c, k))).join('')}${contorno(d)}</g>`) })())
+/** Las manos de la rueda de gestos: dedos de trazo grueso y la palma encima */
+const dedo = (d, w = 7.5) => `<path d="${d}" fill="none" stroke="${TINTA}" stroke-width="${w + 3.6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="url(#piel)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` + b(d, '#fff3dc', 0.3, w * 0.22), PUÑO = '#7a4a2c', manga = (d) => f(d, 'cuero')
+const MANO = {
+  ok: dedo('M39 33L43.500 11') + dedo('M45 36L53.500 17') + dedo('M34 32L33 9') + f('M26 34C29 28 45 28 48 35L46 48C45 52 30 52 28 48Z', 'piel') + dedo('M30 45C20 45 11 37 13 29C15 22 22 21 27 25L31 32') + b('M33 42C37 44 41 43 44 40', PUÑO, 0.6, 1.5) + manga('M28 49H47V60H28Z'),
+  senala: manga('M4 24H16V46H4Z') + f('M15 26C19 21 32 21 36 24V42C34 47 20 48 15 45Z', 'piel') + dedo('M31 26L57 24.500', 7.5) + dedo('M29 33.500H38', 6.5) + dedo('M28 40H36.500', 6.2) + dedo('M27 46H34', 5.6) + dedo('M19 27C24 20 30 19 35 20.500', 6.8),
+  saluda: dedo('M24 34L16 16') + dedo('M30 31L26.500 9') + dedo('M37 31L38.500 9.500') + dedo('M43 34L49.500 16.500', 6.6) + dedo('M24 45L11 34.500', 7.5) + f('M20 34C24 28 43 28 46 34L44 48C42 53 27 53 25 49Z', 'piel') + b('M27 38C33 37 38 40 42 36M27 44C32 45 34 42 35 39', PUÑO, 0.6, 1.5) + manga('M25 50H44V61H25Z') + b('M6 24C6 18 8 13 11 10M58 24C58 18 56.500 13 54 10', '#ffe6a0', 0.95, 2.6)
+}
+export const dibujoGesto = (k) => (memo['g' + k] ||= dato(64, '', `<g filter="url(#cae)">${MANO[k]}</g>`))
 export const HAY = Object.keys(DIB)

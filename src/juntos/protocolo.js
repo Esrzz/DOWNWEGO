@@ -1,12 +1,14 @@
 // Lo que los dos lados tienen que entender igual. Si cambia algo de acá o de los mensajes, subir PROTOCOLO.
 import { MINERALES } from '../datos.js'
-export const PROTOCOLO = 17
+export const PROTOCOLO = 18
 /** En la sala, antes de jugar: cómo viene cada uno */
 export const FASE = ['Esperando', 'Listo', 'Cargando la mina…', 'Adentro']
 /** Primer byte de un mensaje */
 export const M = { JSON: 1, FOTO: 2, TERRENO: 3, DENTRO: 4, POSES: 5, POSE: 6, MODELO: 7 }
 /** Qué se tiene en la mano, por número */
 export const EN_MANO = [null, 'pala', 'pico', 'pison']
+/** Los gestos, por número */
+export const GESTO = [null, 'ok', 'senala', 'saluda']
 /** Con un mineral en la mano, el número es 100 más el del mineral */
 export const enMano = (n) => (n >= 100 ? (Object.hasOwn(MINERALES, n - 100) ? n - 100 : null) : EN_MANO[n] ?? null)
 /** Marcas de la pose de un jugador */

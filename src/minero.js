@@ -3,7 +3,6 @@ import * as T from 'three'
 import { expandir, pesosAutomaticos } from './nucleo/esqueleto.js'
 import { MAT, MAT_PIEL, MAT_PIEL_PROPIO, piezasDe, normalesDe } from './modelos.js'
 import { traer } from './paquete.js'
-import { suave } from './ruido.js'
 import { PERSONAJES, DE_FABRICA, personaje } from './aspecto.js'
 import { esPropio, buscarPaquete, abrirPaquete, prepararPropio } from './propio.js'
 /** Huesos del juego: [nombre, padre, lugar]. Se usan si el archivo no trae los suyos. */
@@ -63,12 +62,15 @@ export function grueso(t) {
 }
 /** Le agrega a un cuerpo la lista corta para las sombras */
 export function conSombra(g, G) { const X = g.index.array, S = []; for (let i = 0; i < X.length; i += 3) { const a = G[X[i]], b = G[X[i + 1]], c = G[X[i + 2]]; if (a !== b && b !== c && a !== c) S.push(a, b, c) } g.userData.fina = g.index; g.userData.sombra = new T.BufferAttribute(new Uint32Array(S), 1); return g }
-/** El cuerpo con las manos abiertas o cerradas: los mismos puntos para todos, cambia la lista de cuáles se dibujan. */
+const GESTOS = ['ok', 'senala', 'saluda'], cierra = (x) => x === true || x === 'senala' /* un personaje cargado solo abre y cierra las manos */
+/** Lo de la mano derecha, para la izquierda */
+const alReves = (q, L) => { const n = q.def.map((d) => d[0]), otro = n.map((x) => (x.endsWith('D') ? n.indexOf(x.slice(0, -1) + 'I') : n.indexOf(x))); return espejo(L).map((x) => ({ ...x, mapa: x.mapa.map((i) => otro[i]) })) }
+/** El cuerpo con las manos abiertas, cerradas (true) o haciendo un gesto (su nombre): los mismos puntos para todos, cambia la lista de cuáles se dibujan. */
 function conManos(q, I, D) {
-  return (q.geos[`cuerpo${+I}${+D}`] ||= (() => {
-    if (q.cuerpo) { const g = q.cuerpo(I, D); return conSombra(g, q.geos.grueso ||= grueso(g)) } // un personaje cargado
-    if (!q.geos.todo) { const de_ = (l) => (x) => x.nombre.startsWith('mano ' + l), L = [], C = {}; let n = 0; const suma = (k, fn) => { const q0 = n; for (const x of q.L.filter(fn)) { L.push(x); n += x.P.length / 3 } C[k] = [q0, n] }; suma('cuerpo', (x) => !x.oculta && !/^mano (derecha|izquierda) (abierta|cerrada)/.test(x.nombre)); for (const [l, k] of [['izquierda', 'I'], ['derecha', 'D']]) { suma(k + 0, de_(l + ' abierta')); suma(k + 1, de_(l + ' cerrada')) } q.geos.todo = juntar(L, true); q.geos.cortes = C; q.geos.grueso = grueso(q.geos.todo) }
-    const t = q.geos.todo, C = q.geos.cortes, g = new T.BufferGeometry(), R = [C.cuerpo, C['I' + +I], C['D' + +D]], X = new Uint32Array(R.reduce((a, [x, y]) => a + y - x, 0)); let o = 0; for (const [x, y] of R) for (let i = x; i < y; i++) X[o++] = i
+  return (q.geos[`cuerpo${+I || I}${+D || D}`] ||= (() => {
+    if (q.cuerpo) { const g = q.cuerpo(cierra(I), cierra(D)); return conSombra(g, q.geos.grueso ||= grueso(g)) } // un personaje cargado
+    if (!q.geos.todo) { const de_ = (l) => (x) => x.nombre.startsWith('mano ' + l), L = [], C = {}; let n = 0; const suma = (k, fn) => { const q0 = n; for (const x of Array.isArray(fn) ? fn : q.L.filter(fn)) { L.push(x); n += x.P.length / 3 } C[k] = [q0, n] }; suma('cuerpo', (x) => !x.oculta && !/^mano (derecha|izquierda) (abierta|cerrada|ok|senala|saluda)/.test(x.nombre)); for (const [l, k] of [['izquierda', 'I'], ['derecha', 'D']]) { suma(k + 0, de_(l + ' abierta')); suma(k + 1, de_(l + ' cerrada')) } for (const g of GESTOS) { const M = q.L.filter(de_('derecha ' + g)); suma('D' + g, M); suma('I' + g, alReves(q, M)) } q.geos.todo = juntar(L, true); q.geos.cortes = C; q.geos.grueso = grueso(q.geos.todo) }
+    const t = q.geos.todo, C = q.geos.cortes, g = new T.BufferGeometry(), mano = (l, x) => { const [a, b] = C[l + (typeof x === 'string' ? x : +x)]; return a < b ? [a, b] : C[l + +cierra(x)] }, R = [C.cuerpo, mano('I', I), mano('D', D)], X = new Uint32Array(R.reduce((a, [x, y]) => a + y - x, 0)); let o = 0; for (const [x, y] of R) for (let i = x; i < y; i++) X[o++] = i
     for (const k in t.attributes) g.setAttribute(k, t.attributes[k]); g.setIndex(new T.BufferAttribute(X, 1)); return conSombra(g, q.geos.grueso) })())
 }
 /** El cuerpo sin cabeza ni brazos, para verse a uno mismo: los mismos puntos, otra lista */
@@ -86,22 +88,9 @@ export function crearMinero(id, { dos = false, geo = null, mat = null } = {}) {
   const g = geo || conManos(q, false, false), m = new T.SkinnedMesh(g, mat || (q.propio ? MAT_PROPIO : MAT)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.onBeforeShadow = conPocos; m.onAfterShadow = conTodos; raiz.add(m); raiz.updateMatrixWorld(true); m.bind(new T.Skeleton(q.def.map((d) => hu[d[0]]), q.def.map((d) => new T.Matrix4().makeTranslation(-d[2][0], -d[2][1], -d[2][2]))), new T.Matrix4()); if (!dos) raiz.scale.setScalar(personaje(id)?.alto || 1)
   // Cómo pasa el mango por cada puño, visto desde el hueso de la mano: p, por dónde; q, hacia dónde sube; y con x, y, z (z: hacia el antebrazo)
   const agarreDe = (lado) => { const z = new T.Vector3(Math.sin(ANG) * lado, Math.cos(ANG), 0), y = new T.Vector3(0, 0, 1), M = new T.Matrix4().makeBasis(y.clone().cross(z), y, z); return { p: new T.Vector3(...munecaDe(lado)).applyMatrix4(M).negate(), q: new T.Quaternion().setFromRotationMatrix(M) } }, X = q.agarres || { I: agarreDe(-1), D: agarreDe(1) }; if (q.propio) { hu.cadera.alto = pos.cadera[1]; for (const l of 'ID') hu['pie' + l].alto = pos['pie' + l][1] } // un personaje cargado tiene las piernas de otro largo
-  return { grupo: raiz, malla: m, propio: !!q.propio, huesos: hu, agarre: X.I, agarreD: X.D, triangulos: g.index.count / 3, /** Qué manos van cerradas */ cerrar(I, D) { m.geometry = conManos(q, !!I, !!D) }, quitar() { m.skeleton.dispose(); raiz.removeFromParent() } }
+  return { grupo: raiz, malla: m, propio: !!q.propio, huesos: hu, agarre: X.I, agarreD: X.D, triangulos: g.index.count / 3, /** Cómo va cada mano: abierta, cerrada (true) o con un gesto (su nombre) */ cerrar(I, D) { m.geometry = conManos(q, I || false, D || false) }, quitar() { m.skeleton.dispose(); raiz.removeFromParent() } }
 }
 
-/** Pose al caminar. fase: pasos dados; k: cuánto se mueve; agacha: cuánto bajan los ojos (m del modelo); aire: respiración, de -1 a 1. Los brazos cuelgan y se balancean: el que lleva algo se acomoda después (ver `Sombra`).
-    Cada pie sigue su recorrido (apoya de talón, va plano, despega de punta y pasa en el aire) y la pierna se dobla lo que haga falta para llegar: así no flota ni se hunde. */
-export function poseAndar(h, fase, k, agacha = 0, aire = 0) {
-  const q = Math.sin(fase) * k, a = Math.min(1, agacha / 0.6), atras = 0.16 * a, y = (h.cadera.alto ?? 0.96) - 0.008 - k * (0.05 - 0.018 * Math.cos(2 * fase)) * (1 - 0.6 * a) - agacha * 0.74; h.cadera.position.y = y; h.cadera.position.z = -atras; h.cadera.rotation.set(0, -0.07 * q, 0.025 * Math.cos(fase) * k)
-  h.pecho.rotation.set(0.1 * k + 0.62 * a + 0.012 * aire, 0.17 * q, -0.02 * Math.cos(fase) * k)
-  for (const [l, s, f0] of [['I', 1, 0], ['D', -1, Math.PI]]) {
-    const m = h['muslo' + l], p = h['pierna' + l], f = h['pie' + l], g = ((((fase + f0 + Math.PI / 2) / Math.PI) % 2) + 2) % 2, vuela = g < 1, t = vuela ? g : g - 1, A = 0.37 * k * (1 - 0.35 * a), z = vuela ? -A * Math.cos(Math.PI * t) : A * (1 - 2 * t)
-    const pisa = k * (vuela ? 0.7 - 0.95 * suave(0.05, 0.75, t) : -0.25 * (1 - suave(0, 0.18, t)) + 0.7 * suave(0.62, 1, t)) * (1 - 0.4 * a), sube = (vuela ? k * 0.17 * Math.sin(Math.PI * t ** 0.8) * (1 - 0.4 * t) * (1 - 0.35 * a) : 0) + Math.max(0, pisa) * 0.12 + Math.max(0, -pisa) * 0.05
-    const L1 = p.position.length(), L2 = f.position.length(), H = Math.max(0.2, y + m.position.y - (f.alto ?? 0.09) - sube), Z = atras + z, D = Math.min(L1 + L2 - 0.0015, Math.hypot(H, Z)), B = Math.acos((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D)), C = Math.PI - Math.acos((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2))
-    m.rotation.set(-B - Math.atan2(Z, H), s * 0.09, s * (0.02 + 0.05 * a)); p.rotation.set(C, 0, 0); f.rotation.set(pisa - m.rotation.x - C, 0, -s * (0.02 + 0.05 * a))
-  }
-  for (const [l, s] of [['I', 1], ['D', -1]]) { const v = s * q; h['brazo' + l].rotation.set(0.62 * v + 0.05 - 0.3 * a, 0, -s * (0.11 - 0.03 * k - 0.01 * aire)); h['ante' + l].rotation.set(-0.24 - 0.5 * k + 0.32 * v, 0, -s * (0.05 + 0.1 * k)); h['mano' + l].rotation.set(-0.06, 0, -s * 0.03) }
-}
 /** En el salto: una pierna recogida y la otra atrás, los brazos un poco abiertos. a: cuánto, de 0 a 1 */
 export function enElAire(h, a) {
   const va = (n, x) => { h[n].rotation.x += (x - h[n].rotation.x) * a }
