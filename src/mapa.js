@@ -5,7 +5,7 @@ import { lim } from './ruido.js'
 import { bajada } from './zonas.js'
 const CERCA = 2.2, G = 180 / Math.PI
 /** Dibujos de 20 x 20 que comparten la brújula y el mapa */
-export const ICONOS = { galpon: ['M3 9.5 10 3l7 6.5V17H3Z', '#f2c873'], carro: ['M2.5 5h15l-2 7.5h-11ZM6.5 13.2a2.1 2.1 0 1 0 .01 0M13.5 13.2a2.1 2.1 0 1 0 .01 0', '#a9c4d8'], marca: ['M10 1.500a6 6 0 0 1 6 6c0 4.200-6 11-6 11s-6-6.800-6-11a6 6 0 0 1 6-6Z', '#ff7b6b'], antorcha: ['M10 1.5c3.5 3.8 4.6 5.6 4.6 8A4.6 4.6 0 0 1 10 14a4.6 4.6 0 0 1-4.6-4.5C5.4 7 8 6 10 1.5ZM9 15h2v4H9Z', '#ff9d47'] }
+export const ICONOS = { galpon: ['M3 9.5 10 3l7 6.5V17H3Z', '#f2c873'], carro: ['M2.5 5h15l-2 7.5h-11ZM6.5 13.2a2.1 2.1 0 1 0 .01 0M13.5 13.2a2.1 2.1 0 1 0 .01 0', '#a9c4d8'], marca: ['M10 1.500a6 6 0 0 1 6 6c0 4.200-6 11-6 11s-6-6.800-6-11a6 6 0 0 1 6-6Z', '#ff7b6b'], antorcha: ['M10 1.5c3.5 3.8 4.6 5.6 4.6 8A4.6 4.6 0 0 1 10 14a4.6 4.6 0 0 1-4.6-4.5C5.4 7 8 6 10 1.5ZM9 15h2v4H9Z', '#ff9d47'], senal: ['M10 18 3 8h4.500V2h5v6H17Z', '#7fe3ff'] }
 export const icono = (k) => `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="${ICONOS[k][0]}" fill="${ICONOS[k][1]}"/></svg>`
 
 export class Mapa {
@@ -17,7 +17,7 @@ export class Mapa {
   }
   marca(tira, html, k) { const e = document.createElement('span'); e.innerHTML = html; if (k) e.className = 'ic'; tira.append(e); return e }
   /** Dónde está cada cosa que vale la pena señalar; null si está al lado o la lleva encima */
-  lugares() { const { carro: c, ant, jug } = this.j, p = jug.pose.p; return { marca: this.j.marca && Math.hypot(this.j.marca.x - p.x, this.j.marca.z - p.z) > 2.5 ? this.j.marca : null, galpon: p.y > -1 ? null : { x: this.j.elev.cx, y: 0, z: 0 }, carro: c && !c.tirando && c.pose.p.distanceTo(p) > 2.5 ? c.pose.p : null, antorcha: ant.lleva || ant.vendida || ant.pos.distanceTo(p) < 2.5 ? null : ant.pos } }
+  lugares() { const { carro: c, ant, jug } = this.j, p = jug.pose.p; return { senal: this.j.senalada(), marca: this.j.marca && Math.hypot(this.j.marca.x - p.x, this.j.marca.z - p.z) > 2.5 ? this.j.marca : null, galpon: p.y > -1 ? null : { x: this.j.elev.cx, y: 0, z: 0 }, carro: c && !c.tirando && c.pose.p.distanceTo(p) > 2.5 ? c.pose.p : null, antorcha: ant.lleva || ant.vendida || ant.pos.distanceTo(p) < 2.5 ? null : ant.pos } }
   /** Corre las marcas de la brújula según hacia dónde se mira */
   brujula() {
     const { jug } = this.j, p = jug.pose.p, L = this.lugares()
@@ -75,7 +75,7 @@ export class Mapa {
     x.fillStyle = '#ff9d47'; for (const q of j.pared.lista) { if (!(casa ? q.p.y > -0.3 : cerca(q.p))) continue; x.beginPath(); x.arc(X(q.p.x), Z(q.p.z), 3.4, 0, 7); x.fill() }
     x.strokeStyle = '#ff4326'; x.lineWidth = 3; for (const [o, e] of j.estados.L) if (e[0] === 2) { const g = o.tipo in OBRA, q = g ? j.obra.centro(o) : o.p || o; if (g !== casa || (!g && !cerca(q))) continue; x.beginPath(); x.arc(X(q.x), Z(q.z), Math.max(7, z * (g ? 0.45 : 0.6)), 0, 7); x.stroke() }
     x.font = '600 13px Georgia, serif'; x.textAlign = 'center'; const et_ = [], pon = (k, p, et) => { const [d, col] = ICONOS[k], u = lim(X(p.x), 16, W - 16), w = lim(Z(p.z), 16, A - 34); x.save(); x.translate(u - 11, w - 11); x.scale(1.1, 1.1); const f = new Path2D(d); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.stroke(f); x.fillStyle = col; x.fill(f); x.restore(); let q = w + 24; while (et_.some((o) => Math.abs(o[0] - u) < 80 && Math.abs(o[1] - q) < 15)) q += 15; et_.push([u, q]); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.strokeText(et, u, q); x.fillStyle = col; x.fillText(et, u, q) }
-    const hondo = (p) => (p.y > -0.4 ? '' : ` ${Math.round(-p.y)} m`); if (!casa) pon('galpon', { x: (m.x0 + m.x1) / 2, z: m.z1 - 0.9 }, 'Galpón'); if (!j.ant.lleva && !j.ant.vendida) pon('antorcha', j.ant.pos, 'Antorcha' + hondo(j.ant.pos)); if (j.marca) pon('marca', j.marca, 'Tu marca' + hondo(j.marca)); for (const c of j.carros) pon('carro', c.pose.p, 'Carro' + hondo(c.pose.p))
+    const hondo = (p) => (p.y > -0.4 ? '' : ` ${Math.round(-p.y)} m`); if (!casa) pon('galpon', { x: (m.x0 + m.x1) / 2, z: m.z1 - 0.9 }, 'Galpón'); if (!j.ant.lleva && !j.ant.vendida) pon('antorcha', j.ant.pos, 'Antorcha' + hondo(j.ant.pos)); if (j.senalada()) pon('senal', j.senalada(), 'Señal'); if (j.marca) pon('marca', j.marca, 'Tu marca' + hondo(j.marca)); for (const c of j.carros) pon('carro', c.pose.p, 'Carro' + hondo(c.pose.p))
     const p = j.jug.pose.p; x.save(); if (this.piso !== undefined && this.piso !== this.donde()) x.globalAlpha = 0.4; x.translate(X(p.x), Z(p.z)); x.rotate(-j.jug.giro); x.beginPath(); x.moveTo(0, -12); x.lineTo(8, 9); x.lineTo(0, 5); x.lineTo(-8, 9); x.closePath(); x.lineWidth = 3; x.strokeStyle = '#120c08'; x.stroke(); x.fillStyle = '#fff6df'; x.fill(); x.restore()
     x.fillStyle = x.strokeStyle = '#cbb997'; x.lineWidth = 2; x.beginPath(); x.moveTo(18, A - 24); x.lineTo(18, A - 18); x.lineTo(18 + 5 * z, A - 18); x.lineTo(18 + 5 * z, A - 24); x.stroke(); x.fillText('5 m', 18 + 2.5 * z, A - 26); x.fillText('N', W - 24, 40); x.beginPath(); x.moveTo(W - 24, 10); x.lineTo(W - 18, 25); x.lineTo(W - 30, 25); x.fill()
   }

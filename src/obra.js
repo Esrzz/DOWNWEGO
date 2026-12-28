@@ -43,6 +43,8 @@ const facil = (t) => t * t * (3 - 2 * t)
 let OCUPADO = new Uint8Array(1024) // lugares tomados de un cajón, para `puesto`
 
 const DE_A_MUCHAS = { recta: 1, izq: 1, der: 1, almacen: 1, ramal1: 1, ramal2: 1, ramal3: 1, ramal4: 1 }
+/** Los minerales que se le eligieron a una empaquetadora. null: todos */
+export const soloDe = (L) => { const S = Array.isArray(L) ? [...new Set(L.filter((t) => Object.hasOwn(MINERALES, t) && t < 100))] : []; return S.length ? S : null }
 export class Obra {
   constructor(f, escena) {
     this.f = f; this.escena = escena; this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.fase = 0; this.n = 0; this.salen = []; this.nivel = { venta: 0, almacen: 1, cinta: 1, compactador: 1, horno: 1, prensa: 1, pulidora: 1, empaquetadora: 1 }; this.alfa = 0; this.pasa = CINTAS[1].rapidez / C * PASO
@@ -86,7 +88,7 @@ export class Obra {
     if (tipo === 'contgalpon') { this.centro(o, V); o.G = {}; o.n = 0; o.x = V.x; o.y = V.y; o.z = V.z; for (const t in mas.G || {}) if (MINERALES[t]) this.mina.guardarEn(o, t, mas.G[t][1], mas.G[t][0]) }
     this.chocar(o)
     for (const q of fichas) { const u = this.ficha(q[0], q[1]); if (tipo === 'cinta') { u.s = q[2]; u.de = q[3] } if (tipo === 'almacen' || tipo === 'montacargas' || tipo === 'entrega') u.n = this.puesto(o); if (tipo in MAQUINAS && q[2]) { u.fin = true; u.n = this.puesto(o) } o.L.push(u) }
-    if (tipo in MAQUINAS) o.t = mas.t || 0; if (tipo === 'empaquetadora') { o.pila = {}; for (const [t, q] of Object.entries(mas.pila || {})) if (MINERALES[t] && q[0] > 0) o.pila[t] = [q[0], q[1]] } if (tipo === 'montacargas') { o.piso = Math.min(mas.piso || 0, o.P.length - 1); o.para = o.P[o.piso]; o.pide = new Map(); o.llama = null; o.hechos = mas.hechos || 0; o.est = mas.est ?? ARRIBA; o.y = o.est === ARRIBA ? o.techo : mas.y ?? 0; o.manda = !!mas.manda; o.junta = mas.junta || 0; this.jaulaDe(o) } if (tipo === 'grua') nuevoBrazo(o, mas)
+    if (tipo in MAQUINAS) o.t = mas.t || 0; if (tipo === 'empaquetadora') { o.solo = soloDe(mas.solo); o.pila = {}; for (const [t, q] of Object.entries(mas.pila || {})) if (MINERALES[t] && q[0] > 0) o.pila[t] = [q[0], q[1]] } if (tipo === 'montacargas') { o.piso = Math.min(mas.piso || 0, o.P.length - 1); o.para = o.P[o.piso]; o.pide = new Map(); o.llama = null; o.hechos = mas.hechos || 0; o.est = mas.est ?? ARRIBA; o.y = o.est === ARRIBA ? o.techo : mas.y ?? 0; o.manda = !!mas.manda; o.junta = mas.junta || 0; this.jaulaDe(o) } if (tipo === 'grua') nuevoBrazo(o, mas)
     this.unir(); return o
   }
   /** Lo que se ve de un elevador de carga */
@@ -161,7 +163,9 @@ export class Obra {
   /** Lo que se cuenta al mirar una pieza: en las máquinas, lo terminado */
   hechos(o) { return o.G ? o.n : esMaquina(o) ? o.L.length - this.esperan(o) : o.L.length }
   /** ¿Sirve este mineral para esta pieza? */
-  acepta(o, t) { return o.tipo === 'ventanilla' ? !esPaquete(t) : o.tipo === 'entrega' ? esPaquete(t) : !esMaquina(o) || t in RECETAS[o.tipo] }
+  acepta(o, t) { return o.tipo === 'ventanilla' ? !esPaquete(t) : o.tipo === 'entrega' ? esPaquete(t) : !esMaquina(o) || !!this.trabaja(o, t) }
+  /** En qué convierte una máquina ese mineral. La empaquetadora puede tener elegidos los suyos (`solo`): lo demás lo deja pasar. */
+  trabaja(o, t) { return o.solo && !o.solo.includes(t) ? undefined : RECETAS[o.tipo][t] }
   /** ¿Entra una ficha que llega por una cinta? Las máquinas dejan pasar lo que no trabajan; los lugares de venta, no. */
   entra(o, u) { return this.cabe(o) && (esMaquina(o) || this.acepta(o, u.t)) }
   /** El primer lugar libre */
@@ -229,7 +233,7 @@ export class Obra {
   salir(u, o, a = this.donde(o, u, new T.Vector3())) { u.a = a; if (o.tipo === 'entrega') u.b = a.clone().setY(a.y + 0.9); else { u.b = this.centro(o); const d = DIR[o.r]; u.b.x += d[0] * 0.2; u.b.z += d[1] * 0.2; u.b.y = o.alt + 1.05 } u.sale = 0; this.salen.push(u) }
   /** Una máquina trabaja de a una pieza. Lo que no sabe hacer pasa a la salida como vino, así una cinta con mezcla no se traba. */
   elaborar(o) {
-    let k = 0, u = null; for (const q of o.L) if (!q.fin) { u ||= q; q.k = k++ } const lleno = o.L.length - k >= this.tope(o), sale = u && RECETAS[o.tipo][u.t]; o.anda = !!(u && u.v >= 1 && !lleno && sale); if (!u || u.v < 1 || lleno) return
+    let k = 0, u = null; for (const q of o.L) if (!q.fin) { u ||= q; q.k = k++ } const lleno = o.L.length - k >= this.tope(o), sale = u && this.trabaja(o, u.t); if (o.solo && !lleno && this.n % 20 === 0) this.sobra(o); o.anda = !!(u && u.v >= 1 && !lleno && sale); if (!u || u.v < 1 || lleno) return
     o.t += PASO; const tarda = sale ? this.tarda(o.tipo) : 0.3; if (o.anda && this.n % 20 === 0) this.alTrabajar?.(o, o.t / tarda); if (o.t < tarda) return; o.t = 0; u.o = this.donde(o, u, new T.Vector3()); u.v = 0; if (sale && o.pila) return this.empacar(o, u, sale); u.n = this.puesto(o); u.fin = true
     if (sale) { u.t = sale; u.f = 0; u.q.setFromAxisAngle(EJE, -o.r * Math.PI / 2); this.alHacer?.(u, o) }
   }
@@ -238,6 +242,8 @@ export class Obra {
     o.L.splice(o.L.indexOf(u), 1); const q = o.pila[u.t] ||= [0, 0]; q[0]++; q[1] += u.kg; if (q[0] < PAQUETE.n) return
     delete o.pila[u.t]; const p = this.ficha(sale, Math.round(q[1] * 10) / 10, u.o); p.q.setFromAxisAngle(EJE, -o.r * Math.PI / 2); p.fin = true; p.n = this.puesto(o); o.L.push(p); this.alHacer?.(p, o)
   }
+  /** Lo que juntó de un mineral que ya no empaqueta sale a la bandeja, de a uno */
+  sobra(o) { for (const t in o.pila) if (!o.solo.includes(+t)) { const q = o.pila[t], kg = Math.max(0.1, Math.round(q[1] / q[0] * 10) / 10), u = this.ficha(+t, kg); q[0]--; q[1] -= kg; if (q[0] < 1) delete o.pila[t]; u.fin = true; u.n = this.puesto(o); o.L.push(u); return } }
   /** Al desarmarla, lo que juntó y no llegó a paquete vuelve a ser mineral suelto */
   desempacar(o) { for (const [t, [n, kg]] of Object.entries(o.pila || {})) for (let i = 0; i < n; i++) o.L.push(this.ficha(+t, Math.max(0.1, Math.round(kg / n * 10) / 10))); if (o.pila) o.pila = {} }
   punta(o) { const d = DIR[o.r]; return this.centro(o).add(V.set(d[0] * C / 2, 0.385 + o.yb - o.alt, d[1] * C / 2)) }
@@ -302,7 +308,7 @@ export class Obra {
 
   // ---------- Guardado ----------
   datos() { return this.lista.map((o) => this.dato(o)) }
-  dato(o) { const d = (n) => Math.round(n * 1000) / 1000; return [o.tipo, o.i, o.k, o.r, o.pagado, (o.G ? [] : o.L).map((u) => (o.tipo === 'cinta' ? [u.t, u.kg, d(u.s), u.de] : u.fin ? [u.t, u.kg, 1] : [u.t, u.kg])), o.tipo === 'montacargas' ? { piso: o.piso, hechos: o.hechos, est: o.est, y: d(o.y), manda: o.manda, sale: o.sale, junta: d(o.junta || 0) || undefined, sube: o.sube || undefined } : o.tipo === 'grua' ? { ...datoBrazo(o), alt: o.alt || undefined } : esMaquina(o) ? { t: d(o.t), alt: o.alt || undefined, pila: o.pila && { ...o.pila } } : o.G ? { G: structuredClone(o.G), nom: o.nom || undefined, alt: o.alt || undefined } : o.filtro || o.alt || o.bif || o.nom ? { filtro: o.filtro || undefined, por: o.por || undefined, bif: o.bif || undefined, alt: o.alt || undefined, nom: o.nom || undefined } : undefined] }
+  dato(o) { const d = (n) => Math.round(n * 1000) / 1000; return [o.tipo, o.i, o.k, o.r, o.pagado, (o.G ? [] : o.L).map((u) => (o.tipo === 'cinta' ? [u.t, u.kg, d(u.s), u.de] : u.fin ? [u.t, u.kg, 1] : [u.t, u.kg])), o.tipo === 'montacargas' ? { piso: o.piso, hechos: o.hechos, est: o.est, y: d(o.y), manda: o.manda, sale: o.sale, junta: d(o.junta || 0) || undefined, sube: o.sube || undefined } : o.tipo === 'grua' ? { ...datoBrazo(o), alt: o.alt || undefined } : esMaquina(o) ? { t: d(o.t), alt: o.alt || undefined, pila: o.pila && { ...o.pila }, solo: o.solo || undefined } : o.G ? { G: structuredClone(o.G), nom: o.nom || undefined, alt: o.alt || undefined } : o.filtro || o.alt || o.bif || o.nom ? { filtro: o.filtro || undefined, por: o.por || undefined, bif: o.bif || undefined, alt: o.alt || undefined, nom: o.nom || undefined } : undefined] }
   cargar(D) { for (const [t, i, k, r, p, L, mas] of D) if (OBRA[t]) this.poner(t, i, k, r, p, L, mas) }
 }
 /** e: las mejoras de la partida */

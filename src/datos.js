@@ -348,6 +348,8 @@ export const TALADROS = [
 ]
 /** Cuántos taladros secuenciales se pueden tener en toda la partida: puestos o guardados */
 export const TALADROS_MAX = 6
+/** Empaquetadoras en todo el galpón */
+export const EMPAQUETADORAS_MAX = 2
 /** Cuántas vagonetas puede haber en toda la mina */
 export const VAGONETAS_MAX = 6
 /** Las tres mejoras de pasar minerales más rápido ya no existen: lo que se pagó por cada nivel, para devolverlo */

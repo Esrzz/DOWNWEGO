@@ -8,8 +8,12 @@ import { ramalDe, porDe } from './ramales.js'
 import { sueltas } from './inventario.js'
 import { claveDe } from './brazos.js'
 import { esCinta } from './lineas.js'
+import * as T from 'three'
+import { G } from './fisica.js'
 import { nombreEn } from './estado.js'
 const op = (d) => (d + 2) % 4, HASTA = 30
+/** Segundos que se ve lo que alguien señaló */
+export const SENAL = 10
 export const PASOS = {
   // ---------- Deshacer ----------
   /** pon: piezas nuevas; compra: [tipo, cuántas se pagaron, precio]; saca: de `fichaDe`; eran: cintas que cambiaron; mueve, zona, linea: cómo volver */
@@ -97,6 +101,8 @@ export const PASOS = {
 
   // ---------- Contenedores ----------
   nombrar(o, t) { if (!guarda(o?.tipo)) return; o.nom = String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 18); this.sucio = true },
+  /** Qué minerales junta una empaquetadora. null: todos */
+  empaca(o, L) { o.solo = L?.length ? [...L] : null; this.sucio = true },
   /** Qué hace una vagoneta al parar al lado: 0, lo decide sola; 1, carga; 2, descarga */
   usoDe(o, n) { if (!o?.rieles) return; o.uso = Math.round(n) || 0; this.tendido.unir(o); this.sucio = true },
   /** El mineral que se saca de un contenedor. null: cualquiera */
@@ -104,11 +110,28 @@ export const PASOS = {
   /** Lo que hay adentro: { mineral: [pedazos, kg] } */
   adentro(o) { if (o.G) return o.G; const c = o.cuenta_; if (c && c.n === o.L.length && Math.abs(this.reloj - c.t) < 0.5) return c.G; const G = {}; for (const u of o.L) { const q = G[u.t] ||= [0, 0]; q[0]++; q[1] += u.kg } o.cuenta_ = { n: o.L.length, t: this.reloj, G }; return G },
   /** Abre la ventana de lo que se mira o se apunta */
-  abrirDe(o) { const cual = esCinta(o) ? 'filtro' : ['grua', 'gruamina'].includes(o?.tipo) ? 'brazo' : guarda(o?.tipo) ? 'deposito' : ''; if (!cual) { this.son.no(); return this.ui.aviso(o ? `Para ${nombreEn(o)} no hay nada que elegir` : 'Mirá una cinta, un contenedor o un brazo', true) } this.filtra = o; this.abrirBanco(cual) },
+  abrirDe(o) { const cual = esCinta(o) ? 'filtro' : ['grua', 'gruamina'].includes(o?.tipo) ? 'brazo' : guarda(o?.tipo) || o?.tipo === 'empaquetadora' ? 'deposito' : ''; if (!cual) { this.son.no(); return this.ui.aviso(o ? `Para ${nombreEn(o)} no hay nada que elegir` : 'Mirá una cinta, un contenedor o un brazo', true) } this.filtra = o; this.abrirBanco(cual) },
 
   // ---------- Seguir ----------
   rutas() { if (!this.armando || this.conParte) { this.son.no(); return this.ui.aviso(`Los recorridos se ven en el modo construcción: entrá con ${nombreTecla(this.op, 'KeyB')}`, true) } this.verRutas = !this.verRutas; this.guias.t = 0; this.son.boton(); this.ui.aviso(this.verRutas ? 'Recorridos: cada línea, de un color' : 'Recorridos ocultos', true) },
   marcar(p = this.jug.pies) { const m = this.marca; if (m && Math.hypot(m.x - p.x, m.z - p.z) < 3) { this.marca = null; this.ui.aviso('Se borró el punto marcado', true) } else { this.marca = { x: p.x, y: p.y, z: p.z }; this.ui.aviso('Punto marcado: seguilo con la brújula', true) } this.son.boton(); this.sucio = true },
+  /** Señala lo que se está mirando, a la distancia que sea: lo ven todos los de la sala. Devuelve dónde quedó. */
+  senalar() {
+    const { o, d } = this.ojo(), a = this.f.rayo(o, d, 60, G.FIJO | G.CARRO | G.PIEZA | G.CARGA), b = o.y < 1 && this.terreno.rayo(o, d, 60), q = a && (!b || a.d < b.d) ? a : b; if (!q) { this.son.no(); this.ui.aviso('Apuntá a algo para señalarlo', true); return null }
+    const p = [q.p.x, q.p.y, q.p.z]; this.verSenal('yo', '', p); this.juntos?.senalo?.(0, p); return p
+  },
+  /** nombre: quién lo hizo; vacío, uno mismo */
+  verSenal(n, nombre, p) {
+    if (!Array.isArray(p) || p.length < 3 || !p.slice(0, 3).every(Number.isFinite)) return; const v = new T.Vector3(p[0], p[1], p[2]), que = this.queHay(v); (this.senales ||= new Map()).set(n, { p: v, nombre, que, t: this.reloj }); const S = this.son
+    if (!nombre) { S.boton(); return this.ui.aviso(que ? `Señalaste ${que}` : 'Señalaste ese lugar', true) } S.hallazgo(); const l = Math.round(v.distanceTo(this.jug.pose.p)); this.ui.aviso(`${nombre} señala ${que || 'un lugar'}${l > 2 ? `, a ${l} m` : ''}`)
+  },
+  /** Lo último que señaló otro, mientras dura: para la brújula y el mapa */
+  senalada() { let u = null; for (const q of this.senales?.values() || []) if (q.nombre && this.reloj - q.t < SENAL && (!u || q.t > u.t)) u = q; return u && u.p },
+  queHay(v) {
+    const C = CELDA; for (const o of this.obra.lista) if (v.x > o.i * C - 0.1 && v.x < (o.i + o.w) * C + 0.1 && v.z > o.k * C - 0.1 && v.z < (o.k + o.h) * C + 0.1 && v.y > o.alt + 0.05 && v.y < o.alt + 2.2) return nombreEn(o)
+    if (v.y > -1) return ''; for (const w of this.tendido.vagones) if (w.p.distanceTo(v) < 0.8) return nombreEn(w); for (const o of this.tendido.lista) if (Math.abs(v.x - o.x) < (o.tipo === 'contenedor' ? 0.85 : 0.5) && Math.abs(v.z - o.z) < (o.tipo === 'contenedor' ? 0.85 : 0.5) && v.y > o.y + 0.03 && v.y < o.y + 1.9) return nombreEn(o)
+    const m = this.tendido.menas.cerca(v.x, v.y, v.z, 1.4); return m && this.tendido.menas.vista(m) ? `una mena de ${MINERALES[m.t].nombre}` : ''
+  },
   anotarMeta(k) { this.meta = this.meta === k ? null : k; this.sucio = true; this.son.boton() },
   /** «Cobre → lingote de cobre: $ 2 → $ 6,5 el kilo» */
   receta(a, b, valor) { const p = (t) => valor({ t, kg: 1 }).toLocaleString('es-AR', { maximumFractionDigits: 1 }), n = MINERALES[a].nombre; return `${n[0].toUpperCase() + n.slice(1)} → ${MINERALES[b].nombre}: $ ${p(a)} → $ ${p(b)} el kilo` },

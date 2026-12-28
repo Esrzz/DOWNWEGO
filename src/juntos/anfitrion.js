@@ -6,7 +6,7 @@ import { Inventario, partesDe } from '../inventario.js'
 import { Pose, PASO } from '../fisica.js'
 import { ALTO } from '../jugador.js'
 import { enGalpon } from '../galpon.js'
-import { valorDe, esMaquina } from '../obra.js'
+import { valorDe, esMaquina, soloDe } from '../obra.js'
 import { TECLAS } from '../opciones.js'
 import { revisar } from '../aspecto.js'
 import { Reparto } from './modelos.js'
@@ -180,6 +180,8 @@ export class Anfitrion {
       case 'nombre': { const o = this.cosa(g, m.i, ['obra', 'mina'], 6); if (o && typeof m.v === 'string') J.nombrar(o, m.v); this.prisa = true; return }
       case 'ramal': { const o = this.cosa(g, m.i, ['obra', 'mina'], 6); if (o && ['cinta', 'cintamina'].includes(o.tipo)) J.ramal(o, ramalDe(m.v)); this.prisa = true; return }
       case 'brazo': { const o = this.cosa(g, m.i, ['obra', 'mina'], 6), v = (k) => (typeof k === 'string' && J.brazos.alcanza(o).some(([q]) => `${q.tipo},${q.i},${q.k}` === k) ? k : null); if (esBrazo(o)) J.brazo(o, v(m.s), v(m.d)); this.prisa = true; return }
+      case 'empaca': { const o = this.cosa(g, m.i, ['obra'], 6); if (o?.tipo === 'empaquetadora') J.empaca(o, soloDe(m.v)); this.prisa = true; return }
+      case 'senal': { const p = Array.isArray(m.p) ? m.p.slice(0, 3).map((v) => num(v, -500, 500, null)) : [], q = g.jug.pose.p; if (p.length < 3 || p.includes(null) || Math.hypot(p[0] - q.x, p[1] - q.y, p[2] - q.z) > 90 || performance.now() - (g.tSenal || -1e9) < 300) return; g.tSenal = performance.now(); this.senalo(g.n, p); return J.verSenal(g.n, g.nombre, p) }
       case 'comprar': return this.comprar(g, String(m.v))
       case 'mio': { if (m.inv && typeof m.inv === 'object') { const v = new Inventario({ barra: [].concat(m.inv.barra), bolso: [].concat(m.inv.bolso), sel: ent(m.inv.sel, 0, 5, 0) }); v.ordenar((t) => J.tiene(t, g.s.partes)); g.s.inv = v } return }
       case 'teclas': return this.teclas(g, m.v)
@@ -252,7 +254,7 @@ export class Anfitrion {
     const e = JSON.stringify(J.e); if (e !== this.eAntes) { this.eAntes = e; this.todos({ k: 'e', e: J.e }); const n = JSON.stringify([J.e.pala, J.e.pico, J.e.pison]); if (n !== this.nAntes) { this.nAntes = n; for (const g of this.gente.values()) g.compa?.tomar(g.compa.tipo) } }
     const ver = (k, L, firma, dato) => { const R = (this.reg ||= {})[k] ||= new Map(); for (const o of L) { if (this.cosas.get(o.nid)?.o !== o) { o.nid = ++this.n; this.cosas.set(o.nid, { o, k }); R.set(o.nid, o); o.firma = undefined } o.vuelta = this.vuelta; const f = firma(o); if (f !== o.firma) { o.firma = f; pon.push([k, o]) } } for (const [id, o] of R) if (o.vuelta !== this.vuelta) { R.delete(id); this.cosas.delete(id); quita.push(id) } return dato }
     const M_ = J.tendido, de = (f) => (f.de ? (f.de.caja ? -1 - M_.cajas.indexOf(f.de) : f.de.nid || 0) : 0), D = {
-      obra: ver('obra', J.obra.lista, (o) => `${o.tipo},${o.i},${o.k},${o.r},${o.pagado},${o.filtro || ''},${o.bif || ''},${o.saca || ''},${o.deja || ''},${o.sale || 0},${o.P.length},${o.sube},${o.por ? JSON.stringify(o.por) : ''},${o.nom}`, (o) => { const d = J.obra.dato(o); return [o.tipo, o.i, o.k, o.r, o.pagado, { ...d[6], carga: undefined, filtro: o.filtro || undefined, por: o.por || undefined, nom: o.nom || undefined, bif: o.bif || undefined, sale: o.sale || undefined, sube: o.sube || undefined, alt: o.alt || undefined }] }),
+      obra: ver('obra', J.obra.lista, (o) => `${o.tipo},${o.i},${o.k},${o.r},${o.pagado},${o.filtro || ''},${o.bif || ''},${o.saca || ''},${o.deja || ''},${o.sale || 0},${o.P.length},${o.sube},${o.por ? JSON.stringify(o.por) : ''},${o.nom},${o.solo || ''}`, (o) => { const d = J.obra.dato(o); return [o.tipo, o.i, o.k, o.r, o.pagado, { ...d[6], carga: undefined, filtro: o.filtro || undefined, por: o.por || undefined, nom: o.nom || undefined, bif: o.bif || undefined, sale: o.sale || undefined, sube: o.sube || undefined, alt: o.alt || undefined }] }),
       mina: ver('mina', M_.lista, (o) => igual(o) ? o.firma : `${o.tipo},${o.i},${o.k},${o.y},${o.r},${o.pagado},${[...o.con]},${o.ag},${o.filtro || ''},${o.sen ?? ''},${o.bif || ''},${o.saca || ''},${o.deja || ''},${o.por ? JSON.stringify(o.por) : ''},${o.nom},${o.uso},${o.lado ?? ''}`, (o) => [o.tipo, o.i, o.k, o.y, o.r, o.pagado, [...o.con], o.ag, o.filtro, o.sen, o.bif, o.saca, o.deja, o.por, o.nom, o.uso, o.lado ?? null]),
       vagon: ver('vagon', M_.vagones, (o) => `${o.pagado}`, (o) => [o.riel.nid, o.pagado, o.a, o.b, r3(o.s), o.modo, o.sale]), foco: ver('foco', M_.focos, (o) => `${de(o)}`, (o) => [v3(o.p), o.n.map(r3), o.pagado, de(o)]), pared: ver('pared', J.pared.lista, () => '1', (o) => [v3(o.p), o.n.map(r3)]),
       bulto: ver('bulto', J.bultos.lista, (o) => `${o.n},${!!o.dorm}`, (o) => [o.t, o.n, v3(o.pose.p), q4(o.pose.q)]) }
@@ -296,6 +298,8 @@ export class Anfitrion {
     J.obra.lista.forEach((o, i) => pon(o, i, o.tipo === 'montacargas' ? () => { w.u8(o.est); w.i16(o.y * 400); w.u8(o.piso); w.u8(o.manda ? 1 : 0); w.u8(o.llama ?? 255); w.u16((o.vel || 0) * 1000) } : esBrazo(o) ? brazo(o) : o.G ? cuenta(o) : esMaquina(o) || o.tipo === 'ventanilla' ? () => { w.u16(o.t * 1000); if (o.pila) { const P = Object.entries(o.pila); w.u8(P.length); for (const [t, [n]] of P) { w.u8(+t); w.u8(n) } } } : null)); J.tendido.lista.forEach((o, i) => { if (o.tipo !== 'riel') pon(o, i, esBrazo(o) ? brazo(o) : esTaladro(o.tipo) ? () => { w.u16(o.avance * 1000); w.u8((o.anda ? 1 : 0) | (o.mueve ? (o.mueve.s > 0 ? 2 : 4) : 0)); w.u16((o.mueve?.q || 0) * 1000); w.u8(o.mueve?.n || 0); w.i16((o.mueve ? o.mueve.y - o.y : 0) * 1000); w.texto(o.dice || '') } : o.G ? cuenta(o) : null) })
     J.tendido.vagones.forEach((o, i) => pon(o, i, () => { w.u32(o.riel.nid || 0); w.u8(o.a * 4 + o.b); w.u8(o.s * 200); w.u8((o.anda ? 1 : 0) | (o.manda ? 2 : 0) | (o.jinete ? 4 : 0) | (o.modo === 'vaciar' ? 8 : 0) | (o.carga ? 16 : 0) | (o.tapan?.length ? 32 : 0)); w.u8(o.sale || 0); w.u16(o.t * 100); w.u8(Math.min(250, o.traba || 0)) })); w.u8(0); if (n) this.todos(w.fin)
   }
+  /** Alguien señaló un lugar: les llega a todos, y a quien lo hizo no le cambia nada */
+  senalo(n, p) { this.todos({ k: 'senal', n, p: p.map(r3) }) }
   cuentas() { const J = this.J; this.todos({ k: 'cu', cu: J.cu, caja: J.caja.L, reloj: J.reloj }) }
 }
 /** Crea una sala con la partida que está abierta */

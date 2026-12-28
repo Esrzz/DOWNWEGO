@@ -16,7 +16,7 @@ const nada = [ANDA, '']
 const esCinta = (o) => o?.tipo === 'cinta' || o?.tipo === 'cintamina'
 export const nombreEn = (o) => (o.nom ? `«${o.nom}»` : { vagoneta: 'la vagoneta', riel: 'el riel', cinta: 'la cinta', cintamina: 'la cinta', taladro: 'el taladro', automatico: 'el taladro automático', contenedor: 'el container', contgalpon: 'el container', almacenmina: 'el almacén', grua: 'el brazo', gruamina: 'el brazo', montacargas: 'el elevador de carga', almacen: 'el almacén', compactador: 'el compactador', ventanilla: 'la ventanilla', horno: 'el horno' }[o.tipo] || 'la ' + o.tipo)
 /** En la punta de la cinta hay algo que ahí adelante no se vende. '' si no pasa */
-function noVa(o, O) { const n = o.va, u = o.L[0]; return !o.bif && u?.s >= 1 && (n?.tipo === 'ventanilla' || n?.tipo === 'entrega') && !O.acepta(n, u.t) ? n.tipo === 'entrega' ? 'la entrega solo recibe paquetes' : 'los paquetes no se venden en la ventanilla: van a la entrega' : '' }
+export function noVa(o, O) { const n = o.va, u = o.L[0]; return !o.bif && u?.s >= 1 && (n?.tipo === 'ventanilla' || n?.tipo === 'entrega') && !O.acepta(n, u.t) ? n.tipo === 'entrega' ? 'la entrega solo recibe paquetes' : 'los paquetes no se venden en la ventanilla: van a la entrega' : '' }
 /** Qué está esperando una cinta con el primero parado en la punta o en el costado. '' si corre */
 function espera(o, O, Mi) {
   const u = o.L[0], S = o.tipo === 'cinta' ? O : Mi; if (!u || u.mov) return ''; if (o.bif) return u.s >= 0.49 && o.ex.every((x) => (x.lado ? !S.cabe(x.n) : !o.va || !S.cabe(o.va))) ? 'espera lugar en todos sus caminos' : ''
@@ -96,7 +96,10 @@ export class Luces {
 /** Lo que entra por minuto, de los últimos diez minutos de juego */
 export class Caja {
   constructor() { this.L = [] }
-  suma(t, v) { const m = Math.floor(t / 10), u = this.L.at(-1); if (u?.m === m) u.v += v; else this.L.push({ m, v }); while (this.L.length > 61) this.L.shift() }
+  /** de: de qué mineral es, o 0 si es el premio de un pedido */
+  suma(t, v, de = 0) { const m = Math.floor(t / 10); let u = this.L.at(-1); if (u?.m === m) u.v += v; else this.L.push(u = { m, v, d: {} }); u.d[de] = (u.d[de] || 0) + v; while (this.L.length > 61) this.L.shift() }
+  /** Lo ganado con cada mineral en los últimos diez minutos */
+  porTipo(t) { const m = Math.floor(t / 10), D = {}; for (const u of this.L) if (m - u.m < 60) for (const k in u.d || {}) D[k] = (D[k] || 0) + u.d[k]; return D }
   /** barras: lo ganado en cada uno de los últimos diez minutos, el más nuevo al final */
   cuentas(t) { const m = Math.floor(t / 10), barras = Array(10).fill(0); for (const u of this.L) { const k = 9 - Math.floor((m - u.m) / 6); if (k >= 0 && k < 10) barras[k] += u.v } const min = Math.max(1, Math.min(10, t / 60)); return { barras, ultimo: barras[9], medio: barras.reduce((a, b) => a + b, 0) / min } }
 }
