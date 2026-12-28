@@ -58,8 +58,9 @@ export class Sala extends DurableObject {
     await this.ctx.storage.put('llave', llave); await this.ctx.storage.setAlarm(Date.now() + GRACIA); return llave
   }
   async fetch() {
-    const { 0: a, 1: b } = new WebSocketPair(); if (this.ctx.getWebSockets().length > 12) return json({ error: 'muchas' }, 429)
-    this.ctx.acceptWebSocket(b); b.serializeAttachment({ n: -1 }); return new Response(null, { status: 101, webSocket: a })
+    const { 0: a, 1: b } = new WebSocketPair(); for (const ws of this.ctx.getWebSockets()) { const q = ws.deserializeAttachment(); if (q?.n < 0 && !q.fuera && Date.now() - (q.t || 0) > 15e3) this.echar(ws, 'red') } /* los que no se presentan no ocupan lugar */
+    if (this.ctx.getWebSockets().length > 12) return json({ error: 'muchas' }, 429)
+    this.ctx.acceptWebSocket(b); b.serializeAttachment({ n: -1, t: Date.now() }); return new Response(null, { status: 101, webSocket: a })
   }
   /** Los que ya se presentaron. n: 0 es el anfitrión */
   gente() { return this.ctx.getWebSockets().map((ws) => ({ ws, ...ws.deserializeAttachment() })).filter((q) => q.n >= 0) }
@@ -73,6 +74,7 @@ export class Sala extends DurableObject {
     if (yo.n < 0) return m.k === 'hola' ? this.hola(ws, m) : undefined
     if (m.k === 'cierra' && yo.n === 0) return this.cerrar('cerrada')
     if (m.k === 'echa' && yo.n === 0) { const q = this.gente().find((x) => x.n === m.a && x.n > 0); if (q) this.echar(q.ws, m.por === 'llena' ? 'llena' : 'cerrada'); return }
+    if (m.k === 'sigue' && yo.n === 0) return void (await this.ctx.storage.put('sigue', [].concat(m.L).filter((n) => Number.isInteger(n) && n > 0 && n < TOPE)))
     // Un invitado solo le habla al anfitrión; el anfitrión, a cualquiera
     if (m.k === 'va') { const a = yo.n ? 0 : m.a, q = this.gente().find((x) => x.n === a && x.n !== yo.n); if (q) this.di(q.ws, { k: 'va', de: yo.n, d: m.d }) }
   }
@@ -86,7 +88,7 @@ export class Sala extends DurableObject {
     if (!/^[\w-]{16,64}$/.test(id)) return this.echar(ws, 'nada'); const v0 = await this.ctx.storage.get('v'); if (v0 !== undefined && v !== v0) return this.echar(ws, 'version')
     const jefe = G.find((q) => q.n === 0); if (!jefe) return this.echar(ws, 'espera')
     for (const q of G) if (q.id === id) this.echar(q.ws, 'otro') // volvió a entrar: el lugar es suyo
-    const usados = new Set(this.gente().map((q) => q.n)); let n = 1; while (usados.has(n)) n++; if (n >= TOPE) return this.echar(ws, 'llena')
+    const usados = new Set([...this.gente().map((q) => q.n), ...((await this.ctx.storage.get('sigue')) || [])]) /* también los que perdieron este hilo y siguen jugando directo */; let n = 1; while (usados.has(n)) n++; if (n >= TOPE) return this.echar(ws, 'llena')
     const no = nombre(m.nombre); ws.serializeAttachment({ n, id }); const ice = await hielo(this.env); this.di(jefe.ws, { k: 'entra', n, id, nombre: no, ice }); this.di(ws, { k: 'sala', n, ice })
   }
   async cerrar(por) { for (const q of this.ctx.getWebSockets()) this.echar(q, por); await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll() }

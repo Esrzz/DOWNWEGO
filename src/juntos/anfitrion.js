@@ -64,12 +64,14 @@ export class Anfitrion {
   revisar() { if (this.alEstar && !this.quienes.some((g) => g.antes && !g.listo)) this.arrancar() }
   arrancar() { const f = this.alEstar; if (!f) return; this.alEstar = null; this.corre = true; this.J.ui.espera(null); this.todos({ k: 'arranca' }); f() }
   llamar(vez = 0) {
-    this.senal = new Senal(this.codigo, { llave: this.llave }, (m) => { if (m.k === 'sala') { vez = 0; this.estado = 'abierta'; this.alListo?.(); this.alListo = this.alMal = null; this.alCambiar?.() } else if (m.k === 'entra') this.entra(m); else if (m.k === 'va') this.gente.get(m.de)?.lazo.oye(m.d); else if (m.k === 'sale') { const g = this.gente.get(m.n); if (g && !g.lazo.abierto) this.sacar(g) } }, (por) => {
+    this.senal = new Senal(this.codigo, { llave: this.llave }, (m) => { if (m.k === 'sala') { vez = 0; this.estado = 'abierta'; this.siguen(); this.alListo?.(); this.alListo = this.alMal = null; this.alCambiar?.() } else if (m.k === 'entra') this.entra(m); else if (m.k === 'va') this.gente.get(m.de)?.lazo.oye(m.d); else if (m.k === 'sale') { const g = this.gente.get(m.n); if (g && !g.lazo.abierto) this.sacar(g); else this.siguen() } }, (por) => {
       if (this.cerrada) return; if (this.alMal && !PASAJERO.has(por)) { const f = this.alMal; this.alMal = null; this.cerrar(); return f(new Error(PORQUE[por] || PORQUE.red)) }
       if (!PASAJERO.has(por) && por !== 'mucho') { this.estado = 'sin puerta'; this.alCambiar?.(); if (!this.gente.size) { this.cerrar(); this.J.ui.aviso(PORQUE[por] || 'Se cerró la sala') } else this.J.ui.aviso('La sala quedó cerrada para los que quieran entrar: los que están siguen jugando'); return }
       this.estado = 'reconectando'; this.alCambiar?.(); this.tLlama = setTimeout(() => this.llamar(vez + 1), Math.min(8000, 1000 * 2 ** vez)) // los que ya están siguen jugando: la conexión con ellos es aparte
     })
   }
+  /** Qué lugares están ocupados aunque el Worker ya no los vea: que no se los dé a otro */
+  siguen() { this.senal?.di({ k: 'sigue', L: [...this.gente.values()].filter((g) => g.lazo.abierto).map((g) => g.n) }) }
   async cerrar() {
     if (this.cerrada) return; this.cerrada = true; clearTimeout(this.tLlama); marcas.pon('mia', null); this.senal?.di({ k: 'cierra' }); for (const g of [...this.gente.values()]) { this.dile(g, { k: 'chau' }); this.sacar(g, true) }
     const J = this.J; J.sala = null; if (!this.montada) { this.alCambiar?.(); await new Promise((ok) => setTimeout(ok, 300)); return this.senal?.cerrar() } this.parar?.(); this.soltar(); J.juntos = J.gente = null; J.tendido.otros = null; J.terreno.avisa = null; for (const c of J.carros) c.yo = null; if (J.ant.ajena) J.ant.lleva = null; J.guardar(); this.alCambiar?.(); await new Promise((ok) => setTimeout(ok, 300)); this.senal?.cerrar()
@@ -102,7 +104,7 @@ export class Anfitrion {
   sacar(g, calla) {
     if (g.fuera) return; g.fuera = true; if (this.gente.get(g.n) === g) this.gente.delete(g.n)
     if (g.s) { this.como(g, (J) => { if (J.viaja) { const w = J.viaja; J.viaja = null; w.jinete = w.paseo = w.frena = false; if (!w.anda) w.t = 0 } if (J.llevo.length) J.tirar(0); J.trazo = J.borra = J.mueve = null }); for (const c of this.J.carros) if (c.quien === g.jug) c.soltar(); this.dejarAntorcha(g); this.anotarA(g); g.compa.quitar(); this.ordenar(); if (g.listo) { if (!calla) this.J.ui.aviso(`${g.nombre} se fue`); this.lista() } }
-    g.lazo.alCorte = null; setTimeout(() => g.lazo.cortar(), calla ? 250 : 0); this.J.sucio = true; this.verSala(); this.revisar()
+    g.lazo.alCorte = null; setTimeout(() => g.lazo.cortar(), calla ? 250 : 0); this.J.sucio = true; this.siguen(); this.verSala(); this.revisar()
   }
   /** Si se va con la antorcha, queda clavada donde estaba parado */
   dejarAntorcha(g) { const J = this.J, a = J.ant, p = g.jug.pies; if (a.lleva !== g.jug) return; J.antN = [0, 1, 0]; const E = J.elev, q = new T.Vector3(p.x, p.y + 0.02, p.z); if (E.lleva(g.jug.pose.p)) { const y = E.L.reduce((m, v) => (Math.abs(v - p.y) < Math.abs(m - p.y) ? v : m)); q.set((E.P.x0 + E.P.x1) / 2, y + (y < -1 ? 0.3 : 0.02), y < -1 ? E.P.z0 - 0.7 : E.P.z1 + 0.6) /* en la plataforma quedaría flotando: va afuera, en la parada más cercana */ } a.clavar(q, { x: 0, y: 1, z: 0 }); J.caerAntorcha() }
