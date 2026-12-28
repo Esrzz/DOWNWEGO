@@ -25,8 +25,8 @@ export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
 export const SUBE = 0.28
 const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, LISTONES = 6, VUELO = 0.4, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17 /* con todo su mineral */, VER_CINTA = 30, VER_MAQ = 48 /* taladros y vagonetas, hasta donde la niebla deja ver; son pocos */, ENCIMA = 24 /* minerales que se ven de lejos: los de arriba */, ALTO_C = 1.25 /* containers */, FILAS = 7, SEP = 0.96 /* de vagoneta a vagoneta, yendo pegadas */, FRENO = 6, ROJO = '#e0604a', LUZ = '#ffd37a'
 const V = new T.Vector3(), W = new T.Vector3(), U = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), FRENTE = new T.Vector3(0, 0, -1), GIRO = new T.Quaternion()
-/** A cuántas celdas se corre el taladro secuencial, y el pedazo más chico de un mineral (kg) */
-const PASOS_T = 3, LEJOS_T = 60 /* celdas que mira, como mucho */, minimo = (t) => (t > 4 && t !== 22 ? 0.8 : 2)
+/** A cuántas celdas se corre como mínimo el taladro secuencial (su túnel mide más que una: así no queda pared entre uno y otro), y el pedazo más chico de un mineral (kg) */
+const PASOS_T = 1, LEJOS_T = 60 /* celdas que mira, como mucho */, minimo = (t) => (t > 4 && t !== 22 ? 0.8 : 2)
 const op = (d) => (d + 2) % 4, facil = (t) => t * t * (3 - 2 * t)
 /** Lo que ya está en la placa no hace falta también en la memoria: con vías largas eran cientos de MB */
 const SOLTAR = function () { this.array = null }
@@ -253,7 +253,7 @@ export class Tendido {
   /** Cuánto se levanta para pasar por encima de otro taladro */
   corridoY(p) {
     const m = p.mueve; if (!m) return 0; if (!m.sobre) { const d = DIR[(p.r + (m.s > 0 ? 1 : 3)) % 4]; m.sobre = this.lista.filter((o) => o !== p && esTaladro(o.tipo) && Math.abs(o.y - p.y) < 1.5 && Math.abs((o.x - p.x) * d[1] - (o.z - p.z) * d[0]) < 0.9).map((o) => (o.x - p.x) * d[0] + (o.z - p.z) * d[1]) }
-    let h = 0; for (const s of m.sobre) h = Math.max(h, 1 - Math.abs(m.v - s) / 1.5); return facil(Math.min(1, h * 1.6)) * 0.95
+    const L = m.n * C; let h = 0; for (const s of m.sobre) if (s > 0 && s < L) h = Math.max(h, 1 - Math.abs(m.v - s) / 1.5); /* solo por los que pasa: sale y llega apoyado */ return facil(Math.max(0, Math.min(1, h * 1.6, m.v / 0.4, (L - m.v) / 0.4))) * 0.95
   }
   corridoZ(p) { return p.mueve ? DIR[(p.r + (p.mueve.s > 0 ? 1 : 3)) % 4][1] * p.mueve.v : 0 }
   /** Lugar del mineral n adentro de una vagoneta */
@@ -438,20 +438,20 @@ export class Tendido {
   }
   /** El primer lugar sin cavar hacia un costado, siguiendo la línea: { i, k, y, n: a cuántas celdas, no }. Pasa por encima de otros taladros y saltea lo que ya se cavó. */
   seguido(p, s) {
-    const d = DIR[(p.r + (s > 0 ? 1 : 3)) % 4], a = this.t.nivel(p.x, p.z, p.y), nivel = a && Math.abs(a.y - p.y) < 0.3, P = this.P?.(), T_ = []; let no = '', q2 = null, n = 1
+    const d = DIR[(p.r + (s > 0 ? 1 : 3)) % 4], a = this.t.nivel(p.x, p.z, p.y), nivel = a && Math.abs(a.y - p.y) < 0.3, P = this.P?.(), T_ = []; let no = '', n = 1
     // A qué distancia hay otros taladros de la misma fila, y adónde están yendo
     for (const o of this.lista) if (o !== p && esTaladro(o.tipo) && Math.abs(o.y - p.y) < 1.5) for (const u of o.mueve?.k !== undefined ? [o, o.mueve] : [o]) { const x = u.i - p.i, z = u.k - p.k; if (Math.abs(x * d[1] - z * d[0]) < 2) T_.push(x * d[0] + z * d[1]) }
     for (; n <= LEJOS_T; n++) {
       const i = p.i + d[0] * n, k = p.k + d[1] * n, x = (i + 0.5) * C, z = (k + 0.5) * C, y = nivel ? this.t.nivel(x, z, p.y).y : p.y, h = this.estorba(i, k, y, true)
       if (!this.enLinea(p, this.alcanza({ i, k, y, r: p.r }))) { no = 'la vía o la cinta no sigue para ese costado'; break } if (h && h !== p && !esTaladro(h.tipo)) { no = 'hay algo en el camino hacia el costado'; break } if (this.t.bajoRoca(x, z)) { no = 'al costado hay roca madre'; break }
       if ((P && x > P.x0 - 0.45 && x < P.x1 + 0.45 && z > P.z0 - 0.95 && z < P.z1 + 0.5) || this.obra.cargas.some((o) => y > o.fondo - 0.6 && Math.abs((o.i + 1) * 0.5 - x) < 0.92 && Math.abs((o.k + 1) * 0.5 - z) < 0.92)) { no = 'al costado hay un elevador'; break }
-      if (n < PASOS_T || T_.some((t) => Math.abs(t - n) < PASOS_T) || !this.quedaPor(p, x, y, z, 0)) continue; const q = { i, k, x, y, z, n, no: '' }; if (this.quedaPor(p, x, y, z, 1) && this.quedaPor(p, x, y, z, -1)) return q; q2 ||= q // mejor si no se pega a un túnel de al lado
+      if (n < PASOS_T || T_.some((t) => Math.abs(t - n) < PASOS_T) || !this.quedaPor(p, x, y, z)) continue; return { i, k, x, y, z, n, no: '' }
     }
-    return q2 || { i: p.i, k: p.k, x: p.x, y: p.y, z: p.z, n: 0, no: n > PASOS_T ? 'no queda lugar sin cavar para ese costado' : no }
+    return { i: p.i, k: p.k, x: p.x, y: p.y, z: p.z, n: 0, no: n > PASOS_T ? 'no queda lugar sin cavar para ese costado' : no }
   }
-  /** ¿Queda para cavar en el túnel que saldría de ese lugar? l: corrido hacia un costado (m) */
-  quedaPor(p, x, y, z, l) {
-    const d = DIR[p.r], e = DIR[(p.r + 1) % 4]; let si = 0, n = 0; for (let a = 1.8; a < this.D.largo + 0.5; a += 0.8) { const X = x + d[0] * a + e[0] * l, Z = z + d[1] * a + e[1] * l; if (this.t.bajoRoca(X, Z)) break; n++; if (this.t.valor(X, y + 0.9 + this.t.corre(X, Z, { x, z }), Z) < 0) si++ } return si > 1 && si >= n * 0.15
+  /** ¿Queda para cavar en el túnel que saldría de ese lugar? */
+  quedaPor(p, x, y, z) {
+    const d = DIR[p.r]; let si = 0, n = 0; for (let a = 1.8; a < this.D.largo + 0.5; a += 0.8) { const X = x + d[0] * a, Z = z + d[1] * a; if (this.t.bajoRoca(X, Z)) break; n++; if (this.t.valor(X, y + 0.9 + this.t.corre(X, Z, { x, z }), Z) < 0) si++ } return si > 1 && si >= n * 0.15
   }
   /** Guarda la broca, se abre paso y va hasta el lugar nuevo */
   correrse(p) {
@@ -460,7 +460,7 @@ export class Tendido {
       if (this.ultCorte === this.n || p.lote?.listo === false) return; this.ultCorte = this.n; const f = this.fondoTunel(p), a = p.x + d[0] * (m.c + 0.6), b = p.z + d[1] * (m.c + 0.6), punta = new T.Vector3(a, f(a, b) + 0.8, b), t = this.t.material(a, punta.y, b), { s } = this.t.tunel(p.x, p.y, p.z, d[0], d[1], Math.max(0, m.c - 0.3), m.c + 0.75, 0, 9, libre, f); this.sumar(p, s, punta); m.c += 0.55; this.alCavar?.(p, punta, t); return
     }
     const x = p.x + d[0] * (m.q + 0.45), z = p.z + d[1] * (m.q + 0.45); if (libre(x, p.y + 0.8, z) < 0.35) { p.anda = false; p.dice = 'hay algo o alguien en el camino hacia el costado'; return }
-    m.q = Math.min(L, m.q + PASO * 0.7 * Math.min(3, m.n / PASOS_T) /* si va lejos, más rápido */); if (m.q >= L) (this.llegan ||= []).push(p)
+    m.q = Math.min(L, m.q + PASO * 0.7 * Math.max(1, Math.min(3, m.n / 3)) /* si va lejos, más rápido */); if (m.q >= L) (this.llegan ||= []).push(p)
   }
   /** Los que terminaron de correrse quedan apoyados en su lugar nuevo, con todo adentro */
   apoyarCorridos() {
