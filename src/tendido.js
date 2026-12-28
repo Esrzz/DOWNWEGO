@@ -15,13 +15,14 @@ import { Fantasma } from './trazado.js'
 import { esPiedra } from './zonas.js'
 import { hecho } from './modelos.js'
 import { nuevoBrazo, datoBrazo } from './brazos.js'
+import { placa, atraso, hunde } from './banda.js'
 import { ramalDe, salidasDe, abre, pasoRamal } from './ramales.js'
 import { flechas, verFlechas } from './obra.js'
 import { modeloVagoneta, modeloRamal, ponerRamal, tramoRiel, tramoCinta, cuerpoTaladro, palanca, modeloBroca, modeloFoco, modeloCaja } from './modelos-mina.js'
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
 /** Cuánto puede subir o bajar un riel respecto del anterior (m) */
 export const SUBE = 0.28
-const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, LISTONES = 6, VUELO = 0.25, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17 /* con todo su mineral */, VER_CINTA = 30, VER_MAQ = 48 /* taladros y vagonetas, hasta donde la niebla deja ver; son pocos */, ENCIMA = 24 /* minerales que se ven de lejos: los de arriba */, ALTO_C = 1.25 /* containers */, FILAS = 7, SEP = 0.96 /* de vagoneta a vagoneta, yendo pegadas */, FRENO = 6, ROJO = '#e0604a', LUZ = '#ffd37a'
+const BAJA = new T.Quaternion(), LADO = new T.Vector3(1, 0, 0), M2 = C / 2, LISTONES = 6, VUELO = 0.4, HONDO = 9, TACO = 0.08, SECTOR = 8, LUCES = 6, VER = 17 /* con todo su mineral */, VER_CINTA = 30, VER_MAQ = 48 /* taladros y vagonetas, hasta donde la niebla deja ver; son pocos */, ENCIMA = 24 /* minerales que se ven de lejos: los de arriba */, ALTO_C = 1.25 /* containers */, FILAS = 7, SEP = 0.96 /* de vagoneta a vagoneta, yendo pegadas */, FRENO = 6, ROJO = '#e0604a', LUZ = '#ffd37a'
 const V = new T.Vector3(), W = new T.Vector3(), U = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(1, 1, 1), M = new T.Matrix4(), EJE = new T.Vector3(0, 1, 0), FRENTE = new T.Vector3(0, 0, -1), GIRO = new T.Quaternion()
 const op = (d) => (d + 2) % 4, facil = (t) => t * t * (3 - 2 * t)
 /** Lo que ya está en la placa no hace falta también en la memoria: con vías largas eran cientos de MB */
@@ -38,7 +39,7 @@ export class Tendido {
   constructor(f, escena, terreno, obra) {
     Object.assign(this, { f, escena, t: terreno, obra }); this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.vagones = []; this.focos = []; this.cajas = []; this.bases = new Map(); this.flojos = new Set(); this.sectores = new Map(); this.sucios = new Set(); this.fijos = new T.Group(); this.fijos.matrixAutoUpdate = false; escena.add(this.fijos); this.vezF = 0; this.n = 0; this.ultCorte = -9; this.fase = 0; this.hay = false; this.D = taladroDe({}); this.luces = Array.from({ length: LUCES }, () => { const l = new T.PointLight('#ffdfae', 0, 10, 1.5); l.foco = null; l.k = 0; escena.add(l); return l }); /* siempre todas: ver material.js */ this.nivel = { vagonetas: 1, cintamina: 1, taladro: 1, luzmina: 1, contenedor: 1 }; this.ojo = new T.Vector3()
     const inst = (g, max, mat = MAT) => { const m = new T.InstancedMesh(g, mat, max); m.count = 0; m.visible = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; escena.add(m); return m }, geo = (c) => c.malla().geometry
-    this.mod = { contenedor: inst(geo(hecho('contenedor-1')), 80), relleno: inst(new Carpintero(7).tabla(0, 0, 0, 1.42, 1, 1.42, '#2a2420', { torcido: 0, info: [0.95, 0, 0] }).malla().geometry, 80), vagoneta: inst(geo(modeloVagoneta()), 160), broca: inst(geo(modeloBroca()), 80), varilla: inst(new Carpintero(5).tabla(0, 0, -0.5, 0.07, 0.07, 1, '#7d8086', { info: [0.35, 0.8, 0], torcido: 0 }).malla().geometry, 80), foco: inst(geo(modeloFoco()), 1500), caja: inst(geo(modeloCaja()), 20), liston: inst(new Carpintero(9).tabla(0, 0, 0, 0.42, 0.018, 0.1, '#3a302a', { torcido: 0.3, info: [0.8, 0.1, 0] }).malla().geometry, 2400) }
+    this.mod = { contenedor: inst(geo(hecho('contenedor-1')), 80), relleno: inst(new Carpintero(7).tabla(0, 0, 0, 1.42, 1, 1.42, '#2a2420', { torcido: 0, info: [0.95, 0, 0] }).malla().geometry, 80), vagoneta: inst(geo(modeloVagoneta()), 160), broca: inst(geo(modeloBroca()), 80), varilla: inst(new Carpintero(5).tabla(0, 0, -0.5, 0.07, 0.07, 1, '#7d8086', { info: [0.35, 0.8, 0], torcido: 0 }).malla().geometry, 80), foco: inst(geo(modeloFoco()), 1500), caja: inst(geo(modeloCaja()), 20), liston: inst(placa(0.43, C / LISTONES), 2400) }
     this.vidrio = new T.InstancedMesh(new T.IcosahedronGeometry(0.052, 1), new T.MeshBasicMaterial({ color: '#fff', fog: false }), 1500); this.vidrio.count = 0; this.vidrio.frustumCulled = false; escena.add(this.vidrio)
     this.cable = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({ color: '#15110f', roughness: 0.7 })); this.cable.frustumCulled = false; escena.add(this.cable)
     // Vista previa
@@ -503,7 +504,7 @@ export class Tendido {
   dibujar(a, dt, pon, cam) {
     this.rehacer(); if (this.vista) this.mirar(this.vista); this.ojo.copy(cam); this.verSentido(this.marcada || null); const mas = this.pasa * a, lejos = (p, r = VER) => Math.abs(p.x - cam.x) > r || Math.abs(p.z - cam.z) > r || Math.abs(p.y - cam.y) > 9, m = this.mod, n = { vagoneta: 0, broca: 0, varilla: 0, liston: 0, contenedor: 0, relleno: 0 }
     const poner = (o, desde) => { if (o.tipo !== 'cintamina') return monton(this, o, pon, (u, n) => una(o, u, n), desde); for (const u of o.L) una(o, u, 0) }, vuela = (o) => volar(o, dt / VUELO), una = (o, u, n) => { this.donde(o, u, V, mas, n); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v); V.lerpVectors(u.o, W.copy(V), k); V.y += Math.sin(u.v * Math.PI) * 0.16 } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e))) }
-    const f = (this.fase + mas) * LISTONES % 1
+    const fase = this.fase + mas + 1, corre = this.pasa * dt * 60; let f = 0
     for (const p of this.lista) {
       if (p.tipo === 'riel' || p.tipo === 'gruamina' || (p.tipo === 'taladro' && p === this.salvo)) continue; const lj = lejos(p)
       if (p.tipo === 'contenedor') {
@@ -511,8 +512,8 @@ export class Tendido {
         if (lj) { p.L.length = 0; continue } if (p.n) for (const o of this.capaDe(p)) pon(o.t, o.f, o.m); for (const u of p.L) una(p, u, 0); if (p.L.some((u) => u.v >= 1)) p.L = p.L.filter((u) => u.v < 1); S.set(1, 1, 1); continue
       }
        if (lj && lejos(p, p.tipo === 'taladro' ? VER_MAQ : VER_CINTA)) { vuela(p); continue } poner(p, lj && p.tipo === 'taladro' ? Math.min(p.L.length, A_LA_VISTA) - ENCIMA : 0); S.set(1, 1, 1)
-      if (p.tipo === 'cintamina') for (let j = 0; j < LISTONES && n.liston < 2400; j++) { const s = (j + f) / LISTONES; if (s > 0.68 && p.bif?.[0] === 3) continue; const a0 = p.curva ?? op(p.r), ya = this.borde(p, a0); this.traza(p, a0, p.r, s, V); if (ya === p.y && this.borde(p, p.r) === ya && a0 === op(p.r)) { V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2), S)); continue }
-        this.traza(p, a0, p.r, Math.min(1, s + 0.05), W).sub(this.traza(p, a0, p.r, Math.min(0.95, s), U)); Q.setFromEuler(EU.set(Math.asin(lim(W.y / (W.length() || 1), -1, 1)), Math.atan2(-W.x, -W.z), 0, 'YXZ')); V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q, S)) }
+      if (p.tipo === 'cintamina') { f = (fase - atraso(p, corre, LISTONES)) * LISTONES % 1; const ini = !p.entra, fin = p.va?.tipo !== 'cintamina', a0 = p.curva ?? op(p.r), gira = W2.set(1, 1, a0 === op(p.r) ? 1 : 1.45); for (let j = 0; j < LISTONES && n.liston < 2400; j++) { const s = (j + f) / LISTONES; if (s > 0.68 && p.bif?.[0] === 3) continue; const ya = this.borde(p, a0); this.traza(p, a0, p.r, s, V); V.y -= hunde(s, ini, fin); if (ya === p.y && this.borde(p, p.r) === ya && a0 === op(p.r)) { V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2), S)); continue }
+        this.traza(p, a0, p.r, Math.min(1, s + 0.05), W).sub(this.traza(p, a0, p.r, Math.min(0.95, s), U)); Q.setFromEuler(EU.set(Math.asin(lim(W.y / (W.length() || 1), -1, 1)), Math.atan2(-W.x, -W.z), 0, 'YXZ')); V.y += 0.292; m.liston.setMatrixAt(n.liston++, M.compose(V, Q, gira)) } }
       else { if (p.anda) p.gira += dt * 9; Q.setFromAxisAngle(EJE, -p.r * Math.PI / 2); const tiembla = p.anda ? Math.sin(this.n * 1.7) * 0.004 : 0; this.punta(p, -0.42 + (p.anda ? 0.06 * Math.sin(p.gira * 1.3) : 0), V); V.y += tiembla; const largo = Math.max(0.05, p.avance + 0.1); Q.multiply(BAJA.setFromAxisAngle(LADO, Math.atan2(V.y - tiembla - p.y - 0.6, p.avance + 0.4))); m.broca.setMatrixAt(n.broca++, M.compose(V, GIRO.setFromAxisAngle(FRENTE, p.gira).premultiply(Q), S.set(2.4, 2.4, 1.3))); V.set(p.x + DIR[p.r][0] * 0.2, p.y + 0.6 + tiembla, p.z + DIR[p.r][1] * 0.2); m.varilla.setMatrixAt(n.varilla++, M.compose(V, Q, S.set(1, 1, largo))); S.set(1, 1, 1) }
     }
     for (const w of this.vagones) { const lj = lejos(w.p); if (lj && lejos(w.p, VER_MAQ)) { vuela(w); continue } const p = w.p; w.ver ||= new T.Vector3(); w.ver.lerpVectors(w.p0, p, a); const b = w.p; w.p = w.ver; poner(w, lj ? w.L.length - ENCIMA : 0); S.set(1, 1, 1); m.vagoneta.setMatrixAt(n.vagoneta++, M.compose(w.ver, w.q, S)); w.p = b }
@@ -534,7 +535,7 @@ export class Tendido {
   dato(p) { const d = (n) => Math.round(n * 1000) / 1000, L = p.L.map((u) => (p.tipo === 'cintamina' ? [u.t, u.kg, d(u.s), u.de] : [u.t, u.kg])); return p.tipo === 'vagoneta' ? { a: p.a, b: p.b, s: d(p.s), anda: p.anda, modo: p.modo, sale: p.sale, junta: d(p.junta || 0) || undefined, L } : { ...(p.tipo === 'gruamina' && datoBrazo(p)), con: [...p.con], ag: p.ag || undefined, filtro: p.filtro || undefined, bif: p.bif || undefined, sen: p.sen, G: p.G, L: p.G ? [] : L, avance: p.avance && d(p.avance), resto: p.resto } }
   cargar(D) { if (!D) return; this.carga = true; for (const [t, i, k, y, r, p, mas] of D.P) if (MINA[t]) this.poner(t, i, k, y, r, p, mas, false); this.carga = false; this.unir(); for (const [i, p, mas] of D.V) if (this.lista[i]) this.ponerVagon(this.lista[i], p, mas); this.carga = true; for (const [p, n, pag] of D.F) this.ponerFoco(new T.Vector3(...p), { x: n[0], y: n[1], z: n[2] }, pag); D.F.forEach((q, i) => { if (q[3] !== null) this.focos[i].de = q[3] < 0 ? this.cajas[-1 - q[3]] || null : this.focos[q[3]] }); this.carga = false; this.recablear() }
 }
-const K = new T.Color(), V2 = new T.Vector3(), EU = new T.Euler(), w_lleno = (t, w) => w.L.length >= t.tope(w)
+const K = new T.Color(), W2 = new T.Vector3(), V2 = new T.Vector3(), EU = new T.Euler(), w_lleno = (t, w) => w.L.length >= t.tope(w)
 const semilla = (s) => () => { s = (s * 16807 + 11) % 2147483647; return s / 2147483647 }
 /** Cables que cuelgan entre pares de puntos, en una sola malla */
 function hilos(L, r = 0.011) {

@@ -6,6 +6,7 @@ import { OBRA, ALTO_PISO, CELDA as C, MINERALES, VENTAS, ALMACENES, CINTAS, MAQU
 import { MAT, hecho, geometria } from './modelos.js'
 import { Carpintero, limites, TECHO } from './galpon.js'
 import { hash3 } from './ruido.js'
+import { placa, atraso, hunde } from './banda.js'
 import { Fantasma } from './trazado.js'
 import { enPartes, tapado, ENTREPISO } from './recorte.js'
 import { formasDe } from './carbon.js'
@@ -17,7 +18,7 @@ import { nuevoBrazo, datoBrazo } from './brazos.js'
 import { andar, crearJaula, crearPolea, alturas, ABAJO, ARRIBA, SUBE, BAJA, ESCALA } from './montacargas.js'
 /** Rumbos: 0 es -z y siguen en el sentido del reloj, vistos desde arriba */
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]
-const LUGAR = 16 /* celdas de un sector */, LISTONES = 4, ALTO = { cinta: 0.3, almacen: 0.74, ventanilla: 0.88, compactador: 1.12, horno: 1.02, prensa: 0.56, pulidora: 0.56, montacargas: 2.3, grua: 1.05 }, VUELO = 0.3
+const LUGAR = 16 /* celdas de un sector */, LISTONES = 4, ALTO = { cinta: 0.3, almacen: 0.74, ventanilla: 0.88, compactador: 1.12, horno: 1.02, prensa: 0.56, pulidora: 0.56, montacargas: 2.3, grua: 1.05 }, VUELO = 0.42
 /** De acá puede sacar una cinta que nazca pegada */
 const DA = new Set(['almacen', 'montacargas', ...Object.keys(MAQUINAS)]), MODELO = { compactador: modeloCompactador, horno: modeloHorno, prensa: modeloPrensa, pulidora: modeloPulidora }
 export const esMaquina = (o) => o.tipo in MAQUINAS
@@ -45,7 +46,7 @@ export class Obra {
   constructor(f, escena) {
     this.f = f; this.escena = escena; this.lista = []; this.celdas = new Map(); this.porCol = new Map(); this.fase = 0; this.n = 0; this.salen = []; this.nivel = { venta: 0, almacen: 1, cinta: 1, compactador: 1, horno: 1, prensa: 1, pulidora: 1 }; this.alfa = 0; this.pasa = CINTAS[1].rapidez / C * PASO
     const inst = (c, max) => { const m = new T.InstancedMesh(c.malla().geometry, MAT, max); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; escena.add(m); return m }
-    this.sect = new Map(); this.mod = { recta: inst(modeloCinta(0), 1), izq: inst(modeloCinta(1), 1), der: inst(modeloCinta(2), 1), ramal1: inst(modeloRamal('cinta', 1), 1), ramal2: inst(modeloRamal('cinta', 2), 1), ramal3: inst(modeloRamal('cinta', 3), 1), ramal4: inst(modeloRamal('cinta', 4), 1), almacen: inst(modeloAlmacen(1), 1), ventanilla: inst(modeloVentanilla(), 1), compactador: inst(modeloCompactador(1), 1), pison: inst(modeloPison(), 60), horno: inst(modeloHorno(1), 1), prensa: inst(modeloPrensa(1), 1), pulidora: inst(modeloPulidora(1), 1), brasa: inst(modeloBrasa(), 60), cabezal: inst(modeloCabezal(), 60), rueda: inst(modeloRueda(), 60), pata: inst(hecho('cinta-pata'), 600), liston: inst(new Carpintero(9).tabla(0, 0, 0, 0.375, 0.02, 0.092, '#6a4a30', { torcido: 0.3 }), 1200 * LISTONES) }
+    this.sect = new Map(); this.mod = { recta: inst(modeloCinta(0), 1), izq: inst(modeloCinta(1), 1), der: inst(modeloCinta(2), 1), ramal1: inst(modeloRamal('cinta', 1), 1), ramal2: inst(modeloRamal('cinta', 2), 1), ramal3: inst(modeloRamal('cinta', 3), 1), ramal4: inst(modeloRamal('cinta', 4), 1), almacen: inst(modeloAlmacen(1), 1), ventanilla: inst(modeloVentanilla(), 1), compactador: inst(modeloCompactador(1), 1), pison: inst(modeloPison(), 60), horno: inst(modeloHorno(1), 1), prensa: inst(modeloPrensa(1), 1), pulidora: inst(modeloPulidora(1), 1), brasa: inst(modeloBrasa(), 60), cabezal: inst(modeloCabezal(), 60), rueda: inst(modeloRueda(), 60), pata: inst(hecho('cinta-pata'), 600), liston: inst({ malla: () => ({ geometry: placa(0.378, C / LISTONES) }) }, 1200 * LISTONES) }
     this.monta = cargaDe({}); this.jaula = { cajon: geometria('montacargas-cajon-1'), polea: crearPolea(), soga: new T.CylinderGeometry(0.012, 0.012, 1, 5), matSoga: new T.MeshStandardMaterial({ color: '#8d744d', roughness: 1 }) }
     // Vista previa de lo que se va a colocar
     this.fan = new T.Group(); this.matFan = new T.MeshBasicMaterial({ color: '#8fd07a', transparent: true, opacity: 0.42, depthWrite: false, fog: false }); this.fanM = {}
@@ -244,13 +245,13 @@ export class Obra {
       u.nm = -1; this.donde(o, u, V, mas); if (u.v < 1) { u.v = Math.min(1, u.v + dt / VUELO); const k = facil(u.v), y = V.y; V.lerpVectors(u.o, V, k); V.y += Math.sin(u.v * Math.PI) * (0.12 + Math.abs(y - u.o.y) * 0.35) } pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e)))
     } }
     for (let i = this.salen.length - 1; i >= 0; i--) { const u = this.salen[i]; u.sale += dt / 0.4; if (u.sale >= 1) { this.salen.splice(i, 1); continue } if (lejos) continue; V.lerpVectors(u.a, u.b, facil(u.sale)); V.y += Math.sin(u.sale * Math.PI) * 0.1; pon(u.t, u.f, M.compose(V, u.q, S.setScalar(u.e * (1 - u.sale * u.sale * 0.8)))) }
-    const m = this.mod.liston, f = (this.fase + mas) * LISTONES % 1, u = { e: 0, mov: false }; let n = 0; S.set(1, 1, 1)
-    const A = m.instanceMatrix.array, van = m.instanceMatrix.count - LISTONES; if (!lejos) for (const o of this.cintas) { if (o.dib?.nada) continue; if (n > van) break; const cu = o.curva
+    const m = this.mod.liston, fase = this.fase + mas + 1, corre = this.pasa * dt * 60, u = { e: 0, mov: false }; let n = 0; S.set(1, 1, 1)
+    const A = m.instanceMatrix.array, van = m.instanceMatrix.count - LISTONES; if (!lejos) for (const o of this.cintas) { if (o.dib?.nada) continue; if (n > van) break; const cu = o.curva, f = (fase - atraso(o, corre, LISTONES)) * LISTONES % 1, ini = !o.entra.length, fin = o.va?.tipo !== 'cinta'
       if (cu === null) { // en las derechas solo cambia el lugar (en una lista común, que mezcla enteros y decimales, el navegador deja de acelerar toda la función)
         const d = DIR[o.r]; if (!o.lis) { Q.setFromAxisAngle(EJE, -o.r * Math.PI / 2); if (o.tilt) Q.multiply(GIRO.setFromAxisAngle(LADO, o.tilt)); o.lis = new Float32Array(16); M.compose(this.centro(o, V), Q, S).toArray(o.lis) }
-        for (let j = 0; j < LISTONES; j++) { const s = (j + f) / LISTONES; if (s > 0.72 && o.bif?.[0] === 3) continue; const q = n++ * 16; for (let e = 0; e < 16; e++) A[q + e] = o.lis[e]; A[q + 12] += d[0] * (s - 0.5) * C; A[q + 13] = o.ya + (o.yb - o.ya) * s + 0.278; A[q + 14] += d[1] * (s - 0.5) * C } continue
+        for (let j = 0; j < LISTONES; j++) { const s = (j + f) / LISTONES; if (s > 0.72 && o.bif?.[0] === 3) continue; const q = n++ * 16; for (let e = 0; e < 16; e++) A[q + e] = o.lis[e]; A[q + 12] += d[0] * (s - 0.5) * C; A[q + 13] = o.ya + (o.yb - o.ya) * s + 0.281 - hunde(s, ini, fin); A[q + 14] += d[1] * (s - 0.5) * C } continue
       }
-      u.de = cu ?? o.r; for (let j = 0; j < LISTONES; j++) { u.s = (j + f) / LISTONES; this.donde(o, u, V); V.y -= 0.022; let g = -o.r * Math.PI / 2; if (cu !== null) { const s = (o.r - cu + 4) % 4 === 1 ? 1 : -1; g = -cu * Math.PI / 2 - s * u.s * Math.PI / 2 } Q.setFromAxisAngle(EJE, g); if (o.tilt) Q.multiply(GIRO.setFromAxisAngle(LADO, o.tilt)); m.setMatrixAt(n++, M.compose(V, Q, S)) } }
+      u.de = cu ?? o.r; for (let j = 0; j < LISTONES; j++) { u.s = (j + f) / LISTONES; this.donde(o, u, V); V.y -= 0.019 + hunde(u.s, ini, fin); let g = -o.r * Math.PI / 2; if (cu !== null) { const s = (o.r - cu + 4) % 4 === 1 ? 1 : -1; g = -cu * Math.PI / 2 - s * u.s * Math.PI / 2 } Q.setFromAxisAngle(EJE, g); if (o.tilt) Q.multiply(GIRO.setFromAxisAngle(LADO, o.tilt)); m.setMatrixAt(n++, M.compose(V, Q, W.set(1, 1, cu !== null && cu !== o.r ? 1.45 : 1))) } }
     m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true }
   }
   /** Lo que se mueve en las máquinas y en los elevadores de carga */

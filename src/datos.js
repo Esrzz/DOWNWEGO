@@ -218,13 +218,13 @@ export const modeloDe = (n, de) => { let k = 1; de.forEach((d, i) => { if (n >= 
 export const NIVELES = { almacen: [1, 2, 3, 4, 5, 7, 10], vagonetas: [1, 3, 5, 8], contenedor: [1, 3, 6, 10] }
 export const CINTAS = [
   { nombre: 'Sin cintas' },
-  { nombre: 'Cinta de listones', rapidez: 0.8, precio: 50, nota: 'Ya podés armar cintas que llevan el mineral solas' },
-  { nombre: 'Cinta engrasada', rapidez: 1.3, precio: 250, nota: 'Llevan el mineral bastante más rápido' },
-  { nombre: 'Cinta con motor', rapidez: 2, precio: 1200, nota: 'Más del doble de rápido que la primera' },
-  { nombre: 'Cinta de goma', rapidez: 2.8, precio: 2500, nota: 'Más del triple de rápido que la primera' },
-  { nombre: 'Cinta de alta velocidad', rapidez: 3.8, precio: 4700, nota: 'Casi cinco veces más rápido que la primera' },
-  { nombre: 'Cinta de acero', rapidez: 5, precio: 7400, nota: 'Más de seis veces más rápido que la primera' },
-  { nombre: 'Cinta magnética', rapidez: 6.4, precio: 30000, nota: 'Ocho veces más rápido que la primera' }
+  { nombre: 'Cinta de lona', rapidez: 0.4, precio: 50, nota: 'Ya podés armar cintas que llevan el mineral solas' },
+  { nombre: 'Cinta engrasada', rapidez: 0.6, precio: 250, nota: 'La mitad más rápido que la primera' },
+  { nombre: 'Cinta con motor', rapidez: 0.85, precio: 1200, nota: 'Más del doble de rápido que la primera' },
+  { nombre: 'Cinta de goma', rapidez: 1.15, precio: 2500, nota: 'Casi tres veces más rápido que la primera' },
+  { nombre: 'Cinta de alta velocidad', rapidez: 1.5, precio: 4700, nota: 'Casi cuatro veces más rápido que la primera' },
+  { nombre: 'Cinta de acero', rapidez: 1.9, precio: 7400, nota: 'Casi cinco veces más rápido que la primera' },
+  { nombre: 'Cinta magnética', rapidez: 2.4, precio: 30000, nota: 'Seis veces más rápido que la primera' }
 ]
 // Máquinas del circuito. cada: segundos por pieza.
 export const COMPACTADORES = [
@@ -307,12 +307,12 @@ export const CONTENEDORES_MAX = 10
 export const BRAZO = { alcance: 2.9, lleva: 100, max: 8 }
 export const CINTAS_MINA = [
   { nombre: 'Sin cintas en la mina' },
-  { nombre: 'Cinta de mina', rapidez: 0.9, precio: 280, nota: 'Ya podés armar cintas abajo: suben y bajan con el terreno' },
-  { nombre: 'Cinta reforzada', rapidez: 1.5, precio: 800, nota: 'Llevan el mineral bastante más rápido' },
-  { nombre: 'Cinta eléctrica', rapidez: 2.3, precio: 1800, nota: 'Más del doble de rápido que la primera' },
-  { nombre: 'Cinta de goma', rapidez: 3.3, precio: 3500, nota: 'Casi cuatro veces más rápido que la primera' },
-  { nombre: 'Cinta de acero', rapidez: 4.5, precio: 7100, nota: 'Cinco veces más rápido que la primera' },
-  { nombre: 'Cinta magnética', rapidez: 6, precio: 11000, nota: 'Casi siete veces más rápido que la primera' }
+  { nombre: 'Cinta de mina', rapidez: 0.45, precio: 280, nota: 'Ya podés armar cintas abajo: suben y bajan con el terreno' },
+  { nombre: 'Cinta reforzada', rapidez: 0.7, precio: 800, nota: 'Llevan el mineral bastante más rápido' },
+  { nombre: 'Cinta eléctrica', rapidez: 1, precio: 1800, nota: 'Más del doble de rápido que la primera' },
+  { nombre: 'Cinta de goma', rapidez: 1.35, precio: 3500, nota: 'El triple de rápido que la primera' },
+  { nombre: 'Cinta de acero', rapidez: 1.75, precio: 7100, nota: 'Casi cuatro veces más rápido que la primera' },
+  { nombre: 'Cinta magnética', rapidez: 2.2, precio: 11000, nota: 'Casi cinco veces más rápido que la primera' }
 ]
 /** cada: segundos por golpe. largo: hasta dónde llega (m). fuerza: cuánto hunde la veta. cupo: minerales en la tolva */
 export const TALADROS = [
